@@ -6,8 +6,8 @@
  * account names its owner through the wheel's `local_accounts`. The owner is the viewer, or
  * holds a relation toward the viewer, or the viewer gets nothing.
  *
- * `sessionCapability`, `session_full` and `session_witness` are PROPOSED names (Episode 585's
- * held line H6). They are kept here as the design wrote them.
+ * `sessionCapability`, `session_full` and `session_witness` are the names the design wrote,
+ * accepted as written (H6, recorded in Episode 585's `held.md` on 2026-12-02 at 18:20 EST).
  *
  * Steps 4 and 5 are slots. Relation records (M6 parts 1 to 3), session grants (M10,
  * jgwill/Miadi#1171) and the ceremony seat (M12, jgwill/Miadi#1172) are not built: a caller

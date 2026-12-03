@@ -5,7 +5,7 @@
 **Written:** 2026-12-02, lane L4 of the build window, seat `t8-seventeen-L4-design-261202-2612020519`, in Episode 585 (miadi-chronicle://585).
 **Read before writing:** jgwill/Miadi at `ab37b119`, jgwill/medicine-wheel at `3616ec6` and W3 at `8de0958`, the chronicle wheel at ilex:8040 on 2026-12-02 at 05:30 EST, jgwill/Miadi#1106, #1164, #1171, M5a's field shape as lane L1 wrote it at 05:25 EST (branch `feat/1162-tide-contract-account`, not merged when read), W3's signature as lane L3 wrote it at 05:34 EST.
 
-**Every name marked PROPOSED is a proposal. Naming is Guillaume's.**
+**The names of this design are accepted as written (H6). The answer is recorded in Episode 585's `held.md`, on 2026-12-02 at 18:20 EST and in the entry of 2026-12-03 at 01:14 EST. They are the names of the code.**
 
 ## The question
 
@@ -77,7 +77,7 @@ This decides whether M6's implementation needs a medicine-wheel suite publish, a
 
 | option | where | what it costs | what it gives |
 |---|---|---|---|
-| **O1, recommended** | a governed edge on the wheel, holder to target, with the grants in `context.grants` | a new edge name in `ontology-core/src/kinship.ts` (name PROPOSED: `reaches-sessions-of`, inverse `sessions-reached-by`), a reader in `community-identity`, then the suite publish, the Miadi bump and the ilex upgrade | the relation sits where persons and their other relations are. It is read the same from every host, which M7's multi-host phase needs. State, `stated_by` and `state_set_by` already exist on the wheel's relations |
+| **O1, recommended** | a governed edge on the wheel, holder to target, with the grants in `context.grants` | a new edge name in `ontology-core/src/kinship.ts` (name: `reaches-sessions-of`, inverse `sessions-reached-by`), a reader in `community-identity`, then the suite publish, the Miadi bump and the ilex upgrade | the relation sits where persons and their other relations are. It is read the same from every host, which M7's multi-host phase needs. State, `stated_by` and `state_set_by` already exist on the wheel's relations |
 | O2 | a Miadi file, `/srv/miadi/identity/session-relations.jsonl`, beside `account-proposals.jsonl` | no wheel change | host-local: eury's factory would not see gaia's relations, and the wheel would not know them |
 | O3 | the holder's person node metadata, beside the personal `grants` | no suite change | travels with the wheel, but it is not an edge: the target cannot read who reaches them without reading every person, and state and `stated_by` would be built a second time |
 
@@ -106,8 +106,8 @@ The acts are #1106's. A capability is a set of them. No act gets a second name.
 | capability | grant kind id | acts |
 |---|---|---|
 | own seat | none: it is never granted | every act, on one's own sessions |
-| witness | PROPOSED `session_witness` | the four reading acts above, nothing that writes to the session |
-| full trust (scope: all) and full control (scope: one session) | PROPOSED `session_full` | every act, including acts added later |
+| witness | `session_witness` | the four reading acts above, nothing that writes to the session |
+| full trust (scope: all) and full control (scope: one session) | `session_full` | every act, including acts added later |
 
 Witness is a capability set and an organisational relation, as #1164 states. It reaches all of the target's sessions at the wide scope, and the target can read who witnesses them, because the relation is a record about the target (part 5).
 
@@ -121,7 +121,7 @@ A grant is (holder, target, capability, scope). Holder and target are the relati
 
 | field | values |
 |---|---|
-| `kind` | `session_witness` or `session_full` (both PROPOSED) |
+| `kind` | `session_witness` or `session_full` |
 | `scope` | `all`: every session in every account of the target. `session:<account address>/<session identity>`: one session, which M10 builds (jgwill/Miadi#1171). M10 settles what the session identity is |
 | `granted_by` | who gave this grant: the target, or the one who answers for the target (D1) |
 | `since` | when it was given |
@@ -155,7 +155,7 @@ Names stand for node ids: Guillaume `node:human:1789710464906:v02y5m`, Mia `node
 - From M5a (L1, 05:25 EST, on its branch): `TideAccount {host, user}`, optional and never null on `TerminalContext.account`, `TideTerminalTarget.account` and `TidePaneAgent.account`. `tideAccountAddress(a)` returns `<user>@<host>`. Absence means a producer older than the field, and "a consumer must not read absence as the viewer's own account".
 - From W3 (L3, 05:34 EST, merged as jgwill/medicine-wheel `8de0958`, not yet released): `personByLocalAccount(nodes, account, options?)` in `@medicine-wheel/community-identity` (`src/people.ts`). It is pure: it reads the human and agent nodes passed in. It answers `{found: 'person', person}`, `{found: 'none'}`, `{found: 'several', person_ids}` or `{found: 'not_an_account'}`. The account is normalised (lower-case host, trimmed user) and compared exactly, so `gaia` and `gaia.tail3b11eb.ts.net` are two hosts. A deactivated holder comes back with `status: 'deactivated'`. Miadi calls it as `personByLocalAccount(await seatHolderNodes(), account)` once it takes the release after 0.27.20.
 
-**The function.** Name PROPOSED: `sessionCapability(viewer, session)`. Viewer is a person id. Session carries its `account` (M5a) and its identity (M10). It answers a capability (`own`, `session_full`, `session_witness` or none) and its source (`seat`, `relation`, `session grant`, `ceremony seat`).
+**The function.** Name: `sessionCapability(viewer, session)`. Viewer is a person id. Session carries its `account` (M5a) and its identity (M10). It answers a capability (`own`, `session_full`, `session_witness` or none) and its source (`seat`, `relation`, `session grant`, `ceremony seat`).
 
 1. **No account on the session.** Answer none for every viewer from another account. The session is shown only where it is shown today, in the cockpit of the account it runs in.
 2. **Owner.** `W3(nodes, session.account)`. Only `found: 'person'` with an active person gives an owner. `none`, `not_an_account`, `several` (no person is chosen for an account two persons claim) and a deactivated holder answer none.
@@ -202,4 +202,4 @@ Written in Episode 585's `held.md`, not answered here.
 
 - **H4.** Do Guillaume or Mia witness Ava's sessions in return? #1164 flags it as not stated.
 - **H5.** Does Ava hold any capability beyond witnessing Mia and Guillaume? #1164 flags it as not stated.
-- **H6.** The names: `session_witness`, `session_full`, the edge `reaches-sessions-of` and `sessionCapability`, all PROPOSED. Also whether "full trust" and "full control" are one capability at two scopes, as this design reads them.
+- **H6.** The names: `session_witness`, `session_full`, the edge `reaches-sessions-of` and `sessionCapability`. Also whether "full trust" and "full control" are one capability at two scopes, as this design reads them. Answered in `held.md` on 2026-12-02 at 18:20 EST and on 2026-12-03 at 01:14 EST: the names are accepted as written, and it is one capability at two scopes.
