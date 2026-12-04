@@ -100,6 +100,10 @@ DEFAULT_STEERED_WITHIN_SECONDS = 24 * 3600.0
 FIRST_WAVE_BOX_WAIT = 60.0
 SUPERSEDED = "a newer draft at this address is typed back"
 SEND_TIMEOUT_SECONDS = 30.0
+# Guillaume, 2026-12-03, on the Pro plan: "Sessions that have not been sent any message for about a week
+# would not be restored, but we would have a place where the user can restore them with a CLI."
+DEFAULT_COLD_DAYS = 7.0
+PARKED = "parked"  # the state of a pane's note when the restore kept its session down on purpose
 # tmux-resurrect took 4 min 10 s to bring back 120 panes on 2026-11-05, so 10 minutes left little
 # room on a loaded machine, and a refusal here brings no agent back. A server restores once anyway.
 DEFAULT_MAX_SERVER_AGE_SECONDS = 1800.0
@@ -154,6 +158,8 @@ class RestoreStep:
     steer_source: str = ""  # where that was read: "history" or "ledger"
     wave: str = ""  # "duty": a standing duty; "first": steered recently. Either comes back before the rest
     duty: str = ""  # the key of the standing duty this session holds (duties.py)
+    held: str = ""  # the wake-up message a silent relaunch did not send (``quiet``)
+    last_message: float = 0.0  # when anyone but a restore last sent the session a prompt (``park_cold``)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -277,7 +283,7 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             continue
         session_id = str(agent.get("session_id") or "")
         state = str(agent.get("state") or "")
-        if not session_id or session_id in seen or state not in {"running", "exited", "lost"}:
+        if not session_id or session_id in seen or state not in {"running", "exited", "lost", PARKED}:
             continue
         seen.add(session_id)
         argv, how = resume_argv(agent, launchers)
@@ -434,7 +440,8 @@ def launch_lines(drafts: list[Draft], steps: list[RestoreStep]) -> list[Draft]:
     the two lines as one and the agents received ``claudeissue`` as a first prompt. Such a line is
     a shell draft at the agent's own pane, or any draft that names the agent's session.
     """
-    agents = [step for step in steps if step.action in AGENT_ACTIONS and step.session_id]
+    agents = [step for step in steps if step.session_id and (
+        step.action in AGENT_ACTIONS or (step.action == "note" and step.state == PARKED))]
     at = {(step.session, step.window, step.pane) for step in agents}
     ids = {step.session_id for step in agents}
     return [draft for draft in drafts if draft.kind != "agent" and (
@@ -500,6 +507,8 @@ def shown(step: RestoreStep) -> dict:
         data["command"] = f"<draft {len(step.command)} chars>"
     if step.briefing:
         data["briefing"] = f"<briefing {len(step.briefing)} chars>"
+    if step.held:
+        data["held"] = f"<held {len(step.held)} chars>"
     return data
 
 
@@ -605,6 +614,49 @@ def mark_steered(steps: list[RestoreStep], steers: dict[str, Steer], cut: float,
     for step in recent[:max(limit, 0)]:
         step.wave = "first"
     return steps
+
+
+def park_cold(steps: list[RestoreStep], messages: dict[str, Steer], cut: float, *,
+               days: float = DEFAULT_COLD_DAYS) -> list[RestoreStep]:
+    """Keep down the sessions no one sent a message for ``days`` before the cut: their relaunch becomes a
+    note on the pane in state ``parked``, which ``tide agents recovery`` lists and opens. A duty and the
+    first wave are never parked. A claude session with no message on record is parked; a session of a
+    kind whose messages tide cannot read yet (hermes, pi) comes back. ``days`` 0 parks nothing."""
+    if days <= 0:
+        return []
+    parked: list[RestoreStep] = []
+    for step in steps:
+        if step.action != "relaunch" or step.wave:
+            continue
+        message = messages.get(step.session_id)
+        step.last_message = message.at if message else 0.0
+        if message is None and step.kind != "claude":
+            continue
+        if message is None or message.at < cut - days * 86400:
+            step.action, step.state = "note", PARKED
+            step.reason = (f"no message for {days:g} days before the cut"
+                           + (f" (last {_clock(message.at)})" if message else " (none on record)")
+                           + ": kept down; `tide agents recovery open` brings it back")
+            step.briefing = ""
+            parked.append(step)
+    return parked
+
+
+def quiet(steps: list[RestoreStep], *, wake_all: bool = False) -> list[RestoreStep]:
+    """Hold the wake-up message of every relaunch that is neither a duty nor the first wave: it relaunches
+    silent, and costs no turn until a person writes to it. The message is kept in ``held`` for the log.
+    A plan or a question waiting for the person keeps a bare ``/plan``, the mode its session was in, so a
+    session launched with bypass permissions cannot act on an unanswered plan. ``wake_all`` holds none."""
+    if wake_all:
+        return []
+    silent: list[RestoreStep] = []
+    for step in steps:
+        if step.action != "relaunch" or step.wave or not step.briefing or step.briefing == "/plan":
+            continue
+        step.held = step.briefing
+        step.briefing = "/plan" if step.briefing.startswith("/plan") else ""
+        silent.append(step)
+    return silent
 
 
 def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
@@ -856,6 +908,9 @@ def restore(
     steered_within: float = DEFAULT_STEERED_WITHIN_SECONDS,
     steers_of: Callable[[float], dict[str, Steer]] = last_steers,
     duties: list[Duty] | None = None,
+    cold_days: float = DEFAULT_COLD_DAYS,
+    wake_all: bool = False,
+    messages_of: Callable[[float], dict[str, Steer]] = lambda before: last_steers(before, any_message=True),
     echo: Callable[[str], None] = print,
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran."""
@@ -906,6 +961,8 @@ def restore(
                                  background_of=lambda path, step: background_at_cut(path, step, started))
             missing = mark_duties(briefed_plan, on_duty)
             planned = mark_steered(briefed_plan, steers, cut, within=steered_within, limit=first_wave)
+            parked = park_cold(planned, messages_of(started) if cold_days > 0 else {}, cut, days=cold_days)
+            silent = quiet(planned, wake_all=wake_all)
             agent_steps = steered_first(briefed_first(arrange(planned, room)))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
@@ -931,6 +988,13 @@ def restore(
             else:
                 echo(f"no session was steered by a person in the {steered_within / 3600:g} h before the cut "
                      f"({len(steers)} steers read)")
+            if parked:
+                echo(f"{len(parked)} sent no message for {cold_days:g} days before the cut stay down; "
+                     "`tide agents recovery list` shows them, `tide agents recovery open` brings them back: "
+                     + ", ".join(step.session for step in parked))
+            if silent:
+                echo(f"{len(silent)} relaunch silent, their wake-up message held (neither a duty nor the first "
+                     "wave): " + ", ".join(step.session for step in silent))
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
@@ -981,8 +1045,9 @@ def restore(
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
                      boxed=boxed)
     for step in done:
-        if step.briefing and (step.done.startswith("relaunched") or step.done == "typed: memory floor") \
-                and step.session_id in works:
+        # A silent relaunch told the session nothing: its marker stays, for a restore that wakes it.
+        if step.briefing and not step.held and (step.done.startswith("relaunched")
+                                                or step.done == "typed: memory floor") and step.session_id in works:
             mark_briefed(works[step.session_id])
     return done
 
@@ -1017,7 +1082,8 @@ def run_steps(
             record_briefing(step.session_id, f"{step.session}:{step.window}.{step.pane}", at=time.time())
         steered = (f"steered {_clock(step.steered_at)} via {step.steer_source}" if step.steered_at else "")
         label = ", ".join(part for part in (f"duty {step.duty}" if step.duty else "",
-                                            "first wave" if step.wave == "first" else "", steered) if part)
+                                            "first wave" if step.wave == "first" else "",
+                                            "silent" if step.held else "", steered) if part)
         echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {f'[{label}] ' if label else ''}"
              f"{data['command'] or step.reason}")
 

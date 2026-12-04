@@ -162,7 +162,7 @@ def test_the_dry_run_shows_the_first_wave_before_the_drafts_with_its_reasons(tmp
         _draft("d1", "mctgo-a", "mctgo t8 a 'x'", 1.0), _draft("d2", "mctgo-a", "mctgo t8 a 'x'", 2.0)])
     said: list[str] = []
     steps = agent_restore.restore(tmp_path, tmp_path / "index.sqlite3", lambda: LAUNCHERS, dry_run=True,
-                                  steers_of=lambda before: STEERS, echo=said.append)
+                                  steers_of=lambda before: STEERS, messages_of=lambda before: STEERS, echo=said.append)
     kinds = [(step.kind, step.action, step.session_id) for step in steps if step.action != "note"]
     assert kinds[:4] == [("claude", "relaunch", sid) for sid in ("ade6a83d", "c06e9b53", "3c023080", "6af891a5")]
     assert kinds[4:6] == [("draft", "skip", "d1"), ("draft", "draft", "d2")]

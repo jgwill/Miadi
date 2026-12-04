@@ -85,8 +85,12 @@ def by_machine(text: str) -> bool:
     return bool(_BRIEFING.match(text)) or text.startswith(_MACHINE_PROMPTS)
 
 
-def from_history(lines: list[str], before: float) -> dict[str, float]:
-    """The last person's prompt of each Claude session in Claude Code's history, before ``before``."""
+def from_history(lines: list[str], before: float, any_message: bool = False) -> dict[str, float]:
+    """The last person's prompt of each Claude session in Claude Code's history, before ``before``.
+
+    With ``any_message``, the last message of any sender except a restore's own briefing: a message
+    another session or a task sent counts too. That is what says a session is cold (``agent_restore``,
+    Guillaume 2026-12-03: "sessions that have not been sent any message for about a week")."""
     last: dict[str, float] = {}
     for line in lines:
         try:
@@ -96,7 +100,9 @@ def from_history(lines: list[str], before: float) -> dict[str, float]:
         if not isinstance(record, dict):
             continue
         session_id, at = str(record.get("sessionId") or ""), _epoch(record.get("timestamp"))
-        if not session_id or not at or at >= before or by_machine(str(record.get("display") or "")):
+        display = str(record.get("display") or "")
+        machine = bool(_BRIEFING.match(display.lstrip())) if any_message else by_machine(display)
+        if not session_id or not at or at >= before or machine:
             continue
         if at > last.get(session_id, 0.0):
             last[session_id] = at
@@ -136,11 +142,14 @@ def from_ledger(lines: list[str], before: float, window: float = BRIEFED_WINDOW)
 
 
 def last_steers(before: float, *, history: Path | None = None, ledger: Path | None = None,
-                max_bytes: int = TAIL_BYTES) -> dict[str, Steer]:
-    """When a person last steered each session, before ``before``, from both records."""
+                max_bytes: int = TAIL_BYTES, any_message: bool = False) -> dict[str, Steer]:
+    """When a person last steered each session, before ``before``, from both records. With
+    ``any_message``, when it was last sent a message by anyone but a restore (``from_history``). The
+    ledger holds no words, so its prompts count either way, less the ones a restore's briefing caused."""
     steers: dict[str, Steer] = {}
-    for source, path, read in (("history", history or HISTORY_PATH, from_history),
-                               ("ledger", ledger or ledger_path(), from_ledger)):
+    reads = ((("history", history or HISTORY_PATH, lambda lines, at: from_history(lines, at, any_message)),
+              ("ledger", ledger or ledger_path(), from_ledger)))
+    for source, path, read in reads:
         for session_id, at in read(tail_lines(path, max_bytes), before).items():
             if session_id not in steers or at > steers[session_id].at:
                 steers[session_id] = Steer(at, source)

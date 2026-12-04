@@ -153,8 +153,8 @@ def test_the_restore_reports_duties_it_cannot_bring_back(tmp_path: Path, monkeyp
     monkeypatch.setattr(agent_restore, "waiting", lambda store, started: [])
     said: list[str] = []
     steps = agent_restore.restore(tmp_path, tmp_path / "index.sqlite3", lambda: LAUNCHERS, dry_run=True,
-                                  steers_of=lambda before: STEERS, echo=said.append,
-                                  duties=[MAIL_WATCH, Duty(key="lost", session_id="nowhere", name="old-watch")])
+                                  steers_of=lambda before: STEERS, messages_of=lambda before: STEERS, cold_days=0,
+                                  echo=said.append, duties=[MAIL_WATCH, Duty(key="lost", session_id="nowhere", name="old-watch")])
     assert [s.session_id for s in steps if s.action == "relaunch"][0] == MAIL
     assert "1 standing duties come back before everything else: mail-watch (f1-t6-mailing)" in said
     assert any(line.startswith("standing duty lost: not restored") and "nowhere (old-watch)" in line for line in said)

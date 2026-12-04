@@ -622,15 +622,23 @@ def agents_list(as_json: bool) -> None:
 @click.option("--steered-within-hours", type=float, default=24.0, show_default=True,
               envvar="MIADI_TIDE_STEERED_WITHIN_HOURS",
               help="Only a session steered this recently before the cut joins the first wave.")
+@click.option("--cold-days", type=float, default=7.0, show_default=True, envvar="MIADI_TIDE_COLD_DAYS",
+              help="A session sent no message for this many days before the cut stays down (parked);"
+                   " `tide agents recovery` lists and opens them. 0 brings every session back.")
+@click.option("--wake-all", is_flag=True, default=False, envvar="MIADI_TIDE_WAKE_ALL",
+              help="Send its wake-up message to every session cut off, not only to the duties and the"
+                   " first wave.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
                    memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
-                   first_wave: int, steered_within_hours: float) -> None:
+                   first_wave: int, steered_within_hours: float, cold_days: float, wake_all: bool) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     The sessions a person steered last, read from Claude Code's prompt history and the capture's
     steering ledger, come back first, the last steered first, before the drafts and every other agent
-    (jgwill/Miadi#1183). The other agents that were running are relaunched with their launch alias and
+    (jgwill/Miadi#1183). Only those and the standing duties get a wake-up message; every other session
+    relaunches silent, and one no one sent a message for --cold-days stays down, noted on its pane for
+    `tide agents recovery`. The other agents that were running are relaunched with their launch alias and
     --resume, one at a time: the most recently active ones that fit in memory, oldest of them first, so
     the sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
     shows them, and `tide agents resume` brings one back. A session of shells that the tmux
@@ -655,6 +663,8 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             agent_memory=int(agent_memory_mb * 1024**2),
             first_wave=first_wave,
             steered_within=steered_within_hours * 3600,
+            cold_days=cold_days,
+            wake_all=wake_all,
             echo=click.echo,
         )
     except Exception as error:
@@ -773,6 +783,68 @@ def agents_duty_remove(key: str) -> None:
     except KeyError:
         raise click.ClickException(f"no duty named {key}")
     click.echo(f"{duty.key}: removed ({duty.session_id})")
+
+
+@agents.group("recovery")
+def agents_recovery() -> None:
+    """What a restore did not bring back: the sessions it kept down because no one sent them a message
+    for a week (parked), and the ones that had exited. List them, and bring one, several or all of the
+    parked ones back (jgwill/Miadi#1183)."""
+
+
+@agents_recovery.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per session.")
+def agents_recovery_list(as_json: bool) -> None:
+    """Read-only: every pane of this tmux server noted with a session the restore did not relaunch."""
+    import time as _time
+
+    from tide_runtime.recovery import noted
+    from tide_runtime.steering import last_steers
+
+    try:
+        items = noted()
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    if not items:
+        click.echo("every session the last restore planned came back; no pane holds a note")
+        return
+    messages = last_steers(_time.time(), any_message=True)
+    for item in items:
+        last = messages.get(item.session_id)
+        when = _time.strftime("%Y-%m-%d %H:%M", _time.localtime(last.at)) if last else "none on record"
+        if as_json:
+            click.echo(json.dumps({"pane_id": item.pane.pane_id, "address": item.address, "state": item.state,
+                                   "session_id": item.session_id, "name": item.name, "kind": item.note.get("kind"),
+                                   "last_message": last.at if last else None, "command": item.command}))
+        else:
+            click.echo(f"{item.state:<7} {item.pane.pane_id:<5} {item.session_id[:8]}  last message {when:<16} "
+                       f"{item.name or item.address}")
+
+
+@agents_recovery.command("open")
+@click.argument("targets", nargs=-1)
+@click.option("--all", "open_all", is_flag=True, default=False, help="Every parked session, paced.")
+@click.option("--pace", type=float, default=10.0, show_default=True, help="Seconds between two sessions.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True, envvar="MIADI_TIDE_MEMORY_FLOOR_GB",
+              help="Stop starting sessions below this much available memory.")
+def agents_recovery_open(targets: tuple[str, ...], open_all: bool, pace: float, memory_floor_gb: float) -> None:
+    """Bring back the noted sessions TARGETS (a pane id, a tmux session name or a session id), or with
+    --all every parked one. Each is resumed in its own pane and its note removed."""
+    from tide_runtime.recovery import PARKED, bring_back, noted, resolve
+
+    if bool(targets) == open_all:
+        raise click.ClickException("name one or more sessions, or give --all")
+    try:
+        items = noted()
+        chosen = [item for item in items if item.state == PARKED] if open_all else resolve(list(targets), items)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    if not chosen:
+        click.echo("no parked session to bring back")
+        return
+    bring_back(chosen, pace=pace, memory_floor=int(memory_floor_gb * 1024**3), echo=click.echo)
 
 
 @agents.command("resume")
