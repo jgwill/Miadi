@@ -5,6 +5,7 @@
 **Version:** 0.1 (2026-12-04)
 **Status:** specified, not built. The decision model below runs on gaia; nothing in `/tide` uses it yet.
 **Drawings:** `returning-tide-place.dmdf.json` (decision model, smcraft rispec 85, version 0.2.0) and its drawing `returning-tide-place.dmd.mmd`. The ERD of the data below (M1–M8) and the sequence of one boot (E7 → E8 → E9 → E1) are not drawn yet: they are the first work of the Return.
+**Interface:** `01-sessions-cockpit-mockup.html` beside this file. Open it from a clone in any browser: it is the Sessions tab, interactive, with its own script. Without scripts it shows its first state.
 **Proposal:** the walk-through and the Sessions tab, revision 3, attached to jgwill/Miadi#1190 as issue artifacts, and on claude.ai: walk-through https://claude.ai/artifact/FFVWXmHB1PAk1JBVzk8zhb, canvas https://claude.ai/artifact/Ty2J8JgrbCGXkQPRophkSm.
 **Parent:** `SPEC.md` (Phase 1, built and shipped as ironsilk 0.9.96 and miadi-tide 0.1.49 on 2026-12-04).
 

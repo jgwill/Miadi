@@ -15,6 +15,7 @@ the order of that person's attention.
 | `STATUS.md` | — | where everything is, the decisions held with recommendations, the next steps in order: read it to pick the work up |
 | `returning-tide.kin.md` | 2 I | what this relies on, what relies on it, who holds its decisions |
 | `01-sessions-cockpit.spec.md` | 3 S | Phase 2's Sessions cockpit, based on the decision model: data, events, commands, screens (jgwill/Miadi#1190, Episode 588) |
+| `01-sessions-cockpit-mockup.html` | 4 E | the Sessions tab as designed, interactive and self-contained: open it in a browser |
 | `returning-tide-place.dmdf.json` | 3 S | the decision model `ReturningTidePlace` (smcraft rispec 85): where a session goes after a boot and whether it gets a message. Drawn in `returning-tide-place.dmd.mmd` |
 
 The parts held in `SPEC.md` § Phase 2 get their own `NN-<part>.spec.md` here once the circle of Episode 586 takes them up.
