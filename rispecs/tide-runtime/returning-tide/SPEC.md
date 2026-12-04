@@ -1,10 +1,11 @@
 # Returning Tide — Master RISE Spec
 <!-- Ref: jgwill/Miadi#1183; jgwill/Miadi#1156; jgwill/miadi-orchestration-kit#180; jgwill/Miadi#691; Episode 586 -->
 
-**Version:** 0.2
-**Status:** Phase 1 and Phase 2 item 1 (standing duties) built on branches `feat/1183-returning-tide`
-(ironsilk) and `feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to
-gaia. The rest of Phase 2 held.
+**Version:** 0.3
+**Status:** Phase 1 and Phase 2 items 1 to 3 (standing duties, wake-up messages to the leads only, cold
+sessions kept down with a recovery list) built on branches `feat/1183-returning-tide` (ironsilk) and
+`feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to gaia. Items 4 to 6
+held. Where things are and what is next: `STATUS.md`.
 **Issue:** jgwill/Miadi#1183, jgwill/Miadi#1156 (the draft phase), jgwill/miadi-orchestration-kit#180
 **Episode:** miadi-chronicle://586 (`2026-12-03-episode-586-returning-tide-the-factory-wakes-where-attention-last-rested`)
 **Parent:** `rispecs/tide-runtime/15-agent-continuity.spec.md`
@@ -91,7 +92,7 @@ Verified 2026-12-03:
 
 The Codex session `261130-Tide-Design-interactive-session-restore` planned a recovery policy that
 Phase 1 leaves room for. Its rollout is `~/.codex/sessions/2026/11/30/rollout-…-01a22dc5-f456-72d2-8ce5-c5524de3d0a2.jsonl`;
-the sessiondata root holds no capture of it. Item 1 is built; the others are proposals, not decisions:
+the sessiondata root holds no capture of it. Items 1 to 3 are built (variants of the plan, said below); the others are proposals, not decisions:
 
 1. **Standing duties — built 2026-12-03.** A duty names a session that holds a function of the
    factory, by its exact session id, never by a similar name or a shared folder. Each holds a key,
@@ -117,12 +118,29 @@ the sessiondata root holds no capture of it. Item 1 is built; the others are pro
    - Verified: `tests/test_duties.py`, 17 checks; the suite, 637 passed, 37 skipped.
    - Not built: recovering a duty from its binding line when no snapshot names it, and a duty held by
      an agent kind tide cannot resume.
-2. **An economic threshold for briefings.** Brief automatically only a session whose last model
-   activity is under 60 min before the wake. Reopen older ones silently, or park them. A briefing
-   costs a model turn on a cold cache.
-3. **Parked sessions and a recovery list.** Sessions nobody steered for days are not relaunched at
-   boot. `tide agents recovery list|show|open|continue` and a Recovery view on `/tide` keep them
-   reachable: oldest first, with what each was doing and what waits on the person (Variation V4).
+2. **Wake-up messages only to the duties and the first wave — built 2026-12-03 evening**, a variant of
+   the plan's 60-minute threshold. Guillaume, on the Pro plan, that evening: "we are burning lots of
+   tokens just when the sessions are resumed and restarted". The line is drawn by the person's steering,
+   not model activity: a duty and the first wave keep their message; every other relaunch is silent and
+   costs no turn until a person writes to it (`agent_restore.quiet`). Its message is kept in the log as
+   `held` (length only). A plan or question waiting for the person keeps a bare `/plan`, the mode its
+   session was in, so a bypass session cannot act on an unanswered plan; that this mode switch starts no
+   model turn is believed, not verified. A silent session keeps its cut-off marker, so a later restore
+   that wakes it still says what it was doing. `--wake-all` (`MIADI_TIDE_WAKE_ALL`) turns it off.
+   The plan's 60-minute measure from model activity is not built.
+3. **Cold sessions stay down, and a recovery list — built 2026-12-03 evening.** Guillaume: "Sessions
+   that have not been sent any message for about a week would not be restored, but we would have a
+   place where the user can restore them with a CLI." A session no one sent a message for `--cold-days`
+   (7, `MIADI_TIDE_COLD_DAYS`; 0 turns it off) before the cut is not relaunched (`park_cold`). Any
+   message counts, a circle's or a seat's too; a restore's own briefing does not
+   (`steering.last_steers(any_message=True)`). A duty and the first wave are never cold; a claude session
+   with no message on record is; a kind whose messages tide cannot read (hermes, pi) comes back. The
+   relaunch becomes the pane note exited agents already get, in state `parked`, so a later restore keeps
+   it, and its launch line is never typed back as a draft. `tide agents recovery list` (read-only, parked
+   first, last message, `--json`) and `tide agents recovery open <pane|tmux session|session id>…` or
+   `--all` (paced, above the memory floor, only into a pane at a shell) read those notes
+   (`tide_runtime/recovery.py`). Not built: `show`, `continue`, the Recovery view on `/tide`, the
+   oldest-first order and the history of each session.
 4. **The steering ledger read and written by others.** The cockpit's sends (`app/api/tide/steer`),
    the Codex and hermes hooks, and `@miadi/hooks-core` `prompt.submit` write the same line, so a
    session of any agent kind can join the first wave (Variation V1). An `origin` field (person,
@@ -156,6 +174,9 @@ says each came first because of its last steer, and from which record.
   Each account restores its own tmux server, and the ledger is read only for the session ids of
   that server's snapshot.
 - The first wave's size and window (6, 24 h), measured on one day of gaia. Guillaume holds it.
+- The cold window (7 days) parks the episode companions whose circles went quiet: replayed on the
+  21:13 boot of 2026-12-03, five of the eight sessions woken that night stay down, all companions
+  (episodes 44, 120, 257, 550, 580). A companion whose listener must run is a standing duty.
 - The observer opens one more draft from the screen tmux-resurrect restores, a copy of words already
   kept. Phase 1 dismisses every older draft of a pane once its newest is typed, so the pile stops
   growing; whether the observer should not open that copy at all has no issue yet.
