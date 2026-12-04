@@ -46,3 +46,9 @@
 | what counts as a person's steer; the first wave's size | Guillaume, in Episode 586 (miadi-chronicle://586), circle miadi-circle://circle:1796308435299:cepahh |
 | who answers for the `mail-watch` duty, and which other sessions become duties | Guillaume (`tide agents duty add`, `--accountable`) |
 | shipping a new restore order to gaia | Guillaume, through the `miadi-tide` delivery (`RELEASE.md`) |
+| a ruling on one session's place (restore, suspend, pin, close) | an administrator of the host in the Sessions cockpit, written in `~/.miadi/decisions/returning-tide-place.jsonl` beside the run; who is an administrator is D16 of `01-sessions-cockpit.spec.md`, held by Guillaume |
+| the bars of `returning-tide-place.dmdf.json` | Guillaume, from twenty rulings, with his name in the bar |
+
+## The decision model's other copy
+
+`jgwill/gaia` `weaverbird/` runs the same `returning-tide-place.dmdf.json` with its runner (`run.mjs`) and keeps the practice in its `README.md`. A change to the model is made here first and carried there, same sha256.
