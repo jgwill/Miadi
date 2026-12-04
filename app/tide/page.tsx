@@ -1165,7 +1165,8 @@ export default function TideLivePage() {
   // open, it is spent, so reopening a pane later starts from the conversation.
   const selectedKey = selected ? (selected.kind === "tmux" ? paneRowKey(selected.pane, selected.pane.tmux_pane) : selected.pane.pane_id) : null
   // The address of the open pane's account when it is not the cockpit's own: the inspector names it to every route.
-  const selectedAccount = selected?.kind === "tmux" && selected.pane.account && factory && !sameTideAccount(selected.pane.account, factory) ? tideAccountAddress(selected.pane.account) : null
+  // Named unless the pane is known to be the factory's own: while the factory is not known yet, the pane's account still travels, so no route falls back to this server's pane of the same number.
+  const selectedAccount = selected?.kind === "tmux" && selected.pane.account && !(factory && sameTideAccount(selected.pane.account, factory)) ? tideAccountAddress(selected.pane.account) : null
   useEffect(() => {
     if (linkedView && linkedView.pane !== selectedKey) setLinkedView(null)
   }, [selectedKey, linkedView])

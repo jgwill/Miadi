@@ -7,7 +7,7 @@ import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
 import { accountAct, accountSteer, doorPane, typeParts } from "@/lib/account-door"
 import { viewerOf } from "@/lib/cockpit-viewer"
-import { sessionGate } from "@/lib/session-gate"
+import { paneSession, sessionGate } from "@/lib/session-gate"
 import { tideAccountAddress } from "@miadi/tide-contract"
 
 /**
@@ -152,10 +152,11 @@ export async function POST(req: NextRequest) {
     session?: unknown
     key?: unknown
     account?: unknown
+    expect_session?: unknown
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const { pane, message, submit, preview, multiplexer, paneLabel, session, key, account } = body
+  const { pane, message, submit, preview, multiplexer, paneLabel, session, key, account, expect_session } = body
 
   // The session's account is part of its address: `account` names it when it is not the
   // factory's own. A herdr pane carries no account and keeps the gates it had. A preview is
@@ -190,6 +191,24 @@ export async function POST(req: NextRequest) {
       ? (presented.system ? null : presented)
       : ((await personAccess(req).catch(() => null))?.identity ?? null)
     if (person && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+  }
+
+  // The session the person chose. A tmux pane number names a pane only within one account's server,
+  // and tmux gives the number again after it restarts, so the same number can answer for another
+  // session. When the caller names the session it chose, the pane's own tmux is asked which session
+  // the pane sits in now, and nothing is typed or previewed unless they agree.
+  const expected = typeof expect_session === "string" && expect_session.trim() ? expect_session.trim() : null
+  if (expected && gate?.ok && typeof pane === "string" && /^%?\d+$/.test(pane)) {
+    const now = await paneSession(gate.account, gate.other, pane)
+    if (now !== expected) {
+      const where = `pane ${doorPane(pane)}${gate.other ? ` of ${tideAccountAddress(gate.account)}` : ""}`
+      return NextResponse.json({
+        error: now
+          ? `Nothing was typed: ${where} is now in session ${now}, not ${expected}. Refresh the list and choose the session again.`
+          : `Nothing was typed: ${where} is gone. Refresh the list.`,
+        code: "pane_moved", expected_session: expected, current_session: now,
+      }, { status: 409 })
+    }
   }
 
   // One key, to answer an agent's question from the cockpit: move through its

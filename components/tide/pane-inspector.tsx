@@ -628,6 +628,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
   const displayId = isHerdr ? target.pane.pane_id : target.pane.tmux_pane
+  // The session the person chose in the list: every steer names it, and the route types nothing when the pane sits elsewhere now.
+  const expectSession = target.kind === "tmux" ? (target.pane.session_name?.trim() || null) : null
   // Two accounts can hold a session of one name and a pane of one id. Every pane this cockpit opens is in
   // its own account today, so the account is on the id's hover and in the copy list, and the header keeps
   // its width for the session's name (jgwill/Miadi#1165).
@@ -1135,7 +1137,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             multiplexer: "herdr" as const,
             ...(herdrLabel ? { paneLabel: herdrLabel } : {}),
           }
-        : { pane: paneParam, message, submit: submitEnter, ...(account ? { account } : {}) }
+        : { pane: paneParam, message, submit: submitEnter, ...(account ? { account } : {}), ...(expectSession ? { expect_session: expectSession } : {}) }
       const r = await fetch("/api/tide/steer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1161,7 +1163,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     } finally {
       setSteerLoading(false)
     }
-  }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow, say, account])
+  }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow, say, account, expectSession])
 
   // One key at a time, to answer an agent's question: ↑ and ↓ move through its
   // choices, ⏎ confirms (jgwill/Miadi#817). The arrows show the screen, where the
@@ -1174,7 +1176,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       const r = await fetch("/api/tide/steer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pane: paneParam, key, ...(account ? { account } : {}) }),
+        body: JSON.stringify({ pane: paneParam, key, ...(account ? { account } : {}), ...(expectSession ? { expect_session: expectSession } : {}) }),
       })
       if (r.status === 401) {
         setSignedOut(true)
@@ -1214,6 +1216,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const herdrPeek = peek && "multiplexer" in peek && peek.multiplexer === "herdr" ? peek : null
   const tmuxPeek = peek && !("multiplexer" in peek) ? peek : null
   const resolved = tmuxPeek?.resolved ?? null
+  // The list names the session the person chose; the peek names the one the server found behind the pane
+  // number. When they differ, the number answers for another session (another account's pane of the same
+  // number, or a number tmux gave again after it restarted): the composer types nothing into it.
+  const movedTo = target.kind === "tmux" && resolved?.session_name && expectSession && resolved.session_name !== expectSession ? resolved.session_name : null
 
   // Client-side command preview — instant, no server round-trip. Intentionally
   // mirrors @miadi/tide's buildSendKeysPlan / buildHerdrSendKeysPlan rather than
@@ -1233,7 +1239,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     return submitEnter ? [literal, submit] : [literal]
   })()
 
-  const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
+  const session = target.kind === "tmux" ? (movedTo ? expectSession : (resolved?.session_name ?? target.pane.session_name ?? null)) : null
   // With the Enter switch off the text is typed into the pane and not submitted: the button says so
   // (Guillaume, 2026-11-22, Q3 of jgwill/Miadi#1082).
   const sendLabel = steerLoading ? (submitEnter ? "Sending" : "Typing") : submitEnter ? "Send" : "Type"
@@ -1660,13 +1666,15 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               value={message}
               onChange={e => setMessage(e.target.value)}
               onKeyDown={e => {
+                if (movedTo) return
                 if (e.key !== "Enter" || e.nativeEvent.isComposing) return
                 if (e.metaKey || e.ctrlKey || (keyboard && !e.shiftKey)) {
                   e.preventDefault()
                   sendSteer()
                 }
               }}
-              placeholder={placeholder}
+              placeholder={movedTo ? `Blocked: pane ${displayId} now answers for ${movedTo}, not ${expectSession}. Refresh the list.` : placeholder}
+              disabled={Boolean(movedTo)}
               aria-label={`Message to ${displayTitle ?? displayId}`}
               aria-describedby={message.length >= COUNT_FROM ? "tide-steer-count" : undefined}
               rows={1}
@@ -1678,7 +1686,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               // Keep the field focused: on a phone a send that blurs it drops the keyboard mid-conversation.
               onMouseDown={e => e.preventDefault()}
               onClick={sendSteer}
-              disabled={steerLoading || !message.trim() || overCap}
+              disabled={steerLoading || !message.trim() || overCap || Boolean(movedTo)}
               className="tide-send tide-inspector__tap"
               data-ready={message.trim() && !overCap ? "yes" : "no"}
               title={overCap ? `Too long to send: ${(message.length - cap).toLocaleString("en-US")} characters over the ${cap.toLocaleString("en-US")} a pane takes` : submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}

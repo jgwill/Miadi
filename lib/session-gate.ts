@@ -76,7 +76,7 @@ export function gateDecision(held: { capability: SessionCapability | null; act: 
 const pExecFile = promisify(execFile)
 
 /** The session a pane sits in, asked of the account's own tmux. Null when the pane is gone or the account does not answer. */
-async function paneSession(account: TideAccount, other: boolean, pane: string): Promise<string | null> {
+export async function paneSession(account: TideAccount, other: boolean, pane: string): Promise<string | null> {
   try {
     const id = doorPane(pane)
     const out = other ? await accountRead(account.user, { verb: "pane-session", pane: id }) : (await pExecFile(process.env.TIDE_TMUX_BIN?.trim() || "tmux", ["display-message", "-p", "-t", id, "#{session_name}"], { timeout: 5_000 })).stdout
