@@ -15,11 +15,12 @@
 
 | relative | where | what for |
 |---|---|---|
-| tide runtime (`ironsilk`, `tide` CLI) | `runtime/tide-runtime/tide_runtime/agent_restore.py`, `pane_agents.py`, `pane_drafts.py` | the restore, the agent in each pane, the drafts |
-| `@miadi/hooks-core` | `packages/hooks-core` | `prompt.submit` across agent kinds |
-| `@miadi/hooks-interpreter` | `packages/hooks-interpreter` | reading a session: mission, state, what it waits on |
+| tide runtime (`ironsilk`, `tide` CLI) | `runtime/tide-runtime/tide_runtime/agent_restore.py`, `steering.py`, `pane_agents.py`, `pane_drafts.py` | the restore, the last steer of each session, the agent in each pane, the drafts |
+| the steering line | jgwill/miadi-orchestration-kit `claude/miadi-session-observability/hooks/claude_hooks/steering_ledger.sh`, plugin 0.1.61, kit#180 | `<sessiondata>/data/steering.jsonl`: one line per prompt, never its words. A change to its fields starts there. |
+| `@miadi/hooks-core` | `packages/hooks-core` | `prompt.submit` across agent kinds (Phase 2) |
+| `@miadi/hooks-interpreter` | `packages/hooks-interpreter` | reading a session: mission, state, what it waits on (`digest`, `activity`) |
 | the binding line | `<sessiondata>/data/terminal_bindings.jsonl` | session id to pane |
-| Claude Code prompt history | `~/.claude/history.jsonl` | when a person typed into which session |
+| Claude Code prompt history | `~/.claude/history.jsonl` | when a prompt was typed into which session; it also holds the restore's briefings, which `steering.py` sets aside |
 
 ## Relied on by
 
@@ -33,13 +34,15 @@
 | relative | where | relation |
 |---|---|---|
 | `@miadi/tide`, `@miadi/tide-contract`, `/tide` cockpit | `packages/tide`, `packages/tide-contract`, `app/tide` | the cockpit's sends are steering, and the cockpit can show the return |
-| restore drafts | jgwill/Miadi#1156 | the draft phase this reorders |
+| restore drafts | jgwill/Miadi#1156 | its desired state is implemented on this branch: the newest draft per pane, the older ones dismissed, none waited on. It closes with the release that carries it. |
 | session-return bootstrap map | jgwill/Miadi#858 | recovery of the whole factory |
 | Session continuity | miadi-chronicle://579 | the practice told from a session that lived it |
+| the Codex plan of 2026-11-30 | Codex session `261130-Tide-Design-interactive-session-restore`, rollout `~/.codex/sessions/2026/11/30/rollout-2026-11-30T13-44-37-01a22dc5-f456-72d2-8ce5-c5524de3d0a2.jsonl` on gaia | standing duties, the 60-minute briefing threshold, parked sessions and the Recovery view: `SPEC.md` § Phase 2 |
 
 ## Holds a decision
 
 | decision | who holds it |
 |---|---|
 | what counts as a person's steer; the first wave's size | Guillaume, in Episode 586 (miadi-chronicle://586), circle miadi-circle://circle:1796308435299:cepahh |
+| who answers for the `mail-watch` duty, and which other sessions become duties | Guillaume (`tide agents duty add`, `--accountable`) |
 | shipping a new restore order to gaia | Guillaume, through the `miadi-tide` delivery (`RELEASE.md`) |
