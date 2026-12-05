@@ -964,9 +964,13 @@ def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
         if run_it and r.action != "return":
             continue
         shown.append(r)
+    from tide_runtime.agent_return import accept_credit_switches
+    switched = accept_credit_switches(dry=not run_it)
     if fmt == "json":
         click.echo(json.dumps([r.to_dict() for r in shown], indent=2))
         return
+    for pane, name in switched:
+        click.echo(f"{'accepted' if run_it else 'would accept'} the switch off a usage-credits model in {pane} ({name})")
     for r in shown:
         line = f"{r.action} {r.session_id[:8]} {r.tmux_session or '-'} {r.pane_id or '-'}: {r.reason}"
         click.echo(line + (f" -> {r.came_back}" if r.came_back else ""))

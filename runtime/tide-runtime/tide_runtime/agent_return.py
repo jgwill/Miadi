@@ -32,6 +32,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -262,3 +264,50 @@ def carry_out(r: Return, work: Work, plan, *, run: Callable | None = None,
     except OSError:
         pass
     return r
+
+
+CREDITS_DIALOG = "now runs on usage credits"
+SWITCH_CHOSEN = re.compile(r"❯\s*Switch to [^\n]+ and continue")
+
+
+def on_credits_dialog(screen: str) -> bool:
+    """True when the bottom of ``screen`` is Claude Code's usage-credits dialog with the switch selected."""
+    tail = "\n".join(screen.splitlines()[-16:])
+    return CREDITS_DIALOG in tail and "Enter to confirm" in tail and bool(SWITCH_CHOSEN.search(tail))
+
+
+def agent_panes() -> list[tuple[str, str]]:
+    """Each tmux pane that runs Claude Code: (pane id, session name)."""
+    out = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{pane_current_command}\t#{session_name}"],
+                         capture_output=True, text=True, timeout=10).stdout
+    return [(pane, name) for pane, command, name in (line.split("\t", 2) for line in out.splitlines() if line.count("\t") == 2)
+            if command == "claude" and re.match(r"^%[0-9]+$", pane)]
+
+
+def accept_credit_switches(*, panes: Callable[[], list[tuple[str, str]]] = agent_panes,
+                           screen_of: Callable[[str], str | None] | None = None,
+                           press: Callable[[str], None] | None = None, own: str | None = None,
+                           cannot_pay: Callable[[], bool] | None = None, dry: bool = False) -> list[tuple[str, str]]:
+    """Press Enter in each agent pane stopped at "Fable now runs on usage credits" with "Switch to … and
+    continue" selected, when the account cannot pay with credits: the switch is what the person would
+    choose. Guillaume, 2026-12-05, after two crashes stopped the resumed sessions there: accepting it
+    "should be automated". Returns the (pane, session) answered."""
+    from tide_runtime import agent_open as ao
+    from tide_runtime.launchers import account_model
+
+    cannot_pay = cannot_pay or (lambda: account_model("claude-fable") != "claude-fable")
+    if not cannot_pay():
+        return []
+    screen_of = screen_of or ao.pane_screen
+    press = press or (lambda pane: subprocess.run(["tmux", "send-keys", "-t", pane, "Enter"], check=True, timeout=10))
+    own = os.environ.get("TMUX_PANE", "") if own is None else own
+    answered: list[tuple[str, str]] = []
+    for pane, name in panes():
+        if pane == own:
+            continue
+        screen = screen_of(pane)
+        if screen and on_credits_dialog(screen):
+            if not dry:
+                press(ao.checked_pane(pane))
+            answered.append((pane, name))
+    return answered
