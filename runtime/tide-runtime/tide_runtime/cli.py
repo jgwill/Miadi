@@ -885,6 +885,28 @@ def agents_resume(target: str | None, print_only: bool) -> None:
             raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
 
 
+@agents.command("transcript")
+@click.argument("session")
+@click.option("--limit", default=0, type=int, help="Newest entries to return; 0 returns the whole dialogue.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--verbatim", is_flag=True, default=False, help="Keep each tool call's whole input and result.")
+def agents_transcript(session: str, limit: int, fmt: str, verbatim: bool) -> None:
+    """The dialogue of one agent session by its id, running or not: the human inputs and the agent's
+    replies from its transcript, the way `tide operator transcript` reads a pane's. SESSION is a
+    session id, or its first 8 characters or more. Exits 4 when it cannot be read."""
+    from tide_runtime.transcript import format_dialogue, session_dialogue
+
+    result = session_dialogue(session, limit=max(0, limit), verbatim=verbatim)
+    if fmt == "json":
+        click.echo(json.dumps(result, indent=2))
+    elif result["error"]:
+        click.echo(result["error"], err=True)
+    else:
+        click.echo(format_dialogue(result["entries"], verbatim=verbatim))
+    if result["error"]:
+        sys.exit(4)
+
+
 @agents.command("open")
 @click.argument("session")
 @click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))

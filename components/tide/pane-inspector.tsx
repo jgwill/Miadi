@@ -357,7 +357,7 @@ interface HerdrPeekData {
 }
 
 /** `/api/tide/transcript` — mirrors @miadi/tide's TideTranscriptResult (jgwill/Miadi#726). */
-interface DialogueEntry {
+export interface DialogueEntry {
   role: "human" | "agent" | "tools" | "note"
   kind: string
   text: string
@@ -366,7 +366,7 @@ interface DialogueEntry {
   tools?: DialogueTool[]
 }
 /** A Code Mode script carries its number and the calls it made (jgwill/Miadi#1113). */
-interface DialogueTool {
+export interface DialogueTool {
   name: string
   brief: string
   pending?: boolean
@@ -452,7 +452,7 @@ const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const
  * (`data-entry`) so the history bar can go to it, and the entry a search stands
  * on is marked and, for a group of calls, opened to one line per call.
  */
-function DialogueView({ entries, verbatim = false, query = "", current = -1 }: { entries: DialogueEntry[]; verbatim?: boolean; query?: string; current?: number }) {
+export function DialogueView({ entries, verbatim = false, query = "", current = -1 }: { entries: DialogueEntry[]; verbatim?: boolean; query?: string; current?: number }) {
   const now = new Date()
   const hit = (i: number) => (i === current ? "current" : undefined)
   const at = (iso: string) => (iso ? new Date(iso).toLocaleString() : undefined)

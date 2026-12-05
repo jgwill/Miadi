@@ -7,7 +7,9 @@
  * The list is GET /api/tide/sessions (lib/tide-sessions.ts). Restore is POST /api/tide/agents/open:
  * the plan first (where it opens, from which folder, with which launch alias), then `run` with the
  * plan's fingerprint, so what starts is what the person saw. Several can be restored in a row, one
- * at a time. Nothing is typed into a pane that exists: an open tmux session gets a new window.
+ * at a time. A session comes back in the pane it last ran in when that pane holds an idle shell, or
+ * else in a new window; nothing is typed into a pane that exists. Unfolding a row shows what the
+ * session was doing (components/tide/session-content.tsx).
  *
  * No motion: the list never animates, and a wait is said in words (a person who reads this has a
  * photosensitivity that flashing and spinning make worse).
@@ -17,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ChevronDown, ChevronRight, CircleStop, History, Hourglass, Play, RefreshCw, RotateCcw, Search, SquareArrowOutUpRight, X } from "lucide-react"
 import { placeMatches, type AgentSessionFold, type SessionCounts, type SessionFilter, type SessionPlace } from "@/lib/tide-sessions"
 import { copyText } from "@/components/tide/copy-chip"
+import { SessionContentView, SESSION_CONTENT_CSS } from "@/components/tide/session-content"
 
 type Place = SessionPlace & { earlier_count: number }
 
@@ -131,6 +134,7 @@ export const SESSIONS_CARD_CSS = `
   .tide-place__sub .tide-place__wide { display: none; }
   .tide-place__act { padding: 0 8px; }
 }
+${SESSION_CONTENT_CSS}
 `
 
 function ago(iso: string | null | undefined, now: number): string {
@@ -496,6 +500,7 @@ export function SessionsCard({
 
             {isOpen && (
               <div className="tide-place__unfold">
+                <SessionContentView sessionId={id} />
                 <dl className="tide-place__facts">
                   <dt>session</dt>
                   <dd><button type="button" className="tide-place__copy" onClick={() => void copyText(id)} title="Copy the session id">{id}</button></dd>

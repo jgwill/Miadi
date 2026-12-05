@@ -1,11 +1,10 @@
 import { hostname, userInfo } from "node:os"
-import { statSync } from "node:fs"
 import { NextRequest, NextResponse } from "next/server"
-import { bindingLinePath, readBindingLines } from "@miadi/hooks-interpreter"
 import { listPaneAgents, TideError } from "@miadi/tide"
 import { requireApiAccess } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
-import { compactPlace, foldAgentSessions, isSessionFilter, placeMatches, sessionPlaces, type AgentSessionFold } from "@/lib/tide-sessions"
+import { compactPlace, isSessionFilter, placeMatches, sessionPlaces } from "@/lib/tide-sessions"
+import { sessionFolds } from "@/lib/tide-sessions-server"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -21,6 +20,7 @@ export const runtime = "nodejs"
  *   place   one place, with its earlier sessions   optional
  *   limit   1–2000                                 default 2000
  *
+ * What one session was doing is GET /api/tide/sessions/content (lib/tide-session-content.ts).
  * Bringing one back is POST /api/tide/agents/open: its plan first, then `run` with the plan's
  * fingerprint. Nothing here starts anything.
  *
@@ -28,18 +28,6 @@ export const runtime = "nodejs"
  * the people who run it: the cockpit is for admins, and this asks the write tier, as
  * GET /api/session does, and the factory seat's read.
  */
-
-let cache: { path: string; size: number; mtime: number; folds: AgentSessionFold[] } | null = null
-
-function folds(): AgentSessionFold[] {
-  const path = bindingLinePath()
-  const st = statSync(path, { throwIfNoEntry: false })
-  if (!st) return []
-  if (cache && cache.path === path && cache.size === st.size && cache.mtime === st.mtimeMs) return cache.folds
-  const all = [...foldAgentSessions(readBindingLines(path), hostname()).values()]
-  cache = { path, size: st.size, mtime: st.mtimeMs, folds: all }
-  return all
-}
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
 
@@ -66,7 +54,7 @@ export async function GET(req: NextRequest) {
   }
   let read
   try {
-    read = sessionPlaces(folds(), panes)
+    read = sessionPlaces(sessionFolds(), panes)
   } catch (err) {
     return json({ error: `the binding line could not be read: ${err instanceof Error ? err.message : String(err)}` }, 503)
   }

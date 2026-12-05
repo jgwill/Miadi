@@ -481,6 +481,59 @@ export async function transcript(
   }
 }
 
+/**
+ * The dialogue of one agent session by its id, whether it runs or not (`tide agents transcript`,
+ * ironsilk 0.9.98): the Sessions tab shows what a cut or closed session was doing before it is
+ * restored or closed. Same shape as `transcript()`. A session tide cannot read answers its error
+ * in `error`, not a throw.
+ */
+export async function sessionTranscript(
+  session: string,
+  limit = 0,
+  opts?: TideRunOptions & { verbatim?: boolean },
+): Promise<TideTranscriptResult> {
+  const key = session.trim().toLowerCase()
+  if (!AGENT_SESSION_KEY.test(key)) {
+    throw new TideError(`session must be a session id or its first 8 characters or more: ${JSON.stringify(session)}`)
+  }
+  const { verbatim, ...runOpts } = opts ?? {}
+  const args = ["agents", "transcript", key, "--limit", String(Math.max(0, Math.trunc(limit))), "--format", "json", ...(verbatim ? ["--verbatim"] : [])]
+  const bin = await resolveTideBin()
+  const timeoutMs = runOpts.timeoutMs ?? 20_000
+  const startedAt = Date.now()
+  const parse = (stdout: string): TideTranscriptResult | null => {
+    try {
+      const r = JSON.parse(stdout) as TideTranscriptResult
+      return r && typeof r === "object" && Array.isArray(r.entries) ? r : null
+    } catch {
+      return null
+    }
+  }
+  let result: TideTranscriptResult | null
+  try {
+    const res = await pExecFile(bin, args, { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
+    result = parse(res.stdout)
+  } catch (err) {
+    const e = err as { code?: unknown; killed?: boolean; stdout?: string; stderr?: string }
+    result = typeof e.code === "number" && !e.killed ? parse(e.stdout ?? "") : null
+    if (!result) throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  if (!result) throw new TideError("tide agents transcript answered no dialogue")
+  return {
+    ...result,
+    entries: result.entries.map(entry => ({
+      ...entry,
+      text: sanitizeSecrets(entry.text ?? ""),
+      ...(entry.tools ? { tools: entry.tools.map(tool => ({
+        ...tool,
+        brief: sanitizeSecrets(tool.brief ?? ""),
+        ...(typeof tool.input === "string" ? { input: sanitizeSecrets(tool.input) } : {}),
+        ...(typeof tool.result === "string" ? { result: sanitizeSecrets(tool.result) } : {}),
+      })) } : {}),
+    })),
+  }
+}
+
 /** Operator cockpit — build a reviewed steer proposal (no send). `pane` is the numeric index. */
 export function steerProposal(
   pane: string,

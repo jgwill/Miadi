@@ -458,6 +458,43 @@ def pane_dialogue(target: str, limit: int = 0, verbatim: bool = False) -> dict:
     return result
 
 
+def session_dialogue(key: str, limit: int = 0, verbatim: bool = False, bindings: Path | None = None,
+                     projects_dir: Path | None = None) -> dict:
+    """The dialogue of an agent session named by its id or an 8-character prefix, whether it runs or
+    not: the binding line names its folder and transcript, read as for a pane. Guillaume, 2026-12-04,
+    before restoring or closing a session: to be "in relation to what was there, not just the name"."""
+    from tide_runtime.agent_open import last_start, session_records
+    from tide_runtime.pane_agents import agent_from_binding
+
+    result: dict = {"target": key, "pane_id": None, "agent": None, "transcript": None,
+                    "total": 0, "entries": [], "error": None}
+    try:
+        session_id, records = session_records(key, bindings)
+    except ValueError as error:
+        result["error"] = str(error)
+        return result
+    agent = agent_from_binding(last_start(records))
+    result["agent"] = {key_: agent.get(key_) for key_ in ("session_id", "kind", "name", "cwd", "launch_alias")}
+    if agent["kind"] != "claude":
+        result["error"] = f"no transcript reader for {agent['kind']} agents"
+        return result
+    recorded = next((str(r["transcript_path"]) for r in reversed(records) if r.get("transcript_path")), "")
+    path = Path(recorded) if recorded and Path(recorded).is_file() else claude_transcript_path(
+        session_id, agent["cwd"], **({"projects_dir": projects_dir} if projects_dir else {}))
+    if path is None:
+        result["error"] = f"no transcript found for session {session_id}"
+        return result
+    result["transcript"] = str(path)
+    try:
+        entries = read_dialogue(path, verbatim=verbatim)
+    except OSError as error:
+        result["error"] = f"transcript unreadable: {error}"
+        return result
+    result["total"] = len(entries)
+    result["entries"] = [_redacted(entry) for entry in (entries[-limit:] if limit > 0 else entries)]
+    return result
+
+
 def format_dialogue(entries: list[dict], verbatim: bool = False) -> str:
     """Plain text for a terminal: one block per entry. ``verbatim`` prints each tool call's
     input and result whole, as ``read_dialogue(verbatim=True)`` kept them."""
