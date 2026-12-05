@@ -70,6 +70,7 @@ export const SESSIONS_CARD_CSS = `
 .tide-sessions__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tide-sessions__search { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border: 1px solid #404040; border-radius: 9px; background: #151515; color: #959595; }
 .tide-sessions__search:focus-within { border-color: #d4a843; }
+.tide-sessions__search input::-webkit-search-cancel-button { display: none; }
 .tide-sessions__search input { flex: 1 1 auto; min-width: 0; height: 32px; border: 0; outline: none; background: transparent; color: #f9f9f9; font: inherit; font-size: 16px; }
 .tide-sessions__filters { display: flex; flex-wrap: wrap; gap: 4px; }
 .tide-sessions__filter { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid #404040; border-radius: 17px; background: transparent; color: #d0d0d0; font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -349,7 +350,7 @@ export function SessionsCard({
           <button type="button" className="tide-sessions__filter miadi-press" aria-pressed={openOnly} onClick={() => { setOpenOnly(v => !v); setShown(SHOWN) }}
             title={openOnly ? "Showing only sessions whose tmux session is open now. Press to show the closed ones too." : "Showing closed tmux sessions too. Press to show only the open ones."}>
             tmux open only
-            {counts && <span>{counts.open_down}</span>}
+            {answer && <span>{answer.places.filter(x => x.state !== "running" && (filter === "all" || x.state === filter) && x.tmux_open).length}</span>}
           </button>
         )}
       </div>
@@ -431,7 +432,7 @@ export function SessionsCard({
                   <span className="tide-place__name">{p.key}</span>
                   <span className="tide-place__sub">
                     <span>{p.state === "running" ? <b>running</b> : p.state === "cut" ? <b>cut</b> : "exited"} {ago(c.last_seen, now)}</span>
-                    {c.team && <span>{c.team}</span>}
+                    {c.team && c.team !== "unassigned" && <span>{c.team}</span>}
                     {c.agent && c.agent !== "claude" && <span>{c.agent}</span>}
                     {p.state !== "running" && <span className="tide-place__wide">{p.tmux_open ? "tmux open" : "tmux closed"}</span>}
                     {p.earlier_count > 0 && <span className="tide-place__wide">+{p.earlier_count} earlier</span>}
