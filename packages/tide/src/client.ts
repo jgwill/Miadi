@@ -653,8 +653,8 @@ export interface TideAgentOpenPlan {
   pane_id: string
   command: string[]
   how: string
-  /** `new-session`, or `new-window` in a session of its name that exists. */
-  target: "" | "new-session" | "new-window"
+  /** `new-session`; `in-pane`, the idle shell of the pane it last ran in (ironsilk ≥ 0.9.97); or `new-window` in a session of its name that exists. */
+  target: "" | "new-session" | "new-window" | "in-pane"
   tmux_commands: string[]
   last_seen: string
   /** A headless call, opened as a conversation without its prompt. */

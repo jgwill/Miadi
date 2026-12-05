@@ -7,8 +7,11 @@ and under which tmux name. The running tmux server says whether it runs now.
 
 - ``running``: the pane it runs in. Nothing starts.
 - ``resume``: the command that resumes it (``resume_argv``, the one ``tide agents restore``
-  types), run in a new tmux session of its last tmux name, or in a new window of that session
-  when a session of that name already exists. Nothing is typed into a pane that exists. The new
+  types), run in a new tmux session of its last tmux name. When a session of that name exists,
+  it runs in the pane the agent last ran in, when that pane holds an idle shell with nothing
+  typed at its prompt (tmux-resurrect brings a pane back that way after a crash): the shell is
+  replaced by the agent and the pane keeps its id. Otherwise it runs in a new window of that
+  session. Nothing is typed into a pane that exists. The new
   pane keeps a shell after the agent exits (``pane_command``), as a companion seat's does.
 - ``refused``: why it cannot be opened (no binding line, it runs outside tmux, its folder is gone,
   no rule resumes its kind).
@@ -41,6 +44,9 @@ REFUSED = "refused"
 
 NEW_SESSION = "new-session"
 NEW_WINDOW = "new-window"
+# the pane it last ran in, an idle shell, respawned with the agent (Guillaume, 2026-12-04: "I don't want
+# a new one to be created" when the session's tmux session came back from a crash holding shells)
+IN_PANE = "in-pane"
 
 # A Claude session id, or the first 8 or more characters of one.
 _SESSION_KEY = re.compile(r"^[0-9a-f]{8}(?:[0-9a-f-]{0,28})$")
@@ -209,7 +215,7 @@ def transcript_refusal(records: list[dict], session_id: str, home: Path,
 
 def plan_fingerprint(plan: "AgentOpenPlan") -> str:
     """What the person approves: where it opens, from where, with which command."""
-    body = json.dumps([plan.target, plan.tmux_session, plan.cwd, plan.command])
+    body = json.dumps([plan.target, plan.tmux_session, plan.cwd, plan.command] + ([plan.pane_id] if plan.target == IN_PANE else []))
     return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
@@ -295,6 +301,7 @@ def build_open_plan(
     transcript_exists: Callable[[str], bool] = os.path.exists,
     opened: Path | None = None,
     pane_alive: Callable[[str], bool] = lambda pane_id: False,
+    idle_pane: Callable[[str, int | None, int | None], str | None] = lambda name, window, pane: None,
 ) -> AgentOpenPlan:
     """Where session ``key`` runs, or how it would be resumed. Raises ``ValueError`` for an unknown key."""
     session_id, records = session_records(key, bindings)
@@ -356,7 +363,16 @@ def build_open_plan(
     plan.state = RESUME
     plan.command = command
     plan.tmux_session = name
-    if session_exists(name):
+    idle = idle_pane(name, *recorded_place(records, name)) if session_exists(name) else None
+    if idle:
+        plan.target = IN_PANE
+        plan.pane_id = idle
+        plan.reason = (f"a tmux session named {name} exists without it, and the pane it last ran in ({idle}) "
+                       f"holds an idle shell: it comes back in that pane")
+        plan.tmux_commands = [
+            f"tmux respawn-pane -k -t {shlex.quote(idle)} -c {shlex.quote(plan.cwd)} {shlex.quote(pane_command(launch))}"
+        ]
+    elif session_exists(name):
         plan.target = NEW_WINDOW
         plan.reason = f"a tmux session named {name} exists without it: it opens in a new window there"
         plan.tmux_commands = [
@@ -377,6 +393,8 @@ def build_open_plan(
 def tmux_argv(plan: AgentOpenPlan) -> list[str]:
     """The tmux call that carries out a ``resume`` plan, as an argument list (no shell)."""
     launch = pane_command(shlex.join(plan.command))
+    if plan.target == IN_PANE:
+        return ["tmux", "respawn-pane", "-k", "-t", plan.pane_id, "-c", plan.cwd, launch]
     if plan.target == NEW_WINDOW:
         return ["tmux", "new-window", "-d", "-P", "-F", "#{pane_id}", "-t", f"={plan.tmux_session}:",
                 "-c", plan.cwd, launch]
@@ -393,7 +411,8 @@ def execute_open_plan(plan: AgentOpenPlan,
     result = runner(tmux_argv(plan))
     if result.returncode != 0:
         raise RuntimeError(f"tmux {plan.target} failed: {(result.stderr or '').strip() or result.returncode}")
-    plan.pane_id = (result.stdout or "").strip().splitlines()[0] if (result.stdout or "").strip() else ""
+    if plan.target != IN_PANE:  # respawn-pane prints nothing, and the pane keeps its id
+        plan.pane_id = (result.stdout or "").strip().splitlines()[0] if (result.stdout or "").strip() else ""
     return plan
 
 
@@ -434,6 +453,45 @@ def opening_lock(opened: Path, session_id: str):
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def recorded_place(records: list[dict], name: str) -> tuple[int | None, int | None]:
+    """The window and pane the session last ran in under tmux session ``name``, from its binding lines."""
+    for record in reversed(records):
+        tmux = record.get("tmux") if isinstance(record.get("tmux"), dict) else None
+        if tmux and tmux.get("session") == name:
+            window, pane = tmux.get("window"), tmux.get("pane")
+            return (window if isinstance(window, int) else None, pane if isinstance(pane, int) else None)
+    return (None, None)
+
+
+def idle_shell_pane(name: str, window: int | None, pane: int | None) -> str | None:
+    """The pane of tmux session ``name`` an agent can come back in: the one at ``window.pane``, or the
+    session's only pane, when it holds a shell at its prompt with nothing typed there. None otherwise."""
+    from tide_runtime.pane_drafts import SHELLS, draft_from_screen, prompt_pattern
+    try:
+        listed = subprocess.run(["tmux", "list-panes", "-s", "-t", f"={name}", "-F",
+                                 "#{window_index} #{pane_index} #{pane_id} #{pane_current_command}"],
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if listed.returncode != 0:
+        return None
+    panes = [line.split(" ", 3) for line in listed.stdout.splitlines() if line.count(" ") >= 3]
+    chosen = next((p for p in panes if window is not None and pane is not None and p[0] == str(window) and p[1] == str(pane)), None)
+    if chosen is None and len(panes) == 1:
+        chosen = panes[0]
+    if chosen is None or chosen[3].strip() not in SHELLS:
+        return None
+    try:
+        screen = subprocess.run(["tmux", "capture-pane", "-p", "-J", "-t", chosen[2]],
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    draft = draft_from_screen(screen.stdout, prompt_pattern()) if screen.returncode == 0 else None
+    if draft is None or draft.strip():
+        return None  # not at a prompt it can read, or a person's words typed there: never replaced
+    return chosen[2]
 
 
 def tmux_session_exists(name: str) -> bool:

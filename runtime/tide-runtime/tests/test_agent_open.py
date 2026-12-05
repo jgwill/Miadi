@@ -13,6 +13,8 @@ from tide_runtime.agent_open import (
     OPENING_SECONDS,
     NEW_SESSION,
     NEW_WINDOW,
+    IN_PANE,
+    recorded_place,
     REFUSED,
     RESUME,
     RUNNING,
@@ -57,7 +59,7 @@ def start(sid: str = SID, **extra) -> dict:
 
 
 def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewhere=None, folder=True,
-             transcript=True, opened=None, alive=False):
+             transcript=True, opened=None, alive=False, idle=None):
     return build_open_plan(
         key,
         bindings=path,
@@ -70,6 +72,7 @@ def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewher
         transcript_exists=lambda p: transcript,
         opened=opened,
         pane_alive=lambda pane_id: alive,
+        idle_pane=lambda name, window, pane: idle(name, window, pane) if idle else None,
     )
 
 
@@ -204,3 +207,41 @@ def test_the_fingerprint_names_what_the_person_approves(tmp_path: Path) -> None:
     assert a.fingerprint == plan_fingerprint(a) and len(a.fingerprint) == 16
     assert a.fingerprint != b.fingerprint
     assert plan_for(bindings(tmp_path, start()), running=RunningPane("t8", 0, 0, "%1")).fingerprint == ""
+
+
+def test_an_idle_shell_where_it_last_ran_takes_it_back_and_keeps_its_id(tmp_path: Path) -> None:
+    asked: list[tuple] = []
+
+    def idle(name, window, pane):
+        asked.append((name, window, pane))
+        return "%13"
+
+    plan = plan_for(bindings(tmp_path, start()), exists=True, idle=idle)
+    assert asked == [("t8-missions", 0, 0)], "the pane it last ran in is the one asked about"
+    assert plan.state == RESUME and plan.target == IN_PANE and plan.pane_id == "%13"
+    assert tmux_argv(plan)[:7] == ["tmux", "respawn-pane", "-k", "-t", "%13", "-c", "/a/src/Miadi-18"]
+    seen: list[list[str]] = []
+
+    def run(argv: list[str]) -> subprocess.CompletedProcess:
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    assert execute_open_plan(plan, run).pane_id == "%13", "respawn-pane prints nothing; the pane keeps its id"
+    assert seen == [tmux_argv(plan)]
+
+
+def test_no_idle_shell_there_opens_a_new_window_as_before(tmp_path: Path) -> None:
+    plan = plan_for(bindings(tmp_path, start()), exists=True, idle=lambda name, window, pane: None)
+    assert plan.target == NEW_WINDOW
+
+
+def test_the_fingerprint_of_an_in_pane_plan_names_the_pane(tmp_path: Path) -> None:
+    a = plan_for(bindings(tmp_path, start()), exists=True, idle=lambda *_: "%13")
+    b = plan_for(bindings(tmp_path, start()), exists=True, idle=lambda *_: "%14")
+    assert a.fingerprint != b.fingerprint
+
+
+def test_the_recorded_place_is_the_last_line_under_that_name() -> None:
+    records = [start(tmux={"session": "x", "window": 2, "pane": 1}), start(tmux={"session": "t8-missions", "window": 0, "pane": 3}), {"event": "session.end"}]
+    assert recorded_place(records, "t8-missions") == (0, 3)
+    assert recorded_place(records, "nowhere") == (None, None)

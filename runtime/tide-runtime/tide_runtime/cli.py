@@ -898,9 +898,11 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
 
     SESSION is a session id, or its first 8 characters or more. When it runs in a pane, the
     answer is that pane and nothing starts. When it does not, the plan resumes it with its launch
-    alias in a new tmux session of the name it last ran under, or in a new window of that session
-    when one of that name exists. Nothing is typed into an existing pane, and a headless call opens
-    as a conversation without its prompt. Dry run by default. Exits 4 when it cannot be opened (it
+    alias in a new tmux session of the name it last ran under. When one of that name exists, it
+    comes back in the pane it last ran in when that pane holds an idle shell with nothing typed
+    (the shell is replaced, the pane keeps its id), or else in a new window of that session.
+    Nothing is typed into an existing pane, and a headless call opens as a conversation without
+    its prompt. Dry run by default. Exits 4 when it cannot be opened (it
     runs outside tmux, it belongs to another account, its folder is gone, no rule resumes it) or
     when --expect names another plan.
     """
@@ -911,6 +913,7 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
         execute_open_plan,
         find_running_pane,
         format_open_plan,
+        idle_shell_pane,
         mark_opened,
         opening_lock,
         session_records,
@@ -923,7 +926,8 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
 
     def plan_for(key: str):
         return build_open_plan(key, find_running=find_running_pane, session_exists=tmux_session_exists,
-                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive)
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive,
+                               idle_pane=idle_shell_pane)
 
     def answer(plan, executed: bool) -> None:
         if fmt == "json":

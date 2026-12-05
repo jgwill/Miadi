@@ -39,7 +39,7 @@ interface OpenPlan {
   tmux_session: string
   pane_id: string
   command: string[]
-  target: "" | "new-session" | "new-window"
+  target: "" | "new-session" | "new-window" | "in-pane"
   last_seen: string
   headless: boolean
   fingerprint: string
@@ -161,6 +161,7 @@ function howItEnded(s: AgentSessionFold): string {
 }
 
 function whereItOpens(plan: OpenPlan): string {
+  if (plan.target === "in-pane") return `in pane ${plan.pane_id} of the tmux session ${plan.tmux_session}, where it last ran. The idle shell there gives its place to the agent: no new window, and nothing typed.`
   if (plan.target === "new-window") return `in a new window of the tmux session ${plan.tmux_session}, which is open now. Its other windows are left as they are.`
   if (plan.target === "new-session") return `in a new tmux session named ${plan.tmux_session}.`
   return `in tmux session ${plan.tmux_session}.`
@@ -461,7 +462,7 @@ export function SessionsCard({
                   <>
                     {step.note && <p><b>{step.note}</b></p>}
                     <p>Resumes <code>{step.plan.name || id.slice(0, 8)}</code> {whereItOpens(step.plan)}</p>
-                    <p>From <code>{step.plan.cwd}</code> with <code>{step.plan.launch_alias || "its agent"}</code>. Nothing is typed into a pane that exists.{step.plan.headless ? " It was a headless call: it opens as a conversation, without its prompt." : ""}</p>
+                    <p>From <code>{step.plan.cwd}</code> with <code>{step.plan.launch_alias || "its agent"}</code>.{step.plan.headless ? " It was a headless call: it opens as a conversation, without its prompt." : ""}{step.plan.target === "new-window" ? " Its old pane is not an idle shell (an agent or a person's words are there), so it gets a window of its own." : ""}</p>
                     <details>
                       <summary>The command</summary>
                       <pre>{step.plan.command.join(" ")}</pre>
