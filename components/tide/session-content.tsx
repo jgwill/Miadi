@@ -123,7 +123,7 @@ export function SessionContentView({ sessionId }: { sessionId: string }) {
   if (error) return <div className="tide-sessions__error">What it was doing could not be read: {error}</div>
   if (!content) return <div className="tide-sessions__note tide-sessions__note--muted">Reading what it was doing…</div>
 
-  const lastWords = content.typed_last?.text ?? content.recent_prompts[content.recent_prompts.length - 1]?.text ?? null
+  const lastWords = content.last_words?.text ?? null
   const offOrigin = content.commits.filter(c => c.on_origin === false).length
   const facts = [
     plural(content.prompts_from_person, "prompt") + " from you",
@@ -149,7 +149,7 @@ export function SessionContentView({ sessionId }: { sessionId: string }) {
           )}
           {lastWords && lastWords !== content.mission && (
             <div className="tide-sc__block">
-              <span className="tide-sc__label">Your last words{content.typed_last?.at ? ` · ${ago(content.typed_last.at)}` : ""}</span>
+              <span className="tide-sc__label">Your last words{content.last_words?.at ? ` · ${ago(content.last_words.at)}` : ""}</span>
               <Clamped text={lastWords} className="tide-sc__person" />
             </div>
           )}

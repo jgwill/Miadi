@@ -36,6 +36,11 @@ export interface SessionContent {
   /** the person's newest prompts, oldest first, at most 3 */
   recent_prompts: { seq: number; text: string }[]
   typed_last: { at: string | null; text: string | null } | null
+  /**
+   * The person's last words as the tab shows them: the digest keeps typed_last at 200 characters
+   * and the newest prompts at 800, so the newest prompt stands in when it is the same words.
+   */
+  last_words: { at: string | null; text: string } | null
   last_reply: { text: string; truncated: boolean } | null
   last_plan: { at: string | null; summary: string } | null
   commits: { sha: string; subject: string | null; repo: string | null; on_origin: boolean | null }[]
@@ -51,6 +56,14 @@ export const RECENT_PROMPTS = 3
 export function contentFromDigest(d: DigestLike, clean: (text: string) => string = t => t): SessionContent {
   const recent = (d.prompts?.recent ?? []).slice(-RECENT_PROMPTS).map(p => ({ seq: p.seq, text: clean(p.text) }))
   const plan = [...(d.plans ?? [])].reverse().find(p => p.summary)
+  const typed = d.typed_last && (d.typed_last.at || d.typed_last.text)
+    ? { at: d.typed_last.at, text: d.typed_last.text ? clean(d.typed_last.text) : null }
+    : null
+  const newest = recent[recent.length - 1]?.text ?? null
+  const stem = typed?.text?.replace(/…$/, "").trimEnd() ?? null
+  const lastWords = typed?.text
+    ? { at: typed.at, text: newest && stem && newest.startsWith(stem) && newest.length > typed.text.length ? newest : typed.text }
+    : newest ? { at: null, text: newest } : null
   const captured = Boolean(d.window?.first_at || d.window?.last_at || d.prompts?.human || d.last_reply)
   return {
     session_id: d.session_id,
@@ -60,9 +73,8 @@ export function contentFromDigest(d: DigestLike, clean: (text: string) => string
     mission: d.mission ? clean(d.mission.text) : null,
     prompts_from_person: d.prompts?.human ?? 0,
     recent_prompts: recent,
-    typed_last: d.typed_last && (d.typed_last.at || d.typed_last.text)
-      ? { at: d.typed_last.at, text: d.typed_last.text ? clean(d.typed_last.text) : null }
-      : null,
+    typed_last: typed,
+    last_words: lastWords,
     last_reply: d.last_reply ? { text: clean(d.last_reply.text), truncated: d.last_reply.truncated } : null,
     last_plan: plan?.summary ? { at: plan.at, summary: clean(plan.summary) } : null,
     commits: (d.commits ?? []).map(c => ({ sha: c.sha, subject: c.subject ? clean(c.subject) : null, repo: c.repo, on_origin: c.on_origin })),

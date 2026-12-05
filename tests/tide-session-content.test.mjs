@@ -31,6 +31,16 @@ test("the content keeps the mission, the newest three prompts, the last reply an
   assert.deepEqual(c.files, ["/srv/miadi/episodes/a.md"])
 })
 
+test("the newest prompt stands in for the shortened last words when they are the same words", () => {
+  const long = "a".repeat(300)
+  const c = contentFromDigest({ ...digest, prompts: { human: 2, recent: [{ seq: 1, text: "x", chars: 1 }, { seq: 2, text: long, chars: 300 }] },
+    typed_last: { at: "2026-12-04T07:23:03Z", text: "a".repeat(199) + "…" } })
+  assert.equal(c.last_words.text, long)
+  assert.equal(c.last_words.at, "2026-12-04T07:23:03Z")
+  const other = contentFromDigest(digest)
+  assert.equal(other.last_words.text, "thanks", "words typed after the newest prompt stay as typed")
+})
+
 test("every text goes through the cleaner", () => {
   const c = contentFromDigest(digest, t => t.replace(/sk-ant-[\w-]+/g, "[redacted]"))
   assert.equal(c.last_reply.text, "Closed with token [redacted]")
