@@ -107,6 +107,8 @@ class AgentOpenPlan:
     # prompt, so the agent stopped at once: `exit_screen` holds the pane's last lines) or `unconfirmed`
     came_back: str = ""
     exit_screen: str = ""
+    # the first prompt of a session brought back by `tide agents return` (agent_return.py); never the person's open
+    briefing: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -233,6 +235,8 @@ def resume_line(plan: "AgentOpenPlan") -> str:
     """The shell line that resumes the plan's session: its command, with Code Mode's variable set
     for that command alone when it was started in Code Mode (bash still expands the alias)."""
     launch = shlex.join(plan.command)
+    if plan.briefing:
+        launch = f"{launch} {shlex.quote(plan.briefing)}"
     return f"{CODE_MODE_ENV}=1 {launch}" if plan.code_mode else launch
 
 
@@ -524,8 +528,37 @@ def pane_screen(pane_id: str) -> str | None:
     return screen.stdout if screen.returncode == 0 else None
 
 
+def screen_to_cursor(pane_id: str) -> str | None:
+    """The pane's screen up to its cursor: the lines above it, and its own line cut where it stands.
+
+    An agent killed in its pane leaves its screen behind: the shell's prompt is drawn on a line that
+    still holds the agent's frame, and the agent's footer stays below it (2026-12-04, a SIGKILL). What
+    is typed at the prompt is what lies between the prompt and the cursor; the rest is old paint.
+    """
+    if not PANE_ID.match(pane_id or ""):
+        return None
+    try:
+        where = subprocess.run(["tmux", "display-message", "-p", "-t", pane_id, "#{cursor_x} #{cursor_y}"],
+                               capture_output=True, text=True, timeout=5)
+        screen = subprocess.run(["tmux", "capture-pane", "-p", "-t", pane_id], capture_output=True, text=True,
+                                timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    try:
+        x, y = (int(v) for v in where.stdout.split())
+    except ValueError:
+        return None
+    if screen.returncode != 0:
+        return None
+    lines = screen.stdout.split("\n")
+    if y >= len(lines):
+        return None
+    return "\n".join(lines[:y] + [lines[y][:x]])
+
+
 def pane_at_prompt(pane_id: str, screen: str | None = None) -> bool:
-    """True when the pane holds a shell at its prompt with nothing typed there."""
+    """True when the pane holds a shell at its prompt with nothing typed there. ``screen`` defaults to
+    the pane's screen up to its cursor (``screen_to_cursor``)."""
     from tide_runtime.pane_drafts import SHELLS, draft_from_screen, prompt_pattern
     if not PANE_ID.match(pane_id or ""):
         return False
@@ -536,7 +569,7 @@ def pane_at_prompt(pane_id: str, screen: str | None = None) -> bool:
         return False
     if shown.returncode != 0 or shown.stdout.strip() not in SHELLS:
         return False
-    screen = pane_screen(pane_id) if screen is None else screen
+    screen = screen_to_cursor(pane_id) if screen is None else screen
     draft = draft_from_screen(screen, prompt_pattern()) if screen is not None else None
     return draft is not None and not draft.strip()
 
@@ -561,7 +594,7 @@ def confirm_open(plan: AgentOpenPlan, before: str | None, *, wait: float = 45.0,
             plan.came_back = CAME_BACK_RUNNING
             return plan
         now = screen(plan.pane_id) if plan.pane_id else None
-        if now is not None and now != before and at_prompt(plan.pane_id, now):
+        if now is not None and now != before and at_prompt(plan.pane_id, None):
             plan.came_back = CAME_BACK_EXITED
             plan.exit_screen = "\n".join(line.rstrip() for line in now.rstrip().splitlines()[-16:])
             return plan
@@ -589,7 +622,7 @@ def idle_shell_pane(name: str, window: int | None, pane: int | None) -> str | No
         chosen = panes[0]
     if chosen is None or chosen[3].strip() not in SHELLS:
         return None
-    screen = pane_screen(chosen[2])
+    screen = screen_to_cursor(chosen[2])
     draft = draft_from_screen(screen, prompt_pattern()) if screen is not None else None
     if draft is None or draft.strip():
         return None  # not at a prompt it can read, or a person's words typed there: never replaced

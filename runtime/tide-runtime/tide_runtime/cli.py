@@ -885,6 +885,64 @@ def agents_resume(target: str | None, print_only: bool) -> None:
             raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
 
 
+@agents.command("return")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Bring them back, instead of printing what it would do.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
+    """Bring back the sessions cut in the middle of their work while tmux kept running (jgwill/Miadi#1190).
+
+    The boot restore brings back what a reboot or a tmux server's end cut. This brings back a session
+    whose process ended while the server ran: in the pane it last ran in, only when that pane holds an
+    idle shell that showed the same screen a minute earlier, with the boot restore's first prompt. A
+    dry run by default. `tide-agents-return.timer` runs it with --run every minute, and --run prints
+    only the sessions it brings back.
+    """
+    from tide_runtime.agent_open import (build_open_plan, find_running_pane, idle_shell_pane, mark_opened,
+                                         opening_lock, tmux_pane_alive, tmux_session_exists)
+    from tide_runtime.agent_restore import tmux_server
+    from tide_runtime.agent_return import carry_out, find_returns
+    from tide_runtime.launchers import load_launchers
+
+    try:
+        _, started = tmux_server()
+    except Exception:
+        if not run_it:
+            click.echo("no tmux server runs: nothing to bring back")
+        return
+    opened = get_config_dir() / "agent-open"
+
+    def plan_of(session_id: str):
+        return build_open_plan(session_id, find_running=find_running_pane, session_exists=tmux_session_exists,
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive,
+                               idle_pane=idle_shell_pane)
+
+    found = find_returns(started, plan_of=plan_of)
+    if run_it and any(r.action == "return" for r, _, _ in found):
+        _require_controller_execution(ctx.obj["config"], "Bringing back a cut session")
+    shown = []
+    for r, work, plan in found:
+        if run_it and r.action == "return":
+            with opening_lock(opened, r.session_id):
+                if find_running_pane(r.session_id) is None:
+                    carry_out(r, work, plan)
+                    mark_opened(opened, plan)
+                else:
+                    r.action, r.reason = "skip", "it runs again"
+        if run_it and r.action != "return":
+            continue
+        shown.append(r)
+    if fmt == "json":
+        click.echo(json.dumps([r.to_dict() for r in shown], indent=2))
+        return
+    for r in shown:
+        line = f"{r.action} {r.session_id[:8]} {r.tmux_session or '-'} {r.pane_id or '-'}: {r.reason}"
+        click.echo(line + (f" -> {r.came_back}" if r.came_back else ""))
+        if r.exit_screen:
+            click.echo("\n".join(f"    {l}" for l in r.exit_screen.splitlines()[-6:]))
+
+
 @agents.command("transcript")
 @click.argument("session")
 @click.option("--limit", default=0, type=int, help="Newest entries to return; 0 returns the whole dialogue.")

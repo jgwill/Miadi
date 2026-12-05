@@ -300,9 +300,14 @@ def test_a_run_whose_agent_stops_at_once_says_so_with_the_pane_s_last_lines() ->
     from tide_runtime.agent_open import AgentOpenPlan, confirm_open
     plan = AgentOpenPlan(session_id="abc", state="resume", pane_id="%13")
     screens = iter(["mia@gaia:~$ ", "banner\n", "banner\nThis session was started in Code Mode\nmia@gaia:~$ "])
+    shown = [""]
+
+    def screen(p):
+        shown[0] = next(screens)
+        return shown[0]
     t = [0.0]
-    confirm_open(plan, "mia@gaia:~$ ", find_running=lambda sid: None, screen=lambda p: next(screens),
-                 at_prompt=lambda p, s: s.rstrip().endswith("$"), clock=lambda: t[0],
+    confirm_open(plan, "mia@gaia:~$ ", find_running=lambda sid: None, screen=screen,
+                 at_prompt=lambda p, s: shown[0].rstrip().endswith("$"), clock=lambda: t[0],
                  sleep=lambda d: t.__setitem__(0, t[0] + d))
     assert plan.came_back == "exited", "the prompt it had before the run is not taken for an exit"
     assert "Code Mode" in plan.exit_screen
