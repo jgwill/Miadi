@@ -18,6 +18,7 @@ import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import { SessionsCard, SESSIONS_CARD_CSS } from "@/components/tide/sessions-card"
 import { PopMenu } from "@/components/tide/pop-menu"
 import { cockpitSessionHref, paneListBehind, type HostedDraft } from "@/lib/tide-drafts"
 import { mountedPath } from "@/lib/public-mount"
@@ -832,6 +833,7 @@ function useDetailFit(active: boolean) {
 
 const TABS: { id: CockpitTab; word: string; icon: LucideIcon }[] = [
   { id: "panes", word: "Panes", icon: LayoutList },
+  { id: "sessions", word: "Sessions", icon: HistoryIcon },
   { id: "drafts", word: "Drafts", icon: CircleDashed },
   { id: "new", word: "New session", icon: AppWindow },
 ]
@@ -1445,7 +1447,7 @@ export default function TideLivePage() {
 
   return (
     <div className="tide-root">
-      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}\n${DRAFTS_CARD_CSS}\n${TEAM_START_CSS}`}</style>
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}\n${DRAFTS_CARD_CSS}\n${SESSIONS_CARD_CSS}\n${TEAM_START_CSS}`}</style>
       <div ref={nearTop} className="tide-sentinel tide-sentinel--top" aria-hidden="true" />
       <div ref={pastFold} className="tide-sentinel tide-sentinel--fold" aria-hidden="true" />
 
@@ -1581,6 +1583,9 @@ export default function TideLivePage() {
 
         {/* Left: pane list */}
         <div className="tide-list">
+
+          {/* Every place an agent ran on this account, found by a word and brought back (jgwill/Miadi#1190). */}
+          <SessionsCard active={tab === "sessions"} onOpenSession={openBecameSession} />
 
           {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
           <DraftsCard

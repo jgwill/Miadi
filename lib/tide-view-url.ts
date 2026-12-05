@@ -50,13 +50,13 @@ export function sameView(a: InspectorView, b: InspectorView): boolean {
 }
 
 /** The tab the cockpit's header shows: the panes, the drafts being prepared, or a new session. */
-export type CockpitTab = "panes" | "drafts" | "new"
+export type CockpitTab = "panes" | "sessions" | "drafts" | "new"
 
 /** The id of a prepared session, as lib/tide-team-session.ts has it. Kept here so this file imports nothing. */
 const PREPARED_ID = /^[0-9a-f]{32}$/
 
 /**
- * `view` and, on the new-session tab, `team` and `prepared`: /tide?view=drafts,
+ * `view` and, on the new-session tab, `team` and `prepared`: /tide?view=sessions, /tide?view=drafts,
  * /tide?view=new&team=T1, /tide?view=new&prepared=<id>. Panes writes none of them. `prepared` is
  * the id of a prepared session (jgwill/Miadi#1022): the page reads the record from
  * /api/tide/prepared/<id>, so the link carries no name, no folder and no prompt.
@@ -64,6 +64,7 @@ const PREPARED_ID = /^[0-9a-f]{32}$/
 export function readCockpitTab(q: URLSearchParams): { tab: CockpitTab; team: string | null; prepared: string | null } {
   const view = q.get("view")
   if (view === "drafts") return { tab: "drafts", team: null, prepared: null }
+  if (view === "sessions") return { tab: "sessions", team: null, prepared: null }
   if (view === "new") {
     const prepared = q.get("prepared")?.trim() ?? ""
     return { tab: "new", team: q.get("team")?.trim() || null, prepared: PREPARED_ID.test(prepared) ? prepared : null }

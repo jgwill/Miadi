@@ -87,6 +87,8 @@ test("the cockpit's tab: panes write nothing, drafts and a new session on a team
   assert.deepEqual(tabOf("mux=tmux&pane=%2512"), { tab: "panes", team: null, prepared: null })
   assert.deepEqual(tabOf("view=nonsense&team=T1"), { tab: "panes", team: null, prepared: null })
   assert.deepEqual(tabOf("view=drafts&team=T1"), { tab: "drafts", team: null, prepared: null })
+  assert.deepEqual(tabOf("view=sessions&team=T1"), { tab: "sessions", team: null, prepared: null })
+  assert.equal(writeTab("mux=tmux", "sessions", "T1"), "mux=tmux&view=sessions")
   assert.deepEqual(tabOf("view=new&team=T1"), { tab: "new", team: "T1", prepared: null })
   assert.deepEqual(tabOf("view=new"), { tab: "new", team: null, prepared: null })
   assert.equal(writeTab("mux=tmux&view=new&team=T1", "panes", "T1"), "mux=tmux")

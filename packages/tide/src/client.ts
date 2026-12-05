@@ -598,6 +598,45 @@ export interface AgentOpenOptions {
   timeoutMs?: number
 }
 
+/** One pane of `tide agents list --json`: its tmux address and the agent it holds, or null for a shell. */
+export interface TidePaneAgent {
+  session: string
+  window: number
+  pane: number
+  pane_id: string
+  command: string
+  agent: { kind?: string; state?: string; session_id?: string; name?: string; status?: string } | null
+}
+
+/**
+ * Every pane of this account's tmux server and the agent each holds (`tide agents list --json`,
+ * one JSON object per line). The cockpit's Sessions tab reads it beside the binding line.
+ */
+export async function listPaneAgents(opts: TideRunOptions = {}): Promise<TidePaneAgent[]> {
+  const bin = await resolveTideBin()
+  const args = ["agents", "list", "--json"]
+  const timeoutMs = opts.timeoutMs ?? 20_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    stdout = (await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 16 * 1024 * 1024 })).stdout
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  const panes: TidePaneAgent[] = []
+  for (const line of stdout.split("\n")) {
+    const t = line.trim()
+    if (!t) continue
+    try {
+      const v = JSON.parse(t) as TidePaneAgent
+      if (v && typeof v.session === "string") panes.push(v)
+    } catch {
+      // a line tide did not write as JSON: skipped
+    }
+  }
+  return panes
+}
+
 /** `tide agents open --format json`: where the session runs, or how it is resumed. */
 export interface TideAgentOpenPlan {
   session_id: string

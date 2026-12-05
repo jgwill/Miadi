@@ -3,7 +3,7 @@
 <!-- Ref: jgwill/Miadi#1190; jgwill/Miadi#1183; Episode 588 (miadi-chronicle://588) -->
 
 **Version:** 0.1 (2026-12-04)
-**Status:** specified, not built. The decision model below runs on gaia; nothing in `/tide` uses it yet.
+**Status:** partly built (2026-12-04). `/tide?view=sessions` lists every place an agent ran on the account, finds one by a word, and restores it (K1) from the plan the person sees, one or several in a row (`lib/tide-sessions.ts`, `GET /api/tide/sessions`, `components/tide/sessions-card.tsx`). It reads the binding line, not tide's snapshot, because a snapshot taken after the cut no longer names the agents that were cut. Not built: K2 to K7, V1, the filters of V2 other than state and "tmux open", and the decision model, which runs on gaia and is not used by `/tide` yet.
 **Drawings:** `returning-tide-place.dmdf.json` (decision model, smcraft rispec 85, version 0.2.0) and its drawing `returning-tide-place.dmd.mmd`. The ERD of the data below (M1–M8) and the sequence of one boot (E7 → E8 → E9 → E1) are not drawn yet: they are the first work of the Return.
 **Interface:** `01-sessions-cockpit-mockup.html` beside this file. Open it from a clone in any browser: it is the Sessions tab, interactive, with its own script. Without scripts it shows its first state.
 **Proposal:** the walk-through and the Sessions tab, revision 3, attached to jgwill/Miadi#1190 as issue artifacts, and on claude.ai: walk-through https://claude.ai/artifact/FFVWXmHB1PAk1JBVzk8zhb, canvas https://claude.ai/artifact/Ty2J8JgrbCGXkQPRophkSm.
