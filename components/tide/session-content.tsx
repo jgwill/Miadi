@@ -10,7 +10,7 @@
  * No motion: a wait is said in words.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BookOpen, GitCommitHorizontal, MessageSquareText } from "lucide-react"
 import { DialogueView, type DialogueEntry } from "@/components/tide/pane-inspector"
 import type { SessionContent } from "@/lib/tide-session-content"
@@ -60,11 +60,17 @@ function plural(n: number, one: string, many = `${one}s`) {
 
 function Clamped({ text, className }: { text: string; className: string }) {
   const [all, setAll] = useState(false)
-  const long = text.length > 320 || text.split("\n").length > 4
+  const [clipped, setClipped] = useState(false)
+  const box = useRef<HTMLDivElement | null>(null)
+  // Measured, not counted: four lines hold far fewer words on a phone than on a desk.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (el && !all) setClipped(el.scrollHeight > el.clientHeight + 1)
+  }, [text, all])
   return (
     <>
-      <div className={`${className}${long && !all ? " tide-sc__clamp" : ""}`}>{text}</div>
-      {long && <button type="button" className="tide-sc__more" onClick={() => setAll(v => !v)}>{all ? "Show less" : "Show all"}</button>}
+      <div ref={box} className={`${className}${all ? "" : " tide-sc__clamp"}`}>{text}</div>
+      {(clipped || all) && <button type="button" className="tide-sc__more" onClick={() => setAll(v => !v)}>{all ? "Show less" : "Show all"}</button>}
     </>
   )
 }
