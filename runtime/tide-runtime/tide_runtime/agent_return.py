@@ -21,6 +21,11 @@ window, because a closed session or pane was closed by someone. The resumed sess
 restore's first prompt (``interrupted.first_prompt``): a plan or a question waiting for the person
 comes back waiting. Once the command is sent the marker moves to ``working/briefed/``, whatever came
 of it, so a session comes back once per cut. Each attempt is a line in ``returned.jsonl``.
+
+Once the boot restore of this server is over, it also reads the markers older than the server, up to
+the boot restore's cold days (7): sessions a restore planned and never reached, or cut while an earlier
+server ran and missed before it ended. On 2026-12-04 two episode companions cut at 07:28 stayed down all
+day, because the restore that planned them was cut by a second crash and the next one read no agent.
 """
 from __future__ import annotations
 
@@ -64,8 +69,11 @@ def state_dir() -> Path:
     return Path(state) / "miadi"
 
 
-def cut_while_up(server_started: float, directory: Path | None = None) -> list[Work]:
-    """The markers written after the tmux server started: replies begun under this server that never ended."""
+LEFT_DAYS = 7.0  # the boot restore's cold days: a cut older than this is the person's to bring back
+
+
+def markers(directory: Path | None = None) -> list[Work]:
+    """Every working marker: a reply begun that never ended."""
     found: list[Work] = []
     for path in sorted((directory or working_dir()).glob("*.json")):
         try:
@@ -74,10 +82,55 @@ def cut_while_up(server_started: float, directory: Path | None = None) -> list[W
             continue
         session_id = str(data.get("session_id") or "")
         started_at = str(data.get("started_at") or "")
-        if session_id and _epoch(started_at) >= server_started > 0:
+        if session_id and started_at:
             found.append(Work(session_id, started_at, str(data.get("prompt") or ""),
                               str(data.get("transcript_path") or ""), path))
     return found
+
+
+def cut_while_up(server_started: float, directory: Path | None = None) -> list[Work]:
+    """The markers written after the tmux server started: replies begun under this server that never ended."""
+    return [work for work in markers(directory) if _epoch(work.started_at) >= server_started > 0]
+
+
+def left_by_restore(server_started: float, *, now: float | None = None, days: float = LEFT_DAYS,
+                    directory: Path | None = None, messages: dict | None = None) -> list[Work]:
+    """The markers older than the tmux server and younger than ``days``: cut before it started.
+
+    With ``messages`` (session id → its last message from anyone but a restore, ``steering.last_steers``),
+    only the sessions sent one within ``days``: the boot restore keeps the others down (D7), and a marker
+    whose prompt was a restore's briefing does not make a session someone is working with."""
+    now = time.time() if now is None else now
+    since = now - days * 86400
+    return [work for work in markers(directory) if since <= _epoch(work.started_at) < server_started
+            and (messages is None or getattr(messages.get(work.session_id), "at", 0.0) >= since)]
+
+
+def restore_running() -> bool:
+    """True while a ``tide agents restore`` runs on this host."""
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            args = [a.decode(errors="replace") for a in (proc / "cmdline").read_bytes().split(b"\0") if a]
+        except OSError:
+            continue
+        if any(a.endswith("tide") for a in args[:2]) and "agents" in args and "restore" in args:
+            return True
+    return False
+
+
+def boot_restore_over(config_dir: Path, server_started: float, *, now: float | None = None,
+                      running: Callable[[], bool] = restore_running, max_server_age: float = 1800.0) -> bool:
+    """True once the boot restore of this server finished, or can no longer start and none runs."""
+    from tide_runtime.agent_restore import restore_state_path
+    now = time.time() if now is None else now
+    try:
+        if json.loads(restore_state_path(config_dir, server_started).read_text()).get("finished_at"):
+            return True
+    except (OSError, ValueError, AttributeError):
+        pass
+    return now - server_started > max_server_age and not running()
 
 
 def _ended_after(records: list[dict], started_at: str) -> bool:
@@ -174,7 +227,9 @@ def find_returns(
                     r.briefing = first_prompt(turn, work, seat, _bypass(records)) if turn is not None else ""
                     plan.briefing = r.briefing
                     r.action, r.pane_id = "return", pane_id
-                    r.reason = f"cut at work while tmux ran; {pane_id} has held an idle shell since the previous look"
+                    when = ("while tmux ran" if _epoch(work.started_at) >= server_started
+                            else "before this tmux server, and no restore brought it back")
+                    r.reason = f"cut at work {when}; {pane_id} has held an idle shell since the previous look"
                     r.command = list(plan.command)
                     found.append((r, work, plan))
                     continue

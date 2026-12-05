@@ -628,10 +628,15 @@ def agents_list(as_json: bool) -> None:
 @click.option("--wake-all", is_flag=True, default=False, envvar="MIADI_TIDE_WAKE_ALL",
               help="Send its wake-up message to every session cut off, not only to the duties and the"
                    " first wave.")
+@click.option("--base-before", default=None, metavar="TIME",
+              help="Catch up a restore a crash cut short: bring back the agents of tide's last snapshot before"
+                   " TIME (an ISO time, local when it names no zone) that no restore brought back. Runs under"
+                   " the running server whatever its own restore did; types no draft and closes nothing.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
                    memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
-                   first_wave: int, steered_within_hours: float, cold_days: float, wake_all: bool) -> None:
+                   first_wave: int, steered_within_hours: float, cold_days: float, wake_all: bool,
+                   base_before: str | None) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     The sessions a person steered last, read from Claude Code's prompt history and the capture's
@@ -645,11 +650,23 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
     save holds and the newer snapshot no longer names was closed before tmux stopped: it is
     closed again. Called by the tmux-resurrect post-restore hook (jgwill/gaia#89,
     jgwill/Miadi#691). `--dry-run --force` prints the order, each step with its last steer.
+
+    Each restore writes its state beside its log (`agents-<server start>.state.json`). When the restore of
+    the previous server did not finish, cut by a second crash, this one also brings back the agents of the
+    snapshot that one worked from (jgwill/Miadi#1183).
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers
 
     config = ctx.obj["config"]
+    base_epoch = None
+    if base_before:
+        from datetime import datetime
+        try:
+            when = datetime.fromisoformat(base_before)
+        except ValueError:
+            raise click.BadParameter(f"not an ISO time: {base_before}", param_hint="--base-before")
+        base_epoch = (when if when.tzinfo else when.astimezone()).timestamp()
     try:
         restore(
             get_config_dir(),
@@ -665,6 +682,7 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             steered_within=steered_within_hours * 3600,
             cold_days=cold_days,
             wake_all=wake_all,
+            base_before=base_epoch,
             echo=click.echo,
         )
     except Exception as error:
@@ -898,12 +916,16 @@ def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
     idle shell that showed the same screen a minute earlier, with the boot restore's first prompt. A
     dry run by default. `tide-agents-return.timer` runs it with --run every minute, and --run prints
     only the sessions it brings back.
+
+    Once the boot restore of this server is over, a session cut before the server started, in the 7 days
+    before now, that no restore brought back comes back the same way (jgwill/Miadi#1183).
     """
-    from tide_runtime.agent_open import (build_open_plan, find_running_pane, idle_shell_pane, mark_opened,
-                                         opening_lock, tmux_pane_alive, tmux_session_exists)
+    from tide_runtime.agent_open import (build_open_plan, checked_pane, find_running_pane, idle_shell_pane,
+                                         mark_opened, opening_lock, tmux_pane_alive, tmux_session_exists)
     from tide_runtime.agent_restore import tmux_server
-    from tide_runtime.agent_return import carry_out, find_returns
+    from tide_runtime.agent_return import boot_restore_over, carry_out, cut_while_up, find_returns, left_by_restore
     from tide_runtime.launchers import load_launchers
+    from tide_runtime.recovery import tmux_unnote
 
     try:
         _, started = tmux_server()
@@ -918,7 +940,12 @@ def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
                                launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive,
                                idle_pane=idle_shell_pane)
 
-    found = find_returns(started, plan_of=plan_of)
+    works = cut_while_up(started)
+    if boot_restore_over(get_config_dir(), started):
+        import time as _time
+        from tide_runtime.steering import last_steers
+        works += left_by_restore(started, messages=last_steers(_time.time(), any_message=True))
+    found = find_returns(started, works=works, plan_of=plan_of)
     if run_it and any(r.action == "return" for r, _, _ in found):
         _require_controller_execution(ctx.obj["config"], "Bringing back a cut session")
     shown = []
@@ -928,6 +955,10 @@ def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
                 if find_running_pane(r.session_id) is None:
                     carry_out(r, work, plan)
                     mark_opened(opened, plan)
+                    try:
+                        tmux_unnote(checked_pane(r.pane_id))  # a restore's resume note on the pane is answered
+                    except (OSError, RuntimeError, subprocess.SubprocessError):
+                        pass
                 else:
                     r.action, r.reason = "skip", "it runs again"
         if run_it and r.action != "return":

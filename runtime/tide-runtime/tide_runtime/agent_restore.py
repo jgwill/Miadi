@@ -61,6 +61,13 @@ running since its process started. It decides what to start again (jgwill/Miadi#
 
 A session started in Code Mode is resumed with its variable in front of the command: without it
 Claude Code refuses the resume, and on 2026-11-24 two seats stayed at their shell prompt.
+
+Each restore writes its state beside its log (``agents-<server start>.state.json``): the snapshot it
+worked from and, at its end, when it finished. A restore that finds the previous one unfinished, cut by a
+second crash, carries the agents of the snapshot that one worked from (``carry``). On 2026-12-04 gaia went
+down at 07:28 with 60 agents running and again at 07:36 while the restore typed drafts; the 07:37 restore
+read a snapshot with no agent and nothing came back all day. ``tide agents restore --base-before`` catches
+up such a restore by hand.
 """
 
 from __future__ import annotations
@@ -233,6 +240,109 @@ def seconds_asleep() -> float:
         return max(0.0, time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC))
     except (AttributeError, OSError):
         return 0.0
+
+
+CARRY_SEEN_SECONDS = 90.0  # a snapshot taken this long after a relaunch shows the agent if it still ran
+
+
+def restore_state_path(state_dir: Path, started: float) -> Path:
+    """Where the restore of the tmux server started at ``started`` says what it used and whether it finished."""
+    return state_dir / "restore" / f"agents-{int(started)}.state.json"
+
+
+def write_restore_state(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data) + "\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def previous_restore(state_dir: Path, started: float, max_age: float = SNAPSHOT_MAX_AGE_SECONDS) -> dict | None:
+    """The state of the restore of the last tmux server that started before this one, within the snapshot
+    store's 7 days. Restores older than ironsilk 0.9.101 wrote none."""
+    best: dict | None = None
+    for path in (state_dir / "restore").glob("agents-*.state.json"):
+        try:
+            data = json.loads(path.read_text())
+            server = float(data.get("server_started") or 0)
+        except (OSError, ValueError, TypeError):
+            continue
+        if started - max_age <= server < started and (best is None or server > float(best["server_started"])):
+            best = data
+    return best
+
+
+def relaunched_since(log_dir: Path, since: float) -> dict[str, float]:
+    """Session id → when a restore log written since ``since`` shows it relaunched or started."""
+    found: dict[str, float] = {}
+    for path in log_dir.glob("agents-*.jsonl"):
+        try:
+            if path.stat().st_mtime < since:
+                continue
+            lines = path.read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                data = json.loads(line)
+            except ValueError:
+                continue
+            done = str(data.get("done") or "")
+            session_id = str(data.get("session_id") or "")
+            at = _iso_epoch(data.get("at"))
+            if session_id and at >= since and done.startswith(("relaunched", "started")):
+                found[session_id] = max(at, found.get(session_id, 0.0))
+    return found
+
+
+def _terminal_key(terminal: dict) -> tuple[str, int, int]:
+    return (str(terminal.get("session_name") or ""), int(terminal.get("window_index") or 0),
+            int(terminal.get("pane_index") or 0))
+
+
+def _terminal_session_id(terminal: dict) -> str:
+    agent = terminal.get("agent")
+    return str(agent.get("session_id") or "") if isinstance(agent, dict) else ""
+
+
+def carry(older: dict, newer: dict, *, live_sessions: set[str], relaunched: dict[str, float],
+          running_now: set[str] = frozenset(), seen_after: float = CARRY_SEEN_SECONDS) -> tuple[dict, list[dict]]:
+    """``newer`` with the agents of ``older`` that a restore cut short never brought back (jgwill/Miadi#1183).
+
+    On 2026-12-04 gaia went down at 07:28 with 60 agents running, and again at 07:36 while the restore
+    was still typing drafts. The 07:37 restore read the snapshot of 07:36, which held no agent, and
+    brought nothing back: the sessions, the mail watch among them, stayed down all day.
+
+    An agent of ``older`` is carried when no agent of ``newer`` has its session or its pane, when its
+    tmux session runs now (a session closed since was closed by someone), when it does not run now in
+    another pane (``running_now``: a catch-up runs hours later), and when no restore log shows it
+    relaunched early enough for ``newer`` to have seen it: one relaunched and then gone had ended.
+    """
+    newer_at = _iso_epoch(newer.get("timestamp"))
+    terminals = list(newer.get("terminals") or [])
+    at = {_terminal_key(terminal): i for i, terminal in enumerate(terminals)}
+    running = {_terminal_session_id(terminal) for terminal in terminals} - {""}
+    taken = {_terminal_key(terminal) for terminal in terminals if isinstance(terminal.get("agent"), dict)}
+    carried: list[dict] = []
+    for terminal in older.get("terminals") or []:
+        session_id = _terminal_session_id(terminal)
+        key = _terminal_key(terminal)
+        if (not session_id or session_id in running or session_id in running_now or key in taken
+                or key[0] not in live_sessions):
+            continue
+        back = relaunched.get(session_id)
+        if back is not None and newer_at >= back + seen_after:
+            continue
+        if key in at:
+            terminals[at[key]] = terminal
+        else:
+            at[key] = len(terminals)
+            terminals.append(terminal)
+        taken.add(key)
+        running.add(session_id)
+        carried.append(terminal)
+    return {**newer, "terminals": terminals}, carried
 
 
 def claim(marker: Path) -> bool:
@@ -785,8 +895,12 @@ def execute(
     before_typing: Callable[[RestoreStep], None] = lambda step: None,
     sleep: Callable[[float], None] = time.sleep,
     record: Callable[[RestoreStep], None] = lambda step: None,
+    relaunch_prompt: Callable[[str], bool | None] | None = None,
 ) -> list[RestoreStep]:
-    """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor."""
+    """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor.
+
+    With ``relaunch_prompt`` (a catch-up, hours after the boot), a relaunch is not typed into a prompt
+    that holds text: a person's line or a draft typed back since the boot."""
     if any(step.action != "skip" for step in steps):
         sleep(settle)  # let the restored shells print their prompts
     relaunches = 0
@@ -841,6 +955,10 @@ def execute(
                     send(step.pane_id, step.command, False)
                 step.done = "typed: draft" if ready else "typed: draft, no prompt seen"
             elif step.action == "relaunch":
+                if relaunch_prompt is not None and relaunch_prompt(step.pane_id) is False:
+                    step.done = "skipped: the prompt already holds text"
+                    record(step)
+                    continue
                 if relaunches:
                     sleep(pace)
                 if available() < memory_floor:
@@ -911,10 +1029,18 @@ def restore(
     cold_days: float = DEFAULT_COLD_DAYS,
     wake_all: bool = False,
     messages_of: Callable[[float], dict[str, Steer]] = lambda before: last_steers(before, any_message=True),
+    base_before: float | None = None,
     echo: Callable[[str], None] = print,
 ) -> list[RestoreStep]:
-    """The whole restore for the running tmux server. Returns the steps it planned or ran."""
+    """The whole restore for the running tmux server. Returns the steps it planned or ran.
+
+    ``base_before`` is a catch-up, for a restore a crash cut short before restores recorded their state
+    (ironsilk 0.9.101): the agents of tide's last snapshot before that time that no restore brought back
+    are restored now, under this server, whatever its own restore did. It types no draft, closes no
+    session and brings back no tool: the server's own restore did those."""
     socket_path, started = tmux_server()
+    catch_up = base_before is not None
+    force = force or catch_up
     # The age is counted awake: on 2026-10-25 gaia suspended 23 s after a boot with its lid closed,
     # tmux finished its restore on waking 5 hours later, and a wall-clock age of 17497 s turned
     # the restore away, so no agent came back.
@@ -932,12 +1058,46 @@ def restore(
     drafts = waiting(store, started)
     boxed = [draft for draft in drafts if draft.kind == "agent"]  # typed once their agents are back
     drafts = [draft for draft in drafts if draft.kind != "agent"]
+    if catch_up:
+        drafts, boxed = [], []
     if boxed:
         echo(f"{len(boxed)} words left in an agent's input box; typed back once the agent runs again")
     steps: list[RestoreStep] = []
     works: dict[str, Work] = {}
     on_duty = enabled_here(DutyStore(state_dir).read() if duties is None else duties)
     snapshot = snapshot_before(index_path, started)
+    base_at = _iso_epoch(snapshot.get("timestamp")) if snapshot else 0.0
+    older: dict | None = None
+    if catch_up:
+        older = snapshot_before(index_path, float(base_before))
+        if older is None:
+            echo(f"no tide snapshot with panes in the 7 days before {_clock(float(base_before))}: nothing to carry")
+    else:
+        previous = previous_restore(state_dir, started)
+        if previous and not previous.get("finished_at") and float(previous.get("base") or 0) > 0:
+            older = snapshot_before(index_path, float(previous["base"]) + 1.0)
+            echo(f"the restore of the tmux server started {_clock(float(previous['server_started']))} did not "
+                 f"finish; the agents of the snapshot it worked from are carried into this one")
+    carried: list[dict] = []
+    if older is not None and (snapshot is None or _iso_epoch(older.get("timestamp")) < base_at):
+        base_at = _iso_epoch(older.get("timestamp"))
+        newer = snapshot if snapshot is not None else {**older, "terminals": []}
+        snapshot, carried = carry(older, newer, live_sessions={pane.session for pane in panes.values()},
+                                  relaunched=relaunched_since(state_dir / "restore", base_at),
+                                  running_now={sid for _, sid in agents_now(started)} if catch_up else set())
+        echo(f"{len(carried)} agents of snapshot {older.get('timestamp', '')} that no restore brought back are "
+             f"carried: " + ", ".join(str(t.get("session_name") or "?") for t in carried))
+    state_path = restore_state_path(state_dir, started)
+    state = {"server_started": started, "snapshot": _iso_epoch(snapshot.get("timestamp")) if snapshot else 0.0,
+             "base": base_at, "carried": len(carried), "catch_up": catch_up, "begun_at": time.time(),
+             "finished_at": None}
+    if not dry_run:
+        write_restore_state(state_path, state)
+
+    def finished() -> None:
+        if not dry_run:
+            write_restore_state(state_path, {**state, "finished_at": time.time()})
+
     if snapshot is None:
         echo(f"no tide snapshot with panes from the 7 days before tmux started ({socket_path})")
         for duty in on_duty.values():
@@ -946,7 +1106,7 @@ def restore(
     else:
         save = resurrect_last_save()
         drafted = {draft.session for draft in drafts}
-        steps = [step for step in closures(snapshot, panes, save) if step.session not in drafted]
+        steps = [] if catch_up else [step for step in closures(snapshot, panes, save) if step.session not in drafted]
         if steps:
             echo(f"{len(steps)} sessions of the tmux save {save.name if save else ''} were closed "
                  f"before snapshot {snapshot.get('timestamp', '')}")
@@ -1003,7 +1163,7 @@ def restore(
                 echo(f"{len(listening)} of them had a shell of their own running (a listener, a watch); "
                      "each is told it ended with the machine")
             steps += agent_steps
-    if snapshot is not None:
+    if snapshot is not None and not catch_up:
         tools = plan_tools(snapshot, panes)
         if tools:
             echo(f"{len(tools)} panes ran a tool that asked to come back (miadi-chronicle)")
@@ -1034,6 +1194,7 @@ def restore(
             echo(f"{len(superseded)} of them are older than the newest draft at their address: skipped without "
                  "waiting, and dismissed once the newest is typed (jgwill/Miadi#1156)")
     if not steps and not boxed:
+        finished()
         return []
     if dry_run:
         for step in steps:
@@ -1043,12 +1204,14 @@ def restore(
                  f"for session {draft.agent_session_id or '?'}")
         return steps
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
-                     boxed=boxed)
+                     boxed=boxed, relaunch_prompt=(lambda pane_id: wait_for_prompt(pane_id, timeout=5.0))
+                     if catch_up else None)
     for step in done:
         # A silent relaunch told the session nothing: its marker stays, for a restore that wakes it.
         if step.briefing and not step.held and (step.done.startswith("relaunched")
                                                 or step.done == "typed: memory floor") and step.session_id in works:
             mark_briefed(works[step.session_id])
+    finished()
     return done
 
 
@@ -1063,6 +1226,7 @@ def run_steps(
     echo: Callable[[str], None] = print,
     boxed: list[Draft] | None = None,
     box_wait: float = 120.0,
+    relaunch_prompt: Callable[[str], bool | None] | None = None,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` with a log beside the others, then move typed drafts onto their new panes,
     then type each agent's draft back into its input box once that agent runs again.
@@ -1110,7 +1274,7 @@ def run_steps(
 
     def run(part: list[RestoreStep]) -> list[RestoreStep]:
         return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                       mark_typed=tmux_mark_typed, paste=tmux_paste) if part else []
+                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt) if part else []
 
     done = run(head)
     if boxed_first:
