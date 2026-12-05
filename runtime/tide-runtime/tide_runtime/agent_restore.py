@@ -79,7 +79,7 @@ from typing import Callable
 from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed,
                                       open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
                                       transcript_of, turn_at_cut)
-from tide_runtime.launchers import CODE_MODE_ENV, Launcher, resume_argv
+from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
@@ -288,7 +288,7 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
         seen.add(session_id)
         argv, how = resume_argv(agent, launchers)
         command = shlex.join(argv)
-        if argv and agent.get("code_mode"):
+        if argv and claude_in_code_mode(agent):
             command = f"{CODE_MODE_ENV}=1 {command}"  # for this command alone; bash still expands the alias
         step = RestoreStep(
             action="relaunch" if state == "running" else "note",

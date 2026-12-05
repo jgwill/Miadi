@@ -48,6 +48,9 @@ interface OpenPlan {
   fingerprint: string
   changed: boolean
   executed: boolean
+  code_mode?: boolean
+  came_back?: "" | "running" | "exited" | "unconfirmed"
+  exit_screen?: string
 }
 
 type Step =
@@ -55,7 +58,7 @@ type Step =
   | { kind: "planned"; plan: OpenPlan; note?: string }
   | { kind: "starting"; plan: OpenPlan }
   | { kind: "back"; plan: OpenPlan }
-  | { kind: "failed"; error: string; plan?: OpenPlan }
+  | { kind: "failed"; error: string; plan?: OpenPlan; screen?: string }
 
 const ICON = { size: 15, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
 const SHOWN = 120
@@ -125,6 +128,7 @@ export const SESSIONS_CARD_CSS = `
 .tide-place__plan code { font-family: monospace; font-size: 12px; color: #f9f9f9; }
 .tide-place__plan details { font-size: 12px; color: #d0d0d0; }
 .tide-place__plan details pre { margin: 6px 0 0; padding: 8px; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; background: #0e0e0e; font-size: 11px; color: #d0d0d0; }
+.tide-place__screen { margin: 6px 0 0; padding: 8px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; background: #0e0e0e; font-size: 11px; color: #d0d0d0; }
 .tide-place__choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .tide-place__earlier { display: flex; flex-direction: column; gap: 4px; }
 .tide-place__earlier h4 { margin: 4px 0 0; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #959595; }
@@ -274,6 +278,15 @@ export function SessionsCard({
       }
       if (r.error || !r.plan) {
         setStep(p.session_id, { kind: "failed", error: r.error ?? "tide gave no answer", plan: r.plan ?? p })
+        return false
+      }
+      if (r.plan.came_back === "exited") {
+        setStep(p.session_id, {
+          kind: "failed",
+          error: `its agent started in pane ${r.plan.pane_id} and stopped at once. The pane is a shell again. Its last lines:`,
+          plan: r.plan,
+          screen: r.plan.exit_screen ?? "",
+        })
         return false
       }
       setStep(p.session_id, { kind: "back", plan: r.plan })
@@ -467,9 +480,10 @@ export function SessionsCard({
                     {step.note && <p><b>{step.note}</b></p>}
                     <p>Resumes <code>{step.plan.name || id.slice(0, 8)}</code> {whereItOpens(step.plan)}</p>
                     <p>From <code>{step.plan.cwd}</code> with <code>{step.plan.launch_alias || "its agent"}</code>.{step.plan.headless ? " It was a headless call: it opens as a conversation, without its prompt." : ""}{step.plan.target === "new-window" ? " Its old pane is not an idle shell (an agent or a person's words are there), so it gets a window of its own." : ""}</p>
+                    {step.plan.code_mode && <p>It was started in Code Mode, so it resumes in Code Mode.</p>}
                     <details>
                       <summary>The command</summary>
-                      <pre>{step.plan.command.join(" ")}</pre>
+                      <pre>{step.plan.code_mode ? "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 " : ""}{step.plan.command.join(" ")}</pre>
                     </details>
                     <div className="tide-place__choices">
                       <button type="button" className="tide-sessions__go miadi-press" disabled={batch !== null} onClick={() => void run(step.plan)}>
@@ -479,16 +493,20 @@ export function SessionsCard({
                     </div>
                   </>
                 )}
-                {step.kind === "starting" && <p><Hourglass {...ICON} /> Starting <code>{step.plan.launch_alias}</code> in <code>{step.plan.tmux_session}</code>…</p>}
+                {step.kind === "starting" && <p><Hourglass {...ICON} /> Starting <code>{step.plan.launch_alias}</code> in <code>{step.plan.tmux_session}</code>. Tide watches its pane until the agent runs, up to 45 seconds…</p>}
                 {step.kind === "back" && (
                   <p>
                     {step.plan.executed ? "Back" : "Already running"} in <code>{step.plan.tmux_session}</code>
-                    {step.plan.pane_id ? <>, pane <code>{step.plan.pane_id}</code></> : null}. Its agent reads the conversation where it stopped.
+                    {step.plan.pane_id ? <>, pane <code>{step.plan.pane_id}</code></> : null}.{" "}
+                    {step.plan.came_back === "unconfirmed"
+                      ? "Tide did not see its agent running within 45 seconds: open its pane to look."
+                      : "Its agent runs and reads the conversation where it stopped."}
                   </p>
                 )}
                 {step.kind === "failed" && (
                   <>
                     <p>Not restored: {step.error}</p>
+                    {step.screen && <pre className="tide-place__screen">{step.screen}</pre>}
                     <div className="tide-place__choices">
                       <button type="button" className="tide-sessions__plain miadi-press" onClick={() => void plan(id)}>Ask again</button>
                       <button type="button" className="tide-sessions__plain miadi-press" onClick={() => setStep(id, null)}>Close</button>

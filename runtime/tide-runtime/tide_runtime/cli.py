@@ -914,8 +914,10 @@ def agents_transcript(session: str, limit: int, fmt: str, verbatim: bool) -> Non
               help="Resume it when it does not run, instead of printing the plan.")
 @click.option("--expect", default="",
               help="With --run: the fingerprint of the plan the person approved; another plan does not start.")
+@click.option("--confirm", "confirm_seconds", default=45.0, type=float, show_default=True,
+              help="With --run: seconds to watch the pane until its agent runs, or stops at once (0: no watch).")
 @click.pass_context
-def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str) -> None:
+def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str, confirm_seconds: float) -> None:
     """Open one agent session by its id: the pane it runs in, or resumed in tmux (jgwill/Miadi#868).
 
     SESSION is a session id, or its first 8 characters or more. When it runs in a pane, the
@@ -929,15 +931,18 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
     when --expect names another plan.
     """
     from tide_runtime.agent_open import (
+        IN_PANE,
         REFUSED,
         RESUME,
         build_open_plan,
+        confirm_open,
         execute_open_plan,
         find_running_pane,
         format_open_plan,
         idle_shell_pane,
         mark_opened,
         opening_lock,
+        pane_screen,
         session_records,
         tmux_pane_alive,
         tmux_session_exists,
@@ -977,12 +982,15 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
                 answer(plan, False)
                 sys.exit(4)
             _require_controller_execution(ctx.obj["config"], "Resuming an agent session")
+            before = pane_screen(plan.pane_id) if plan.target == IN_PANE and plan.pane_id else None
             try:
                 execute_open_plan(plan)
             except RuntimeError as exc:
                 console.print(f"[red]{exc}[/red]")
                 sys.exit(1)
             mark_opened(opened, plan)
+            if confirm_seconds > 0:
+                confirm_open(plan, before, wait=confirm_seconds)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     answer(plan, True)

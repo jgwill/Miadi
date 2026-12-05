@@ -15,6 +15,7 @@ from tide_runtime.agent_open import (
     NEW_WINDOW,
     IN_PANE,
     recorded_place,
+    started_in_code_mode,
     REFUSED,
     RESUME,
     RUNNING,
@@ -59,7 +60,7 @@ def start(sid: str = SID, **extra) -> dict:
 
 
 def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewhere=None, folder=True,
-             transcript=True, opened=None, alive=False, idle=None):
+             transcript=True, opened=None, alive=False, idle=None, code=False):
     return build_open_plan(
         key,
         bindings=path,
@@ -73,6 +74,7 @@ def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewher
         opened=opened,
         pane_alive=lambda pane_id: alive,
         idle_pane=lambda name, window, pane: idle(name, window, pane) if idle else None,
+        code_mode=lambda path: code,
     )
 
 
@@ -245,3 +247,86 @@ def test_the_recorded_place_is_the_last_line_under_that_name() -> None:
     records = [start(tmux={"session": "x", "window": 2, "pane": 1}), start(tmux={"session": "t8-missions", "window": 0, "pane": 3}), {"event": "session.end"}]
     assert recorded_place(records, "t8-missions") == (0, 3)
     assert recorded_place(records, "nowhere") == (None, None)
+
+
+def test_a_session_started_in_code_mode_is_resumed_in_code_mode(tmp_path: Path) -> None:
+    plain = plan_for(bindings(tmp_path, start()), exists=True, idle=lambda *_: "%13")
+    code = plan_for(bindings(tmp_path, start()), exists=True, idle=lambda *_: "%13", code=True)
+    assert not plain.code_mode and code.code_mode
+    assert "Code Mode" in code.how
+    line = tmux_argv(code)[-1]
+    assert "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claudeyolochronicle" in line, line
+    assert "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE" not in tmux_argv(plain)[-1]
+    assert "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1" in code.tmux_commands[0]
+    assert code.fingerprint != plain.fingerprint, "approving a plain resume does not approve a Code Mode one"
+
+
+def test_code_mode_is_read_from_the_transcript_s_last_repl_mode_record(tmp_path: Path) -> None:
+    path = tmp_path / "t.jsonl"
+    path.write_text("\n".join([
+        json.dumps({"type": "mode", "mode": "normal"}),
+        json.dumps({"type": "repl-mode", "replMode": True}),
+        json.dumps({"type": "user", "message": {"content": "the words repl-mode in a prompt"}}),
+    ]) + "\n")
+    assert started_in_code_mode(str(path))
+    with path.open("a") as f:
+        f.write(json.dumps({"type": "repl-mode", "replMode": False}) + "\n")
+    assert not started_in_code_mode(str(path))
+    assert not started_in_code_mode(str(tmp_path / "missing.jsonl"))
+
+
+def test_an_agent_found_only_on_the_binding_line_is_resumed_in_code_mode_from_its_transcript(tmp_path: Path) -> None:
+    from tide_runtime.launchers import claude_in_code_mode
+    folder = tmp_path / ".claude" / "projects" / "-srv-x"
+    folder.mkdir(parents=True)
+    (folder / "abc-123.jsonl").write_text(json.dumps({"type": "repl-mode", "replMode": True}) + "\n")
+    assert claude_in_code_mode({"kind": "claude", "session_id": "abc-123"}, home=tmp_path)
+    assert not claude_in_code_mode({"kind": "claude", "session_id": "other"}, home=tmp_path)
+    assert not claude_in_code_mode({"kind": "codex", "session_id": "abc-123"}, home=tmp_path)
+    assert claude_in_code_mode({"kind": "claude", "session_id": "x", "code_mode": True}, home=tmp_path)
+
+
+def test_a_run_is_confirmed_when_its_agent_runs_in_the_pane() -> None:
+    from tide_runtime.agent_open import AgentOpenPlan, confirm_open
+    plan = AgentOpenPlan(session_id="abc", state="resume", pane_id="%13")
+    seen = iter([None, None, object()])
+    t = [0.0]
+    confirm_open(plan, "$ ", find_running=lambda sid: next(seen), screen=lambda p: "banner\n",
+                 at_prompt=lambda p, s: False, clock=lambda: t[0], sleep=lambda d: t.__setitem__(0, t[0] + d))
+    assert plan.came_back == "running"
+
+
+def test_a_run_whose_agent_stops_at_once_says_so_with_the_pane_s_last_lines() -> None:
+    from tide_runtime.agent_open import AgentOpenPlan, confirm_open
+    plan = AgentOpenPlan(session_id="abc", state="resume", pane_id="%13")
+    screens = iter(["mia@gaia:~$ ", "banner\n", "banner\nThis session was started in Code Mode\nmia@gaia:~$ "])
+    t = [0.0]
+    confirm_open(plan, "mia@gaia:~$ ", find_running=lambda sid: None, screen=lambda p: next(screens),
+                 at_prompt=lambda p, s: s.rstrip().endswith("$"), clock=lambda: t[0],
+                 sleep=lambda d: t.__setitem__(0, t[0] + d))
+    assert plan.came_back == "exited", "the prompt it had before the run is not taken for an exit"
+    assert "Code Mode" in plan.exit_screen
+
+
+def test_a_run_not_seen_running_in_time_is_unconfirmed() -> None:
+    from tide_runtime.agent_open import AgentOpenPlan, confirm_open
+    plan = AgentOpenPlan(session_id="abc", state="resume", pane_id="%13")
+    t = [0.0]
+    confirm_open(plan, None, wait=10, find_running=lambda sid: None, screen=lambda p: "loading\n",
+                 at_prompt=lambda p, s: False, clock=lambda: t[0], sleep=lambda d: t.__setitem__(0, t[0] + d))
+    assert plan.came_back == "unconfirmed"
+
+
+def test_a_respawn_never_takes_an_empty_target_or_its_own_pane(monkeypatch) -> None:
+    from tide_runtime.agent_open import AgentOpenPlan, pane_at_prompt, pane_screen
+    plan = AgentOpenPlan(session_id="abc", state="resume", target="in-pane", pane_id="", cwd="/tmp",
+                         command=["claude", "--resume", "abc"])
+    with pytest.raises(RuntimeError, match="not a pane id"):
+        tmux_argv(plan)
+    monkeypatch.setenv("TMUX_PANE", "%16")
+    plan.pane_id = "%16"
+    with pytest.raises(RuntimeError, match="the pane this runs in"):
+        tmux_argv(plan)
+    plan.pane_id = "%17"
+    assert tmux_argv(plan)[:5] == ["tmux", "respawn-pane", "-k", "-t", "%17"]
+    assert pane_screen("") is None and pane_at_prompt("") is False

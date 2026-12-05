@@ -717,6 +717,15 @@ export interface TideAgentOpenPlan {
   /** A run whose plan was not the one approved (`expect`): nothing started, and this is the new plan. */
   changed: boolean
   executed: boolean
+  /** Started in Code Mode: the resume sets CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 for its command (ironsilk ≥ 0.9.99). */
+  code_mode?: boolean
+  /**
+   * After a run (ironsilk ≥ 0.9.99): `running`, its agent runs in the pane; `exited`, the pane came back
+   * to its shell prompt, so the agent stopped at once and `exit_screen` holds the pane's last lines;
+   * `unconfirmed`, not seen running within the watch.
+   */
+  came_back?: "" | "running" | "exited" | "unconfirmed"
+  exit_screen?: string
 }
 
 export interface TideAgentOpenResult {
@@ -747,12 +756,14 @@ export async function openAgentSession(opts: AgentOpenOptions): Promise<TideAgen
   if (opts.run) args.push("--run")
   if (opts.run && opts.expect) args.push("--expect", opts.expect)
   const bin = await resolveTideBin()
-  const timeoutMs = opts.timeoutMs ?? 60_000
+  // a run watches the pane up to 45 s until its agent runs (`--confirm`), after a shell that loads for ~10 s
+  const timeoutMs = opts.timeoutMs ?? (opts.run ? 120_000 : 60_000)
   const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env
   const startedAt = Date.now()
   const parse = (stdout: string): TideAgentOpenPlan | null => {
     try {
       const plan = JSON.parse(stdout) as TideAgentOpenPlan
+      if (plan && typeof plan.exit_screen === "string") plan.exit_screen = sanitizeSecrets(plan.exit_screen)
       return plan && typeof plan === "object" && typeof plan.state === "string" ? plan : null
     } catch {
       return null

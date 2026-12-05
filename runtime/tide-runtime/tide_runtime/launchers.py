@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import json
 import re
 import shlex
 import subprocess
@@ -350,6 +351,43 @@ RESUME_RULES: dict[str, ResumeRule] = {
         opens=frozenset({"--session", "--session-id"}),
     ),
 }
+
+
+def started_in_code_mode(path: str) -> bool:
+    """True when the transcript's last ``repl-mode`` record says Code Mode: Claude writes
+    ``{"type":"repl-mode","replMode":true}`` when such a session starts, and refuses to resume it
+    without CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1."""
+    mode = False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if '"repl-mode"' not in line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(record, dict) and record.get("type") == "repl-mode":
+                    mode = bool(record.get("replMode"))
+    except OSError:
+        return False
+    return mode
+
+
+def claude_in_code_mode(agent: dict, home: Path | None = None) -> bool:
+    """Whether a Claude agent must be resumed in Code Mode: its process had the variable (read
+    while it ran), or its transcript says it was started so (an agent found only on the binding
+    line, whose process is gone)."""
+    if agent.get("code_mode"):
+        return True
+    if str(agent.get("kind") or AGENT) != AGENT:
+        return False
+    path = str(agent.get("transcript_path") or "")
+    session_id = str(agent.get("session_id") or "")
+    if not path and session_id:
+        found = sorted((home or Path.home()).glob(f".claude/projects/*/{session_id}.jsonl"))
+        path = str(found[0]) if found else ""
+    return bool(path) and started_in_code_mode(path)
 
 
 def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]:
