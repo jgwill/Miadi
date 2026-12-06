@@ -215,6 +215,8 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 
 ## Repo skills index
 
+When selecting files for a mission, use `~/.agents/skills/miadi-weaverbird-context-selection/SKILL.md`. When finding or publishing a repository capability, use `~/.agents/skills/miadi-relational-git-repository-map/SKILL.md`. Both are maintained in jgwill/dotagents.
+
 | skill | load when |
 |---|---|
 | `skills/miadi-submodules` | before moving a submodule pointer or a `runtime/*.miadi-pin`, syncing a fork the factory runs, or deciding where our change to someone else's code lives; every run updates the skill (jgwill/Miadi#1107) |
