@@ -57,7 +57,9 @@ never carried out. Logs carry the line's length, never its words (jgwill/gaia#97
 
 A session whose reply had ended while a shell it started still ran (a listener, a watch: Claude
 Code's status ``shell`` in the snapshot) is woken the same way, with the names of what it left
-running since its process started. It decides what to start again (jgwill/Miadi#869).
+running since its process started. It decides what to start again (jgwill/Miadi#869). A Mia companion
+whose only open work was its listener is the exception: it relaunches silent, and a take wakes it
+(jgwill/Miadi#1207).
 
 A session started in Code Mode is resumed with its variable in front of the command: without it
 Claude Code refuses the resume, and on 2026-11-24 two seats stayed at their shell prompt.
@@ -83,8 +85,8 @@ import subprocess
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed,
-                                      open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
+from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, listening_only,
+                                      mark_briefed, open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
                                       transcript_of, turn_at_cut)
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
@@ -167,6 +169,7 @@ class RestoreStep:
     duty: str = ""  # the key of the standing duty this session holds (duties.py)
     held: str = ""  # the wake-up message a silent relaunch did not send (``quiet``)
     last_message: float = 0.0  # when anyone but a restore last sent the session a prompt (``park_cold``)
+    listening: bool = False  # its only open background work was its Mia listener: relaunched silent (#1207)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -653,8 +656,9 @@ def brief(
             transcript_of(step.session_id, step.cwd))
         turn = still_unanswered(turn_of(transcript), work)
         seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
-        step.briefing = first_prompt(turn, work, seat, step.bypass, background_of(transcript, step),
-                                     running=step.status == SHELL_STATUS)
+        background = background_of(transcript, step)
+        step.briefing = first_prompt(turn, work, seat, step.bypass, background, running=step.status == SHELL_STATUS)
+        step.listening = not step.briefing and listening_only(background)
         if seat is not None:
             seats_to_wake[seat.seat] = step.session
     for step in relaunches:
@@ -1158,6 +1162,10 @@ def restore(
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
+            companions = [step for step in agent_steps if step.listening]
+            if companions:
+                echo(f"{len(companions)} were only listening for a take (the Mia listener): relaunched silent, "
+                     "a take in their episode wakes them: " + ", ".join(step.session for step in companions))
             listening = [step for step in briefed if step.status == SHELL_STATUS]
             if listening:
                 echo(f"{len(listening)} of them had a shell of their own running (a listener, a watch); "
