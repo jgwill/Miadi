@@ -43,6 +43,7 @@ import {
 } from "./chronicle-dsl.js"
 import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
 import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "./capability-dsl.js"
+import { featureCitation, featurePageRoute, parseFeatureUri } from "./feature-dsl.js"
 import { parseTmuxUri, tmuxCitation, tmuxOpenRoute } from "./tmux-dsl.js"
 import { parsePersonUri, personCitation, personRecordRoute } from "./person-dsl.js"
 
@@ -1005,6 +1006,62 @@ export function resolveCapabilityRefForTerminal(
     repo: parsed.repo,
     kind: parsed.kind,
     name: parsed.name,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+  }
+}
+
+export interface FeatureRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  owner: string
+  repo: string
+  slug: string
+  /** The repository mapping's node id, `feature:<owner>/<repo>#<slug>`. */
+  nodeId: string
+  /** The feature's page on each front. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/**
+ * Where a feature address opens: its page on each front this host knows
+ * (jgwill/medicine-wheel#195). The page reads the owner hub's feature row: what
+ * the feature is, the capability it realizes, the episodes that develop it.
+ * Nothing is fetched here: an address is opened, not proven, by a terminal.
+ */
+export function resolveFeatureRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): FeatureRefResolveResult | null {
+  const parsed = parseFeatureUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = featurePageRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `feature·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: featureCitation(parsed),
+    owner: parsed.owner,
+    repo: parsed.repo,
+    slug: parsed.slug,
+    nodeId: parsed.nodeId,
     destinations: doors,
     open: doors[0]?.url ?? null,
     shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,

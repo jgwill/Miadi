@@ -16,6 +16,7 @@ the chronicle or its grounding:
 | `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset, score config or decision instance (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
 | `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
 | `miadi-capability:<owner>/<repo>/<kind>/<name>` | one thing a git repository provides: a package, a CLI, a skill (Episode 568); its page names what its files say and, for a package, what consumes it |
+| `miadi-feature:<owner>/<repo>/<slug>` | a feature one repository has, serving one capability: the thing an episode is meant to develop (jgwill/medicine-wheel#195). It names the repository mapping's `feature:<owner>/<repo>#<slug>`. Parsed and resolved by `@miadi/inquiry-weave` 0.21.0, held by an episode as `features:` (`@miadi/episodic-memory-schema` 0.21.0); its chip, its open door and its page are not built yet |
 | `miadi-tmux:<account>@<host>:<session>` | a tmux session; the open door sends a person who runs that host to it in the cockpit, and the terminal click moves to it when it is on the same server (jgwill/Miadi#968) |
 | `miadi-person:<node id>` | a person of the factory by the wheel's id (`node:human:…`, `node:agent:…`); a front answers a signed-in reader the name and whether they are human or an agent, never an email, and a visitor nothing. No page shows one person yet, so the chip points at the identity record, which an admin reads |
 
