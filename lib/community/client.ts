@@ -34,11 +34,13 @@ export interface Me { person: Person; role_label: string; permissions: string[];
  * the one who said it. `sees_circles`: what an agent sees of the circles of the person it serves.
  */
 export type SeesCircles = "none" | "facilitated" | "sits_in";
+/** What an agent inherits of the sessions of the person it serves (jgwill/Miadi#1203): it starts sessions where the person may, and reaches the sessions the person reaches at most at `reach`. */
+export interface SessionChoice { start: boolean; reach: "none" | "session_witness" | "session_full" }
 export interface Said { words?: string; said_by?: string; said_by_name?: string; since: string }
 export interface SaidOfPerson extends Said { person_id: string; person_name: string }
-export interface AgentRelations { comes_from: SaidOfPerson[]; responsibility_held_by: SaidOfPerson[]; serves: (SaidOfPerson & { sees_circles: SeesCircles })[]; sees_circles: { circle_id: string; circle_name: string; through_person_id: string; through_person_name: string; scope: string }[] }
+export interface AgentRelations { comes_from: SaidOfPerson[]; responsibility_held_by: SaidOfPerson[]; serves: (SaidOfPerson & { sees_circles: SeesCircles; sessions?: SessionChoice })[]; sees_circles: { circle_id: string; circle_name: string; through_person_id: string; through_person_name: string; scope: string }[] }
 /** One agent of the signed-in person, as GET /api/identity/agents lists it. */
-export interface PersonAgent { id: string; name: string; status: PersonStatus; gave_rise_to?: Said; answers_for?: Said; served_by?: Said & { sees_circles: SeesCircles }; /** `tokens`: list and revoke. `generate`: also generate one (without manage_people, only for a Participant with no permission of its own). */ can: { relate: boolean; tokens: boolean; generate: boolean }; /** Why an admin generates its token: its role, or a permission of its own. */ token_by_admin?: { reason: "role"; role_label: string } | { reason: "grant" }; live_tokens?: number }
+export interface PersonAgent { id: string; name: string; status: PersonStatus; gave_rise_to?: Said; answers_for?: Said; served_by?: Said & { sees_circles: SeesCircles; sessions?: SessionChoice }; /** `tokens`: list and revoke. `generate`: also generate one (without manage_people, only for a Participant with no permission of its own). */ can: { relate: boolean; tokens: boolean; generate: boolean }; /** Why an admin generates its token: its role, or a permission of its own. */ token_by_admin?: { reason: "role"; role_label: string } | { reason: "grant" }; live_tokens?: number }
 /** What GET /api/identity/agents/[id] answers. */
 export interface AgentDetail { agent: { id: string; name: string; being: "human" | "agent"; role: string; role_label?: string; status: PersonStatus }; relations: AgentRelations; standing: { gave_rise_to: boolean; answers_for: boolean; served_by: boolean }; can: { relate: boolean; tokens: boolean } }
 /** What GET /api/circles/[id]/agent-readers answers a member: the circle's answer and the agents within reach of it. */

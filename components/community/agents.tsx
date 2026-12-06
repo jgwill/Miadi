@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Ban, Bot, ChevronDown, CircleDot, CircleSlash, DoorClosed, Eye, HandHelping, KeyRound, LoaderCircle, LogOut, PenLine, Replace, Send, ShieldCheck, Sprout, TriangleAlert, UserRound, X } from "lucide-react";
+import { AppWindow, Ban, Bot, ChevronDown, CircleDot, CircleSlash, DoorClosed, Eye, HandHelping, KeyRound, LoaderCircle, LogOut, PenLine, Replace, Send, ShieldCheck, SquareTerminal, Sprout, TriangleAlert, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TokenDialog } from "@/components/community/token-dialog";
-import { api, type AgentDetail, type AgentRelations, type Person, type PersonAgent, type PersonStatus, type Said, type SeesCircles, type Token } from "@/lib/community/client";
+import { api, type AgentDetail, type AgentRelations, type Person, type PersonAgent, type PersonStatus, type Said, type SeesCircles, type SessionChoice, type Token } from "@/lib/community/client";
 
 const ICON = { flex: "0 0 auto" } as const;
 type Changed = () => void | Promise<void>;
@@ -52,6 +52,27 @@ export function seesLabel(sees: SeesCircles, whose: "your" | "their"): string {
   if (sees === "sits_in") return `sees every circle ${sit} in`;
   if (sees === "facilitated") return `sees the circles ${facilitate}`;
   return `sees none of ${whose} circles`;
+}
+
+const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
+
+/**
+ * What an agent inherits of a person's sessions, said to that person ("your") or about them
+ * ("their"): what it reaches of the sessions they reach, and whether it starts sessions where they
+ * may (jgwill/Miadi#1203). Nothing chosen reads as nothing, never as an absence.
+ */
+export function sessionsLabel(sessions: SessionChoice | undefined, whose: "your" | "their"): string {
+  const s = sessions ?? NO_SESSIONS;
+  const they = whose === "your" ? "you" : "they";
+  const reach = s.reach === "session_full" ? `acts in the sessions ${they} reach` : s.reach === "session_witness" ? `sees and reads the sessions ${they} reach` : `reaches none of ${whose} sessions`;
+  return s.start ? `${reach}, starts sessions where ${they} may` : `${reach}, starts none`;
+}
+
+/** The same choice said to the agent itself, about the person it serves. */
+export function sessionsSaidToAgent(sessions: SessionChoice | undefined): string {
+  const s = sessions ?? NO_SESSIONS;
+  const reach = s.reach === "session_full" ? "you act in the sessions they reach" : s.reach === "session_witness" ? "you see and read the sessions they reach" : "you reach none of their sessions";
+  return s.start ? `${reach}, you start sessions where they may` : `${reach}, you start none`;
 }
 
 /** Whether a seat is active, as the glyph every row leads with. */
@@ -113,7 +134,7 @@ export function AgentRelationLines({ relations, voice, youId }: { relations: Age
         <RelationLine key={`r-${r.person_id}`} icon={ShieldCheck} title={voice === "agent" ? `${r.person_name} answers for you` : who(r.person_id, r.person_name) === "you" ? "You answer for it" : `${r.person_name} answers for it`} said={r} youId={youId} />
       ))}
       {relations.serves.map((r) => (
-        <RelationLine key={`s-${r.person_id}`} icon={HandHelping} title={voice === "agent" ? `You serve ${r.person_name}` : `Serves ${who(r.person_id, r.person_name)}`} fact={voice === "agent" ? seesLabel(r.sees_circles, "their").replace(/^sees/, "you see") : seesLabel(r.sees_circles, r.person_id === youId ? "your" : "their")} said={r} youId={youId} />
+        <RelationLine key={`s-${r.person_id}`} icon={HandHelping} title={voice === "agent" ? `You serve ${r.person_name}` : `Serves ${who(r.person_id, r.person_name)}`} fact={voice === "agent" ? `${seesLabel(r.sees_circles, "their").replace(/^sees/, "you see")}; ${sessionsSaidToAgent(r.sessions)}` : `${seesLabel(r.sees_circles, r.person_id === youId ? "your" : "their")}; ${sessionsLabel(r.sessions, r.person_id === youId ? "your" : "their")}`} said={r} youId={youId} />
       ))}
       {relations.sees_circles.length > 0 && (
         <li className="flex gap-2.5 py-2">
@@ -167,6 +188,35 @@ function PersonSelect({ id, value, onChange, me, people }: { id: string; value: 
   );
 }
 
+const REACH_OPTIONS: { value: SessionChoice["reach"]; label: string }[] = [
+  { value: "none", label: "None of your sessions" },
+  { value: "session_witness", label: "Witness: sees and reads them" },
+  { value: "session_full", label: "Full: every act you may do" },
+];
+
+function ReachSelect({ id, value, onChange }: { id: string; value: SessionChoice["reach"]; onChange: (v: SessionChoice["reach"]) => void }) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as SessionChoice["reach"])}>
+      <SelectTrigger id={id} className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+      <SelectContent>{REACH_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
+
+/**
+ * The two session choices a person makes for an agent that serves them (jgwill/Miadi#1203): what
+ * it reaches of the sessions they reach, and whether it starts sessions where they may. Two
+ * choices: reach without start, start without reach, both, or neither, which is the default.
+ */
+function SessionChoices({ id, value, onChange }: { id: string; value: SessionChoice; onChange: (v: SessionChoice) => void }) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5"><Label htmlFor={`${id}-reach`} className={FIELD_LABEL}><SquareTerminal aria-hidden size={15} strokeWidth={1.9} style={ICON} />What it reaches of the sessions you reach</Label><ReachSelect id={`${id}-reach`} value={value.reach} onChange={(reach) => onChange({ ...value, reach })} /><p className="text-xs text-muted-foreground">Your own sessions and those your trust reaches, never more than you hold. It never holds your seat itself.</p></div>
+      <Label htmlFor={`${id}-start`} className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id={`${id}-start`} checked={value.start} onCheckedChange={(start) => onChange({ ...value, start })} /><AppWindow aria-hidden size={15} strokeWidth={1.9} style={ICON} />It starts sessions where you may</Label>
+    </div>
+  );
+}
+
 function SeesSelect({ id, value, onChange }: { id: string; value: SeesCircles; onChange: (v: SeesCircles) => void }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as SeesCircles)}>
@@ -187,7 +237,12 @@ export function Fact({ icon: Icon, children, warn = false }: { icon: typeof Spro
 }
 
 export const FIELD_LABEL = "flex items-center gap-1.5 leading-5";
-const grantsFor = (sees: SeesCircles) => (sees === "none" ? [] : [{ kind: "see_circles", scope: sees }]);
+/** The grants a statement carries: what it sees of the circles, then the session choices. Each choice left at none gives nothing. */
+const grantsFor = (sees: SeesCircles, sessions: SessionChoice = NO_SESSIONS) => [
+  ...(sees === "none" ? [] : [{ kind: "see_circles", scope: sees }]),
+  ...(sessions.start ? [{ kind: "start_sessions", scope: "all" }] : []),
+  ...(sessions.reach === "none" ? [] : [{ kind: sessions.reach, scope: "all" }]),
+];
 const refusal = (data: { error?: string; issues?: string[] }) => [data.error, ...(data.issues ?? [])].filter(Boolean).join(" · ") || "The wheel refused it";
 
 /** Define an agent you made: its name, where it comes from, and, when you say so, who answers for it and whom it serves. */
@@ -197,7 +252,7 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("");
   const [held, setHeld] = useState({ on: false, words: "" });
-  const [serves, setServes] = useState<{ on: boolean; person: string; words: string; sees: SeesCircles }>({ on: false, person: me.id, words: "", sees: "none" });
+  const [serves, setServes] = useState<{ on: boolean; person: string; words: string; sees: SeesCircles; sessions: SessionChoice }>({ on: false, person: me.id, words: "", sees: "none", sessions: NO_SESSIONS });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -211,7 +266,7 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
         agent: { name: name.trim() },
         comes_from: [{ person_id: me.id, words: origin }],
         ...(held.on ? { responsibility_held_by: [{ person_id: me.id, words: held.words }] } : {}),
-        ...(serves.on ? { serves: [{ person_id: serves.person, words: serves.words, ...(serves.person === me.id ? { grants: grantsFor(serves.sees) } : {}) }] } : {}),
+        ...(serves.on ? { serves: [{ person_id: serves.person, words: serves.words, ...(serves.person === me.id ? { grants: grantsFor(serves.sees, serves.sessions) } : {}) }] } : {}),
       },
     });
     setBusy(false);
@@ -220,7 +275,7 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
     setName("");
     setOrigin("");
     setHeld({ on: false, words: "" });
-    setServes({ on: false, person: me.id, words: "", sees: "none" });
+    setServes({ on: false, person: me.id, words: "", sees: "none", sessions: NO_SESSIONS });
     await onDefined();
   }
 
@@ -246,9 +301,12 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
             {manages && <div className="space-y-1.5"><Label htmlFor="agent-serves-person" className={FIELD_LABEL}>Whom it serves</Label><PersonSelect id="agent-serves-person" value={serves.person} onChange={(person) => setServes({ ...serves, person })} me={me} people={people} /></div>}
             <div className="space-y-1.5"><Label htmlFor="agent-serves-words" className={FIELD_LABEL}>In your own words</Label><Textarea id="agent-serves-words" required rows={2} maxLength={2000} value={serves.words} onChange={(e) => setServes({ ...serves, words: e.target.value })} /></div>
             {serves.person === me.id ? (
-              <div className="space-y-1.5"><Label htmlFor="agent-serves-sees" className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id="agent-serves-sees" value={serves.sees} onChange={(sees) => setServes({ ...serves, sees })} /><p className="text-xs text-muted-foreground">Seeing is reading. To speak in a circle it needs a seat of its own there, and each circle can refuse the agents of its members.</p></div>
+              <>
+                <div className="space-y-1.5"><Label htmlFor="agent-serves-sees" className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id="agent-serves-sees" value={serves.sees} onChange={(sees) => setServes({ ...serves, sees })} /><p className="text-xs text-muted-foreground">Seeing is reading. To speak in a circle it needs a seat of its own there, and each circle can refuse the agents of its members.</p></div>
+                <SessionChoices id="agent-serves-sessions" value={serves.sessions} onChange={(sessions) => setServes({ ...serves, sessions })} />
+              </>
             ) : (
-              <p className="text-xs text-muted-foreground">What it sees through another person is theirs to give.</p>
+              <p className="text-xs text-muted-foreground">What it sees and reaches through another person is theirs to give.</p>
             )}
           </>
         )}
@@ -301,6 +359,9 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
   const [person, setPerson] = useState(me.id);
   const [words, setWords] = useState("");
   const [sees, setSees] = useState<SeesCircles>(seesNow);
+  const sessionsNow: SessionChoice = agent.served_by?.sessions ?? NO_SESSIONS;
+  const [sessions, setSessions] = useState<SessionChoice>(sessionsNow);
+  const sessionsChange = sessions.start !== sessionsNow.start || sessions.reach !== sessionsNow.reach;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const p = `say-${agent.id}`;
@@ -315,7 +376,7 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const relation = { person_id: person, words, ...(givesSight ? { grants: grantsFor(sees) } : {}) };
+    const relation = { person_id: person, words, ...(givesSight ? { grants: grantsFor(sees, sessions) } : {}) };
     const r = await api(`/api/identity/agents/${encodeURIComponent(agent.id)}/relations`, { method: "POST", json: { [kind]: [relation] } });
     setBusy(false);
     if (!r.ok) return setError(refusal(r.data as { error?: string; issues?: string[] }));
@@ -349,12 +410,17 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
       </div>
       <div className="space-y-1.5"><Label htmlFor={`${p}-words`} className={FIELD_LABEL}>In your own words</Label><Textarea id={`${p}-words`} required rows={2} maxLength={2000} value={words} onChange={(e) => setWords(e.target.value)} /></div>
       {givesSight && (
-        <div className="space-y-1.5"><Label htmlFor={`${p}-sees`} className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id={`${p}-sees`} value={sees} onChange={setSees} /></div>
+        <>
+          <div className="space-y-1.5"><Label htmlFor={`${p}-sees`} className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id={`${p}-sees`} value={sees} onChange={setSees} /></div>
+          <SessionChoices id={`${p}-sessions`} value={sessions} onChange={setSessions} />
+        </>
       )}
       <ul className="space-y-1.5 border-t pt-3 text-sm" aria-label="What saying it does">
         {givesSight && sees !== seesNow && <Fact icon={TriangleAlert} warn>Today {agent.name} {seesLabel(seesNow, "your")}. After this it {seesLabel(sees, "your")}.</Fact>}
         {givesSight && sees === seesNow && <Fact icon={Eye}>What it sees stays as it is: {agent.name} {seesLabel(seesNow, "your")}.</Fact>}
-        {kind === "serves" && !mine && <Fact icon={Eye}>What it sees through another person is theirs to give. This says the service and gives nothing.</Fact>}
+        {givesSight && sessionsChange && <Fact icon={TriangleAlert} warn>Today {agent.name} {sessionsLabel(sessionsNow, "your")}. After this it {sessionsLabel(sessions, "your")}.</Fact>}
+        {givesSight && !sessionsChange && <Fact icon={SquareTerminal}>Its sessions stay as they are: {agent.name} {sessionsLabel(sessionsNow, "your")}.</Fact>}
+        {kind === "serves" && !mine && <Fact icon={Eye}>What it sees and reaches through another person is theirs to give. This says the service and gives nothing.</Fact>}
         {held && <Fact icon={Replace}>It replaces what {held.said_by === me.id ? "you" : held.said_by_name ?? "someone"} said on {day(held.since)}{held.words ? <>: “{held.words}”</> : "."}</Fact>}
         {kind === "responsibility_held_by" && <Fact icon={KeyRound}>Whoever answers for an agent generates its tokens.</Fact>}
         <Fact icon={UserRound}>The wheel keeps it under your name.</Fact>

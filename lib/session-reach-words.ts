@@ -30,23 +30,25 @@ const of = (owner?: string) => (owner ? `${owner}'s` : "another person's")
 export function reachWords(reach: PaneReach, options: { account?: string | null } = {}): ReachWords {
   // A grant on one session says so: the person's other sessions are not reached by it.
   const one = reach.source === "session grant"
+  // An agent holds it through the person it serves (jgwill/Miadi#1203): the person's trust, at the reach they chose.
+  const agent = reach.source === "agent of"
   switch (reach.capability) {
     case "own":
       return { kind: "own", short: "yours", facts: ["yours"], long: `Your own session${options.account ? `, in your account ${options.account}` : ""}. You read it and steer it.`, writes: true }
     case "session_full":
       return {
         kind: "full",
-        short: `${of(reach.owner)} · full trust${one ? ", this session" : ""}`,
-        facts: [of(reach.owner), `full trust${one ? ", this session" : ""}`],
-        long: `${of(reach.owner)} session. You hold full trust on ${one ? "this session" : "their sessions"}: you read it and steer it.`,
+        short: `${of(reach.owner)} · ${agent ? "full, as an agent" : `full trust${one ? ", this session" : ""}`}`,
+        facts: [of(reach.owner), agent ? "full, as an agent" : `full trust${one ? ", this session" : ""}`],
+        long: agent ? `${of(reach.owner)} session. The person you serve reaches it and gave you full reach: you read it and steer it.` : `${of(reach.owner)} session. You hold full trust on ${one ? "this session" : "their sessions"}: you read it and steer it.`,
         writes: true,
       }
     case "session_witness":
       return {
         kind: "witness",
-        short: `${of(reach.owner)} · you witness${one ? " this session" : ""}`,
-        facts: [of(reach.owner), `you witness${one ? " this session" : ""}`],
-        long: `${of(reach.owner)} session. You witness ${one ? "this session" : "their sessions"}: you read it and steer nothing.`,
+        short: `${of(reach.owner)} · you witness${one ? " this session" : agent ? ", as an agent" : ""}`,
+        facts: [of(reach.owner), `you witness${one ? " this session" : agent ? ", as an agent" : ""}`],
+        long: agent ? `${of(reach.owner)} session. The person you serve reaches it and gave you witness: you read it and steer nothing.` : `${of(reach.owner)} session. You witness ${one ? "this session" : "their sessions"}: you read it and steer nothing.`,
         writes: false,
       }
   }

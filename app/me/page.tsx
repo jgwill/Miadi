@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
-import { agentAnchor, AgentRelationLines, SeatState, seesLabel } from "@/components/community/agents";
+import { agentAnchor, AgentRelationLines, SeatState, seesLabel, sessionsLabel } from "@/components/community/agents";
 import { SessionReachCard } from "@/components/community/session-reach";
 import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
@@ -235,6 +235,7 @@ export default function MePage() {
                         {a.gave_rise_to && <span>comes from you</span>}
                         {a.answers_for && <span>you answer for it</span>}
                         {a.served_by && <span>serves you, {seesLabel(a.served_by.sees_circles, "your")}</span>}
+                        {a.served_by && <span>{sessionsLabel(a.served_by.sessions, "your")}</span>}
                       </span>
                       <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
                     </Link>

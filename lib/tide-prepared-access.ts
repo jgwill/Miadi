@@ -2,6 +2,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { isWriterRequest, personAccess } from "@/lib/api-access"
 import { identityOf, type Identity } from "@/lib/identity"
 import type { PreparedActor, PreparedViewer } from "@/lib/tide-prepared"
+import { viewerServed } from "@/lib/session-reach"
 
 /**
  * Who a request to /api/tide/prepared comes from (jgwill/Miadi#1022).
@@ -20,7 +21,11 @@ export async function preparedPerson(req: Request): Promise<Identity | null> {
 
 export async function preparedViewer(req: Request): Promise<{ viewer: PreparedViewer; person: Identity | null } | null> {
   const person = await preparedPerson(req)
-  if (person) return { viewer: { person: person.person.id }, person }
+  if (person) {
+    // An agent sees what is prepared for each person who lets it start sessions (jgwill/Miadi#1203).
+    const starts = ((await viewerServed(person.person.id).catch(() => null)) ?? []).filter((s) => s.start).map((s) => s.person_id)
+    return { viewer: { person: person.person.id, ...(starts.length ? { on_behalf_of: starts } : {}) }, person }
+  }
   if (await isWriterRequest(req)) return { viewer: { writer: true }, person: null }
   return null
 }
