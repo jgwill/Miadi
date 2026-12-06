@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
-import { agentAnchor, AgentRelationLines, SeatState, seesLabel } from "@/components/community/agents";
+import { agentAnchor, AgentRelationLines, SeatState, seesLabel, SessionsGlyph, sessionsShort } from "@/components/community/agents";
 import { SessionReachCard } from "@/components/community/session-reach";
 import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
@@ -228,13 +228,14 @@ export default function MePage() {
                 {/* Each row leads to the agent's words, relations and tokens on /me/agents. */}
                 {agents.agents.map((a) => (
                   <li key={a.id}>
-                    <Link href={`/me/agents#${agentAnchor(a.id)}`} className="miadi-press flex min-h-10 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] border bg-muted/40 px-2.5 py-1" aria-label={`${a.name}: its words, relations and tokens`} title={`${a.name}: its words, relations and tokens`}>
+                    <Link href={`/me/agents#${agentAnchor(a.id)}`} className="miadi-press flex min-h-10 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] border bg-muted/40 px-2.5 py-1" title={`${a.name}: its words, relations and tokens`}>
                       <SeatState status={a.status} />
                       <span className="min-w-0 flex-1 truncate font-medium underline underline-offset-4 sm:flex-none">{a.name}</span>
-                      <span className="miadi-facts order-last min-w-0 basis-full pb-1 font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
-                        {a.gave_rise_to && <span>comes from you</span>}
-                        {a.answers_for && <span>you answer for it</span>}
+                      <span className="miadi-facts order-last flex min-w-0 basis-full flex-wrap pb-1 font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
+                        {a.gave_rise_to && <span className="whitespace-nowrap">comes from you</span>}
+                        {a.answers_for && <span className="whitespace-nowrap">you answer for it</span>}
                         {a.served_by && <span>serves you, {seesLabel(a.served_by.sees_circles, "your")}</span>}
+                        {a.served_by && <span className="whitespace-nowrap"><SessionsGlyph sessions={a.served_by.sessions} className="mr-1" />{sessionsShort(a.served_by.sessions)}</span>}
                       </span>
                       <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
                     </Link>

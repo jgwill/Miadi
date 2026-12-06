@@ -21,10 +21,10 @@
  */
 
 import { hostname, userInfo } from "node:os"
-import { normalizeLocalAccount, personFromNode, type Person } from "@medicine-wheel/community-identity"
+import { inheritedSessionCapability, normalizeLocalAccount, personFromNode, personMayStart, type Person } from "@medicine-wheel/community-identity"
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
 import { accountRead, doorPresent, AccountDoorError } from "./account-door"
-import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type SessionCapability } from "./session-capability"
+import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type InheritedAnswer, type ResolvableSession, type SessionCapability } from "./session-capability"
 import { rowSessionKey, sameTideAccount, type AccountRow } from "./tide-account-rows"
 
 /** The account this service runs in, as tide writes an account: `hostname -s` and `id -un`. */
@@ -123,8 +123,23 @@ export interface ViewerRelations {
   scoped(ownerId: string): boolean
 }
 
+/**
+ * One person an agent viewer serves, with what the person chose for it on their service relation
+ * (`start_sessions`, and a reach of `session_witness` or `session_full`) and the person's own
+ * relations toward other persons' sessions: the agent inherits the person's whole trust, at most
+ * at the reach chosen (jgwill/Miadi#1203, D6). No session grant: start false, reach null.
+ */
+export interface ServedPerson {
+  person_id: string
+  start: boolean
+  reach: GrantedCapability | null
+  relations: ViewerRelations | null
+}
+
 export interface ListingSources {
   viewer: CockpitViewer
+  /** For a viewer who is an agent: the persons it serves (lib/session-reach.ts). Absent or empty: nothing is inherited. */
+  served?: () => Promise<readonly ServedPerson[] | null>
   /** The wheel's seat-holder nodes. Asked for once a listing, and never for a request with no person. */
   nodes: () => Promise<CapabilitySources["nodes"]>
   /** The viewer's relations toward other persons' sessions. Absent or null: the own seat alone resolves. */
@@ -177,6 +192,32 @@ export function slotsOf(relations: ViewerRelations | null | undefined, ceremonyS
   }
 }
 
+const RANK: Record<string, number> = { session_full: 2, session_witness: 1 }
+const rankOf = (answer: InheritedAnswer) => (answer.capability ? RANK[answer.capability] * 2 : 0) + (answer.agent_of.start && personMayStart(answer.agent_of.person_holds) ? 1 : 0)
+
+/**
+ * Step 5b as a slot: for each person the agent serves, what that person holds on the session,
+ * resolved as for the person themselves (their own seat, their relations), then capped at the
+ * reach the person chose. The strongest answer among the persons served holds. A person's own
+ * agents are not asked: an agent inherits from a person, never from another agent.
+ */
+export function inheritedSlot(nodes: CapabilitySources["nodes"], served: readonly ServedPerson[], people: ReadonlyMap<string, Person>): CapabilitySlots["inherited"] {
+  const persons = served
+    .filter((s) => (s.start || s.reach) && people.get(s.person_id)?.status === "active")
+    .map((s) => ({ s, resolve: sessionCapabilityResolver(s.person_id, { nodes, ...slotsOf(s.relations) }) }))
+  if (!persons.length) return undefined
+  return (_viewer: string, session: ResolvableSession) => {
+    let best: InheritedAnswer | null = null
+    for (const { s, resolve } of persons) {
+      const held = resolve(session).capability
+      if (!held) continue
+      const answer: InheritedAnswer = { capability: inheritedSessionCapability(held, s.reach), agent_of: { person_id: s.person_id, person_holds: held, start: s.start } }
+      if (!best || rankOf(answer) > rankOf(best)) best = answer
+    }
+    return best
+  }
+}
+
 interface Resolution {
   resolve: (session: { account?: TideAccount | null; session_name?: string }) => CapabilityAnswer
   /** Accounts on this host, other than the factory's, whose sessions may resolve to the viewer. */
@@ -194,14 +235,15 @@ export async function resolutionFor(sources: ListingSources): Promise<Resolution
   const { viewer, factory } = sources
   if (!viewer) return null
   const nodes = [...(await sources.nodes())]
-  const relations = (await sources.relations?.()) ?? null
-  const resolve = sessionCapabilityResolver(viewer.id, { nodes, ...slotsOf(relations, sources.ceremonySeat) })
-
+  const [relations, served] = await Promise.all([sources.relations?.() ?? null, sources.served?.() ?? null])
   const people = new Map<string, Person>()
   for (const node of nodes) {
     const person = personFromNode(node)
     if (person) people.set(person.id, person)
   }
+  const inherited = inheritedSlot(nodes, served ?? [], people)
+  const resolve = sessionCapabilityResolver(viewer.id, { nodes, ...slotsOf(relations, sources.ceremonySeat), ...(inherited ? { inherited } : {}) })
+
   const candidates: TideAccount[] = []
   const add = (held: Person["local_accounts"]) => {
     for (const one of held ?? []) {
@@ -213,7 +255,16 @@ export async function resolutionFor(sources: ListingSources): Promise<Resolution
   }
   add(viewer.local_accounts)
   for (const ownerId of relations?.owners() ?? []) add(people.get(ownerId)?.local_accounts)
-  return { resolve, candidates, nameOf: (id) => (id ? people.get(id)?.name : undefined), scoped: (ownerId) => relations?.scoped(ownerId) ?? false }
+  // An agent's candidates are those of each person it inherits from: their own, and those they reach.
+  if (inherited) {
+    for (const s of served ?? []) {
+      if (!s.start && !s.reach) continue
+      add(people.get(s.person_id)?.local_accounts)
+      for (const ownerId of s.relations?.owners() ?? []) add(people.get(ownerId)?.local_accounts)
+    }
+  }
+  const scoped = (ownerId: string) => (relations?.scoped(ownerId) ?? false) || Boolean(inherited && (served ?? []).some((s) => s.relations?.scoped(ownerId)))
+  return { resolve, candidates, nameOf: (id) => (id ? people.get(id)?.name : undefined), scoped }
 }
 
 const reachOf = (answer: CapabilityAnswer, nameOf: Resolution["nameOf"]): RowReach | null =>
@@ -241,13 +292,32 @@ export async function shownAccounts(sources: ListingSources): Promise<ShownAccou
 }
 
 /**
- * The viewer's own accounts on this host, other than the factory's, that the door reaches: where
- * the cockpit may start a session for them. The own seat alone gives this, never a relation.
+ * Whether the viewer may start a session where this answer was resolved (jgwill/Miadi#1203, D3).
+ * In another account: the own seat, or an agent whose person lets it start and holds that
+ * account as their own seat. In the factory's account (a session on a team): the own seat or
+ * full trust in the viewer's own name, or an agent whose person lets it start and holds the
+ * seat or full trust there. A witness starts nothing. An agent with reach but no start starts
+ * nothing: start is its own choice.
+ */
+export function mayStartOn(answer: CapabilityAnswer, where: "account" | "factory"): boolean {
+  if (answer.source === "agent of" || (!answer.capability && answer.agent_of)) {
+    const of = answer.agent_of
+    if (!of?.start) return false
+    return where === "account" ? of.person_holds === "own" : personMayStart(of.person_holds)
+  }
+  if (where === "account") return answer.capability === "own"
+  return answer.capability === "own" || answer.capability === "session_full"
+}
+
+/**
+ * The accounts on this host, other than the factory's, that the door reaches and where the
+ * cockpit may start a plain session for the viewer: the viewer's own, and for an agent whose
+ * person lets it start, that person's own (`mayStartOn`). A relation alone never gives this.
  */
 export async function ownAccounts(sources: ListingSources): Promise<TideAccount[]> {
   const resolution = await resolutionFor(sources)
   if (!resolution) return []
-  return resolution.candidates.filter((account) => resolution.resolve({ account }).capability === "own" && sources.reader.reach(account).reachable)
+  return resolution.candidates.filter((account) => mayStartOn(resolution.resolve({ account }), "account") && sources.reader.reach(account).reachable)
 }
 
 /**

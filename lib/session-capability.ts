@@ -28,8 +28,11 @@ type WheelNode = Parameters<typeof personFromNode>[0]
 /** What a viewer holds on a session. `own` is never granted: it is the seat itself. */
 export type SessionCapability = "own" | "session_full" | "session_witness"
 
-/** Where the answer came from (M6 part 4). */
-export type CapabilitySource = "seat" | "relation" | "session grant" | "ceremony seat"
+/**
+ * Where the answer came from (M6 part 4). `agent of`: the viewer is an agent of a person and
+ * holds what that person holds, at most at the reach the person chose (jgwill/Miadi#1203).
+ */
+export type CapabilitySource = "seat" | "relation" | "session grant" | "ceremony seat" | "agent of"
 
 /** The part of a session resolution reads: its account, and its name for a grant on one session. */
 export interface ResolvableSession {
@@ -49,6 +52,27 @@ export interface CapabilityAnswer {
   why: string
   /** The owner's person id, when step 2 found an active one. */
   owner_id?: string
+  /**
+   * When the viewer is an agent of a person who holds something on this session: who, what the
+   * person holds, and whether the person lets the agent start sessions. Set even when the reach
+   * the person chose is none, so a start can be judged apart from reach (jgwill/Miadi#1203, D3).
+   */
+  agent_of?: AgentOf
+}
+
+/** What a person an agent serves holds on one session, as the agent inherits it. */
+export interface AgentOf {
+  person_id: string
+  /** What the person holds on the session: their own seat or a granted capability. */
+  person_holds: SessionCapability
+  /** The person lets the agent start sessions where the person may. */
+  start: boolean
+}
+
+/** What the inherited slot answers: the capability the agent holds (null: none) and where it comes from. */
+export interface InheritedAnswer {
+  capability: GrantedCapability | null
+  agent_of: AgentOf
 }
 
 /** What a slot may answer: a capability that is granted, never the own seat. */
@@ -64,6 +88,13 @@ export interface CapabilitySlots {
   relation?: Slot<GrantedCapability>
   /** Step 5: witness from a ceremony seat (M12). */
   ceremonySeat?: Slot<"session_witness">
+  /**
+   * Step 5b: the viewer is an agent of a person, and holds what the person holds on this session,
+   * capped at the reach the person chose (jgwill/Miadi#1203). Asked last, so nothing the viewer
+   * holds in their own name is lowered by it. Unlike the other slots it is asked with no owner
+   * known to the viewer as such, and it may answer a capability of null with `agent_of` set.
+   */
+  inherited?: (viewerId: string, session: ResolvableSession) => InheritedAnswer | null
 }
 
 export interface CapabilitySources extends CapabilitySlots {
@@ -115,6 +146,11 @@ export function sessionCapabilityResolver(viewerId: string | null, sources: Capa
       // 5. Witness from a ceremony seat.
       const seated = sources.ceremonySeat?.(viewerId, owner, session) ?? null
       if (seated) return { capability: seated, source: "ceremony seat", step: 5, why: `a ceremony seat beside ${key}`, owner_id: owner.id }
+
+      // 5b. An agent of a person: what the person holds, at most at the reach the person chose.
+      const inherited = sources.inherited?.(viewerId, session) ?? null
+      if (inherited?.capability) return { capability: inherited.capability, source: "agent of", step: 5, why: `an agent of the person who holds ${key}`, owner_id: owner.id, agent_of: inherited.agent_of }
+      if (inherited) return { ...none(6, `the person this agent serves holds ${key}, and gave the agent no reach on it`, owner.id), agent_of: inherited.agent_of }
     }
 
     // 6. Otherwise none.

@@ -93,8 +93,12 @@ export function parsePreparedBody(raw: unknown, launches: readonly string[]): { 
   return { input: { team, session, folder, launch, model, remote: launch !== null && b.remote === true, prompt, note, shown_to } }
 }
 
-/** Who is looking: a named person, or software holding the writer token. */
-export type PreparedViewer = { person: string } | { writer: true }
+/**
+ * Who is looking: a named person, or software holding the writer token. `on_behalf_of`: for an
+ * agent, the persons who let it start sessions where they may (`start_sessions` on the service
+ * relation, jgwill/Miadi#1203): what is shown to them is shown to it.
+ */
+export type PreparedViewer = { person: string; on_behalf_of?: readonly string[] } | { writer: true }
 
 /**
  * Whether the record is shown to this viewer: a person it names, the person who prepared it, or,
@@ -104,7 +108,8 @@ export type PreparedViewer = { person: string } | { writer: true }
 export function seesPrepared(record: Pick<PreparedSession, "prepared_by" | "shown_to">, viewer: PreparedViewer | null): boolean {
   if (!viewer) return false
   if ("writer" in viewer) return record.prepared_by.kind === "writer token"
-  return record.shown_to.includes(viewer.person) || (record.prepared_by.kind === "person" && record.prepared_by.id === viewer.person)
+  const shownTo = (person: string) => record.shown_to.includes(person) || (record.prepared_by.kind === "person" && record.prepared_by.id === person)
+  return shownTo(viewer.person) || (viewer.on_behalf_of ?? []).some(shownTo)
 }
 
 /** Whether this viewer may withdraw it: whoever prepared it, or an admin it is shown to. */

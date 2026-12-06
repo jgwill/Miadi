@@ -5,6 +5,7 @@ import { summarize, type ReadersSummary } from "@/lib/tide-draft-readers"
 import { listReaders, readersDir } from "@/lib/tide-draft-readers-store"
 import { draftReach, isDraftAuthor, mayRunDrafts, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
+import { factorySeatDenied } from "@/lib/session-gate"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -46,6 +47,10 @@ export async function GET(req: NextRequest) {
 
   const reached = await draftReach(req)
   if (reached === "none") {
+    // Say the cause that holds: a person who holds nothing on this cockpit's sessions reads no draft
+    // whatever permission they hold (lib/tide-drafts-access.ts), and was told to ask for one they
+    // already held (Iggy, jgwill/Miadi#1203). Only then is it a permission.
+    if (await factorySeatDenied(req, "read")) return json({ error: "The drafts are those of this cockpit's sessions, and you hold nothing on them: no seat, no relation, no agent grant." }, 403)
     return json({ error: `reading drafts being prepared needs "Read drafts being prepared" (tide_drafts_read) or "Decide on drafts being prepared" (tide_drafts_write), given in /admin` }, 403)
   }
   const reach = reached

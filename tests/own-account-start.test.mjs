@@ -93,7 +93,22 @@ test("full trust on another person's account starts nothing there", async () => 
   globalThis.__ownStartTest.gate = { ...own, capability: "session_full", granted: true }
   const r = await start({ session: "notes-2612022200", expect_listed_to: "" })
   assert.equal(r.status, 403)
-  assert.equal(r.body.reason, "A session is started in one's own account.")
+  assert.equal(r.body.reason, "A session is started in one's own account, or by an agent whose person lets it start there.")
+  assert.deepEqual(globalThis.__ownStartTest.acts, [])
+})
+
+test("an agent whose person lets it start starts in that person's account, and reads no listing of its own (jgwill/Miadi#1203)", async () => {
+  globalThis.__ownStartTest.gate = { ...own, viewer: { id: "node:agent:9:agent", name: "An agent" }, capability: "session_full", granted: true, agent_of: { person_id: OWNER.id, person_holds: "own", start: true } }
+  const r = await start({ session: "notes-2612061700", expect_listed_to: "" })
+  assert.equal(r.status, 200)
+  assert.deepEqual(globalThis.__ownStartTest.acts, [{ user: "owner", verb: "session-new", name: "notes-2612061700" }])
+  assert.deepEqual(globalThis.__ownStartTest.reads, [])
+})
+
+test("an agent given reach without start starts nothing in its person's account", async () => {
+  globalThis.__ownStartTest.gate = { ...own, viewer: { id: "node:agent:9:agent", name: "An agent" }, capability: "session_full", granted: true, agent_of: { person_id: OWNER.id, person_holds: "own", start: false } }
+  const r = await start({ session: "notes-2612061700" })
+  assert.equal(r.status, 403)
   assert.deepEqual(globalThis.__ownStartTest.acts, [])
 })
 
