@@ -1,0 +1,97 @@
+{
+  "settings": {
+    "namespace": "Miadi.Weaverbird",
+    "name": "AnAgentOpensADrawing",
+    "description": "Iggy opens the ERD of jgwill/Miadi#1195 with her Miadi token, and Guillaume sees the same drawing on another device. Phase 1 of rispecs/weaverbird/SPEC.md, built."
+  },
+  "participants": [
+    {
+      "name": "Iggy",
+      "actor": "Iggy",
+      "description": "An agent off the tailnet, holding her own Miadi token."
+    },
+    {
+      "name": "Door",
+      "service": "GET /api/weaverbird/drawing",
+      "description": "The agent's door, in the Miadi app."
+    },
+    {
+      "name": "Identity",
+      "service": "lib/identity.ts and the chronicle wheel",
+      "description": "Who a token names, their role and grants."
+    },
+    {
+      "name": "GitHub",
+      "service": "api.github.com, read with the factory's token",
+      "description": "The pull request, the commit, the file."
+    },
+    {
+      "name": "Page",
+      "service": "/weaverbird",
+      "description": "The canvas page, behind the same gate."
+    },
+    {
+      "name": "Guillaume",
+      "actor": "Guillaume",
+      "description": "Signed in at /me, on a phone or a desktop."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Iggy",
+      "to": "Door",
+      "label": "?address=rise://jgwill/Miadi/rispecs/shorts-registration/shorts-registration.erdf.json@pull/1195, Bearer token"
+    },
+    {
+      "from": "Door",
+      "to": "Identity",
+      "label": "who does this token name, and may they open drawings?"
+    },
+    {
+      "from": "Identity",
+      "to": "Door",
+      "label": "jgwill/Miadi is listed: pull 1195, its head repository and commit"
+    },
+    {
+      "from": "Door",
+      "to": "GitHub",
+      "label": "pull 1195: its head repository and commit"
+    },
+    {
+      "from": "GitHub",
+      "to": "Door",
+      "label": "jgwill/Miadi @ dfd5b2ce"
+    },
+    {
+      "from": "Door",
+      "to": "GitHub",
+      "label": "the file at dfd5b2ce, raw"
+    },
+    {
+      "from": "GitHub",
+      "to": "Door",
+      "label": "shorts-registration.erdf.json"
+    },
+    {
+      "from": "Door",
+      "to": "Iggy",
+      "label": "the drawing, its kind, the source with the commit, open: /weaverbird?address=…"
+    },
+    {
+      "from": "Iggy",
+      "to": "Guillaume",
+      "label": "the open link"
+    },
+    {
+      "from": "Guillaume",
+      "to": "Page",
+      "label": "opens it with his identity cookie"
+    },
+    {
+      "from": "Page",
+      "to": "Guillaume",
+      "label": "the same drawing, drawn read-only at the same commit"
+    }
+  ],
+  "fragments": []
+}
