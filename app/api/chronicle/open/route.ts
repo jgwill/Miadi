@@ -21,8 +21,9 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { chronicleUrisBeforeQtRewrite, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { chronicleUrisBeforeQtRewrite, featurePageRoute, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFeatureUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
+import { featureLookupOf } from "@/lib/feature-info"
 import { tmuxDoorAnswer } from "@/lib/tmux-info"
 import { shownAccounts } from "@/lib/cockpit-accounts"
 import { listingSourcesFor } from "@/lib/cockpit-viewer"
@@ -126,6 +127,20 @@ export async function GET(request: NextRequest) {
       return page(404, "Capability not found", `${capability.canonical} names nothing the capability registry holds: ${capability.owner}/${capability.repo} provides no ${capability.kind} named ${capability.name} in the rows it has read.`)
     }
     return new Response(null, { status: 302, headers: { Location: doorRelative(info.route), "Cache-Control": "no-store" } })
+  }
+  // A feature opens its page when the owner hub holds its row (jgwill/medicine-wheel#195); else this says why.
+  const feature = parseFeatureUri(uri)
+  if (feature) {
+    const { hub, record } = await featureLookupOf(feature)
+    if (!record) {
+      const why = hub.state === "no-hub"
+        ? "this host reads no repository mapping hub (MIADI_REPOSITORY_MAPPING_HUB is not set)"
+        : hub.state === "read"
+          ? `the owner hub's features.jsonl holds no feature ${feature.slug} of ${feature.owner}/${feature.repo}`
+          : "the repository mapping hub could not be read"
+      return page(404, "Feature not found", `${feature.canonical} names nothing found: ${why}.`)
+    }
+    return new Response(null, { status: 302, headers: { Location: doorRelative(featurePageRoute(feature)), "Cache-Control": "no-store" } })
   }
   // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
   // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).

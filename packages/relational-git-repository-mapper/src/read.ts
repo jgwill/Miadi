@@ -13,7 +13,7 @@ import { CAPABILITY_KINDS, capabilitiesOf, capabilityAddress, kindOf, providesEd
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { findMappingDir, originRepository, readHub, readRepositoryCapabilities } from "@medicine-wheel/developer-repository-mapping/node";
-import { CAPABILITY_FILE, CAPABILITY_FILE_SCHEMA, parseJsonl, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
+import { CAPABILITY_FILE, CAPABILITY_FILE_SCHEMA, parseJsonl, type FeatureFacet, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
 import { capabilitySessions, listRepositories, repositoryView, sessionsByRepository, type CapabilitySession, type SessionsByRepository } from "./join";
 import { lineageGraph, lineageOf, parseLineage, type LineageEdge, type LineageGraph, type RepositoryLineage } from "./lineage";
@@ -424,6 +424,72 @@ export function findCapability(
     };
   }
   return undefined;
+}
+
+/** The platform capability a feature realizes, as the hub states it. */
+export interface RealizedCapability {
+  /** `capability:<slug>` */
+  nodeId: string;
+  name: string;
+  statement?: string;
+  /** `repository:<owner>/<name>`, the repositories the hub says provide it */
+  providedBy: string[];
+}
+
+export interface FeatureRecord {
+  /** the hub's row, with the address a person cites it by: `miadi-feature:<owner>/<repo>/<slug>` */
+  feature: FeatureFacet & { address: string };
+  /** `repository:<owner>/<name>`, as the row spells it */
+  repository: string;
+  /** the hub that holds the row */
+  source?: string;
+  /** the platform capability it realizes, when the hub holds that row too */
+  realizes?: RealizedCapability;
+}
+
+export interface FeatureLookup {
+  /** whether a hub is configured and read: `no-hub` says why nothing can be found */
+  hub: HubState;
+  /** the feature, when the hub holds it */
+  record?: FeatureRecord;
+}
+
+/** The address of a feature row: `miadi-feature:<owner>/<repo>/<slug>` (`@miadi/inquiry-weave`'s canonical form). */
+export function featureAddress(nodeId: string): string | undefined {
+  const m = /^feature:([^/#\s]+)\/([^/#\s]+)#([^#\s]+)$/.exec(nodeId);
+  return m ? `miadi-feature:${m[1]}/${m[2]}/${m[3]}` : undefined;
+}
+
+/**
+ * The feature an address names (`miadi-feature:<owner>/<repo>/<slug>`,
+ * jgwill/medicine-wheel#195): the row `feature:<owner>/<repo>#<slug>` of the
+ * owner hub's `features.jsonl` (`MIADI_REPOSITORY_MAPPING_HUB`, or
+ * `options.hub`), compared case-folded on the repository and exactly on the
+ * slug, with the platform capability it realizes. A hub that is not
+ * configured or cannot be read is said in `hub`, never thrown.
+ */
+export async function findFeature(
+  parts: { owner: string; repo: string; slug: string },
+  options: Pick<ReadOptions, "hub"> = {},
+): Promise<FeatureLookup> {
+  const { hub, mapping } = await readHubState(options.hub ?? hubPath());
+  if (!mapping) return { hub };
+  const repository = `repository:${parts.owner}/${parts.repo}`.toLowerCase();
+  const row = mapping.features.find((f) => f.repository.toLowerCase() === repository && f.nodeId.slice(f.nodeId.indexOf("#") + 1) === parts.slug);
+  if (!row) return { hub };
+  const address = featureAddress(row.nodeId) ?? `miadi-feature:${parts.owner}/${parts.repo}/${parts.slug}`;
+  const capability = row.realizes ? mapping.capabilities.find((c) => c.nodeId === row.realizes) : undefined;
+  return {
+    hub,
+    record: {
+      feature: { ...row, address },
+      repository: row.repository,
+      ...(mapping.sources[row.nodeId] ? { source: mapping.sources[row.nodeId] } : {}),
+      ...(capability
+        ? { realizes: { nodeId: capability.nodeId, name: capability.name, ...(capability.statement ? { statement: capability.statement } : {}), providedBy: [...(capability.providedBy ?? [])] } }
+        : {}),
+    },
+  };
 }
 
 export interface LineageRead {

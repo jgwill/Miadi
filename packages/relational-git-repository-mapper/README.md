@@ -42,6 +42,20 @@ reads the row an address names. In the app it opens
 `/capabilities/<owner>/<repo>/<kind>/<name>`; the grammar is
 `@miadi/inquiry-weave/references` (`parseCapabilityUri`).
 
+## The address of a feature
+
+A feature is one thing a repository has that serves one platform capability, and an
+episode is meant to develop one (jgwill/medicine-wheel#195). Its address is
+`miadi-feature://<owner>/<repo>/<slug>`, for example
+`miadi-feature://jgwill/dotagents/musical-composition-review`, and it names the row
+`feature:<owner>/<repo>#<slug>` of the owner hub's `features.jsonl`.
+`findFeature(parts, { hub })` reads that row from the hub (`MIADI_REPOSITORY_MAPPING_HUB`
+when `hub` is not given), with the platform capability it realizes, and says in `hub`
+whether a hub was read: `no-hub` means this host configures none. `featureAddress()`
+makes the address from a row's node id. In the app it opens
+`/features/<owner>/<repo>/<slug>`; the grammar is `@miadi/inquiry-weave/references`
+(`parseFeatureUri`).
+
 ## Capabilities defined in code
 
 A repository that defines capabilities in code, not in files of their own, is read
