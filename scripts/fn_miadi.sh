@@ -181,7 +181,7 @@ alias claudemietteinsight='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudemiette
 alias cdminoceremonydir="cd $MIADI_MINO_UUID_CEREMONIES_DIR || echo 'Failed to cd to $MIADI_MINO_UUID_CEREMONIES_DIR, are you on gaia... contribute to addressing the question on relating this machine ($HOSTNAME) and gaia by filling an issue in jgwill/gaia knowing that it will steer Mino-Bimaadizi-Daa for triage of your issue and potentially delegate that work to another agent for the work to advance so make sure to supply adequate means to reach you....'"
 
 #
-alias miadi-review-download-all="python /a/src/Miadi-18/packages/review-service/skills/miadi-review/scripts/miadi_review.py download-all"
+alias miadi-review-download-all='python "${MIADI_DOTAGENTS_ROOT:-$HOME/.agents}/skills/miadi-review/scripts/miadi_review.py" download-all'
 
 alias csmiadi="cdmiadi" #alias so my mistake does what I want ;)
 

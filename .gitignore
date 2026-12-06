@@ -129,3 +129,9 @@ scripts/ops/ep343/ep343-network.env
 # Per-host STC dispatch ledger written by lib/stc/steering.ts. Each host reads
 # only its own; .stc/dispatches.jsonl stays tracked as the pre-split history.
 .stc/dispatches.*.jsonl
+
+# The review skills live in jgwill/dotagents. These three paths are symbolic links made on
+# each host by packages/review-service/skills/link-to-dotagents.sh (jgwill/Miadi#1117).
+/packages/review-service/skills/miadi-review
+/packages/review-service/skills/miadi-review-academic-fields
+/packages/review-service/skills/miadi-review-internal-usage

@@ -1,4 +1,4 @@
-Miadi Review skill: `skills/miadi-review/SKILL.md` from this package root. On Ilex, Pi discovers the same live source through `~/.pi/agent/skills/miadi-review`; keep that entry as a symlink rather than copying the skill.
+Miadi Review skill: it lives in jgwill/dotagents (`~/.agents/skills/miadi-review/SKILL.md`). `skills/miadi-review` in this package is a symbolic link to it, made on each host by `skills/link-to-dotagents.sh` (see `skills/README.md`). On Ilex, Pi discovers the same live source through `~/.pi/agent/skills/miadi-review`; keep that entry as a symlink rather than copying the skill.
 
 ## Where this code comes from, and who deploys it
 
