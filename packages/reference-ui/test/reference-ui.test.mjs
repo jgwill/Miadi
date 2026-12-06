@@ -371,6 +371,29 @@ test("a miadi-capability: chip opens through the door, shows the kind and the re
   assert.match(renderReferenceHtml(unresolved), /⬡/)
 })
 
+test("a miadi-feature: chip opens through the door, shows the repository and the stage, and keys by its parts (jgwill/medicine-wheel#195)", () => {
+  const uri = "miadi-feature://jgwill/dotagents/musical-composition-review"
+  const answer = { ok: true, artefact: { kind: "feature", id: "jgwill/dotagents/musical-composition-review", exists: true, title: "Musical composition review", stage: "specified", statement: "A musical composition gets a Miadi review" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "feature")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-feature:jgwill/dotagents/musical-composition-review"))
+  assert.deepEqual([view.repository, view.stage, view.statement], ["jgwill/dotagents", "specified", "A musical composition gets a Miadi review"])
+  const html = renderReferenceHtml(view)
+  assert.match(html, /⬢ feature/)
+  assert.match(html, /Musical composition review/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  // one key for both spellings, another for another feature
+  assert.equal(referenceKey(uri), referenceKey("miadi-feature:jgwill/dotagents/musical-composition-review"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-feature:jgwill/dotagents/another-review"))
+  // an answer for another id, a capability's answer, or none, is an unresolved chip
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "feature", id: "jgwill/dotagents/another-review", exists: true } }).kind, "unresolved")
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "capability", id: "jgwill/dotagents/musical-composition-review", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /⬢ feature/)
+})
+
 test("a miadi-tmux: chip opens through the door, shows the session, and keys by its parts (jgwill/Miadi#968)", () => {
   const uri = "miadi-tmux://mia@gaia:t8-a"
   const answer = { ok: true, artefact: { kind: "tmux", id: "mia@gaia:t8-a", exists: true, title: "t8-a" } }
