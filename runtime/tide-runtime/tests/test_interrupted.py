@@ -8,8 +8,9 @@ import shlex
 from pathlib import Path
 
 from tide_runtime.agent_restore import PaneNow, arrange, brief, briefed_first, execute, plan, shown
-from tide_runtime.interrupted import (PlanSeat, Turn, Work, briefing, first_prompt, interrupted, mark_briefed,
-                                      open_background, plan_seat, still_unanswered, transcript_of, turn_at_cut)
+from tide_runtime.interrupted import (LISTENER, PlanSeat, Turn, Work, briefing, first_prompt, interrupted, is_listener,
+                                      mark_briefed, open_background, plan_seat, still_unanswered, transcript_of,
+                                      turn_at_cut)
 from tide_runtime.launchers import Launcher
 
 LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
@@ -461,3 +462,66 @@ def test_a_session_started_in_code_mode_is_resumed_with_its_variable_and_its_bri
     sent = shlex.split(sent_command(steps["coded"]))
     assert sent[:4] == ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1", "claudeyolo", "--resume", "coded"]
     assert sent[4].startswith("You were cut off while background work you started was still running. It ended")
+
+
+# A Mia companion that was only listening comes back silent (jgwill/Miadi#1207). In code mode a shell
+# command is a Bash call with an id repl_…; one that moved to the background has a backgroundTaskId.
+LISTEN_COMMAND = "cd '/srv/ep' && node '/kit/claude/mia-episode-companion/scripts/mia-listen.mjs' await --episode '/srv/ep'"
+
+
+def _code_mode_started(tool_id: str, command: str, at: str = RECENT) -> dict:
+    return _started("Bash", tool_id, at, command=command, timeout=3000)
+
+
+def _moved_to_background(tool_id: str, task: str) -> dict:
+    return {"type": "user", "toolUseResult": {"stdout": "", "backgroundTaskId": task, "timedOutAfterMs": 3000},
+            "message": {"content": [{"type": "tool_result", "tool_use_id": tool_id, "content": ""}]}}
+
+
+def test_a_code_mode_listener_is_read_and_one_that_ended_is_not(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("listen"),
+                       _code_mode_started("repl_0a1b-2c", LISTEN_COMMAND, TWO_DAYS_AGO), _moved_to_background("repl_0a1b-2c", "t1"),
+                       _ended("repl_0a1b-2c"),
+                       _code_mode_started("repl_3d4e-5f", "git status"), _result("repl_3d4e-5f"),
+                       _code_mode_started("repl_6a7b-8c", LISTEN_COMMAND), _moved_to_background("repl_6a7b-8c", "t2"))
+    assert open_background(path, CUT, since=PROCESS_START) == (LISTENER,)
+    assert open_background(path, CUT) == (LISTENER,)
+
+
+def test_a_code_mode_build_left_running_is_named_beside_the_listener(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("listen"),
+                       _code_mode_started("repl_1", LISTEN_COMMAND), _moved_to_background("repl_1", "t1"),
+                       _code_mode_started("repl_2", "pnpm build"), _moved_to_background("repl_2", "t2"))
+    assert open_background(path, CUT, since=PROCESS_START) == ("Bash", LISTENER)
+
+
+def test_a_bash_listener_is_named_by_its_command_whatever_its_description(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("listen"),
+                       _started("Bash", "toolu_b1", run_in_background=True, description="Re-arm", command=LISTEN_COMMAND))
+    assert open_background(path, CUT, since=PROCESS_START) == (LISTENER,)
+    assert is_listener({"command": 'node "${CLAUDE_PLUGIN_ROOT}/scripts/mia-listen.mjs" await'})
+    assert not is_listener({"command": "node mia-listen.mjs status --episode /srv/ep"})
+
+
+def test_a_companion_that_was_only_listening_is_told_nothing(tmp_path: Path) -> None:
+    assert first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER,), running=True) == ""
+    assert first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER, LISTENER), running=True) == ""
+    other = first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER, "Wait for the build"), running=True)
+    assert other.startswith("You were cut off while background work") and '"Wait for the build"' in other
+    cut = first_prompt(Turn("bypassPermissions"), _work(tmp_path), None, True, (LISTENER,), running=True)
+    assert cut.startswith("You were cut off while working on my request")  # a reply cut mid-way keeps its line
+    question = first_prompt(Turn("bypassPermissions", "AskUserQuestion"), None, None, True, (LISTENER,), running=True)
+    assert question.startswith("You were cut off while your question was waiting")
+
+
+def test_the_restore_relaunches_a_listening_companion_silent_and_says_so() -> None:
+    companion, worker = _terminal("episode-590", "running", "mia", updated=2), _terminal("lane", "running", "lane", updated=1)
+    for terminal in (companion, worker):
+        terminal["agent"].update(status="shell", started_at=PROCESS_START * 1000, code_mode=True)
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("episode-590"), _pane("lane")]}
+    names = {"mia": (LISTENER,), "lane": ("Bash",)}
+    steps = {step.session_id: step for step in brief(plan({"terminals": [companion, worker]}, panes, LAUNCHERS), {},
+                                                     turn_of=lambda path: Turn("bypassPermissions"),
+                                                     background_of=lambda transcript, step: names[step.session_id])}
+    assert (steps["mia"].briefing, steps["mia"].listening) == ("", True)
+    assert steps["lane"].briefing.startswith("You were cut off while background work") and not steps["lane"].listening
