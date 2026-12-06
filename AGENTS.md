@@ -16,6 +16,15 @@ episodic memory system. Every contract below exists to keep that identity
 buildable. Relations to sibling repos live in KINSHIP.md; the coordination
 ground is /workspace/JGWILL.md (jgwill/workspace).
 
+## Choosing what to read — the read gate and the decision models
+
+A seat started in this factory loads neither the orchestration kit's plugins nor their skills, so a large job (an issue carrying a rispec, several candidate files) is not read by appetite:
+
+- **Context selection** — the skill `miadi-weaverbird-context-selection` (jgwill/dotagents, `skills/miadi-weaverbird-context-selection/SKILL.md`): name the next decision, list candidate paths by name, send the uncertain ones to the Jev read gate (`claude/miadi-witness/scripts/read-gate.mjs` in jgwill/miadi-orchestration-kit), act on its verdicts (read / skim / skip / ask), and record a contrary ruling in `~/.miadi/decisions/read-gate.jsonl`.
+- **Decisions that recur** — the companion's models in the kit (`claude/mia-episode-companion/decisions/`): `companion-next-act.dmdf.json`, `open-question.dmdf.json` (who should decide), `who-does-the-job.dmdf.json` (assigning a job). Run them with `smcx decide` (that folder's README gives dry-run, execution and replay); every run lands in `~/.miadi/decisions/<model>.jsonl`, and acting against an outcome takes a ruling line in the same ledger.
+
+These are Episode 587's yield, maintained upstream in the kit and in dotagents — recheck them there when a verdict or a command changes, rather than copying them here.
+
 ### Component Specs
 
 Status: outdated. Every path below exists (checked 2026-10-02), but the content
