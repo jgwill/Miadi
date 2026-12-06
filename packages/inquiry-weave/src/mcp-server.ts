@@ -48,9 +48,10 @@ import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
 import { isCapabilityUri } from "./capability-dsl.js";
+import { isFeatureUri } from "./feature-dsl.js";
 import { isTmuxUri } from "./tmux-dsl.js";
 import { isPersonUri } from "./person-dsl.js";
-import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { readWebBases, resolveCapabilityRefForTerminal, resolveFeatureRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -627,6 +628,11 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (isCapabilityUri(uri)) {
         const result = resolveCapabilityRefForTerminal(uri, { bases: options.bases, prefer });
         if (!result) throw new Error(`not a capability reference: ${uri} — expected miadi-capability:<owner>/<repo>/<kind>/<name>`);
+        return result;
+      }
+      if (isFeatureUri(uri)) {
+        const result = resolveFeatureRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a feature reference: ${uri} — expected miadi-feature:<owner>/<repo>/<slug>`);
         return result;
       }
       if (isWheelRefUri(uri)) {
