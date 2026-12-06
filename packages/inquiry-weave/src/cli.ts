@@ -27,8 +27,9 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { osc8, readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveCapabilityRefForTerminal, resolveFeatureRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
 import { isCapabilityUri } from "./capability-dsl.js"
+import { isFeatureUri } from "./feature-dsl.js"
 import { isTmuxUri } from "./tmux-dsl.js"
 import { isPersonUri } from "./person-dsl.js"
 import { isFoundationUri } from "./foundation-dsl.js"
@@ -927,6 +928,7 @@ async function commandResolve(context: CommandContext): Promise<number> {
   if (isWheelRefUri(uri)) return commandResolveWheelRef(context, uri)
   if (isFoundationUri(uri)) return commandResolveFoundationRef(context, uri)
   if (isCapabilityUri(uri)) return commandResolveCapabilityRef(context, uri)
+  if (isFeatureUri(uri)) return commandResolveFeatureRef(context, uri)
   if (isTmuxUri(uri)) return commandResolveTmuxRef(context, uri)
   if (isPersonUri(uri)) return commandResolvePersonRef(context, uri)
   const chronicleRoot = context.env.chronicleRoot
@@ -1071,6 +1073,28 @@ async function commandResolveCapabilityRef(context: CommandContext, uri: string)
   const raw = context.flags.get("raw") === true
   const doors = raw ? result.destinations.map((d) => `[${d.label}]`) : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
   const lines = [`capability ${doors.join(" ")} <${result.canonical}>`, `  ${result.kind} ${result.name} · ${result.owner}/${result.repo}`]
+  for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
+  lines.push(`  cite as: ${result.citation}`)
+  emit(context, result, lines)
+  return 0
+}
+
+/**
+ * `inquiry-weave resolve miadi-feature:<owner>/<repo>/<slug>`: the feature's
+ * page on each front (jgwill/medicine-wheel#195).
+ */
+async function commandResolveFeatureRef(context: CommandContext, uri: string): Promise<number> {
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const result = resolveFeatureRefForTerminal(uri, {
+    bases,
+    prefer: stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined,
+  })
+  if (!result) throw new UsageError(`not a feature reference: ${uri} — expected miadi-feature:<owner>/<repo>/<kebab-slug>`)
+  const raw = context.flags.get("raw") === true
+  const doors = raw ? result.destinations.map((d) => `[${d.label}]`) : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
+  const lines = [`feature ${doors.join(" ")} <${result.canonical}>`, `  ${result.slug} · ${result.owner}/${result.repo} · ${result.nodeId}`]
   for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
   lines.push(`  cite as: ${result.citation}`)
   emit(context, result, lines)
