@@ -93,7 +93,7 @@ export function parseDrawingAddress(address: string): { ok: true; value: Drawing
   const parsed = parseRiseUri(address)
   if (!parsed) return { ok: false, status: 400, error: "Not a rise:// address", hint: ADDRESS_HINT }
   const kind = weaverbirdKind(parsed.path)
-  if (!kind) return { ok: false, status: 400, error: "Not a drawing: the path ends in .smdf.json, .erdf.json, .sqdf.json, .dmdf.json or .sysdf.json", hint: ADDRESS_HINT }
+  if (!kind) return { ok: false, status: 400, error: "Not a drawing: a drawing's path ends in .smdf.json, .erdf.json, .sqdf.json, .dmdf.json or .sysdf.json", hint: ADDRESS_HINT }
   const ref = drawingRefOf(parsed.commit)
   if (!ref) return { ok: false, status: 400, error: `Not a branch, tag, commit or pull/<n>: ${parsed.commit}`, hint: ADDRESS_HINT }
   return { ok: true, value: { address: parsed.canonical, parsed, repository: `${parsed.owner}/${parsed.repo}`, path: parsed.path, ref, kind } }

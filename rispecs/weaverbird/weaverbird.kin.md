@@ -11,7 +11,7 @@ Who and what this specification is in relationship with, where each lives, and w
 
 ## We rely on
 
-- **`@miadi/stateloom-canvas`, `@miadi/stateloom-react`, `@miadi/stateloom-protocol`** (jgwill/smcraft): the canvases and the element boxes. Asks: a change to how they draw goes there first. Two belong there now: relation labels of an ERD are not in `erdElementBoxes`, so a fit cannot see them; no decision-model board exists (phase 5).
+- **`@miadi/stateloom-canvas`, `@miadi/stateloom-react`, `@miadi/stateloom-protocol`** (jgwill/smcraft): the canvases and the element boxes. Asks: a change to how they draw goes there first. Four belong there now: relation labels of an ERD are not in `erdElementBoxes` (the page places them itself with `routeEdges` and `placeLabels` to fit them); label chips stack between close entities and lines cross them; `erdAutoLayout` sizes an entity narrower than a long attribute row; no decision-model board exists (phase 5).
 - **`@miadi/inquiry-weave`** (`packages/inquiry-weave`, this repository): `parseRiseUri` and `resolveRiseLocation`. Asks: the order of resolution stays the rise:// door's; change it there.
 - **The factory's identity** (`lib/identity.ts`, `lib/api-access.ts`, `@medicine-wheel/community-identity`). Asks: no second gate; a change to who may read goes through `may` and the permission catalog.
 - **GitHub's REST API**, read with `MIADI_FACTORY_GITHUB_TOKEN`. Asks: the token never leaves the server.

@@ -83,21 +83,23 @@ The drawings specifications are made of live in repositories and in episodes, an
 ## Screens
 ### Weaverbird page  (/weaverbird?address=<rise address>)
 - An address field (rise:// address) and an icon button that opens it.
-- Signed out: a notice and a row to /me. Nothing is drawn.
-- Signed in without weaverbird_read and without the API tier: the 403 message, with its glyph.
+- Signed out: a notice naming the address asked for, a row to /me that comes back here, and the agent's command. No address field, nothing drawn.
+- Signed in without weaverbird_read and without the API tier: the 403 message, with its glyph, and a row to sign in as someone else.
 - No address: what an address looks like and an example row opening the ERD of jgwill/Miadi#1195.
-- Refused (400, 404, 413, 422, 502): the error, and what was looked at when nothing was found.
-- A drawing: its kind word and name, a line of facts (repository · ref · commit · how it was found · pull request),
-  the board, the address row (gold link to the file on GitHub at that commit, copy),
-  and the agent's line to copy (GET /api/weaverbird/drawing?address=<address pinned to the commit>).
+- Refused (400, 404, 413, 422, 502): the error with file names in mono, the address asked for, what was looked at when nothing was found, and the example row.
+- A drawing: its kind word and name, a line of facts (repository · ref · commit · how it was found, as a glyph · pull request, linked · counts),
+  the board, for a system a row per member drawing opening it here, the file row (gold link to the file on GitHub at that commit),
+  and the agent's command to copy (curl with Authorization: Bearer and the address pinned to the commit; without a clipboard the line is shown whole and selected).
+- While the drawing is read: the working glyph.
 **Behavior:** the page builds a Request from its own headers and passes the same gate as the route.
 **Layout:** one column, 1200 px at most; the board min(70vh, 720 px) tall, 380 px at least; no horizontal overflow at 400 px.
 
 ## Components
 ### WeaverbirdBoard  { kind, definition, name }
 - A state machine, an ERD or a scenario: drawn read-only with @miadi/stateloom-canvas, a machine drills into its composite states.
-- Opens fitted; a drawing too large to read at that scale opens legible at its top, centred when it is narrower than the board.
-- An icon button fits the whole drawing.
+- Opens at the reading scale (1, 0.85 on a phone), relation labels counted in the fit; centred when narrower than the board.
+- Focusable: arrow keys move, + and − zoom, 0 returns to the reading scale keeping the place.
+- One icon button fits the whole drawing, then reads "Back to the reading scale".
 - A decision model or a system: its document as written, with one line saying where it is drawn.
 
 ## API

@@ -22,8 +22,13 @@ import {
   findState,
   fitToBoxes,
   IDENTITY_VIEWPORT,
+  panBy,
+  placeLabels,
+  zoomTo,
+  routeEdges,
   sequenceLayout,
   themeStyle,
+  zoomAt,
   type CanvasTheme,
   type Viewport,
 } from "@miadi/stateloom-canvas"
@@ -33,12 +38,13 @@ import {
   machineElementBoxes,
   sequenceElementBoxes,
   unionBox,
+  type Box,
   type ElementBox,
   type EntityRelationshipDefinition,
   type SequenceDefinition,
   type StateMachineDefinition,
 } from "@miadi/stateloom-protocol"
-import { Check, Copy, FileJson, Scan, TextSelect } from "lucide-react"
+import { Check, Copy, Expand, FileJson, Move, Shrink, Terminal, TextSelect } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
 import type { WeaverbirdKind } from "@/lib/weaverbird/repo-drawing"
@@ -50,15 +56,24 @@ const THEME: Partial<CanvasTheme> = {
   nodeStroke: PALETTE.border,
   compositeFill: PALETTE.panelAlt,
   finalFill: PALETTE.cardAlt,
-  accent: PALETTE.accent,
-  accentFill: "#3a3020",
-  accentInk: PALETTE.accentSoft,
+  // Read-only: nothing on this board is selected or opened, so no gold (critic fourth pass U43).
+  accent: PALETTE.muted,
+  accentFill: PALETTE.panelAlt,
+  accentInk: PALETTE.textDim,
+  danger: "#ff7b72",
+  drawSource: PALETTE.muted,
+  entry: PALETTE.textDim2,
+  exit: PALETTE.muted,
+  composite: PALETTE.faint,
+  active: PALETTE.accent,
   edge: PALETTE.muted,
   chipFill: PALETTE.panel,
   chipStroke: PALETTE.borderMid,
   label: PALETTE.textStrong,
-  muted: PALETTE.muted,
-  faint: PALETTE.faint2,
+  // Attribute rows: #959595 holds 5.1:1 on the node fill; #8a8a8a fell at 4.5 (critic second pass U5).
+  muted: PALETTE.faint,
+  // A UK or PK badge is marked by this colour alone: #959595 holds 5.1:1 on the node fill (critic U8).
+  faint: PALETTE.faint,
   panelBg: "rgb(28 28 28 / 0.96)",
   panelBorder: PALETTE.border,
   panelHover: PALETTE.cardAlt,
@@ -94,6 +109,8 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
   const board = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Viewport>(IDENTITY_VIEWPORT)
   const [path, setPath] = useState<string[]>([])
+  // Fitted whole, or at the reading scale it opens at: the one button goes from one to the other (critic U17).
+  const [whole, setWhole] = useState(false)
 
   const machine = kind === "machine" ? (definition as StateMachineDefinition) : null
   const erd = kind === "erd" ? (definition as EntityRelationshipDefinition) : null
@@ -110,44 +127,101 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
     return []
   }, [machine, erd, sequence, layout, path, machinePositions, erdPositions])
 
+  /**
+   * Where the ERD canvas puts its relation labels, placed as it places them (its edge router and
+   * chip placer): the element boxes leave them out, and a fit that does not count them cuts them.
+   */
+  const labelBoxes = useMemo<Box[]>(() => {
+    if (!erd) return []
+    return safely(() => {
+      const seen = new Set<string>()
+      const entities = (erd.entities ?? []).filter((e) => e?.name && !seen.has(e.name) && erdPositions[e.name] && seen.add(e.name))
+      const indexOf = new Map(entities.map((e, i) => [e.name, `e${i}`]))
+      const drawn = (erd.relationships ?? []).filter((r) => r && indexOf.has(r.from) && indexOf.has(r.to))
+      const curves = routeEdges(drawn.map((r) => ({ from: indexOf.get(r.from)!, to: indexOf.get(r.to)! })), (id: string) => erdPositions[entities[Number(id.slice(1))].name])
+      const pending = drawn.map((rel, i) => ({ event: rel.label ?? "", at: curves[i].at })).filter((l) => l.event)
+      return placeLabels(pending, entities.map((e) => erdPositions[e.name])).map((s) => ({ x: s.x, y: s.y, width: s.width, height: s.height }))
+    }, [])
+  }, [erd, erdPositions])
+
   /** Fit what is shown. `whole` fits all of it; otherwise a drawing too large to read at that scale opens legible at its top. */
+  /** Back to the scale the board opened at, about the board's centre: the place the person reached is kept (critic third pass U21). */
+  const toReading = useCallback(() => {
+    const rect = board.current?.getBoundingClientRect()
+    if (!rect?.width) return
+    const reading = rect.width < NARROW_PX ? 0.85 : 1
+    setViewport((v) => zoomTo(v, reading, { x: rect.width / 2, y: rect.height / 2 }))
+  }, [])
+
   const fit = useCallback(
     (whole: boolean) => {
       const rect = board.current?.getBoundingClientRect()
       if (!rect?.width || !boxes.length) return
       const tops = boxes.filter((b) => !b.focus.startsWith("attribute:") && !b.focus.startsWith("event:")).map((b) => b.box)
-      const targets = tops.length ? tops : boxes.map((b) => b.box)
-      // An ERD's relation labels are drawn outside the element boxes, centred on their lines: more room around it.
-      const pad = erd ? 64 : 28
+      const targets = [...(tops.length ? tops : boxes.map((b) => b.box)), ...labelBoxes]
+      const pad = 28
       const fitted = fitToBoxes(targets, rect.width, rect.height, { padding: pad, maxScale: 1 })
       const phone = rect.width < NARROW_PX
       // Text is 11 px on the canvas: it opens at a scale that keeps it readable (critic U1, 2026-12-06), and the person pans.
       const legible = phone ? 0.85 : 1
       // Everything drawn, relation labels included, so the opening view starts at its left edge.
-      const all = unionBox(boxes.map((b) => b.box))
+      const all = unionBox([...boxes.map((b) => b.box), ...labelBoxes])
       if (!all) {
         setViewport(fitted)
         return
       }
       const whole_ = whole || fitted.scale >= legible
       const s = whole_ ? fitted.scale : legible
-      // Narrower than the board at that scale: centred, which leaves room for the labels the boxes do not count.
-      const x = all.width * s < rect.width ? (rect.width - all.width * s) / 2 - all.x * s : (phone ? 12 : pad) - all.x * s
+      // Wider than the board: it starts at the labels' left edge when the shapes still begin in the
+      // board's left part, and at the shapes otherwise, so a phone never opens on an empty corner.
+      const shapes = unionBox(targets.slice(0, targets.length - labelBoxes.length)) ?? all
+      const left = (shapes.x - all.x) * s < rect.width * 0.5 ? all.x : shapes.x
+      // Narrower than the board at that scale: centred.
+      const x = all.width * s < rect.width ? (rect.width - all.width * s) / 2 - all.x * s : (phone ? 12 : pad) - left * s
       setViewport({ scale: s, x, y: whole_ ? fitted.y : (phone ? 16 : 24) - all.y * s })
     },
-    [boxes, erd],
+    [boxes, labelBoxes],
   )
   useLayoutEffect(() => fit(false), [fit])
 
+  /** Keyboard reading (critic second pass U1): arrows move, + and − zoom about the board's centre, 0 returns to the reading scale. */
+  const onKey = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const rect = board.current?.getBoundingClientRect()
+      if (!rect) return
+      const step = e.shiftKey ? 256 : 64
+      const centre = { x: rect.width / 2, y: rect.height / 2 }
+      const moves: Record<string, () => void> = {
+        ArrowLeft: () => setViewport((v) => panBy(v, step, 0)),
+        ArrowRight: () => setViewport((v) => panBy(v, -step, 0)),
+        ArrowUp: () => setViewport((v) => panBy(v, 0, step)),
+        ArrowDown: () => setViewport((v) => panBy(v, 0, -step)),
+        "+": () => setViewport((v) => zoomAt(v, 1.2, centre)),
+        "=": () => setViewport((v) => zoomAt(v, 1.2, centre)),
+        "-": () => setViewport((v) => zoomAt(v, 1 / 1.2, centre)),
+        "0": () => {
+          setWhole(false)
+          toReading()
+        },
+      }
+      const move = moves[e.key]
+      if (!move || e.ctrlKey || e.metaKey || e.altKey) return
+      e.preventDefault()
+      move()
+    },
+    [toReading],
+  )
+
   if (!machine && !erd && !(sequence && layout)) {
-    const reason = kind === "decision" ? "A decision model is drawn on the loom; this board draws state machines, data and scenarios." : kind === "system" ? "A system lists the drawings that belong together; open each by its own address." : "This drawing does not read as its kind."
+    const reason = kind === "decision" ? "This board does not draw decision models yet. Its document is shown as written." : kind === "system" ? "A system lists the drawings that belong together. Open each by its own address, beside this one in the repository." : "This drawing does not read as its kind."
     return (
       <div style={{ display: "grid", gap: 10 }}>
-        <div className={ROW_CLASS} style={{ ...ROW, color: PALETTE.textDim, fontSize: 13 }}>
-          <FileJson size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
+        {/* An explanation, not a row a person acts on (fourth pass U46). */}
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "2px 0 2px 11px", color: PALETTE.textDim, fontSize: 13, lineHeight: 1.45 }}>
+          <FileJson size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto", marginTop: 1 }} />
           <span style={{ minWidth: 0 }}>{reason}</span>
         </div>
-        <pre aria-label={`${name}, as written`} style={{ margin: 0, maxHeight: "60vh", overflow: "auto", padding: 12, borderRadius: 10, border: `1px solid ${PALETTE.border}`, background: PALETTE.canvas, color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 11.5, lineHeight: 1.5 }}>
+        <pre aria-label={`${name}, as written`} style={{ margin: 0, maxHeight: "60vh", overflow: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere", padding: 12, borderRadius: 10, border: `1px solid ${PALETTE.border}`, background: PALETTE.canvas, color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 11.5, lineHeight: 1.5 }}>
           {JSON.stringify(definition, null, 2)}
         </pre>
       </div>
@@ -155,7 +229,43 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
   }
 
   return (
-    <div ref={board} data-weaverbird-board={kind} style={{ ...themeStyle(THEME), ...BOARD }} aria-label={`${name}, drawn`} role="img">
+    <div style={{ display: "grid", gap: 6 }}>
+      <style>{`.weaverbird-board:focus-visible { outline: 2px solid ${PALETTE.accent}; outline-offset: 2px; } .wb-hint-narrow { display: none; } @media (max-width: 600px), (pointer: coarse) { .wb-hint-wide { display: none; } .wb-hint-narrow { display: inline; } }`}</style>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, paddingRight: 4 }}>
+        <Move size={15} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
+        <span id={`wb-hint-${kind}`} style={{ flex: 1, minWidth: 0, color: PALETTE.faint, fontSize: 12.5 }}>
+          <span className="wb-hint-wide">Drag or arrow keys to move. Ctrl and the wheel, or + and −, to zoom. 0 returns to the reading scale.</span>
+          <span className="wb-hint-narrow">Drag to move, pinch to zoom.</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            const next = !whole
+            setWhole(next)
+            if (next) fit(true)
+            else toReading()
+          }}
+          className="miadi-press"
+          title={whole ? "Back to the reading scale" : "Fit the whole drawing in the board"}
+          aria-label={whole ? "Back to the reading scale" : "Fit the whole drawing in the board"}
+          style={{ ...ICON_BUTTON }}
+        >
+          {whole ? <Expand size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} /> : <Shrink size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />}
+        </button>
+      </div>
+    <div
+      ref={board}
+      tabIndex={0}
+      onKeyDown={onKey}
+      className="weaverbird-board"
+      data-weaverbird-board={kind}
+      style={{ ...themeStyle(THEME), ...BOARD }}
+      aria-label={`${name}, drawn`}
+      aria-describedby={`wb-hint-${kind}`}
+      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + - 0"
+      role="group"
+      aria-roledescription="drawing"
+    >
       {machine && (
         <StateMachineCanvas
           definition={machine}
@@ -165,6 +275,7 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
           onViewportChange={setViewport}
           readOnly
           showBreadcrumb
+          showHud={false}
           onNavigateInto={(state) => setPath((p) => (findState(machine.state, state) ? [...p, state] : p))}
           onNavigateTo={(depth) => setPath((p) => p.slice(0, depth))}
           theme={THEME}
@@ -173,33 +284,35 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
       )}
       {erd && <EntityRelationshipCanvas definition={erd} positions={erdPositions} viewport={viewport} onViewportChange={setViewport} readOnly theme={THEME} />}
       {sequence && layout && <SequenceCanvas definition={sequence} layout={layout} viewport={viewport} onViewportChange={setViewport} theme={THEME} />}
-      <div style={{ position: "absolute", top: 8, right: 8, zIndex: 20 }}>
-        <button type="button" onClick={() => fit(true)} className="miadi-press" title="Fit the whole drawing" aria-label="Fit the whole drawing" style={{ ...ICON_BUTTON, background: "rgb(28 28 28 / 0.92)" }}>
-          <Scan size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-        </button>
-      </div>
+    </div>
     </div>
   )
 }
 
-/** A line to copy, with its kind word (`agent`), cut at its start so its identifying end shows. */
+/** A command to copy, with its kind icon and word (`agent`), cut at its end so its verb shows (U43). */
 export function CopyLine({ kind, line }: { kind: string; line: string }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null)
+  const text = useRef<HTMLSpanElement>(null)
   async function copy() {
     try {
       await navigator.clipboard.writeText(line)
       setCopied("yes")
+      setTimeout(() => setCopied(null), 1800)
     } catch {
+      // No clipboard (plain http): the whole line is shown and selected, to copy by hand (fourth pass U44).
       setCopied("no")
+      requestAnimationFrame(() => {
+        if (text.current) window.getSelection()?.selectAllChildren(text.current)
+      })
     }
-    setTimeout(() => setCopied(null), 1800)
   }
-  const label = copied === "yes" ? "Copied" : copied === "no" ? `No clipboard here: ${line}` : `Copy: ${line}`
+  const label = copied === "yes" ? "Copied" : copied === "no" ? "No clipboard here: the line is selected, copy it by hand" : `Copy: ${line}`
   return (
     <div className={ROW_CLASS} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 11 }}>
+      <Terminal size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
       <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>{kind}</span>
-      <span title={line} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1, direction: "rtl", textAlign: "left", color: PALETTE.textDim }}>
-        {"\u200e" + line + "\u200e"}
+      <span ref={text} title={line} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: copied === "no" ? "normal" : "nowrap", overflowWrap: "anywhere", minWidth: 0, flex: 1, color: PALETTE.textDim, padding: copied === "no" ? "6px 0" : 0 }}>
+        {line}
       </span>
       <button type="button" onClick={copy} className="miadi-press" title={label} aria-label={label} style={ICON_BUTTON}>
         {copied === "yes" ? <Check size={16} strokeWidth={2} color={PALETTE.accent} aria-hidden /> : copied === "no" ? <TextSelect size={16} strokeWidth={1.9} aria-hidden /> : <Copy size={16} strokeWidth={1.9} aria-hidden />}
