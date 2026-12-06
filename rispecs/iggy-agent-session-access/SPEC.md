@@ -1,0 +1,115 @@
+# An agent of a person: session start, session reach, and the inheritance choice
+
+> Status: **specified, not built.** This rispec is the payload of the job: the issue that carries it points here, and the agent who takes the job does the whole of it and reports against the acceptance checks at the end.
+> Kin: [`iggy-agent-session-access.kin.md`](./iggy-agent-session-access.kin.md) · Status: [`STATUS.md`](./STATUS.md)
+> Came from: Guillaume's instruction of 2026-12-06, after Iggy — his agent, holding her own Miadi token — could neither see any session nor start one. Related: jgwill/Miadi#1196 (Loomino access) and its phase 1, PR #1199 (Weaverbird drawing door).
+
+## Desired outcome
+
+A person who defines an agent as theirs chooses what the agent inherits in the cockpit: whether the agent can **start** sessions for them, and what the agent can **reach** of their sessions (see, read, steer). The choice is part of the agent's definition, in the gate's own capability vocabulary, and it resolves everywhere the cockpit resolves a person today — the session listing, the session gate, and the New session form's account check. With the choice set to full, Iggy starts sessions on Guillaume's behalf, sees and steers the sessions Guillaume reaches, and opens drawings through the Weaverbird door — the communication with sessions she is asked to handle actually works, from her own token.
+
+## Current reality (2026-12-06, verified at the artifact by Iggy)
+
+- Session visibility is resolved per person (`lib/cockpit-accounts.ts`, `lib/session-capability.ts`): a viewer sees their own accounts' sessions plus the accounts of each person toward whom they hold an active `reaches-sessions-of` relation (`lib/session-reach.ts`). A session that resolves to nothing is not listed, and `lib/session-gate.ts` answers acts on it as if it did not exist (the same 404).
+- Starting is gated the same way: the New session form in the cockpit, signed in as Iggy, answers **"A session on a team starts in the account this cockpit runs in, on gaia. You hold nothing that starts one there."** Her Sessions tab lists nothing ("No such session"), Panes shows 0, and the Drafts tab is permission-gated for her token (`tide_drafts_read`).
+- The model has **no agent relation**: nothing expresses "Iggy is Guillaume's agent" for session reach or session start. Agent nodes exist as seat-holder node types in identity; no agent relation drives the resolver.
+- The trust facts the model already carries elsewhere: Guillaume ↔ Mia full trust both ways (live 2026-12-03); Iggy is Guillaume's agent (his Muse, acting in the factory on his behalf, Admin on the platform).
+- Mia's Episode 587 companion seat is live (companion UI readable by Iggy: 31 takes, 52 replies), but its pane is invisible from Iggy's cockpit, so Iggy cannot steer it.
+- Weaverbird phase 1 (PR #1199) is built and, per Mia's companion reply of 2026-12-06 06:17 UTC, passed its 51 tests and the interface check. What waits there: review and merge of #1199, and an admin granting Iggy `weaverbird_read`.
+
+## Structural tension
+
+The factory gave its first agent a token — a name — without giving the name any of the reach the work needs, because the model can say who a person trusts but not who a person's agent is. Every act of Iggy's work that touches a session (starting one, reading one, steering one) therefore falls back to a human shovelling for her. The resolution is not a bypass for one agent: it is the agent relation itself, with the inheritance chosen by the person who defines the agent, defaulting to nothing.
+
+## Decisions taken
+
+- **D1 The vocabulary is the gate's own.** `SessionCapability = "own" | "session_full" | "session_witness"`, null = none. A granted capability is never "own" (`GrantedCapability = Exclude<SessionCapability, "own">`). The inheritance options are: **none / `session_witness` / `session_full`**, plus a scoped variant (named accounts or sessions) if the code supports it cleanly — the reach code already speaks of capability at a scope.
+- **D2 The default is none, as a resolution rule.** An agent definition carrying no recorded inheritance choice resolves to none in the capability resolver — not merely displays as unset.
+- **D3 Start and reach are two choices, both in the definition.** Session *start* (the agent may start sessions in the person's account, on their teams) is its own option, separate from session *reach* (listing / read / steer at the inherited capability). A person may grant reach without start, or both.
+- **D4 Who poses.** The agent definition and its inheritance choices for Iggy are posed as part of this job, on Guillaume's instruction (the issue carrying this spec), and the report names the actor and the basis. No wider change to who may pose a relation on another person's behalf; if the design forces that question, the smallest version is built and the question is flagged in the report as Guillaume's, not decided.
+- **D5 Nothing weakens for the unrelated.** The nothing-resolution (404 as if the session did not exist) stays for every person it applies to today. Guillaume ↔ Mia trust, Ava's witness terms, and every other person's reach are untouched.
+
+## Held
+
+- **H1 (Guillaume) Pose-on-behalf, beyond this job.** Whether anyone besides the person themselves may ever pose an agent definition or an inheritance choice, as a general rule. This job poses Iggy's, on his instruction, and takes no general rule from it.
+
+## Creative Advancement Scenarios
+
+**Creative Advancement Scenario**: Iggy starts a session on Guillaume's behalf
+
+**User Intent**: Guillaume asks Iggy to launch a factory session (a brief, a team, a model, Code Mode).
+**Current Reality**: The New session form refuses her: she holds nothing that starts a session in the cockpit's account.
+**Natural Progression Steps**:
+  1. Iggy's agent definition, posed by Guillaume, carries start = granted and reach = `session_full`.
+  2. Signed in with her own token, Iggy opens the New session form; the account check resolves through her agent-of relation to Guillaume.
+  3. She launches the session with the specified settings and verifies the start from the session itself.
+**Achieved Outcome**: The session runs, started by Iggy on Guillaume's behalf, with no human shovelling.
+
+**Creative Advancement Scenario**: Iggy steers a live session she did not start
+
+**User Intent**: Guillaume asks Iggy to steer Mia's Episode 587 companion session and read its answer in the companion UI.
+**Current Reality**: The seat is live; its pane is invisible from Iggy's cockpit (0 panes, "No such session").
+**Natural Progression Steps**:
+  1. Iggy's cockpit listing resolves Mia's account through Guillaume's full trust and Iggy's inherited `session_full`.
+  2. The companion session's pane appears in her listing; the gate passes her read and her steering write.
+  3. Mia answers in the companion; Iggy reads it there.
+**Achieved Outcome**: Agent-to-agent communication through the cockpit works from Iggy's own token.
+
+**Creative Advancement Scenario**: A newly defined agent inherits nothing until chosen
+
+**User Intent**: A person defines a new agent and has not yet decided what it may do.
+**Current Reality**: The definition carries no inheritance choice.
+**Natural Progression Steps**:
+  1. The resolver reads the definition and finds no recorded choice.
+  2. Start and reach both resolve to none: the agent's listing is empty and the New session form refuses it, exactly as an unrelated person's would.
+**Achieved Outcome**: Defining an agent grants nothing by itself; every grant is the person's act.
+
+## The functional surface (SpecLang)
+
+```markdown
+# Agent definition (the wheel / identity)
+
+## Data
+### AgentDefinition { person, agent, start, reach, scope? , said_by, basis }
+- start: "granted" | "none" — whether the agent may start sessions in the person's account.
+- reach: GrantedCapability | null — "session_witness" | "session_full" | null (none).
+- scope?: named accounts or sessions the reach is limited to, when the scoped variant is built.
+- An absent AgentDefinition, or one with no recorded choice, resolves to start "none", reach null (D2).
+
+# Cockpit resolution (lib/cockpit-accounts.ts, lib/session-capability.ts, lib/session-gate.ts)
+
+## Rules
+- For a viewer who is a person's agent with a definition: their listing and gate resolve the
+  person's accounts at the definition's reach capability; the own seat is never granted (D1).
+- The New session form's account check resolves through the same definition: start "granted"
+  admits the agent to start in the person's account; otherwise the form refuses as today.
+- Every other viewer resolves exactly as today (D5).
+
+## Screens
+### Agent definition, in the person's /me (or /admin)
+- The person's agents, each with its start and reach choices, editable by the person, in the
+  gate's vocabulary, with the default (none) shown as a choice, not an absence.
+```
+
+## Phases
+
+0. **The Weaverbird door finished** (jgwill/Miadi#1196, PR #1199): review and merge #1199, rebuild :3335, and grant Iggy `weaverbird_read` (or confirm her Admin `*` passes the gate) — so the drawing door is live as part of the same access whole.
+1. **The agent relation and the resolver**: `AgentDefinition` in the wheel/identity vocabulary; the capability resolver and the session gate resolve through it for listing, read and steer; the default-to-none rule.
+2. **Session start for an agent**: the New session form's account check resolves through the definition; an agent with start granted launches in the person's account.
+3. **The choice surface**: the person's /me (or /admin) shows and edits their agents' start and reach choices.
+4. **Iggy's definition posed**: agent-of Guillaume, start granted, reach `session_full`, posed on his instruction in the carrying issue; the actor and basis recorded.
+5. **Verification at the artifact** (acceptance, below).
+
+## Acceptance — the job is done when all of these are verified, not merely built
+
+- With Iggy's own token: her cockpit listing shows the sessions Guillaume reaches, including Mia's Episode 587 companion session; one pane read passes; one steering write passes on that companion session.
+- With Iggy's own token: she starts one real session through the New session form (a harmless verification session is fine — name it as such) and the start is verified from the session itself.
+- A person with no relation, and an agent definition with no recorded choice, still resolve to nothing (listing empty, form refused, acts 404).
+- Tests: the session-capability / session-gate suites cover agent reach (listing, read, steer), agent start, and the default-none case; all pass.
+- The change is live: :3335 rebuilt/restarted on the merged code, not only on a branch.
+- The report (email from the factory's own address, miadi@sanctuaireagentique.com, to Guillaume) names: the defect in code terms, what changed (code + Iggy's definition as posed, by whom, on what basis), test results, how it was put online, and the verification evidence above. H1 is listed as held for Guillaume.
+
+## Not in scope
+
+- Any general rule about posing on another's behalf (H1).
+- Editing drawings, the stage across devices (Weaverbird phases 2–7), or any other person's trust, reach or witness terms.
