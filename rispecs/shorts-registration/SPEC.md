@@ -56,6 +56,13 @@ is derived from the video ID, never stored as a separate fact. A withdrawn
 Short's record is tombstoned, never deleted. A record is promoted to its
 canonical ID at publication, not at draft. *Held as decision H1.*
 
+The proposed entity diagram for this stub is `shorts-registration.erdf.json`,
+beside this file: an ERDF drawing of the record, its transcription slice, and
+its relations, marked proposed draft in its own description. It is drawable
+and openable in the loom (the Stateloom designer, `?doc=`), so the shape can
+be discussed on the drawing itself; it is held under the same held decisions
+H1–H3, and settles none of them.
+
 ### S2 — The fields *(stub)*
 
 The design session settles the field list against the data-model design; the
