@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "namespace": "Miadi.Weaverbird",
+    "name": "Weaverbird",
+    "description": "The system of rispecs/weaverbird: the data of a repository drawing request and the scenario of an agent opening one. Its specification is SPEC.md beside it."
+  },
+  "members": [
+    {
+      "path": "weaverbird.erdf.json",
+      "notes": "role: data. The address, the repository list, the source commit, the drawing and the person whose token opened it."
+    },
+    {
+      "path": "an-agent-opens-a-drawing.sqdf.json",
+      "notes": "role: an-agent-opens-a-drawing. Iggy opens the #1195 ERD with her token; Guillaume sees it on another device."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Guillaume",
+      "kind": "person",
+      "description": "Decides H1, follows on the canvas page"
+    },
+    {
+      "name": "Iggy",
+      "kind": "agent",
+      "description": "Opens drawings with her own Miadi token, off the tailnet (jgwill/Miadi#1196)"
+    }
+  ]
+}

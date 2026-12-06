@@ -1,0 +1,204 @@
+{
+  "settings": {
+    "namespace": "Miadi.Weaverbird",
+    "name": "WeaverbirdAccess",
+    "description": "What an agent's request for a repository drawing holds: the address, the repository list it is checked against, the commit the drawing was read at, and the person whose token opened it. Phase 1 of rispecs/weaverbird/SPEC.md.",
+    "notes": "Drawn 2026-12-06 by the code-mode seat of Episode 587 (Opus 5.5, gaia). Person, Credential and Permission are the factory's identity as lib/identity.ts reads it; the rest is lib/weaverbird/repo-drawing.ts."
+  },
+  "entities": [
+    {
+      "name": "DrawingAddress",
+      "description": "rise://<owner>/<repo>/<path>[@<branch|tag|commit|pull/n>], as rise-dsl parses it.",
+      "attributes": [
+        {
+          "name": "address",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "key": "fk",
+          "references": "Repository.full_name"
+        },
+        {
+          "name": "path",
+          "type": "string"
+        },
+        {
+          "name": "pin",
+          "type": "string",
+          "nullable": true,
+          "description": "branch, tag, commit or pull/<n>; none reads where it lives now"
+        },
+        {
+          "name": "kind",
+          "type": "enum:machine|erd|sequence|decision|system"
+        }
+      ]
+    },
+    {
+      "name": "Repository",
+      "description": "A repository WEAVERBIRD_REPOSITORIES lists (default jgwill/Miadi).",
+      "attributes": [
+        {
+          "name": "full_name",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "listed",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Source",
+      "description": "Where the drawing was read: a fork for a pull request from one.",
+      "attributes": [
+        {
+          "name": "commit",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "repository",
+          "type": "string"
+        },
+        {
+          "name": "ref",
+          "type": "string"
+        },
+        {
+          "name": "found",
+          "type": "enum:asked|pull-request|default-branch|recorded-commit"
+        },
+        {
+          "name": "pull_number",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "url",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Drawing",
+      "description": "The document as the canvases draw it.",
+      "attributes": [
+        {
+          "name": "address",
+          "type": "string",
+          "key": "pk",
+          "references": "DrawingAddress.address"
+        },
+        {
+          "name": "commit",
+          "type": "string",
+          "key": "fk",
+          "references": "Source.commit"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "bytes",
+          "type": "integer"
+        },
+        {
+          "name": "definition",
+          "type": "json"
+        }
+      ]
+    },
+    {
+      "name": "Person",
+      "description": "A human or agent node on the chronicle wheel with a role.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "role",
+          "type": "string"
+        },
+        {
+          "name": "api_tier",
+          "type": "enum:read|write",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Credential",
+      "description": "A token's hash under MIADI_IDENTITY_DIR, never on the wheel.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "person_id",
+          "type": "string",
+          "key": "fk",
+          "references": "Person.id"
+        }
+      ]
+    },
+    {
+      "name": "Permission",
+      "description": "weaverbird_read, given to one person in /admin or held by an admin's *.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "DrawingAddress",
+      "to": "Repository",
+      "cardinality": "N:1",
+      "label": "names a file in"
+    },
+    {
+      "from": "DrawingAddress",
+      "to": "Drawing",
+      "cardinality": "1:N",
+      "label": "is read as (one per commit)"
+    },
+    {
+      "from": "Drawing",
+      "to": "Source",
+      "cardinality": "N:1",
+      "label": "was read at"
+    },
+    {
+      "from": "Credential",
+      "to": "Person",
+      "cardinality": "N:1",
+      "label": "proves"
+    },
+    {
+      "from": "Person",
+      "to": "Permission",
+      "cardinality": "N:M",
+      "label": "holds"
+    },
+    {
+      "from": "Person",
+      "to": "Drawing",
+      "cardinality": "N:M",
+      "label": "opens (weaverbird_read or the API tier)"
+    }
+  ]
+}
