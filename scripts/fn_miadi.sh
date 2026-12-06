@@ -116,6 +116,16 @@ alias vcnarrative_stcmastery_MiadiEDAWebhook_list="cnarrative list --memory-path
 alias cdmc="cd $MIADI_CHRONICLE_ROOT && ls -ltra"
 alias cdmcs="cd $MIADI_CHRONICLE_ROOT/_staging_for_new_episodes && ls -ltra"
 alias cdmiao="cd $MIADI_ORCHESTRATION_KIT_ROOT && ls -ltra"
+#cd to the jgwill/medicine-wheel repo clone so that we are capable to get there as well as managing a fork
+# if not defined MW_REPO_OWNER
+if [ -z "$MW_REPO_OWNER" ];then
+	export MW_REPO_OWNER="jgwill"
+fi
+#if not defined MW_REPO_NAME
+if [ -z "$MW_REPO_NAME" ];then
+	export MW_REPO_NAME="medicine-wheel"
+fi
+alias cdmwr="cd $MIADI_REPOS_ROOT/$MW_REPO_OWNER/$MW_REPO_NAME && ls -ltra"
 
 alias cdmiadeb="cd $MIADI_ORCHESTRATION_KIT_ROOT/packages/miadi/deb && tree && echo 'Debian Miadi Installation Part of the Infrastructre Project' && echo '  Ref: jgwill/miadi-orchestration-kit#55'"
 
