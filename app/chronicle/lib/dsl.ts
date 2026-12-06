@@ -12,6 +12,13 @@
 
 export {
   canonicalCapabilityRef,
+  canonicalFeatureRef,
+  featureCitation,
+  featureOpenRoute,
+  featurePageRoute,
+  extractFeatureUris,
+  isFeatureUri,
+  parseFeatureUri,
   canonicalTmuxRef,
   capabilityCitation,
   capabilityOpenRoute,
@@ -69,6 +76,7 @@ export {
 export type {
   ParsedArtefactUri,
   ParsedCapabilityUri,
+  ParsedFeatureUri,
   ParsedTmuxUri,
   ParsedRiseUri,
   ParsedChronicleUri,

@@ -33,6 +33,8 @@ import {
   findRepositoryClone,
   isRepositoryCapabilityFile,
   repositoryCapabilitiesLive,
+  findFeature,
+  featureAddress,
 } from "../src/index";
 import type { CapabilityFacet } from "@medicine-wheel/capabilities";
 
@@ -1073,6 +1075,67 @@ test("a repository's committed capability file is read from its clone on this ho
     assert.deepEqual(refused.issues.filter((i) => i.file === own), [{ severity: "error", file: own, message: OWN_FILE_NOT_A_MAP }]);
     assert.match(OWN_FILE_NOT_A_MAP, /mw-repomap capabilities map <clone>\.\.\. --out <file>/);
     assert.equal(isRepositoryCapabilityFile('{"nodeId":"capability:package-x"}\n'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("findFeature reads the owner hub's features.jsonl: the row an address names, the capability it realizes, and why nothing was found", async () => {
+  const root = mkdtempSync(join(tmpdir(), "miadi-repomap-feature-"));
+  try {
+    const hub = join(root, "jgwill", ".miadi", "repository-mapping");
+    await initMappingDir(hub, manifest("jgwill", "meta"));
+    await writeMappingDir(hub, {
+      manifest: manifest("jgwill", "meta"),
+      repositories: [repo("repository:jgwill/dotagents")],
+      features: [
+        {
+          nodeId: "feature:jgwill/dotagents#musical-composition-review",
+          repository: "repository:jgwill/dotagents",
+          name: "Musical composition review",
+          statement: "A musical composition gets a Miadi review through the Review Service.",
+          status: "clear",
+          realizes: "capability:review-a-work",
+          stage: { stage: "specified", statedBy: "claude-opus-5-5", statedAt: "2026-12-06T16:00:00Z", grounding: ["skills/miadi-review-musical-composition/SKILL.md"] },
+          issues: ["jgwill/dotagents#43"],
+          episodes: ["miadi-chronicle://590"],
+          ...attribution,
+        },
+      ],
+      capabilities: [
+        { nodeId: "capability:review-a-work", name: "Review a work", statement: "Make a versioned review of a work.", status: "clear", providedBy: ["repository:jgwill/dotagents"], ...attribution },
+      ],
+      relations: [],
+      owners: [],
+    });
+
+    // The address's parts, the repository case-folded: the row, its address, and the capability it realizes.
+    const found = await findFeature({ owner: "jgwill", repo: "DotAgents", slug: "musical-composition-review" }, { hub: join(root, "jgwill") });
+    assert.equal(found.hub.state, "read");
+    assert.equal(found.record?.feature.address, "miadi-feature:jgwill/dotagents/musical-composition-review");
+    assert.equal(found.record?.repository, "repository:jgwill/dotagents");
+    assert.deepEqual(found.record?.feature.episodes, ["miadi-chronicle://590"]);
+    assert.equal(found.record?.feature.stage?.stage, "specified");
+    assert.deepEqual(found.record?.realizes, { nodeId: "capability:review-a-work", name: "Review a work", statement: "Make a versioned review of a work.", providedBy: ["repository:jgwill/dotagents"] });
+
+    // A slug the hub does not hold: the hub was read, and holds nothing by that name. The slug is exact.
+    const other = await findFeature({ owner: "jgwill", repo: "dotagents", slug: "Musical-composition-review" }, { hub: join(root, "jgwill") });
+    assert.equal(other.hub.state, "read");
+    assert.equal(other.record, undefined);
+
+    // No hub configured: said, never thrown.
+    const configured = process.env.MIADI_REPOSITORY_MAPPING_HUB;
+    delete process.env.MIADI_REPOSITORY_MAPPING_HUB;
+    try {
+      const none = await findFeature({ owner: "jgwill", repo: "dotagents", slug: "musical-composition-review" });
+      assert.equal(none.hub.state, "no-hub");
+      assert.equal(none.record, undefined);
+    } finally {
+      if (configured !== undefined) process.env.MIADI_REPOSITORY_MAPPING_HUB = configured;
+    }
+
+    assert.equal(featureAddress("feature:jgwill/Miadi#authors-desk"), "miadi-feature:jgwill/Miadi/authors-desk");
+    assert.equal(featureAddress("capability:review-a-work"), undefined);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

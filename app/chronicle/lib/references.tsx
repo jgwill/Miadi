@@ -35,6 +35,7 @@ import { defaultUrlTransform, type Components } from "react-markdown"
 import {
   artefactReferenceView,
   capabilityArtefactAddress,
+  featureArtefactAddress,
   tmuxArtefactAddress,
   personArtefactAddress,
   episodeFoundationView,
@@ -45,6 +46,7 @@ import {
 } from "@miadi/reference-ui"
 import { artefactInfoOf, riseInfoOf } from "./artefactRef"
 import { capabilityInfoOf } from "@/lib/capability-info"
+import { featureInfoOf } from "@/lib/feature-info"
 import { tmuxInfoOf } from "@/lib/tmux-info"
 import { shownAccounts } from "@/lib/cockpit-accounts"
 import { listingSourcesFor } from "@/lib/cockpit-viewer"
@@ -67,6 +69,7 @@ import {
   canonicalRiseRef,
   extractArtefactUris,
   extractCapabilityUris,
+  extractFeatureUris,
   extractTmuxUris,
   extractPersonUris,
   extractChronicleUris,
@@ -74,12 +77,14 @@ import {
   extractWheelRefs,
   isArtefactUri,
   isCapabilityUri,
+  isFeatureUri,
   isTmuxUri,
   isPersonUri,
   isFoundationUri,
   isRiseUri,
   parseArtefactUri,
   parseCapabilityUri,
+  parseFeatureUri,
   parseTmuxUri,
   parsePersonUri,
   parseRiseUri,
@@ -117,11 +122,11 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability|tmux|person):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability|feature|tmux|person):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
-  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isTmuxUri(url) || isPersonUri(url) ? url : defaultUrlTransform(url)
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isFeatureUri(url) || isTmuxUri(url) || isPersonUri(url) ? url : defaultUrlTransform(url)
 }
 
 /** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
@@ -281,6 +286,16 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
     artefactInfos.set(parsed.canonical, capabilityInfoOf(parsed, { detail: capabilityDetail }))
   }
+  // Features (jgwill/medicine-wheel#195): the owner hub's row, its statement and stage at the same read tier.
+  const featureUris = extractFeatureUris(joined)
+  const featureViewer = featureUris.length === 0 ? null : capabilityUris.length > 0 ? capabilityViewer : await viewerIdentity()
+  const featureDetail = featureViewer ? (await tierOfIdentity(featureViewer)) !== null : false
+  for (const uri of featureUris) {
+    const parsed = parseFeatureUri(uri)
+    if (!parsed || artefactInfos.has(parsed.canonical)) continue
+    artefactInfos.set(parsed.canonical, { kind: "feature", id: parsed.id, exists: false })
+    lookups.push(featureInfoOf(parsed, { detail: featureDetail }).then((info) => void artefactInfos.set(parsed.canonical, info)))
+  }
   // Tmux sessions (jgwill/Miadi#968): a person signed in sees which ones this front's cockpit opens.
   const tmuxUris = extractTmuxUris(joined)
   // Which accounts that cockpit shows is resolved for this reader, once for the page (jgwill/Miadi#1165).
@@ -337,6 +352,16 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
       if (parsed) {
         return (
           <Reference view={artefactReferenceView(tmuxArtefactAddress(parsed), artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
+    if (isFeatureUri(href)) {
+      const parsed = parseFeatureUri(href!)
+      if (parsed) {
+        return (
+          <Reference view={artefactReferenceView(featureArtefactAddress(parsed), artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
             {children}
           </Reference>
         )
