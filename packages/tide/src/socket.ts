@@ -45,7 +45,7 @@ export function resolveSocketPath(): string {
 /** True only if `path` exists and is a Unix domain socket (the daemon is plausibly up). */
 export function isSocketAvailable(path: string = resolveSocketPath()): boolean {
   try {
-    return statSync(path).isSocket()
+    return statSync(/*turbopackIgnore: true*/ path).isSocket()
   } catch {
     return false
   }

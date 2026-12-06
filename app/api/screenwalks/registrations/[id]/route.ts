@@ -4,7 +4,7 @@
 //   { action: "propose", expected_revision, proposal, basis?, submit?, agent? }     a new round (after a rejection, or to revise approved names)
 //   { action: "revise",  expected_revision, proposal?, submit? }                     the open round, before anyone decided it
 //   { action: "verify",  expected_revision, part, index, against }                  one item of knowledge checked against a transcript
-//   { action: "transcript", expected_revision, text, source }                       the video's transcript, stored in its folder
+//   { action: "transcript", expected_revision, text, source, agent? }               the video's transcript, stored in its folder
 //   { action: "purpose", expected_revision, list: { id, purpose, label, domain?, perspective?, question?, segments } }
 //                                                                                   one purpose's list of timeframes (steward)
 //   { action: "purpose_segment", expected_revision, list, segment: { id, start, end, label, note?, unfinished? } }
@@ -31,9 +31,11 @@
 // GET …?format=brief&purpose=<list id> gives an agent the brief with that purpose's list only; ?format=moments the
 // moment index, one row per timeframe with everything that sits there.
 //
-// Deciding, verifying and storing a transcript are a person's, from the page under their own sign-in
-// (`screenwalk_review`, a steward, or a facilitator of a circle of the episode). Proposing and revising take
-// `screenwalk_steward`; the writer token names its agent in `agent`. Every change is landed in the chronicle.
+// Deciding and verifying are a person's, from the page under their own sign-in (`screenwalk_review`, a steward, or
+// a facilitator of a circle of the episode). Storing a transcript is theirs too, and a steward's by token: a script
+// stores the one the factory's captions reader or local transcription made, naming the agent that ran it in `agent`
+// (jgwill/Miadi#1182). Proposing and revising take `screenwalk_steward`; the writer token names its agent in `agent`.
+// Every change is landed in the chronicle.
 // jgwill/Miadi#1016.
 import { randomUUID } from "node:crypto"
 import path from "node:path"
@@ -55,6 +57,7 @@ import {
   storeTranscriptText,
   syncScreenwalkRecord,
 } from "@/lib/screenwalk-registry"
+import { transcriptActRefusal } from "@/lib/screenwalk-transcript"
 import {
   decideRegistration,
   isRegistrationDecision,
@@ -195,16 +198,19 @@ export async function POST(request: Request, { params }: Context) {
         break
       }
       case "transcript": {
-        const notThePage = refusedAsNotThePage(request)
-        if (notThePage) return notThePage
-        if (!(rights.steward || rights.reviewer) || !rights.person) return noStore({ error: "forbidden", message: "Storing a transcript is a steward's or a reviewer's, signed in as a person." }, 403)
+        // From the page, a person who stewards or reviews. By token, a steward: the entry door's own rule, for a
+        // transcript a machine made (jgwill/Miadi#1182).
+        const byToken = !!(request.headers.get("authorization") || request.headers.get("x-miadi-token"))
+        const refused = transcriptActRefusal({ byToken, fromThePage: !byToken && !refusedAsNotThePage(request) }, rights)
+        if (refused) return noStore({ error: "forbidden", message: refused }, 403)
+        const storedBy = byToken ? actorOf(identity, body.agent).name : identity.person.name
         const source = text(body.source)?.trim() ?? ""
         if (!source) return noStore({ error: "bad_request", message: "Say where the transcript comes from." }, 400)
         if (found.record.revision !== expected) return noStore({ error: "conflict", message: `The registration changed since it was read: revision ${found.record.revision}, not ${expected}. Read it again.` }, 409)
         const relative = storeTranscriptText(found, text(body.text) ?? "", new Date(at))
         transcriptFile = path.join(found.episodeDir, relative)
-        next = storeTranscript(found.record, { file: relative, source: source.slice(0, 300), by: identity.person.name, at, expectedRevision: expected })
-        subject = `screenwalk ${next.screenwalk}: transcript stored by ${identity.person.name} (${source.slice(0, 60)})`
+        next = storeTranscript(found.record, { file: relative, source: source.slice(0, 300), by: storedBy, at, expectedRevision: expected })
+        subject = `screenwalk ${next.screenwalk}: transcript stored by ${storedBy} (${source.slice(0, 60)})`
         break
       }
       case "purpose":

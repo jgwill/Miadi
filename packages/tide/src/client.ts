@@ -481,6 +481,59 @@ export async function transcript(
   }
 }
 
+/**
+ * The dialogue of one agent session by its id, whether it runs or not (`tide agents transcript`,
+ * ironsilk 0.9.98): the Sessions tab shows what a cut or closed session was doing before it is
+ * restored or closed. Same shape as `transcript()`. A session tide cannot read answers its error
+ * in `error`, not a throw.
+ */
+export async function sessionTranscript(
+  session: string,
+  limit = 0,
+  opts?: TideRunOptions & { verbatim?: boolean },
+): Promise<TideTranscriptResult> {
+  const key = session.trim().toLowerCase()
+  if (!AGENT_SESSION_KEY.test(key)) {
+    throw new TideError(`session must be a session id or its first 8 characters or more: ${JSON.stringify(session)}`)
+  }
+  const { verbatim, ...runOpts } = opts ?? {}
+  const args = ["agents", "transcript", key, "--limit", String(Math.max(0, Math.trunc(limit))), "--format", "json", ...(verbatim ? ["--verbatim"] : [])]
+  const bin = await resolveTideBin()
+  const timeoutMs = runOpts.timeoutMs ?? 20_000
+  const startedAt = Date.now()
+  const parse = (stdout: string): TideTranscriptResult | null => {
+    try {
+      const r = JSON.parse(stdout) as TideTranscriptResult
+      return r && typeof r === "object" && Array.isArray(r.entries) ? r : null
+    } catch {
+      return null
+    }
+  }
+  let result: TideTranscriptResult | null
+  try {
+    const res = await pExecFile(bin, args, { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 })
+    result = parse(res.stdout)
+  } catch (err) {
+    const e = err as { code?: unknown; killed?: boolean; stdout?: string; stderr?: string }
+    result = typeof e.code === "number" && !e.killed ? parse(e.stdout ?? "") : null
+    if (!result) throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  if (!result) throw new TideError("tide agents transcript answered no dialogue")
+  return {
+    ...result,
+    entries: result.entries.map(entry => ({
+      ...entry,
+      text: sanitizeSecrets(entry.text ?? ""),
+      ...(entry.tools ? { tools: entry.tools.map(tool => ({
+        ...tool,
+        brief: sanitizeSecrets(tool.brief ?? ""),
+        ...(typeof tool.input === "string" ? { input: sanitizeSecrets(tool.input) } : {}),
+        ...(typeof tool.result === "string" ? { result: sanitizeSecrets(tool.result) } : {}),
+      })) } : {}),
+    })),
+  }
+}
+
 /** Operator cockpit — build a reviewed steer proposal (no send). `pane` is the numeric index. */
 export function steerProposal(
   pane: string,
@@ -598,6 +651,45 @@ export interface AgentOpenOptions {
   timeoutMs?: number
 }
 
+/** One pane of `tide agents list --json`: its tmux address and the agent it holds, or null for a shell. */
+export interface TidePaneAgent {
+  session: string
+  window: number
+  pane: number
+  pane_id: string
+  command: string
+  agent: { kind?: string; state?: string; session_id?: string; name?: string; status?: string } | null
+}
+
+/**
+ * Every pane of this account's tmux server and the agent each holds (`tide agents list --json`,
+ * one JSON object per line). The cockpit's Sessions tab reads it beside the binding line.
+ */
+export async function listPaneAgents(opts: TideRunOptions = {}): Promise<TidePaneAgent[]> {
+  const bin = await resolveTideBin()
+  const args = ["agents", "list", "--json"]
+  const timeoutMs = opts.timeoutMs ?? 20_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    stdout = (await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 16 * 1024 * 1024 })).stdout
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  const panes: TidePaneAgent[] = []
+  for (const line of stdout.split("\n")) {
+    const t = line.trim()
+    if (!t) continue
+    try {
+      const v = JSON.parse(t) as TidePaneAgent
+      if (v && typeof v.session === "string") panes.push(v)
+    } catch {
+      // a line tide did not write as JSON: skipped
+    }
+  }
+  return panes
+}
+
 /** `tide agents open --format json`: where the session runs, or how it is resumed. */
 export interface TideAgentOpenPlan {
   session_id: string
@@ -614,8 +706,8 @@ export interface TideAgentOpenPlan {
   pane_id: string
   command: string[]
   how: string
-  /** `new-session`, or `new-window` in a session of its name that exists. */
-  target: "" | "new-session" | "new-window"
+  /** `new-session`; `in-pane`, the idle shell of the pane it last ran in (ironsilk ≥ 0.9.97); or `new-window` in a session of its name that exists. */
+  target: "" | "new-session" | "new-window" | "in-pane"
   tmux_commands: string[]
   last_seen: string
   /** A headless call, opened as a conversation without its prompt. */
@@ -625,6 +717,15 @@ export interface TideAgentOpenPlan {
   /** A run whose plan was not the one approved (`expect`): nothing started, and this is the new plan. */
   changed: boolean
   executed: boolean
+  /** Started in Code Mode: the resume sets CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 for its command (ironsilk ≥ 0.9.99). */
+  code_mode?: boolean
+  /**
+   * After a run (ironsilk ≥ 0.9.99): `running`, its agent runs in the pane; `exited`, the pane came back
+   * to its shell prompt, so the agent stopped at once and `exit_screen` holds the pane's last lines;
+   * `unconfirmed`, not seen running within the watch.
+   */
+  came_back?: "" | "running" | "exited" | "unconfirmed"
+  exit_screen?: string
 }
 
 export interface TideAgentOpenResult {
@@ -655,12 +756,14 @@ export async function openAgentSession(opts: AgentOpenOptions): Promise<TideAgen
   if (opts.run) args.push("--run")
   if (opts.run && opts.expect) args.push("--expect", opts.expect)
   const bin = await resolveTideBin()
-  const timeoutMs = opts.timeoutMs ?? 60_000
+  // a run watches the pane up to 45 s until its agent runs (`--confirm`), after a shell that loads for ~10 s
+  const timeoutMs = opts.timeoutMs ?? (opts.run ? 120_000 : 60_000)
   const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env
   const startedAt = Date.now()
   const parse = (stdout: string): TideAgentOpenPlan | null => {
     try {
       const plan = JSON.parse(stdout) as TideAgentOpenPlan
+      if (plan && typeof plan.exit_screen === "string") plan.exit_screen = sanitizeSecrets(plan.exit_screen)
       return plan && typeof plan === "object" && typeof plan.state === "string" ? plan : null
     } catch {
       return null

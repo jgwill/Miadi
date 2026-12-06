@@ -20,6 +20,7 @@ import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodePrototypes } from "./EpisodePrototypes"
+import { EpisodeStories } from "./EpisodeStories"
 import { EpisodePdes } from "./EpisodePdes"
 import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeRispecs } from "./EpisodeRispecs"
@@ -414,6 +415,7 @@ export function EpisodeRoomView({
               reader the circle answers to. Both show nothing otherwise. jgwill/Miadi#1093. */}
           <EpisodeComments episode={room.name} />
           <EpisodeMembers episode={room.name} />
+          <EpisodeStories episode={room.name} />
 
           {/* lineage */}
           <Card title="Lineage">

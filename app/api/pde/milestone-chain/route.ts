@@ -753,7 +753,7 @@ export async function POST(request: NextRequest) {
             "-p", steerPromptText,
           ]
 
-          const steerRaw = execFileSync(miacoBin!, steerArgs, {
+          const steerRaw = execFileSync(/*turbopackIgnore: true*/ miacoBin!, steerArgs, {
             encoding: "utf8",
             timeout: 60_000,
             cwd: retryWorkdir,

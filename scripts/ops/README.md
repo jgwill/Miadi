@@ -7,7 +7,10 @@ those copies are now frozen provenance. **Make changes here.**
 | Script | Purpose | Builds? | Downtime |
 |---|---|---|---|
 | `miadi-delivery.sh` | **Daily entry point** (`miadi-delivery.timer`, 05:30). Carries every first-party release to :3335 (through `miadi-refresh.sh`), the kit plugins' MCP pins, global CLIs on gaia and ilex, the ilex wheel, the tide daemon and gaia's apt debs, and writes what needs a decision to `~/.local/state/miadi-delivery/held.md` and jgwill/Miadi#724. Skill: `miadi-factory-delivery` | prod: through refresh | none until build succeeds |
-| `miadi-refresh.sh` | :3335 only. Update first-party deps → install → build (if prod) → restart → health check | mode-aware | none until build succeeds |
+| `miadi-refresh.sh` | :3335 only. Update first-party deps → install → build (if prod) → restart → health check. `--build-dir` builds in another checkout (opt-in) | mode-aware | none until build succeeds |
+| `miadi-lane-build.sh` | A lane's `next build` of its own worktree: host-wide lock, low priority, duration recorded | ✓ (the worktree) | none |
+| `miadi-build-lock.sh` | Sourced helper: the host-wide `next build` lock, `/run/lock/miadi/next-build.lock` | — | — |
+| `miadi-build-record.mjs` | Appends one line per build to `~/.local/state/miadi-delivery/builds.jsonl` | — | — |
 | `miadi-quick-restart.sh` | Restart in current mode | ✗ | seconds |
 | `miadi-mode.sh` | Show or switch mode (`dev`/`prod`) | prod only | dev: seconds |
 | `miadi-prod-rebuild.sh` | Legacy full deploy: stop → prod → build → start | ✓ | 3–5 min |
@@ -83,6 +86,128 @@ an outage requiring a human.
 
 `miadi-refresh.sh` builds **first**, while the current server keeps serving, and
 only restarts once `.next/BUILD_ID` exists. A failed build costs nothing.
+
+## One build at a time
+
+`next build` takes every core it is given. Two at once make both slower than one
+after the other, and on 2026-12-02 a lane built its worktree five times while
+the :3335 build ran (jgwill/Miadi#1178).
+
+`miadi-refresh.sh` and `miadi-lane-build.sh` take the same lock before they
+build: an `flock` on `/run/lock/miadi/next-build.lock` (`MIADI_BUILD_LOCK`
+names another file). It is outside every checkout, so the shared checkout, every
+worktree and every account meet at the same file. A caller that finds it held
+says which build holds it, waits, and builds when that one ends:
+
+```
+⏳ Another build holds /run/lock/miadi/next-build.lock:
+   lane build by mia (pid 128507) of /a/ws/jgwill/Miadi/<worktree> into .next-preview, at commit 98358d40, since 2026-12-02 15:28:23 EST
+   Waiting for it to end. This build starts when it does.
+✓ Build lock taken after 27s
+```
+
+`cat /run/lock/miadi/next-build.lock` answers "is a build running, and whose"
+at any time. The file is empty when none is. The lock ends with the process that
+holds it, so a killed build leaves nothing to clean up.
+
+A `next build` typed by hand takes no lock. In a lane, use the script.
+
+## A lane's preview build
+
+A lane builds its own worktree, never the shared checkout, and serves it on its
+own port.
+
+```bash
+cd /a/ws/jgwill/Miadi/<worktree>
+pnpm install --frozen-lockfile --prefer-offline   # a node_modules symlink fails Turbopack
+for d in /a/src/Miadi-18/packages/*/dist; do       # dist is not in git
+  rsync -a "$d/" "packages/$(basename "$(dirname "$d")")/dist/"
+done
+ln -s /a/src/Miadi-18/.env .env                    # not in git either
+ln -s /a/src/Miadi-18/.env.local .env.local
+
+scripts/ops/miadi-lane-build.sh                    # into .next-preview
+MIADI_NEXT_DIST_DIR=.next-preview npx next start -H 127.0.0.1 -p 3363
+```
+
+`miadi-lane-build.sh` takes the build lock, runs
+`nice -n 10 ionice -c3 npx next build` and records the duration.
+`--dist-dir` names another output directory, and anything after `--` goes to
+`next build`. Rebuild the `dist` of a package you changed from the worktree,
+and not while the lock is held.
+
+After a rebuild, stop the old listener by its pid (`ss -ltnp | grep :3363`).
+Stopping its `npm` parent leaves `next-server` answering from the build that
+was replaced.
+
+## Build durations
+
+Every build run by `miadi-refresh.sh` or `miadi-lane-build.sh`, passed or
+failed, appends one line to `~/.local/state/miadi-delivery/builds.jsonl`:
+
+| field | meaning |
+|---|---|
+| `start`, `end` | when the build ran, UTC |
+| `compile_minutes` | Turbopack's own span (`run-turbopack` in `<dist>/trace-build`). `null` when the build left no trace |
+| `next_build_minutes`, `wall_minutes` | all of `next build`, and the command as timed from outside |
+| `dist_dir`, `project_dir`, `target_dir` | where it built, and where the artifact went when `--build-dir` was used |
+| `commit`, `tracked_changes` | the commit built, and whether tracked files differed from it |
+| `kind`, `exit`, `lock_wait_seconds`, `user`, `host` | `refresh` or `lane`, the build's exit code, the wait for the lock |
+
+```bash
+jq -r '[.start, .kind, .compile_minutes, .exit, .project_dir] | @tsv' ~/.local/state/miadi-delivery/builds.jsonl
+```
+
+## Build directory (the default since 2026-12-02)
+
+```bash
+./miadi-refresh.sh                       # builds HEAD in /a/ws/jgwill/Miadi/3335-build
+./miadi-refresh.sh --build-dir <path>    # builds in another checkout, used as it is
+./miadi-refresh.sh --in-place            # builds in the project dir, uncommitted files included
+```
+
+On 2026-12-02 the same commit compiled in 66 min in the shared checkout and in
+3 min in a clean worktree (jgwill/Miadi#1178). So a refresh that builds now
+builds a clean checkout of the project dir's HEAD, `$MIADI_REFRESH_BUILD_DIR`
+(default `/a/ws/jgwill/Miadi/3335-build`). The refresh creates it, moves it to
+HEAD and discards what the previous refresh changed there, links `.env` and
+`.env.local`, and copies each package's `dist` from the project dir. Then it:
+
+1. runs the dependency update and install in both trees, because the server runs
+   on the project dir's `node_modules` and the build reads the build dir's;
+2. builds in the build dir, under the lock;
+3. refuses to go on when the two trees hold different Next versions, or when an
+   external package the artifact links to is missing from the project dir;
+4. rewrites the build dir's path to the project dir's (Next writes it into
+   `required-server-files.json` and `.js`, and nowhere else);
+5. moves the artifact, without its cache, into the project dir as
+   `.next-incoming`;
+6. stops the server, swaps `.next-incoming` in as `.next` and starts it, as it
+   does for a build made in place.
+
+Every refusal comes before the stop, so it costs no downtime. The cache stays in
+the build dir, where the next build finds it.
+
+**What ships is the committed HEAD.** The refresh lists the uncommitted paths
+under `app/`, `components/`, `lib/` and `packages/` of the project dir that it
+leaves out. `--in-place` ships them, as every build did before 2026-12-02.
+
+Checked 2026-12-02: an artifact built in one worktree and moved into another by
+this option was served by `next start` from the second (`/api/health` 200, five
+pages 200, a static chunk 200).
+
+## The build cache
+
+- `experimental.turbopackGc: true` (`next.config.mjs`) lets Turbopack remove
+  from its cache the work no build has reached for three days. Without it the
+  cache only grew, and a build restores all of it before compiling.
+- One previous build is kept, at `.next.prev`. No script moves `.next` aside
+  as `.next.pre-<stamp>` any more: each of those kept a whole cache.
+- Call sites that read a path known only at runtime carry
+  `/*turbopackIgnore: true*/` as the first thing inside the call. Without it
+  Turbopack traces the whole project for that call and warns "Dynamic filesystem
+  access causes tracing of the whole project". A build that prints that warning
+  again has a new call site to mark.
 
 ## Install prefix: `/etc/miadi`
 

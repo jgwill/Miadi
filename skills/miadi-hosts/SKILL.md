@@ -41,9 +41,16 @@ To check which host answers a public address, compare build IDs: `cat <checkout>
   - `MIADI_CHRONICLE_URL_BASE`, `MIADI_WRITING_HOST` and `MIADI_EXPLORER_HOST` still name gaia's sanctuaireagentique hosts.
   - `MIADI_MAIL_FROM` is the factory's shared address, so mail sent from eury comes from the same mailbox.
 - **A companion seat opens on the host that serves the page.** `app/api/tide/companion/route.ts` calls `openCompanion` of `@miadi/tide` on that host, in that host's chronicle clone. On 2026-11-25, the Episode 256 companion of eury's site was refused by eury's own tide in observer mode, and gaia's audit and tmux showed nothing from Jerry's persons. The refusal reads "On gaia run: tide mode controller" on every host, because the text is written into the route (defect H1 below).
+- **Eury announces its sessions itself (ASGO / ASCO, 2026-11-28).**
+  - Jerry's agents built a notification layer on eury, as gmusic: ASGO for Claude sessions in tmux with Remote Control, ASCO for Codex threads in the daemon.
+  - Each new session gets one line in `~/.miadi/session-registry.jsonl`, and a watcher catches missed ones every minute.
+  - Each session is mailed through msmtp, from gmusic@jgwill.com to Sugi, who checks the session exists before recording it.
+  - Its launcher is `mct` from `@miadi/chronicle-tui` 0.26.0.
+  - The documentation and an audio presentation are in the chronicle at `_staging_for_new_episodes/mail-presence-261120/received/261129-gerico-asgo-asco/`. The two videos are miadi-review:287a3842-4b38-4a41-95f7-88ade41c848d and miadi-review:23317c2d-f317-4865-90de-ad62eaaa76a1.
+  - A seat on gaia that starts work concerning eury does not appear in that registry.
 - **Two chronicles, one repository.** Eury's clone pulls from and pushes to gaia's bare repository. Nothing pulls it on a schedule. On 2026-11-25 it was 22 commits behind and held 13 uncommitted entries. A seat on eury reads only what was pulled there, and its own files reach gaia only when someone commits and pushes them.
 - **Code moves through the fork.**
-  - Eury runs the fork's `main` as it was last pulled and built. On 2026-11-25 that was `e396facb`, 7 commits behind the fork's `main`.
+  - Eury runs the fork's `main` as it was last **built**, not as it was last pulled. Read both: `git log -1` in `/usr/local/src/mightyeagle`, and `.next/BUILD_ID` with the start time of `miadi-server.service`. On 2026-11-25 the checkout was at `e396facb`. On 2026-11-28 it was at `ef609347`: the seat `t8-eury-upstream` received upstream on 11-27 and did not build. The site still served the build of 2026-11-24 (`QGW5L_EcS4yyZlfmpm9HG`), and four uncommitted tracked edits in the checkout held the rebuild, because a build ships them.
   - Upstream work, such as the episode comments of jgwill/Miadi#1093, reaches eury only after the fork receives upstream `main` ("merge: receive upstream main into fork"), then eury pulls and rebuilds.
 
 ## Who holds what

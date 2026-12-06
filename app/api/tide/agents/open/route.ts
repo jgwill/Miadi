@@ -2,6 +2,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest, personAccess } from "@/lib/api-access"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
+import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { AGENT_PLAN_FINGERPRINT, AGENT_SESSION_KEY, openAgentSession, TideError } from "@miadi/tide"
 
@@ -52,6 +53,9 @@ function exitTwo(output: string): { status: number; error: string } {
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
 
 export async function POST(req: NextRequest) {
+  // Opening a session writes to the factory's own account: what the person holds there comes first (jgwill/Miadi#1165).
+  const seat = await factorySeatDenied(req, "write")
+  if (seat) return seat
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
   if (!(await isAuthorizedWriter(req))) {

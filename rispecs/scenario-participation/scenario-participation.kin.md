@@ -51,6 +51,11 @@ W1 to W4 and W7 were read from source for P2.3 on 2026-11-11, at `a398b42a`. Eac
   - English prose: the live story monitor's prompt (`app/api/live-story-monitor/scene/route.ts`) and two comments in `lib/workflow-client.ts`.
   - The name here may change for these reasons. Candidates are in `SPEC.md`, "Proposals for P2.1".
 
+- W8 `rispecs/ceremony-threshold/` (jgwill/Miadi#1184), named from its side on 2026-12-03.
+  - Shares: nothing moves between people unless a person makes the act. Here a step is private until its owner shares it (D3). There a session reaches another ceremony only through an intention its person lays.
+  - Parts: this folder places people in a scenario an episode holds. That folder places a session among ceremonies.
+  - Words: `Participation` there is the link between a session and a ceremony, and a participation profile here is what a person may do in a scenario. "Scenario" in its file 05 is one flow told from end to end.
+
 ## Holds a decision
 
 - Guillaume: the name of the capability. The file names in this folder avoid it where they can, because a spec moves between folders and keeps its file name.

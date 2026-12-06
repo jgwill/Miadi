@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BookOpen, BookText, Network, Quote } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BookOpen, BookText, CalendarDays, Network, Quote } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -26,7 +26,9 @@ const paragraphHref = (t: Parameters<typeof teachingHref>[0], paragraph: number)
 /**
  * One word of the glossary: the sentence in which a teaching says what it is, every paragraph that says it with
  * the word marked, the teachings that explain it, and the words explained beside it. Built from the teachings'
- * own text and from nothing written for the page. Episode 573, S1.
+ * own text and from nothing written for the page. Episode 573, S1. When several teachings say what the word is,
+ * each sentence carries the day its teaching's words date from (revised, else asked), the most recent first, so a
+ * reader tells today's definition from an earlier one (jgwill/Miadi#1152).
  */
 export default async function TermPage({ params }: Context) {
   const { term } = await params
@@ -36,6 +38,11 @@ export default async function TermPage({ params }: Context) {
   const page = termPage(listTeachings(teachingsRoot()), slug)
   if (!page) notFound()
   const definition = page.definition
+  // The other teachings' own sentences for the word: shown only when there is more than one, each with its day.
+  const others = page.definitions.filter((d) => d !== definition)
+  // The day a sentence dates from, said the same way wherever it shows: after its link, in the faint facts line.
+  // The day is the teaching's, not the sentence's: a revision may have left this sentence as it was. The words say so.
+  const dayOf = (s: { date: string; teaching: { revised_on?: string } }) => (s.teaching.revised_on ? `its teaching was revised on ${s.date}` : s.date ? `its teaching was asked for on ${s.date}` : "its teaching has no date")
   return (
     <TeachingsShell>
       <Link href="/teachings/terms" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
@@ -59,6 +66,10 @@ export default async function TermPage({ params }: Context) {
             </span>
             <ArrowUpRight aria-hidden size={15} strokeWidth={1.9} style={ICON} />
           </Link>
+          <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+            <span>{dayOf(definition)}</span>
+            {others.length > 0 && <span>{others.length === 1 ? "1 other teaching says it, below" : `${others.length} other teachings say it, below`}</span>}
+          </p>
         </section>
       )}
 
@@ -67,6 +78,26 @@ export default async function TermPage({ params }: Context) {
         <span>{page.said.length === 1 ? "said in 1 paragraph" : `said in ${page.said.length} paragraphs`}</span>
       </p>
 
+      {others.length > 0 && (
+        <section style={SECTION}>
+          <SectionTitle icon={<CalendarDays aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>How the other teachings say it, by the day of their teaching</SectionTitle>
+          <ul style={{ display: "grid", gap: 12, listStyle: "none", margin: 0, padding: 0 }}>
+            {others.map((d) => (
+              <li key={`${d.teaching.file}#${d.paragraph}`} style={{ borderLeft: `2px solid ${PALETTE.border}`, display: "grid", gap: 4, paddingLeft: 12 }}>
+                <p style={{ color: PALETTE.text, fontSize: 16, lineHeight: 1.65, margin: 0 }}>{d.text}</p>
+                <Link href={paragraphHref(d.teaching, d.paragraph)} className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, textDecoration: "none" }}>
+                  {d.teaching.title}, paragraph {d.paragraph + 1}
+                  <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                </Link>
+                <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+                  <span>{dayOf(d)}</span>
+                  {!d.defines && <span>says the word without saying what it is</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section style={SECTION}>
         <SectionTitle icon={<Quote aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Where it is said</SectionTitle>
         <ul style={{ display: "grid", gap: 12, listStyle: "none", margin: 0, padding: 0 }}>
@@ -87,6 +118,9 @@ export default async function TermPage({ params }: Context) {
                 {s.teaching.title}, paragraph {s.paragraph + 1}
                 <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} style={ICON} />
               </Link>
+              <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+                <span>{dayOf(s)}</span>
+              </p>
             </li>
           ))}
         </ul>

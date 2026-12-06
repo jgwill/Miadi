@@ -61,7 +61,8 @@ BRIEFING_OPENING = (r"^(/plan$|\S+ powered off while you were working on my requ
                     r"|(/plan )?You were cut off (while working on my request of |in the middle of your work"
                     r"|while your plan was waiting|while your question was waiting|while writing a plan"
                     r"|while background work you started"
-                    r"|while the plan you serve))")
+                    r"|while the plan you serve"
+                    r"|while holding the standing duty ))")  # duties.DUTY_OPENING, jgwill/Miadi#1183
 _BRIEFING = re.compile(BRIEFING_OPENING)
 # A prompt that came from the machine and not from the person: it is no request to quote back.
 _MACHINE_PROMPTS = ("<task-notification", "<cross-session-message")

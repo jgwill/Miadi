@@ -22,6 +22,7 @@ import {
   renderPrompt,
   relatedTeachings,
   requestStates,
+  resolveTeachingRef,
   splitTeaching,
   sentencesOf,
   TEACHING_CRITERIA,
@@ -34,6 +35,10 @@ import {
   termKey,
   termSlug,
   termsIndex,
+  listStagedTeachings,
+  teachingDate,
+  translationsOf,
+  languageName,
 } from "../dist/index.js"
 
 const TEXT = `---
@@ -415,7 +420,11 @@ test("every step starts from a prompt that fills only the variables the step fil
     assert.ok(promptVariables(text).includes("question"), s.step)
   }
   for (const step of ["draft", "critique"]) assert.ok(TEACHING_PROMPT_DEFAULTS[step].includes("C3 No metaphor"), step)
-  assert.equal(TEACHING_CRITERIA.split("\n").length, 9)
+  assert.equal(TEACHING_CRITERIA.split("\n").length, 11)
+  assert.match(TEACHING_CRITERIA, /C10 Whose words\./)
+  assert.match(TEACHING_CRITERIA, /C11 Decided or proposed\./)
+  for (const step of ["draft", "critique"]) assert.ok(TEACHING_PROMPT_DEFAULTS[step].includes("C11 Decided or proposed"), step)
+  assert.ok(TEACHING_PROMPT_DEFAULTS.revise.includes("revised_on"))
   assert.match(promptProblem("critique", "Read {{draft}} and {{mood}}."), /\{\{mood\}\}/)
   assert.equal(promptProblem("critique", "  "), "The prompt is empty.")
   assert.equal(promptProblem("nope", "x"), "There is no step nope.")
@@ -424,4 +433,142 @@ test("every step starts from a prompt that fills only the variables the step fil
 test("renderPrompt fills each variable and says [not given] for one with no value", () => {
   assert.equal(renderPrompt("Q: {{question}} / {{about}} / {{ host }}", { question: "What is a draft?", about: " ", host: "573" }), "Q: What is a draft? / [not given] / 573")
   assert.deepEqual(promptVariables("{{a}} {{b}} {{a}}"), ["a", "b"])
+})
+
+// jgwill/Miadi#1152: a request that revises a teaching, and a teaching that names its translation.
+const REVISED = TEXT.replace("voice: 09530f74-9182-4521-bed1-e0c9e85ef3d7", "language: en\nrevised_on: 2026-12-01\nrevised_for: jgwill/Miadi#1152\nrevised_from: 0a1b2c3d")
+const FRENCH = `---
+teaching: clore-un-cycle
+title: Comment une journee de travail se termine
+teacher: miette
+language: FR
+translates: closing-a-cycle
+---
+
+Je suis Miette.
+`
+
+test("a teaching carries when it was revised, why, and where the earlier text is", () => {
+  const t = parseTeaching(REVISED, { episode: EP573, slug: "closing-a-cycle", file: "f" })
+  assert.equal(t.revised_on, "2026-12-01")
+  assert.equal(t.revised_for, "jgwill/Miadi#1152")
+  assert.equal(t.revised_from, "0a1b2c3d")
+  assert.equal(t.language, "en")
+  const plain = parseTeaching(TEXT, { episode: EP573, slug: "closing-a-cycle", file: "f" })
+  assert.equal(plain.revised_on, undefined)
+  assert.equal(plain.language, undefined)
+})
+
+test("a teaching and its translation name each other from one key, and the one revised later marks the other as behind", () => {
+  const en = parseTeaching(REVISED, { episode: EP573, slug: "closing-a-cycle", file: `${EP573}/teachings/closing-a-cycle.md` })
+  const fr = parseTeaching(FRENCH, { episode: EP573, slug: "clore-un-cycle", file: `${EP573}/teachings/clore-un-cycle.md` })
+  const other = parseTeaching(FIXTURE_44, { episode: EP44, slug: "what-decomposition-is", file: `${EP44}/teachings/what-decomposition-is.md` })
+  const all = [en, fr, other]
+  assert.equal(fr.language, "fr")
+  assert.equal(languageName("fr"), "French")
+  assert.equal(languageName("oj"), "oj")
+  assert.deepEqual(translationsOf(all, fr).map((x) => [x.teaching.slug, x.behind]), [["closing-a-cycle", "this"]])
+  assert.deepEqual(translationsOf(all, en).map((x) => [x.teaching.slug, x.behind]), [["clore-un-cycle", "other"]])
+  assert.deepEqual(translationsOf(all, other), [])
+  const caughtUp = { ...fr, revised_on: "2026-12-01" }
+  assert.equal(translationsOf([en, caughtUp], en)[0].behind, null)
+  const neither = { ...en, revised_on: undefined }
+  assert.equal(translationsOf([neither, fr], neither)[0].behind, null)
+})
+
+test("resolveTeachingRef finds a teaching by folder, by number or by its slug in the same episode", () => {
+  const en = parseTeaching(TEXT, { episode: EP573, slug: "closing-a-cycle", file: "a" })
+  const d = parseTeaching(FIXTURE_44, { episode: EP44, slug: "what-decomposition-is", file: "b" })
+  const all = [en, d]
+  assert.equal(resolveTeachingRef(all, `${EP573}/closing-a-cycle`), en)
+  assert.equal(resolveTeachingRef(all, "573/closing-a-cycle"), en)
+  assert.equal(resolveTeachingRef(all, "044/what-decomposition-is"), d)
+  assert.equal(resolveTeachingRef(all, "closing-a-cycle"), null)
+  assert.equal(resolveTeachingRef(all, "closing-a-cycle", { episode: EP573 }), en)
+  assert.equal(resolveTeachingRef(all, "573/no-such"), null)
+  assert.equal(resolveTeachingRef(all, "../etc/passwd"), null)
+})
+
+test("a request may revise a teaching that exists: it names it, shows it, and is answered once a stage line names the revised file", () => {
+  const root = chronicle()
+  try {
+    const dir = join(root, EP573)
+    const all = listTeachings(root)
+    assert.match(teachingRequest({ question: "Q", revises: "not a ref" }, { id: "p", name: "P" }).refused, /Name the teaching to revise/)
+    const made = teachingRequest({ question: "Who decides that a session ends?", revises: `${EP573}/closing-a-cycle` }, { id: "p", name: "P" }, new Date("2026-12-01T10:00:00Z"))
+    assert.equal(made.request.revises, `${EP573}/closing-a-cycle`)
+    assert.equal(teachingRequest({ question: "Q" }, { id: "p", name: "P" }).request.revises, undefined)
+    keepTeachingRequest(dir, made.request)
+    let [state] = requestStates(readTeachingRequests(dir), all)
+    assert.equal(state.revising.slug, "closing-a-cycle")
+    assert.equal(state.state, "owed")
+    assert.equal(state.teaching, undefined)
+    keepTeachingRequest(dir, { request: made.request.at, at: "2026-12-01T11:00:00Z", stage: "written", teaching: `${EP573}/closing-a-cycle` })
+    ;[state] = requestStates(readTeachingRequests(dir), all)
+    assert.equal(state.state, "answered")
+    assert.equal(state.teaching.slug, "closing-a-cycle")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("a relayed request is kept for the person who asked elsewhere, with who kept it and where they asked", () => {
+  const steward = { id: "node:agent:factory", name: "Miadi Factory" }
+  const asker = { id: "node:human:g", name: "Guillaume" }
+  const made = teachingRequest({ question: "new ones that might be required", relayed: { by: steward, from: "session c06e9b53, 2026-11-30T16:46:24Z" } }, asker, new Date("2026-12-01T10:00:00Z"))
+  assert.equal(made.request.how, "relayed")
+  assert.deepEqual(made.request.person, asker)
+  assert.deepEqual(made.request.relayed, { by: steward, from: "session c06e9b53, 2026-11-30T16:46:24Z" })
+  assert.match(teachingRequest({ question: "Q", relayed: { by: steward, from: "  " } }, asker).refused, /where they asked/)
+  assert.match(teachingRequest({ question: "Q", relayed: { by: steward, from: "x".repeat(301) } }, asker).refused, /300/)
+  assert.equal(teachingRequest({ question: "Q" }, asker).request.how, undefined)
+  const root = chronicle()
+  try {
+    keepTeachingRequest(join(root, EP573), made.request)
+    const [read] = readTeachingRequests(join(root, EP573))
+    assert.equal(read.how, "relayed")
+    assert.equal(read.relayed.by.name, "Miadi Factory")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("listStagedTeachings reads the staged folders, which listTeachings leaves out, and the evaluate step names them", () => {
+  const root = chronicle()
+  try {
+    mkdirSync(join(root, "_staging_for_new_episodes", "mail-presence", "teachings"), { recursive: true })
+    writeFileSync(join(root, "_staging_for_new_episodes", "mail-presence", "teachings", "closing-a-cycle.md"), TEXT)
+    writeFileSync(join(root, "_staging_for_new_episodes", "a-file.md"), TEXT)
+    const staged = listStagedTeachings(root)
+    assert.deepEqual(staged.map((t) => t.file), ["_staging_for_new_episodes/mail-presence/teachings/closing-a-cycle.md"])
+    assert.equal(staged[0].episode, "_staging_for_new_episodes/mail-presence")
+    assert.equal(staged[0].episodeNumber, undefined)
+    assert.equal(listTeachings(root).some((t) => t.file.startsWith("_staging")), false)
+    assert.deepEqual(listStagedTeachings(join(root, "nowhere")), [])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  const evaluate = TEACHING_STEPS.find((s) => s.step === "evaluate")
+  assert.match(evaluate.variables.candidates, /staged folders/)
+  for (const name of ["evaluate", "outline", "draft"]) {
+    assert.ok(TEACHING_STEPS.find((s) => s.step === name).variables.corrections, name)
+    assert.ok(promptVariables(TEACHING_PROMPT_DEFAULTS[name]).includes("corrections"), name)
+  }
+  assert.equal(TEACHING_STEPS.find((s) => s.step === "critique").variables.corrections, undefined)
+})
+
+test("termPage dates each teaching's sentence and puts the most recent words first, whichever file changed last", () => {
+  const older = parseTeaching("---\ntitle: Older\nexplains: [a session]\nasked_on: 2026-11-07\n---\n\nA session is one agent working on one task.\n", { episode: EP573, slug: "older", file: "older", modified: 900 })
+  const newer = parseTeaching("---\ntitle: Newer\nexplains: [a session]\nasked_on: 2026-11-30\n---\n\nA session is one agent working in one terminal.\n", { episode: EP44, slug: "newer", file: "newer", modified: 100 })
+  const revised = { ...older, revised_on: "2026-12-01" }
+  assert.equal(teachingDate(older), "2026-11-07")
+  assert.equal(teachingDate(revised), "2026-12-01")
+  assert.equal(teachingDate({}), "")
+  let page = termPage([older, newer], "session")
+  assert.deepEqual(page.definitions.map((d) => [d.teaching.slug, d.date, d.defines]), [["newer", "2026-11-30", true], ["older", "2026-11-07", true]])
+  assert.equal(page.definition.teaching.slug, "newer")
+  assert.deepEqual(page.said.map((s) => [s.teaching.slug, s.date]), [["newer", "2026-11-30"], ["older", "2026-11-07"]])
+  page = termPage([revised, newer], "session")
+  assert.equal(page.definition.teaching.slug, "older")
+  assert.equal(page.definition.date, "2026-12-01")
 })

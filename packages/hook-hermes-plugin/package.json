@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hook-hermes-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Opt-in Hermes lifecycle adapter into @miadi/hooks-core, with Medicine Wheel-oriented installation.",
   "license": "MIT",
   "author": "Miadi",
@@ -21,7 +21,7 @@
   "dependencies": {
     "@medicine-wheel/brainstorming": "0.5.4",
     "@medicine-wheel/creative-problem-solving": "0.5.4",
-    "@miadi/hooks-core": "0.5.0"
+    "@miadi/hooks-core": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -6,13 +6,14 @@ import { PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { byEpisode, listTeachings, requestStates, termsIndex } from "@/packages/teachings/src/index"
+import { byEpisode, listTeachings, requestStates, teachingRef, termsIndex } from "@/packages/teachings/src/index"
 import { episodeAddress, episodeHref, FACTS, ICON, RequestRow, SectionTitle, TeachingRow, TeachingsShell } from "./components"
 import { episodeTitle, readRequests, teachingsRoot } from "./lib/teachings"
 import { stewardship } from "./lib/stewardship"
 import { circleFromNode } from "@medicine-wheel/community-identity"
 import { wheel } from "@/lib/wheel"
 import { RequestBox } from "./request-box"
+import { RelayedRequest } from "./steward"
 
 export const metadata: Metadata = { title: pageTitle("Teachings") }
 export const dynamic = "force-dynamic"
@@ -36,6 +37,7 @@ export default async function TeachingsPage({ searchParams }: { searchParams: Pr
   const episodes = byEpisode(teachings)
   const terms = termsIndex(teachings)
   const requests = requestStates(readRequests(), teachings)
+  const existing = teachings.map((t) => ({ ref: teachingRef(t), title: t.title }))
   const rights = await stewardship(identity)
   // The name of each circle a steward chose for a request, so a request reads "talked about in <circle>".
   const heldNames = new Map<string, string>()
@@ -146,7 +148,8 @@ export default async function TeachingsPage({ searchParams }: { searchParams: Pr
             ))}
           </ul>
         )}
-        <RequestBox person={identity.person.name} ask={ask} about={about} />
+        <RequestBox person={identity.person.name} ask={ask} about={about} teachings={existing} />
+        {rights.steward && <RelayedRequest teachings={existing} />}
       </section>
     </TeachingsShell>
   )

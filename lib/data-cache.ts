@@ -154,7 +154,7 @@ export class CachedDataLoader {
   static async loadPersonas() {
     return this.cache.get('personas', async () => {
       const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-      const content = await fs.readFile(personasPath, 'utf-8')
+      const content = await fs.readFile(/*turbopackIgnore: true*/ personasPath, 'utf-8')
       return JSON.parse(content)
     })
   }
@@ -165,7 +165,7 @@ export class CachedDataLoader {
   static async loadModes() {
     return this.cache.get('modes', async () => {
       const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-      const content = await fs.readFile(modesPath, 'utf-8')
+      const content = await fs.readFile(/*turbopackIgnore: true*/ modesPath, 'utf-8')
       return JSON.parse(content)
     })
   }
@@ -176,7 +176,7 @@ export class CachedDataLoader {
   static async loadCapabilities() {
     return this.cache.get('capabilities', async () => {
       const capabilitiesPath = path.join(process.cwd(), 'data', 'capabilities.json')
-      const content = await fs.readFile(capabilitiesPath, 'utf-8')
+      const content = await fs.readFile(/*turbopackIgnore: true*/ capabilitiesPath, 'utf-8')
       return JSON.parse(content)
     })
   }

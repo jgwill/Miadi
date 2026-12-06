@@ -4,6 +4,7 @@ meta:
   method: deep-research-foundations
   verification_status: mixed  # live-web-verified lanes; entries marked verified: false were not opened
   question: avadisabelle/coaia-narrative#56
+  extended: 2026-11-30  # 17 local sources for universes-domains-and-the-engineer.md; no new research lane
 sources:
   - id: "Tolkien1947"
     field: narratology
@@ -540,3 +541,109 @@ sources:
     verified: true
     verification_note: "git log re-run by the coordinator 2026-09-22"
     supports: "terminal sense already renamed in code"
+  # Extension of 2026-11-30 (universes-domains-and-the-engineer.md): local sources, each read directly that day.
+  - id: "guillaume-mail-261130"
+    field: guillaume-words
+    title: "Guillaume to the factory mail seat, 2026-11-30 about 10:30 EST, Part 1 of /home/mia/workspace/.pde/2611301059--381f4422-ad2f-42d3-a948-61db0916c001/input-prompt.md (jgwill/workspace)"
+    verified: true
+    verification_note: "read 2026-11-30, verbatim in the file"
+    supports: "GW1: the request to extend this packet, and the room it gives the Story Architect"
+  - id: "guillaume-dance-261129"
+    field: guillaume-words
+    title: "Guillaume, dance recording of 2026-11-29 (GuillaumeDanseCeremony261129-10-00-20.m4a), transcription at /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/decomposition-day-261129/capture/transcription-verbatim-261129.md, segments 884.470 to 957.800 and 1025.920 to 1152.190"
+    verified: true
+    verification_note: "transcription read 2026-11-30 (faster-whisper, base model). The recording is not in the factory and was not heard"
+    supports: "GW2 to GW6: the vocabulary correction, the engineer and ceremonial technology in whatever universe a creator makes, the Story Architect"
+  - id: "story-architect-readme-01f302b9"
+    field: guillaume-words
+    title: "miadisabelle/story-architect-foundational-package README.md:7-8, section STATUS, commit 01f302b9 (Guillaume Descoteaux-Isabelle, 2026-02-19)"
+    verified: true
+    verification_note: "read 2026-11-30 with git blame"
+    supports: "GW7: the package is a Western way to work on stories, and its components are meant for future packages"
+  - id: "miadi-815"
+    field: factory-domains
+    title: "jgwill/Miadi#815, Three domains, five circles, and the context connector contract (architecture proposal, 2026-10-19)"
+    url: "https://github.com/jgwill/Miadi/issues/815"
+    verified: true
+    verification_note: "issue body read 2026-11-30 with gh"
+    supports: "EF3: \"Domains: Creative · Ceremonial · Engineering\""
+  - id: "miadi-llmops-domains"
+    field: factory-domains
+    title: "jgwill/Miadi packages/llmops/test/vocabulary.test.mjs:20-23, packages/tracing/README.md:12-18, packages/connector/src/server.ts:250, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF3, EF4: domain ids ceremony, creative, eng, their labels, and what traces in each"
+  - id: "miadi-tracing-package-json"
+    field: factory-domains
+    title: "jgwill/Miadi packages/tracing/package.json:4, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF5: the description still says \"three domains (ceremony, story, eng)\""
+  - id: "tpv-context-layer-65"
+    field: factory-domains
+    title: "jgwill/Miadi foundations/tracing-provider-vocabulary/context-layer.md:65-66, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF5, EF7: \"story (now creative)\", and the sentence that reads D3 as naming the three domains"
+  - id: "tpv-vocabulary-D5"
+    field: factory-domains
+    title: "jgwill/Miadi foundations/tracing-provider-vocabulary/vocabulary.md:150, decision D5, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF7: domain stays the word for Creative, Ceremonial and Engineering, citing the 2026-09-22 ruling"
+  - id: "tide-domain-taxonomy"
+    field: factory-domains
+    title: "jgwill/Miadi rispecs/tide-runtime/00-tide-runtime-master.spec.md:39-48 and runtime/tide-runtime/examples/domains.yml, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF6 (DS1): domain as the general context bucket of the terminal runtime"
+  - id: "tide-wiki-domains-perspectives"
+    field: factory-domains
+    title: "jgwill/Miadi rispecs/tide-runtime/deep-dive-review/05-miadi-wiki-upgrade-proposal.md:46-54, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF8: a proposal to keep domains and perspectives apart, in the terminal sense"
+  - id: "ceremonial-technology-reference"
+    field: factory-domains
+    title: "jgwill/Miadi archives/rispecs/skills/rise-pde-session-multi-agents/references/ceremonial-technology.md:9-14, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF9: a local definition of Ceremonial Technology Development, which does not call it a domain"
+  - id: "terminal-multiplexer-field-16"
+    field: factory-domains
+    title: "jgwill/Miadi foundations/ai-native-terminal-multiplexer-integration-layer/field.md:16, at 5d8b31fd"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF9: a second local definition of ceremonial technology"
+  - id: "pde-98a09b1f-steer"
+    field: dance-decomposition
+    title: "miadi-pde:98a09b1f-e740-40f2-ab83-118daaf44819, steers/261130101411.md, in Episode 583 .pde/ (miadi-chronicle)"
+    verified: true
+    verification_note: "read 2026-11-30"
+    supports: "EF10: a review found a reading carried as current reality; \"Written\" and \"set by a person\" were not his words"
+  - id: "pde-98a09b1f-question"
+    field: dance-decomposition
+    title: "miadi-pde:98a09b1f-e740-40f2-ab83-118daaf44819, pde-98a09b1f-e740-40f2-ab83-118daaf44819.md:354, and decomposition-day-261129/corrections/ (README only)"
+    verified: true
+    verification_note: "read 2026-11-30 at 16:04 EST"
+    supports: "EF11: the question to Guillaume on what the engineer does, with no answer recorded"
+  - id: "mia-code-93-comment-261130"
+    field: local-lineage
+    title: "jgwill/mia-code#93, comment of 2026-11-30T17:09:20Z by lane A (measured at 2244d8d)"
+    url: "https://github.com/jgwill/mia-code/issues/93"
+    verified: true
+    verification_note: "read 2026-11-30 with gh. The measure is lane A's and was not re-run here"
+    supports: "EF1: miaco and rispecs have 0 hits for \"universe\"; the open step is removing the kept aliases"
+  - id: "miadi-1135"
+    field: story-architect
+    title: "jgwill/Miadi#1135, the Story Architect (child of the decomposition day #1129)"
+    url: "https://github.com/jgwill/Miadi/issues/1135"
+    verified: true
+    verification_note: "issue body read 2026-11-30 with gh"
+    supports: "EF12: the repository and the five panels of the studio"
+  - id: "story-architect-39879d0"
+    field: story-architect
+    title: "miadisabelle/story-architect-foundational-package at 39879d0 (2026-11-29): rispecs/spec.WorldPanel.md:12; rispecs/story-format/SPEC.md:32,67; story-format.sys.md:12; 03-ncp-bridge.spec.md:83,124; 04-telling.spec.md:9; 05-absorption.spec.md:3"
+    verified: true
+    verification_note: "read 2026-11-30 in /a/src/story-architect-foundational-package, read only"
+    supports: "EF12 to EF17: \"story's universe\" in the creator sense, one story per document with its world elements, nothing above a story, no world from NCP, the telling, the absorption design"

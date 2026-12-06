@@ -6,6 +6,9 @@
  *   miadi-prompt:<domain>/<name>[@<v>]             prompts        → …/prompt/<name>[@<v>]
  *   miadi-score:<domain>/<id>                      evaluation     → …/score-config/<id>
  *
+ * A decision instance is `miadi-tracing:eng/decision/<instance id>`, in the canonical form only
+ * (`./decisions.js` reads the instance behind it).
+ *
  * An address names the domain, the resource, the id and the version, and
  * never the provider (D1 of the vocabulary). A form without a domain names
  * nothing. Every `miadi-tracing:` address already held keeps resolving: the

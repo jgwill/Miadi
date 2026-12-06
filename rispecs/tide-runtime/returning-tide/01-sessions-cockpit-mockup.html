@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sessions cockpit, revision 3 (interactive mockup)</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#F6F6F3}
+a{color:#1F4FB8}a:hover{color:#163C8C}
+.chip{border:1px solid #D6D5CF;background:#fff;color:#1C1C1A;border-radius:999px;padding:0 14px;min-height:44px;font:500 13px Inter,sans-serif;cursor:pointer}
+.chip.on{background:#1C1C1A;color:#fff;border-color:#1C1C1A}
+.view{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:0 12px;min-height:44px;font:500 14px Inter,sans-serif;color:#1C1C1A;cursor:pointer}
+.view.on{background:#1C1C1A;color:#fff}
+.badge{display:inline-block;border-radius:6px;padding:4px 8px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.b-duty{background:#1F4FB8;color:#fff}.b-wave{background:#DCE6FA;color:#163C8C}.b-plan{background:#E6E0F8;color:#3B2A7A}
+.b-held{background:#E8ECF4;color:#2E3A55}.b-cold{background:#E9E8E3;color:#45443F}.b-wait{background:#FBEBDD;color:#7A3A05}
+.b-susp{background:#fff;color:#5E5D58;border:1px dashed #8A8984}.b-live{background:#E1EFE4;color:#1E5A30}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;font:600 13px Inter,sans-serif;cursor:pointer;border:1px solid #C9C8C2;background:#fff;color:#1C1C1A}
+.btn.pri{background:#1F4FB8;border-color:#1F4FB8;color:#fff}.btn.on{background:#1C1C1A;border-color:#1C1C1A;color:#fff}
+.row{display:grid;grid-template-columns:44px minmax(220px,2fr) 150px 70px 90px 90px 80px;gap:10px;padding:6px 14px;border-bottom:1px solid #EFEEEA;align-items:center;font-size:13px}
+.row.sel{background:#EEF3FC}
+.name{border:0;background:none;padding:0;text-align:left;font:500 13px 'JetBrains Mono',monospace;color:#1C1C1A;cursor:pointer;overflow-wrap:anywhere;min-height:44px}
+.vcode{display:inline-block;font:700 12px 'JetBrains Mono',monospace;background:#F2A65A;color:#1C1C1A;border-radius:5px;padding:2px 7px;margin-right:8px}
+.mono{font-family:'JetBrains Mono',monospace}
+.lbl{font-size:12px;font-weight:600;color:#5E5D58;text-transform:uppercase;letter-spacing:.04em}
+</style>
+
+<style>body{margin:0;background:#F6F6F3}.dc-scroll{overflow-x:auto}.dc-note{font:13px Inter,system-ui,sans-serif;color:#45443F;padding:12px 16px;max-width:720px;margin:0}</style>
+</head><body>
+<p class="dc-note">The Sessions tab of the /tide cockpit as proposed in revision 3 of jgwill/Miadi#1190. Choose a boot policy, filter, select sessions, inspect one, pin it: the places and rules are the decision model ReturningTidePlace 0.2.0 run with Jev on real sessions. Without scripts this page shows its first state. Scroll sideways: the screen is 1440 px wide.</p>
+<div class="dc-scroll"><div id="dc-root">
+
+<div style="font-family: Inter, sans-serif; color: #1C1C1A; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="background: #1C1C1A; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 0 28px; min-height: 60px">
+    <div style="font-weight: 700; font-size: 15px">Miadi · Tide cockpit</div>
+    <nav aria-label="Cockpit views" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">Panes</a>
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">Drafts</a>
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">New session</a>
+      <span style="color: #fff; padding: 18px 12px; font-size: 14px; font-weight: 600; border-bottom: 3px solid #F2A65A">Sessions</span>
+    </nav>
+    <div style="margin-left: auto; font-size: 13px; color: #C9C8C2">administrator of mia@gaia · stream live</div>
+  </header>
+
+  <main style="max-width: 1400px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700">Sessions</h1>
+      <p style="margin: 0; font-size: 14px; color: #5E5D58; flex: 1 1 400px">Every agent session you may see, running or not. Codes V1–V6 match the walk-through: <a href="https://claude.ai/artifact/FFVWXmHB1PAk1JBVzk8zhb">Sessions cockpit, phase 2</a>.</p>
+    </div>
+
+    <section aria-label="Boot policy" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <h2 style="margin: 0; font-size: 16px"><span class="vcode">V1</span>The next reboot</h2>
+        <button class="chip">O1 Steered first · live</button>
+        <button class="chip">O2 Duties only</button>
+        <button class="chip on">O3 Proposed plan · recommended</button>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #45443F">Duties and the sessions pinned "always" come back. The model's plan waits here for an administrator to run it, change it or refuse it. Running it by itself after some minutes is a setting, off by default.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">First wave<input type="number" value="6" style="width: 90px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Steered within (h)<input type="number" value="24" style="width: 110px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Cold after (days)<input type="number" value="7" style="width: 110px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Run the plan by itself<select style="min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Never: it waits for you</option><option>After 10 min</option><option>After 30 min</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Wake-up message to<select style="min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Duties and the first wave</option><option>Every restored session</option><option>Nobody</option></select></label>
+        <div style="flex: 1 1 320px; font-size: 13px; color: #45443F; background: #F6F6F3; border-radius: 8px; padding: 10px 12px"><b>Preview (K7, changes nothing):</b> 1 come back at boot · 4 in the plan · 15 wait for you</div>
+        <button class="btn pri">Run the plan now (K6) · 4</button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5E5D58">Last boot: gaia, 2026-12-03 21:13 · 24 relaunched · 25 kept down · 2 wake-up messages (replayed with phase 1, STATUS.md of jgwill/Miadi#1183)</p>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <aside aria-label="Views and filters" style="flex: 1 1 230px; max-width: 260px; background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px"><span class="vcode">V2</span>Views</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          
+            <button class="view on">Every session · 20</button>
+          
+            <button class="view">Waiting after the reboot · 19</button>
+          
+            <button class="view">Steered today · 4</button>
+          
+            <button class="view">Episode companions · 9</button>
+          
+            <button class="view">Duties · 1</button>
+          
+            <button class="view">Suspended · 0</button>
+          
+            <button class="view">Running · 1</button>
+          
+        </div>
+        <label for="q" class="lbl">Name</label>
+        <input id="q" value="" placeholder="session, episode, team" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 12px; font: 14px Inter, sans-serif">
+        <span class="lbl">Last message</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="chip on">Any</button><button class="chip">24 h</button><button class="chip">7 days</button><button class="chip">Older</button></div>
+        <span class="lbl">Opened</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="chip on">Any</button><button class="chip">This week</button><button class="chip">30 days</button><button class="chip">Older</button></div>
+        <label class="lbl" for="acc">Account</label>
+        <select id="acc" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All I may see</option><option>mia@gaia</option><option>jgi@gaia</option><option>The factory's account</option></select>
+        <label class="lbl" for="agent">Agent</label>
+        <select id="agent" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All agents</option><option>claude</option><option>codex</option><option>hermes</option><option>pi</option></select>
+      </aside>
+
+      <section aria-label="Sessions" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #EDEDE8; border-radius: 10px; padding: 8px 14px">
+          <span class="vcode">V5</span>
+          <span style="font-size: 14px; font-weight: 600">20 of 20 sessions</span>
+          <span style="font-size: 14px; color: #45443F">Select sessions to act on several at once</span>
+          <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn pri">Restore in order</button>
+            <button class="btn">Suspend</button>
+            <button class="btn">Clear</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto; background: #fff; border: 1px solid #E2E1DC; border-radius: 12px">
+          <div style="min-width: 850px">
+            <div class="row" style="font-size: 12px; font-weight: 600; color: #5E5D58; text-transform: uppercase; letter-spacing: .04em; min-height: 44px">
+              <span class="vcode">V3</span><span>Session</span><span>Place</span><span>Opened</span><span>Last message</span><span>Last steer</span><span>Pin</span>
+            </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select f1-t6-mailing-and-prep-atelier-jerry-2611131123" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">f1-t6-mailing-and-prep-atelier-jerry-2611131123</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T6</span></div>
+                <span><span class="badge b-duty">Duty</span></span>
+                <span class="mono" style="color: #45443F">11-13</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row sel">
+                <input type="checkbox" aria-label="Select episode-587-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-587-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-plan">In the proposed plan</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select t8-code-decision-model-on-canvas" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">t8-code-decision-model-on-canvas</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T8</span></div>
+                <span><span class="badge b-plan">In the proposed plan</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select ep548-261119-fork-01-factory-calendar" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">ep548-261119-fork-01-factory-calendar</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · —</span></div>
+                <span><span class="badge b-plan">In the proposed plan</span></span>
+                <span class="mono" style="color: #45443F">11-19</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select t3-code-mia-with-ava" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">t3-code-mia-with-ava</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T3</span></div>
+                <span><span class="badge b-plan">In the proposed plan</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-564-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-564-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">12-03</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select miadi-auto-create-talking-circle-ceremony…" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">miadi-auto-create-talking-circle-ceremony…</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · —</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-26</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select t8-code-issue-decision-model" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">t8-code-issue-decision-model</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T8</span></div>
+                <span><span class="badge b-cold">Kept down</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-25</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select t9-miadi-film-start" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">t9-miadi-film-start</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T9</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-25</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-120-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-120-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-25</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-580-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-580-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-24</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-257-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-257-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-24</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-44-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-44-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-cold">Kept down</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-24</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-550-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-550-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-21</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select t8-miaco-route-alpha" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">t8-miaco-route-alpha</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · T8</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-13</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select mctgo-2611130633-storytelling…" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">mctgo-2611130633-storytelling…</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · —</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">11-13</span>
+                <span class="mono" style="color: #45443F">11-13</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select mw-rwl-repo" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">mw-rwl-repo</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · —</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">11-07</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select mino-261019-inventory" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">mino-261019-inventory</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · —</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">10-19</span>
+                <span class="mono" style="color: #45443F">11-03</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-297-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-297-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">10-25</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+              <div class="row">
+                <input type="checkbox" aria-label="Select episode-313-mia-companion" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name">episode-313-mia-companion</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">mia@gaia · claude · companion</span></div>
+                <span><span class="badge b-wait">Waits for you</span></span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span class="mono" style="color: #45443F">10-21</span>
+                <span class="mono" style="color: #45443F">—</span>
+                <span style="font-size: 12px; color: #45443F"></span>
+              </div>
+            
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #5E5D58">Real session names and dates from the 2026-12-03 21:13 boot replay. Opened comes from the stamp in a name, — where it has none or the replay did not record it. Accounts, teams and the event times in V4 and V6 are example data.</p>
+      </section>
+
+      <aside style="flex: 1 1 340px; max-width: 400px; display: flex; flex-direction: column; gap: 20px">
+        <section aria-label="Inspector" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px"><span class="vcode">V4</span>Inspector</h2>
+          <div class="mono" style="font-size: 14px; font-weight: 500; overflow-wrap: anywhere">episode-587-mia-companion</div>
+          <div style="font-size: 12px; color: #5E5D58">mia@gaia · claude · companion · transcript ~/.claude/projects/…/&lt;session id&gt;.jsonl</div>
+          <div><span class="badge b-plan">In the proposed plan</span></div>
+          <p style="margin: 0; font-size: 13px; color: #45443F">In the proposed plan: it comes back when an administrator runs the plan (K6)</p>
+          <div style="background: #F6F6F3; border-radius: 8px; padding: 10px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 4px">
+            <b>Decision · ReturningTidePlace 0.2.0</b>
+            <span>rule 8: steered within 24 h, in the first wave, under the proposed plan</span>
+            <span class="mono">Jev: waits 0.08 · finished 0.08 · listener 0.81 · in_focus 0.61</span>
+          </div>
+          <span class="lbl">Its events</span>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">opened</span><span class="mono" style="font-weight: 600">E1</span><span>session.bound</span></div>
+            
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">12-03</span><span class="mono" style="font-weight: 600">E2</span><span>prompt.submit by a person</span></div>
+            
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">12-03 21:12</span><span class="mono" style="font-weight: 600">E7</span><span>host.boot</span></div>
+            
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">12-03 21:17</span><span class="mono" style="font-weight: 600">E8</span><span>restore.planned → First wave</span></div>
+            
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">21:17+</span><span class="mono" style="font-weight: 600">E9</span><span>restore.step: episode-587-mia-companion relaunched, briefing sent</span></div>
+            
+          </div>
+          
+          <span class="lbl">Pin (K3)</span>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <button class="chip">Always restore</button>
+            <button class="chip">Never</button>
+            <button class="chip on">By policy</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn pri">Restore (K1)</button>
+            <button class="btn">Make duty (K4)</button>
+          </div>
+        </section>
+
+        <section aria-label="Events and commands" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px"><span class="vcode">V6</span>Events and commands</h2>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:17+</span><span class="mono" style="font-weight: 600">E10</span><span>session.parked: 25 sessions kept down, 7 days without a message <span style="color: #5E5D58">· policy</span></span>
+            </div>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:17+</span><span class="mono" style="font-weight: 600">E9</span><span>restore.step: episode-564-mia-companion relaunched, message held <span style="color: #5E5D58">· policy</span></span>
+            </div>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:17+</span><span class="mono" style="font-weight: 600">E9</span><span>restore.step: episode-587-mia-companion relaunched, briefing sent <span style="color: #5E5D58">· first wave</span></span>
+            </div>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:17</span><span class="mono" style="font-weight: 600">E9</span><span>restore.step: mail-watch relaunched, briefing sent <span style="color: #5E5D58">· duty</span></span>
+            </div>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:17</span><span class="mono" style="font-weight: 600">E8</span><span>restore.planned: 24 relaunch, 25 kept down <span style="color: #5E5D58">· policy O1</span></span>
+            </div>
+          
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">21:12</span><span class="mono" style="font-weight: 600">E7</span><span>host.boot gaia <span style="color: #5E5D58">· system</span></span>
+            </div>
+          
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</div></div>
+<template id="dc-template">
+
+<div style="font-family: Inter, sans-serif; color: #1C1C1A; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="background: #1C1C1A; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 0 28px; min-height: 60px">
+    <div style="font-weight: 700; font-size: 15px">Miadi · Tide cockpit</div>
+    <nav aria-label="Cockpit views" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">Panes</a>
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">Drafts</a>
+      <a href="Today.dc.html" style="color: #C9C8C2; text-decoration: none; padding: 18px 12px; font-size: 14px">New session</a>
+      <span style="color: #fff; padding: 18px 12px; font-size: 14px; font-weight: 600; border-bottom: 3px solid #F2A65A">Sessions</span>
+    </nav>
+    <div style="margin-left: auto; font-size: 13px; color: #C9C8C2">administrator of mia@gaia · stream live</div>
+  </header>
+
+  <main style="max-width: 1400px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700">Sessions</h1>
+      <p style="margin: 0; font-size: 14px; color: #5E5D58; flex: 1 1 400px">Every agent session you may see, running or not. Codes V1–V6 match the walk-through: <a href="https://claude.ai/artifact/FFVWXmHB1PAk1JBVzk8zhb">Sessions cockpit, phase 2</a>.</p>
+    </div>
+
+    <section aria-label="Boot policy" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <h2 style="margin: 0; font-size: 16px"><span class="vcode">V1</span>The next reboot</h2>
+        <button class="{{o1cls}}" onClick="{{pickO1}}">O1 Steered first · live</button>
+        <button class="{{o2cls}}" onClick="{{pickO2}}">O2 Duties only</button>
+        <button class="{{o3cls}}" onClick="{{pickO3}}">O3 Proposed plan · recommended</button>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #45443F">{{policyText}}</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">First wave<input type="number" value="6" style="width: 90px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Steered within (h)<input type="number" value="24" style="width: 110px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Cold after (days)<input type="number" value="7" style="width: 110px; min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Run the plan by itself<select style="min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Never: it waits for you</option><option>After 10 min</option><option>After 30 min</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Wake-up message to<select style="min-height: 40px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Duties and the first wave</option><option>Every restored session</option><option>Nobody</option></select></label>
+        <div style="flex: 1 1 320px; font-size: 13px; color: #45443F; background: #F6F6F3; border-radius: 8px; padding: 10px 12px"><b>Preview (K7, changes nothing):</b> {{previewText}}</div>
+        <sc-if value="{{isO3}}" hint-placeholder-val="{{true}}"><button class="btn pri" onClick="{{runPlan}}">{{runPlanText}}</button></sc-if>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5E5D58">Last boot: gaia, 2026-12-03 21:13 · 24 relaunched · 25 kept down · 2 wake-up messages (replayed with phase 1, STATUS.md of jgwill/Miadi#1183)</p>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <aside aria-label="Views and filters" style="flex: 1 1 230px; max-width: 260px; background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px"><span class="vcode">V2</span>Views</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{views}}" as="v" hint-placeholder-count="7">
+            <button class="{{v.cls}}" onClick="{{v.pick}}">{{v.label}} · {{v.count}}</button>
+          </sc-for>
+        </div>
+        <label for="q" class="lbl">Name</label>
+        <input id="q" value="{{q}}" onChange="{{onQ}}" placeholder="session, episode, team" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 12px; font: 14px Inter, sans-serif">
+        <span class="lbl">Last message</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{msgChips}}" as="c" hint-placeholder-count="4"><button class="{{c.cls}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for></div>
+        <span class="lbl">Opened</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{openedChips}}" as="c" hint-placeholder-count="4"><button class="{{c.cls}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for></div>
+        <label class="lbl" for="acc">Account</label>
+        <select id="acc" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All I may see</option><option>mia@gaia</option><option>jgi@gaia</option><option>The factory's account</option></select>
+        <label class="lbl" for="agent">Agent</label>
+        <select id="agent" style="min-height: 44px; border: 1px solid #C9C8C2; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All agents</option><option>claude</option><option>codex</option><option>hermes</option><option>pi</option></select>
+      </aside>
+
+      <section aria-label="Sessions" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #EDEDE8; border-radius: 10px; padding: 8px 14px">
+          <span class="vcode">V5</span>
+          <span style="font-size: 14px; font-weight: 600">{{shownText}}</span>
+          <span style="font-size: 14px; color: #45443F">{{selText}}</span>
+          <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn pri" onClick="{{restoreSel}}">Restore in order</button>
+            <button class="btn" onClick="{{suspendSel}}">Suspend</button>
+            <button class="btn" onClick="{{clearSel}}">Clear</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto; background: #fff; border: 1px solid #E2E1DC; border-radius: 12px">
+          <div style="min-width: 850px">
+            <div class="row" style="font-size: 12px; font-weight: 600; color: #5E5D58; text-transform: uppercase; letter-spacing: .04em; min-height: 44px">
+              <span class="vcode">V3</span><span>Session</span><span>Place</span><span>Opened</span><span>Last message</span><span>Last steer</span><span>Pin</span>
+            </div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+              <div class="{{r.rowCls}}">
+                <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" aria-label="Select {{r.n}}" style="width: 20px; height: 20px; margin: 12px">
+                <div style="display: flex; flex-direction: column"><button class="name" onClick="{{r.inspect}}">{{r.n}}</button><span style="font-size: 12px; color: #5E5D58; margin-top: -8px; padding-bottom: 6px">{{r.sub}}</span></div>
+                <span><span class="{{r.badge}}">{{r.label}}</span></span>
+                <span class="mono" style="color: #45443F">{{r.opened}}</span>
+                <span class="mono" style="color: #45443F">{{r.lm}}</span>
+                <span class="mono" style="color: #45443F">{{r.steer}}</span>
+                <span style="font-size: 12px; color: #45443F">{{r.pinText}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #5E5D58">Real session names and dates from the 2026-12-03 21:13 boot replay. Opened comes from the stamp in a name, — where it has none or the replay did not record it. Accounts, teams and the event times in V4 and V6 are example data.</p>
+      </section>
+
+      <aside style="flex: 1 1 340px; max-width: 400px; display: flex; flex-direction: column; gap: 20px">
+        <section aria-label="Inspector" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px"><span class="vcode">V4</span>Inspector</h2>
+          <div class="mono" style="font-size: 14px; font-weight: 500; overflow-wrap: anywhere">{{ins.n}}</div>
+          <div style="font-size: 12px; color: #5E5D58">{{ins.sub}}</div>
+          <div><span class="{{ins.badge}}">{{ins.label}}</span></div>
+          <p style="margin: 0; font-size: 13px; color: #45443F">{{ins.why}}</p>
+          <div style="background: #F6F6F3; border-radius: 8px; padding: 10px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 4px">
+            <b>Decision · ReturningTidePlace 0.2.0</b>
+            <span>{{ins.rule}}</span>
+            <span class="mono">{{ins.jev}}</span>
+          </div>
+          <span class="lbl">Its events</span>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{ins.timeline}}" as="e" hint-placeholder-count="4">
+              <div style="display: grid; grid-template-columns: 74px 44px minmax(0, 1fr); gap: 8px; font-size: 12px"><span class="mono" style="color: #5E5D58">{{e.t}}</span><span class="mono" style="font-weight: 600">{{e.code}}</span><span>{{e.text}}</span></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ins.isSusp}}" hint-placeholder-val="{{false}}">
+            <div style="background: #F6F6F3; border-radius: 8px; padding: 10px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 4px">
+              <b>Suspended (O11): agent stopped, pane kept</b><span>Draft kept · briefing kept · resume note in the pane</span><span class="mono">claude --resume &lt;session id&gt;</span>
+            </div>
+          </sc-if>
+          <span class="lbl">Pin (K3)</span>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <button class="{{ins.pAlwaysCls}}" onClick="{{ins.pinAlways}}">Always restore</button>
+            <button class="{{ins.pNeverCls}}" onClick="{{ins.pinNever}}">Never</button>
+            <button class="{{ins.pNoneCls}}" onClick="{{ins.pinNone}}">By policy</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn pri" onClick="{{ins.doAct}}">{{ins.act}}</button>
+            <sc-if value="{{ins.canDuty}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{ins.mkDuty}}">Make duty (K4)</button></sc-if>
+          </div>
+        </section>
+
+        <section aria-label="Events and commands" style="background: #fff; border: 1px solid #E2E1DC; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px"><span class="vcode">V6</span>Events and commands</h2>
+          <sc-for list="{{feed}}" as="f" hint-placeholder-count="6">
+            <div style="display: grid; grid-template-columns: 52px 44px minmax(0, 1fr); gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #EFEEEA">
+              <span class="mono" style="color: #5E5D58">{{f.t}}</span><span class="mono" style="font-weight: 600">{{f.code}}</span><span>{{f.text}} <span style="color: #5E5D58">· {{f.by}}</span></span>
+            </div>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</template>
+<script>
+(() => {
+  let comp = null, scheduled = false;
+  class DCLogic {
+    constructor(p) { this.props = p || {}; this.state = {}; }
+    setState(o) {
+      const n = typeof o === 'function' ? o(this.state) : o;
+      this.state = Object.assign({}, this.state, n);
+      if (!scheduled) { scheduled = true; queueMicrotask(() => { scheduled = false; paint(); }); }
+    }
+  }
+  window.DCLogic = DCLogic;
+  const ev = (e, s) => { try { return new Function('s', 'with(s){return (' + e + ')}')(s); } catch (x) { return ''; } };
+  const sub = (t, s) => t.replace(/\{\{([\s\S]+?)\}\}/g, (_, e) => { const v = ev(e, s); return v == null || v === false ? '' : String(v); });
+  const one = (t) => { const m = (t || '').match(/^\s*\{\{([\s\S]+?)\}\}\s*$/); return m ? m[1] : null; };
+  let key = 0;
+  function render(node, s) {
+    if (node.nodeType === 3) return document.createTextNode(sub(node.textContent, s));
+    if (node.nodeType !== 1) return null;
+    const tag = node.tagName.toLowerCase(), frag = () => document.createDocumentFragment();
+    if (tag === 'sc-for') {
+      const f = frag(), list = ev(one(node.getAttribute('list')), s) || [], as = node.getAttribute('as');
+      list.forEach((it, i) => { const s2 = Object.create(s); s2[as] = it; s2.index = i; node.childNodes.forEach(c => { const r = render(c, s2); if (r) f.appendChild(r); }); });
+      return f;
+    }
+    if (tag === 'sc-if') {
+      const f = frag(); if (ev(one(node.getAttribute('value')), s)) node.childNodes.forEach(c => { const r = render(c, s); if (r) f.appendChild(r); }); return f;
+    }
+    const el = document.createElement(tag);
+    for (const a of node.attributes) {
+      if (a.name.startsWith('hint-')) continue;
+      const ex = one(a.value);
+      if (/^on[a-z]+$/i.test(a.name)) { const fn = ex && ev(ex, s); if (typeof fn === 'function') el.addEventListener(a.name.slice(2).toLowerCase(), fn); continue; }
+      if (a.name === 'checked') { if (ex ? ev(ex, s) : true) { el.setAttribute('checked', ''); el.checked = true; } continue; }
+      el.setAttribute(a.name, sub(a.value, s));
+      if (a.name === 'value') el.value = sub(a.value, s);
+    }
+    el.setAttribute('data-k', String(key++));
+    node.childNodes.forEach(c => { const r = render(c, s); if (r) el.appendChild(r); });
+    return el;
+  }
+  function paint() {
+    const root = document.getElementById('dc-root'), tpl = document.getElementById('dc-template').content;
+    const act = document.activeElement, k = act && act.getAttribute && act.getAttribute('data-k');
+    const sel = act && 'selectionStart' in act ? [act.selectionStart, act.selectionEnd] : null;
+    const vals = comp.renderVals(); key = 0;
+    const f = document.createDocumentFragment(); tpl.childNodes.forEach(c => { const r = render(c, vals); if (r) f.appendChild(r); });
+    root.replaceChildren(f);
+    if (k) { const n = root.querySelector('[data-k="' + k + '"]'); if (n) { n.focus(); if (sel && 'setSelectionRange' in n) try { n.setSelectionRange(sel[0], sel[1]); } catch (x) {} } }
+  }
+  window.__dcBoot = (Component) => { comp = new Component({}); paint(); };
+})();
+</script>
+<script>
+const ROWS = [
+  ['f1-t6-mailing-and-prep-atelier-jerry-2611131123','duty','11-13',20,'12-03',0],
+  ['episode-587-mia-companion','wave',null,null,'12-03',0],
+  ['t8-code-decision-model-on-canvas','wave',null,null,'12-03',0],
+  ['ep548-261119-fork-01-factory-calendar','wave','11-19',14,'12-03',0],
+  ['t3-code-mia-with-ava','wave',null,null,'12-03',0],
+  ['episode-564-mia-companion','held',null,null,'12-03',0],
+  ['miadi-auto-create-talking-circle-ceremony…','cold',null,null,'11-26',7],
+  ['t8-code-issue-decision-model','cold',null,null,'11-25',8],
+  ['t9-miadi-film-start','cold',null,null,'11-25',8],
+  ['episode-120-mia-companion','cold',null,null,'11-25',8],
+  ['episode-580-mia-companion','cold',null,null,'11-24',9],
+  ['episode-257-mia-companion','cold',null,null,'11-24',9],
+  ['episode-44-mia-companion','cold',null,null,'11-24',9],
+  ['episode-550-mia-companion','cold',null,null,'11-21',12],
+  ['t8-miaco-route-alpha','cold',null,null,'11-13',20],
+  ['mctgo-2611130633-storytelling…','cold','11-13',20,'11-13',20],
+  ['mw-rwl-repo','cold',null,null,'11-07',26],
+  ['mino-261019-inventory','cold','10-19',45,'11-03',30],
+  ['episode-297-mia-companion','cold',null,null,'10-25',39],
+  ['episode-313-mia-companion','cold',null,null,'10-21',43]
+];
+const KIND = {
+  duty: ['Duty', 'b-duty'], wave: ['First wave', 'b-wave'], plan: ['In the proposed plan', 'b-plan'],
+  held: ['Relaunched, message held', 'b-held'], cold: ['Kept down', 'b-cold'], wait: ['Waits for you', 'b-wait'],
+  susp: ['Suspended', 'b-susp'], live: ['Running', 'b-live']
+};
+const FEED0 = [
+  { t: '21:17+', code: 'E10', text: 'session.parked: 25 sessions kept down, 7 days without a message', by: 'policy' },
+  { t: '21:17+', code: 'E9', text: 'restore.step: episode-564-mia-companion relaunched, message held', by: 'policy' },
+  { t: '21:17+', code: 'E9', text: 'restore.step: episode-587-mia-companion relaunched, briefing sent', by: 'first wave' },
+  { t: '21:17', code: 'E9', text: 'restore.step: mail-watch relaunched, briefing sent', by: 'duty' },
+  { t: '21:17', code: 'E8', text: 'restore.planned: 24 relaunch, 25 kept down', by: 'policy O1' },
+  { t: '21:12', code: 'E7', text: 'host.boot gaia', by: 'system' }
+];
+const RULE = { 8: 'rule 8: steered within 24 h, in the first wave, under the proposed plan', 9: 'rule 9: steered within 24 h, in the first wave', 10: 'rule 10: silent for the cold days', 11: 'rule 11: the proposed plan leaves it out', 12: 'rule 12: otherwise, relaunched quietly', 5: 'rule 5: the policy is duties only' };
+const MODEL = {
+  'episode-587-mia-companion': { O1: ['wave', 9], O2: ['wait', 5], O3: ['plan', 8], j: 'Jev: waits 0.08 · finished 0.08 · listener 0.81 · in_focus 0.61' },
+  't8-code-decision-model-on-canvas': { O1: ['wave', 9], O2: ['wait', 5], O3: ['plan', 8], j: 'Jev: waits 0.09 · finished 0.01 · listener 0.54 · in_focus 0.36' },
+  'episode-564-mia-companion': { O1: ['held', 12], O2: ['wait', 5], O3: ['wait', 11], j: 'Jev: waits 0.11 · finished 0.04 · listener 0.94 · in_focus 0.08' },
+  'mw-rwl-repo': { O1: ['held', 12], O2: ['wait', 5], O3: ['wait', 11], j: 'Jev: waits 0.34 · finished 0.07 · listener 0.53 · in_focus 0.30' },
+  't8-code-issue-decision-model': { O1: ['cold', 10], O2: ['wait', 5], O3: ['cold', 10], j: 'Jev: waits 0.24 · finished 0.01 · listener 0.50 · in_focus 0.10' },
+  'episode-44-mia-companion': { O1: ['cold', 10], O2: ['wait', 5], O3: ['cold', 10], j: 'Jev: waits 0.04 · finished 0.05 · listener 0.77 · in_focus 0.09' }
+};
+const team = (n) => { const m = n.match(/^(?:f1-)?t(\d)/i); return m ? 'T' + m[1] : n.indexOf('companion') > 0 ? 'companion' : '—'; };
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { policy: 'O3', view: 'all', msg: 'any', opened: 'any', q: '', sel: {}, ov: {}, pin: {}, duty: {}, ins: 'episode-587-mia-companion', feed: FEED0 }; }
+  renderVals() {
+    const s = this.state, set = (o) => this.setState(o);
+    const now = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const log = (items) => this.setState((st) => ({ feed: items.map((x) => ({ t: now(), ...x })).concat(st.feed).slice(0, 14) }));
+    const place = (n, k0) => {
+      if (s.ov[n]) return s.ov[n];
+      if (k0 === 'duty' || s.duty[n]) return 'duty';
+      if (MODEL[n] && !s.pin[n]) return MODEL[n][s.policy][0];
+      const p = s.pin[n], eff = p === 'always' ? 'wave' : p === 'never' ? 'cold' : k0;
+      if (s.policy === 'O1') return eff;
+      if (s.policy === 'O2') return p === 'always' ? 'wave' : 'wait';
+      return eff === 'wave' || eff === 'held' ? 'plan' : 'wait';
+    };
+    const why = (n, k, k0, ld) => ({
+      duty: 'Standing duty: back first, before every other session',
+      wave: s.pin[n] === 'always' ? 'Pinned: always restored' : 'Steered by a person in the 24 h before the boot',
+      plan: 'In the proposed plan: it comes back when an administrator runs the plan (K6)',
+      held: 'Relaunched without its wake-up message: only duties and the first wave get one',
+      cold: s.pin[n] === 'never' ? 'Pinned: never restored by policy' : 'No message for ' + ld + ' days (cold after 7)' + (n.indexOf('companion') > 0 ? ', its listener does not run' : ''),
+      wait: s.policy === 'O2' ? 'Duties only: waits for an administrator' : 'Not in the plan: waits for an administrator',
+      susp: 'Suspended by Guillaume: agent stopped, pane kept with its resume note (O11)',
+      live: 'Restored by Guillaume, binding line seen (E1)'
+    })[k];
+    const all = ROWS.map(([n, k0, opened, od, lm, ld]) => {
+      const k = place(n, k0);
+      return { n, k0, k, opened: opened || '—', od, lm, ld, steer: k0 === 'wave' ? lm : '—', why: why(n, k, k0, ld), sub: 'mia@gaia · claude · ' + team(n) };
+    });
+    const down = (k) => k === 'cold' || k === 'wait' || k === 'susp' || k === 'plan';
+    const act = (r) => {
+      const toLive = down(r.k), ov = { ...s.ov }; ov[r.n] = toLive ? 'live' : 'susp'; set({ ov });
+      log(toLive
+        ? [{ code: 'E1', text: 'session.bound: ' + r.n + ' running', by: 'hook' }, { code: 'E9', text: 'restore.step: ' + r.n + ' relaunched', by: 'executor' }, { code: 'E11', text: 'command.requested: restore ' + r.n, by: 'Guillaume' }]
+        : [{ code: 'E13', text: 'session.suspended: ' + r.n + ', capture verified', by: 'executor' }, { code: 'E11', text: 'command.requested: suspend ' + r.n, by: 'Guillaume' }]);
+    };
+    const VIEWS = [
+      ['all', 'Every session', () => true], ['down', 'Waiting after the reboot', (r) => down(r.k)],
+      ['today', 'Steered today', (r) => r.steer !== '—'], ['comp', 'Episode companions', (r) => r.n.indexOf('companion') > 0],
+      ['duty', 'Duties', (r) => r.k === 'duty'], ['susp', 'Suspended', (r) => r.k === 'susp'], ['live', 'Running', (r) => r.k === 'live' || r.k === 'wave' || r.k === 'duty' || r.k === 'held']
+    ];
+    const q = s.q.toLowerCase();
+    const okM = (r) => s.msg === 'any' || (s.msg === '1' ? r.ld <= 1 : s.msg === '7' ? r.ld <= 7 : r.ld > 7);
+    const okO = (r) => s.opened === 'any' || (r.od != null && (s.opened === '7' ? r.od <= 7 : s.opened === '30' ? r.od <= 30 : r.od > 30));
+    const base = all.filter((r) => okM(r) && okO(r) && (!q || r.n.toLowerCase().includes(q)));
+    const vf = (VIEWS.find((v) => v[0] === s.view) || VIEWS[0])[2];
+    const views = VIEWS.map(([id, label, f]) => ({ label, count: base.filter(f).length, cls: 'view' + (s.view === id ? ' on' : ''), pick: () => set({ view: id }) }));
+    const pinText = (n) => s.duty[n] ? 'duty' : s.pin[n] === 'always' ? 'always' : s.pin[n] === 'never' ? 'never' : '';
+    const rows = base.filter(vf).map((r) => ({
+      ...r, label: KIND[r.k][0], badge: 'badge ' + KIND[r.k][1], checked: !!s.sel[r.n], pinText: pinText(r.n),
+      rowCls: 'row' + (s.ins === r.n ? ' sel' : ''),
+      toggle: () => { const x = { ...s.sel }; x[r.n] = !x[r.n]; set({ sel: x }); }, inspect: () => set({ ins: r.n })
+    }));
+    const chips = (list, cur, key) => list.map(([v, label]) => ({ label, cls: 'chip' + (cur === v ? ' on' : ''), pick: () => set({ [key]: v }) }));
+    const selected = Object.keys(s.sel).filter((n) => s.sel[n]);
+    const bulk = (v) => () => {
+      const ov = { ...s.ov }; selected.forEach((n) => { ov[n] = v; }); set({ ov, sel: {} });
+      log([{ code: 'E11', text: 'command.requested: ' + (v === 'live' ? 'restore ' : 'suspend ') + selected.length + ' sessions, one batch, 10 s apart', by: 'Guillaume' }]);
+    };
+    const r = all.find((x) => x.n === s.ins) || all[1];
+    const setPin = (p) => () => { const pin = { ...s.pin }; pin[r.n] = p; set({ pin }); log([{ code: 'E14', text: 'pin.changed: ' + r.n + ' → ' + (p || 'by policy'), by: 'Guillaume' }]); };
+    const pc = (p) => 'chip' + ((s.pin[r.n] || '') === p ? ' on' : '');
+    const timeline = [{ t: r.opened === '—' ? 'opened' : r.opened, code: 'E1', text: 'session.bound' }, { t: r.lm, code: 'E2', text: r.steer !== '—' ? 'prompt.submit by a person' : 'prompt.submit, last one' }, { t: '12-03 21:12', code: 'E7', text: 'host.boot' }, { t: '12-03 21:17', code: 'E8', text: 'restore.planned → ' + KIND[r.k0][0] }]
+      .concat(s.feed.filter((f) => f.text.indexOf(r.n) >= 0).slice().reverse());
+    const planRows = all.filter((x) => x.k === 'plan');
+    const comeBack = all.filter((x) => x.k === 'duty' || x.k === 'wave' || x.k === 'held').length;
+    const P = {
+      O1: 'Live since 2026-12-04 (tide 0.9.96). Duties come back first, then the sessions a person steered in the last 24 h, then the rest. A session with no message for 7 days stays down and waits here.',
+      O2: 'Only duties come back. Every other session waits here, suspended with its draft and briefing kept, until an administrator restores it.',
+      O3: 'Duties and the sessions pinned "always" come back. The model\'s plan waits here for an administrator to run it, change it or refuse it. Running it by itself after some minutes is a setting, off by default.'
+    };
+    return {
+      rows, views, q, feed: s.feed,
+      msgChips: chips([['any', 'Any'], ['1', '24 h'], ['7', '7 days'], ['old', 'Older']], s.msg, 'msg'),
+      openedChips: chips([['any', 'Any'], ['7', 'This week'], ['30', '30 days'], ['old', 'Older']], s.opened, 'opened'),
+      onQ: (e) => set({ q: e.target.value }),
+      shownText: rows.length + ' of ' + ROWS.length + ' sessions',
+      selText: selected.length ? selected.length + ' selected' : 'Select sessions to act on several at once',
+      restoreSel: bulk('live'), suspendSel: bulk('susp'), clearSel: () => set({ sel: {} }),
+      o1cls: 'chip' + (s.policy === 'O1' ? ' on' : ''), o2cls: 'chip' + (s.policy === 'O2' ? ' on' : ''), o3cls: 'chip' + (s.policy === 'O3' ? ' on' : ''),
+      pickO1: () => { set({ policy: 'O1', ov: {} }); log([{ code: 'E15', text: 'policy.changed → O1 steered first', by: 'Guillaume' }]); },
+      pickO2: () => { set({ policy: 'O2', ov: {} }); log([{ code: 'E15', text: 'policy.changed → O2 duties only', by: 'Guillaume' }]); },
+      pickO3: () => { set({ policy: 'O3', ov: {} }); log([{ code: 'E15', text: 'policy.changed → O3 proposed plan', by: 'Guillaume' }]); },
+      policyText: P[s.policy], isO3: s.policy === 'O3',
+      previewText: comeBack + ' come back at boot · ' + planRows.length + ' in the plan · ' + all.filter((x) => x.k === 'wait' || x.k === 'cold').length + ' wait for you',
+      runPlanText: 'Run the plan now (K6) · ' + planRows.length,
+      runPlan: () => { const ov = { ...s.ov }; planRows.forEach((x) => { ov[x.n] = 'live'; }); set({ ov }); log([{ code: 'E11', text: 'command.requested: run the plan, ' + planRows.length + ' sessions', by: 'Guillaume' }]); },
+      ins: {
+        n: r.n, sub: r.sub + ' · transcript ~/.claude/projects/…/<session id>.jsonl', label: KIND[r.k][0], badge: 'badge ' + KIND[r.k][1], why: r.why,
+        rule: s.ov[r.n] || s.pin[r.n] || s.duty[r.n] ? 'Ruled by Guillaume in this tab (the ruling is recorded beside the run)' : MODEL[r.n] ? RULE[MODEL[r.n][s.policy][1]] : 'Not run yet in this sample: the model runs at the next boot, or on Preview (K7)',
+        jev: MODEL[r.n] ? MODEL[r.n].j : '',
+        timeline, isSusp: r.k === 'susp', act: down(r.k) ? 'Restore (K1)' : 'Suspend (K2)', doAct: () => act(r),
+        canDuty: r.k !== 'duty', mkDuty: () => { const duty = { ...s.duty }; duty[r.n] = true; set({ duty }); log([{ code: 'E14', text: 'duty.changed: ' + r.n + ' is a duty', by: 'Guillaume' }]); },
+        pinAlways: setPin('always'), pinNever: setPin('never'), pinNone: setPin(''),
+        pAlwaysCls: pc('always'), pNeverCls: pc('never'), pNoneCls: pc('')
+      }
+    };
+  }
+}
+
+;window.__dcBoot(Component);</script>
+</body></html>

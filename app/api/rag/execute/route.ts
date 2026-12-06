@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       const scriptPath = process.env.RAG_QUERY_SCRIPT
         || nodePath.join(process.cwd(), 'scripts', 'rag', 'flowise-query.sh');
 
-      if (!existsSync(scriptPath)) {
+      if (!existsSync(/*turbopackIgnore: true*/ scriptPath)) {
         return NextResponse.json(
           {
             error: 'RAG worker unavailable',

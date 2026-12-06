@@ -6,7 +6,7 @@
  * React-free; tested in tests/tide-session-frame.test.mjs.
  */
 
-import { sessionFrame, type FrameAgent, type FrameEntry } from "./tide-session-frame"
+import { sessionFrame, type FrameAgent, type FrameDraft, type FrameEntry } from "./tide-session-frame"
 
 export interface TranscriptForText {
   target?: string
@@ -25,14 +25,22 @@ function stamp(ms: number | null): string {
 }
 
 /** The whole reading as plain text. Nothing is shortened: what the runtime returned is printed. */
-export function dialogueText(data: TranscriptForText, opts: { verbatim?: boolean } = {}): string {
-  const frame = sessionFrame({ agent: data.agent, entries: data.entries, error: data.error })
+export function dialogueText(
+  data: TranscriptForText,
+  opts: { verbatim?: boolean; drafts?: readonly FrameDraft[] | null; clock?: (iso: string) => string } = {},
+): string {
+  const frame = sessionFrame({ agent: data.agent, entries: data.entries, error: data.error, drafts: opts.drafts, clock: opts.clock })
   const head: string[] = [
     `pane: ${data.pane_id ?? data.target ?? "?"}`,
     `session: ${data.agent?.name || "?"}${data.agent?.session_id ? ` (${data.agent.session_id})` : ""}`,
     `state: ${frame.headline}${frame.since !== null ? ` · since ${stamp(frame.since)}` : ""}`,
   ]
-  if (frame.detail) head.push(`why: ${frame.detail}`)
+  if (frame.content === "draft") {
+    // What the pane holds when it is not an agent's session: a draft planning one (jgwill/Miadi#1120).
+    head.push("holds: a draft, a session being planned")
+    if (frame.detail) head.push(`draft: ${frame.detail}`)
+    if (frame.opens) head.push(`opens: ${frame.opens}`)
+  } else if (frame.detail) head.push(`why: ${frame.detail}`)
   if (frame.doing) head.push(`doing: ${frame.doing}`)
   if (frame.waitsOn) head.push(`waits on: ${frame.waitsOn}`)
   if (frame.question) head.push(`last question: ${frame.question}`)

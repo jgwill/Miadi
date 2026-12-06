@@ -49,6 +49,13 @@ What crosses this layer is metadata: names, versions, labels, sessions, timestam
 provider's page. Never a key, never a prompt body, never a trace's input or output. A provider
 that is unreachable answers `null` or an empty list; the service never throws.
 
+## A decision instance
+
+`miadi-tracing:eng/decision/<instance id>` names one decision a decision model made. The instance is
+kept in a ledger on a host, not at the provider. What the provider holds is its trace, once someone
+sent it, tagged `decision:<instance id>` (`decisionTraceTag`). `describe` and `uiUrl` find that trace
+by its tag: a decision opens at its trace's page, and both answer null when no trace was sent.
+
 ## Writing a provider
 
 Implement `TracingProvider`: `name`, `keyNames(domain)`, `configured(domain)`, `project(domain)`,

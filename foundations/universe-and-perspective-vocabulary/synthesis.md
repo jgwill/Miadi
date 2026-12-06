@@ -133,3 +133,20 @@ Held in `PREDICTIONS.md` (commit `46512959`) before the lanes returned.
 | P4 | entered through coaia-narrative, late 2025 | wrong on the route: Miadi came first (2025-12-04), coaia-narrative followed (2025-12-13) |
 | — | a lane proposes another term | partly: "account", "lens", "relation" were argued, none ranked above "perspective" |
 | — | story content keeps "universe" | right, and William's own 2025 note names the stories as the universes |
+
+## Extended 2026-11-30
+
+`universes-domains-and-the-engineer.md` extends this synthesis at Guillaume's request. It changes none of
+the rulings above.
+
+- **What it adds.** His words in the dance of 2026-11-29: whatever universe a creator makes, an engineer
+  is needed, and the domain of ceremonial technology (GW4, GW5). The factory's three domains, Creative,
+  Ceremonial and Engineering, beside the three perspectives (EF3 to EF5). The state of the Story Architect
+  (EF12 to EF17).
+- **What it finds.** `domain` now carries several senses in this repository, among them the terminal
+  grouping D3 ruled on and the factory's three domains, and a sibling packet reads D3 as covering both
+  (EF6, EF7). That is the defect F4 names, on another word.
+- **What it reads, as readings.** A universe varies and holds creations. A domain is a kind of work every
+  universe needs. A perspective is a reading of one event. A perspective and a domain match by name and
+  are different kinds (RM3, RM4).
+- **What stays open.** What the engineer does (OQ1), and five more questions (OQ2 to OQ6). Q-D stays open.

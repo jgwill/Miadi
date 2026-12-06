@@ -63,6 +63,7 @@ from tide_runtime.service import (
     packaged_service_path,
     user_service_path,
 )
+from tide_runtime.schedule_cli import schedule, doctor_schedule
 from tide_runtime.session_store import SessionStore
 from tide_runtime.terminal_checkpoint import (
     build_operator_checkpoint,
@@ -227,6 +228,7 @@ def doctor(
         require_daemon=require_daemon,
     )
     _add_cli_surface_checks(report)
+    doctor_schedule(report)
 
     if fmt == "json":
         click.echo(json.dumps(report.to_dict(), indent=2))
@@ -615,23 +617,56 @@ def agents_list(as_json: bool) -> None:
               help="Memory one agent is counted for, to decide how many start above the floor.")
 @click.option("--max-server-age", type=float, default=1800.0, show_default=True,
               help="Only restore a tmux server that started less than this many seconds ago.")
+@click.option("--first-wave", type=int, default=6, show_default=True, envvar="MIADI_TIDE_FIRST_WAVE",
+              help="How many of the sessions a person steered last come back before everything else.")
+@click.option("--steered-within-hours", type=float, default=24.0, show_default=True,
+              envvar="MIADI_TIDE_STEERED_WITHIN_HOURS",
+              help="Only a session steered this recently before the cut joins the first wave.")
+@click.option("--cold-days", type=float, default=7.0, show_default=True, envvar="MIADI_TIDE_COLD_DAYS",
+              help="A session sent no message for this many days before the cut stays down (parked);"
+                   " `tide agents recovery` lists and opens them. 0 brings every session back.")
+@click.option("--wake-all", is_flag=True, default=False, envvar="MIADI_TIDE_WAKE_ALL",
+              help="Send its wake-up message to every session cut off, not only to the duties and the"
+                   " first wave.")
+@click.option("--base-before", default=None, metavar="TIME",
+              help="Catch up a restore a crash cut short: bring back the agents of tide's last snapshot before"
+                   " TIME (an ISO time, local when it names no zone) that no restore brought back. Runs under"
+                   " the running server whatever its own restore did; types no draft and closes nothing.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
-                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float) -> None:
+                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
+                   first_wave: int, steered_within_hours: float, cold_days: float, wake_all: bool,
+                   base_before: str | None) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
-    Agents that were running are relaunched with their launch alias and --resume, one at a
-    time: the most recently active ones that fit in memory, oldest of them first, so the
-    sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
+    The sessions a person steered last, read from Claude Code's prompt history and the capture's
+    steering ledger, come back first, the last steered first, before the drafts and every other agent
+    (jgwill/Miadi#1183). Only those and the standing duties get a wake-up message; every other session
+    relaunches silent, and one no one sent a message for --cold-days stays down, noted on its pane for
+    `tide agents recovery`. The other agents that were running are relaunched with their launch alias and
+    --resume, one at a time: the most recently active ones that fit in memory, oldest of them first, so
+    the sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
     shows them, and `tide agents resume` brings one back. A session of shells that the tmux
     save holds and the newer snapshot no longer names was closed before tmux stopped: it is
     closed again. Called by the tmux-resurrect post-restore hook (jgwill/gaia#89,
-    jgwill/Miadi#691).
+    jgwill/Miadi#691). `--dry-run --force` prints the order, each step with its last steer.
+
+    Each restore writes its state beside its log (`agents-<server start>.state.json`). When the restore of
+    the previous server did not finish, cut by a second crash, this one also brings back the agents of the
+    snapshot that one worked from (jgwill/Miadi#1183).
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers
 
     config = ctx.obj["config"]
+    base_epoch = None
+    if base_before:
+        from datetime import datetime
+        try:
+            when = datetime.fromisoformat(base_before)
+        except ValueError:
+            raise click.BadParameter(f"not an ISO time: {base_before}", param_hint="--base-before")
+        base_epoch = (when if when.tzinfo else when.astimezone()).timestamp()
     try:
         restore(
             get_config_dir(),
@@ -643,10 +678,191 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             pace=pace,
             memory_floor=int(memory_floor_gb * 1024**3),
             agent_memory=int(agent_memory_mb * 1024**2),
+            first_wave=first_wave,
+            steered_within=steered_within_hours * 3600,
+            cold_days=cold_days,
+            wake_all=wake_all,
+            base_before=base_epoch,
             echo=click.echo,
         )
     except Exception as error:
         raise click.ClickException(str(error))
+
+
+@agents.group("duty")
+def agents_duty() -> None:
+    """Standing duties: sessions that hold a function of the factory (the mail watch) and come back
+    before every other after a restore, with what to start again as their first prompt. Each is bound to one session by
+    its exact id (jgwill/Miadi#1183)."""
+
+
+def _duty_store():
+    from tide_runtime.duties import DutyStore
+
+    return DutyStore(get_config_dir())
+
+
+def _last_return(session_id: str) -> str:
+    """When the newest restore log brought this session back, and how."""
+    logs = sorted((get_config_dir() / "restore").glob("agents-*.jsonl"))
+    if not logs:
+        return "-"
+    for line in reversed(logs[-1].read_text(errors="replace").splitlines()):
+        if session_id in line:
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if record.get("session_id") == session_id:
+                return f"{record.get('done') or '?'} at {str(record.get('at') or '')[:19]}Z ({logs[-1].name})"
+    return f"not in {logs[-1].name}"
+
+
+@agents_duty.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per duty.")
+def agents_duty_list(as_json: bool) -> None:
+    """The duties of this account, with what the last restore did with each."""
+    from dataclasses import asdict
+
+    duties = _duty_store().read()
+    if not duties:
+        click.echo("no standing duty; `tide agents duty add <key> --session <full id>` names one")
+    for duty in duties:
+        if as_json:
+            click.echo(json.dumps({**asdict(duty), "last_return": _last_return(duty.session_id)}))
+            continue
+        state = "enabled" if duty.here() else ("paused" if not duty.enabled else f"on {duty.host}")
+        click.echo(f"{duty.key:<16} {state:<8} {duty.session_id[:8]}  {duty.name or '-'}")
+        if duty.purpose:
+            click.echo(f"{'':16} {duty.purpose}")
+        click.echo(f"{'':16} last restore: {_last_return(duty.session_id)}")
+
+
+@agents_duty.command("add")
+@click.argument("key")
+@click.option("--session", "session_id", required=True, help="The session's full id, as the capture wrote it.")
+@click.option("--purpose", default="", help="What the duty is for, in a few words.")
+@click.option("--instruction", default="", help="What the session is told when it comes back.")
+@click.option("--accountable", default="", help="The person or circle who answers for it.")
+def agents_duty_add(key: str, session_id: str, purpose: str, instruction: str, accountable: str) -> None:
+    """Bind a duty to a session by its exact id. Its binding line must exist."""
+    from tide_runtime.duties import add
+
+    try:
+        duty = add(_duty_store(), key, session_id, purpose=purpose, instruction=instruction,
+                   accountable=accountable)
+    except (LookupError, ValueError) as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{duty.key}: {duty.session_id} ({duty.name or '?'}, {duty.agent} on {duty.host})")
+
+
+def _change(key: str, **kwargs) -> None:
+    from tide_runtime.duties import change
+
+    try:
+        duty = change(_duty_store(), key, **kwargs)
+    except KeyError:
+        raise click.ClickException(f"no duty named {key}")
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{duty.key}: {'enabled' if duty.enabled else 'paused'}, {duty.session_id} ({duty.name or '?'})")
+
+
+@agents_duty.command("pause")
+@click.argument("key")
+def agents_duty_pause(key: str) -> None:
+    """Keep the duty, and leave its session to the usual order at the next restore."""
+    _change(key, enabled=False)
+
+
+@agents_duty.command("enable")
+@click.argument("key")
+def agents_duty_enable(key: str) -> None:
+    """Bring the duty's session back first again."""
+    _change(key, enabled=True)
+
+
+@agents_duty.command("rebind")
+@click.argument("key")
+@click.option("--session", "session_id", required=True, help="The successor session's full id.")
+def agents_duty_rebind(key: str, session_id: str) -> None:
+    """Hand the duty to another session, named by its exact id. The old id is kept in its history."""
+    _change(key, session_id=session_id)
+
+
+@agents_duty.command("remove")
+@click.argument("key")
+def agents_duty_remove(key: str) -> None:
+    """End the duty."""
+    from tide_runtime.duties import remove
+
+    try:
+        duty = remove(_duty_store(), key)
+    except KeyError:
+        raise click.ClickException(f"no duty named {key}")
+    click.echo(f"{duty.key}: removed ({duty.session_id})")
+
+
+@agents.group("recovery")
+def agents_recovery() -> None:
+    """What a restore did not bring back: the sessions it kept down because no one sent them a message
+    for a week (parked), and the ones that had exited. List them, and bring one, several or all of the
+    parked ones back (jgwill/Miadi#1183)."""
+
+
+@agents_recovery.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per session.")
+def agents_recovery_list(as_json: bool) -> None:
+    """Read-only: every pane of this tmux server noted with a session the restore did not relaunch."""
+    import time as _time
+
+    from tide_runtime.recovery import noted
+    from tide_runtime.steering import last_steers
+
+    try:
+        items = noted()
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    if not items:
+        click.echo("every session the last restore planned came back; no pane holds a note")
+        return
+    messages = last_steers(_time.time(), any_message=True)
+    for item in items:
+        last = messages.get(item.session_id)
+        when = _time.strftime("%Y-%m-%d %H:%M", _time.localtime(last.at)) if last else "none on record"
+        if as_json:
+            click.echo(json.dumps({"pane_id": item.pane.pane_id, "address": item.address, "state": item.state,
+                                   "session_id": item.session_id, "name": item.name, "kind": item.note.get("kind"),
+                                   "last_message": last.at if last else None, "command": item.command}))
+        else:
+            click.echo(f"{item.state:<7} {item.pane.pane_id:<5} {item.session_id[:8]}  last message {when:<16} "
+                       f"{item.name or item.address}")
+
+
+@agents_recovery.command("open")
+@click.argument("targets", nargs=-1)
+@click.option("--all", "open_all", is_flag=True, default=False, help="Every parked session, paced.")
+@click.option("--pace", type=float, default=10.0, show_default=True, help="Seconds between two sessions.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True, envvar="MIADI_TIDE_MEMORY_FLOOR_GB",
+              help="Stop starting sessions below this much available memory.")
+def agents_recovery_open(targets: tuple[str, ...], open_all: bool, pace: float, memory_floor_gb: float) -> None:
+    """Bring back the noted sessions TARGETS (a pane id, a tmux session name or a session id), or with
+    --all every parked one. Each is resumed in its own pane and its note removed."""
+    from tide_runtime.recovery import PARKED, bring_back, noted, resolve
+
+    if bool(targets) == open_all:
+        raise click.ClickException("name one or more sessions, or give --all")
+    try:
+        items = noted()
+        chosen = [item for item in items if item.state == PARKED] if open_all else resolve(list(targets), items)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    if not chosen:
+        click.echo("no parked session to bring back")
+        return
+    bring_back(chosen, pace=pace, memory_floor=int(memory_floor_gb * 1024**3), echo=click.echo)
 
 
 @agents.command("resume")
@@ -687,6 +903,103 @@ def agents_resume(target: str | None, print_only: bool) -> None:
             raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
 
 
+@agents.command("return")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Bring them back, instead of printing what it would do.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
+    """Bring back the sessions cut in the middle of their work while tmux kept running (jgwill/Miadi#1190).
+
+    The boot restore brings back what a reboot or a tmux server's end cut. This brings back a session
+    whose process ended while the server ran: in the pane it last ran in, only when that pane holds an
+    idle shell that showed the same screen a minute earlier, with the boot restore's first prompt. A
+    dry run by default. `tide-agents-return.timer` runs it with --run every minute, and --run prints
+    only the sessions it brings back.
+
+    Once the boot restore of this server is over, a session cut before the server started, in the 7 days
+    before now, that no restore brought back comes back the same way (jgwill/Miadi#1183).
+    """
+    from tide_runtime.agent_open import (build_open_plan, checked_pane, find_running_pane, idle_shell_pane,
+                                         mark_opened, opening_lock, tmux_pane_alive, tmux_session_exists)
+    from tide_runtime.agent_restore import tmux_server
+    from tide_runtime.agent_return import boot_restore_over, carry_out, cut_while_up, find_returns, left_by_restore
+    from tide_runtime.launchers import load_launchers
+    from tide_runtime.recovery import tmux_unnote
+
+    try:
+        _, started = tmux_server()
+    except Exception:
+        if not run_it:
+            click.echo("no tmux server runs: nothing to bring back")
+        return
+    opened = get_config_dir() / "agent-open"
+
+    def plan_of(session_id: str):
+        return build_open_plan(session_id, find_running=find_running_pane, session_exists=tmux_session_exists,
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive,
+                               idle_pane=idle_shell_pane)
+
+    works = cut_while_up(started)
+    if boot_restore_over(get_config_dir(), started):
+        import time as _time
+        from tide_runtime.steering import last_steers
+        works += left_by_restore(started, messages=last_steers(_time.time(), any_message=True))
+    found = find_returns(started, works=works, plan_of=plan_of)
+    if run_it and any(r.action == "return" for r, _, _ in found):
+        _require_controller_execution(ctx.obj["config"], "Bringing back a cut session")
+    shown = []
+    for r, work, plan in found:
+        if run_it and r.action == "return":
+            with opening_lock(opened, r.session_id):
+                if find_running_pane(r.session_id) is None:
+                    carry_out(r, work, plan)
+                    mark_opened(opened, plan)
+                    try:
+                        tmux_unnote(checked_pane(r.pane_id))  # a restore's resume note on the pane is answered
+                    except (OSError, RuntimeError, subprocess.SubprocessError):
+                        pass
+                else:
+                    r.action, r.reason = "skip", "it runs again"
+        if run_it and r.action != "return":
+            continue
+        shown.append(r)
+    from tide_runtime.agent_return import accept_credit_switches
+    switched = accept_credit_switches(dry=not run_it)
+    if fmt == "json":
+        click.echo(json.dumps([r.to_dict() for r in shown], indent=2))
+        return
+    for pane, name in switched:
+        click.echo(f"{'accepted' if run_it else 'would accept'} the switch off a usage-credits model in {pane} ({name})")
+    for r in shown:
+        line = f"{r.action} {r.session_id[:8]} {r.tmux_session or '-'} {r.pane_id or '-'}: {r.reason}"
+        click.echo(line + (f" -> {r.came_back}" if r.came_back else ""))
+        if r.exit_screen:
+            click.echo("\n".join(f"    {l}" for l in r.exit_screen.splitlines()[-6:]))
+
+
+@agents.command("transcript")
+@click.argument("session")
+@click.option("--limit", default=0, type=int, help="Newest entries to return; 0 returns the whole dialogue.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--verbatim", is_flag=True, default=False, help="Keep each tool call's whole input and result.")
+def agents_transcript(session: str, limit: int, fmt: str, verbatim: bool) -> None:
+    """The dialogue of one agent session by its id, running or not: the human inputs and the agent's
+    replies from its transcript, the way `tide operator transcript` reads a pane's. SESSION is a
+    session id, or its first 8 characters or more. Exits 4 when it cannot be read."""
+    from tide_runtime.transcript import format_dialogue, session_dialogue
+
+    result = session_dialogue(session, limit=max(0, limit), verbatim=verbatim)
+    if fmt == "json":
+        click.echo(json.dumps(result, indent=2))
+    elif result["error"]:
+        click.echo(result["error"], err=True)
+    else:
+        click.echo(format_dialogue(result["entries"], verbatim=verbatim))
+    if result["error"]:
+        sys.exit(4)
+
+
 @agents.command("open")
 @click.argument("session")
 @click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
@@ -694,27 +1007,35 @@ def agents_resume(target: str | None, print_only: bool) -> None:
               help="Resume it when it does not run, instead of printing the plan.")
 @click.option("--expect", default="",
               help="With --run: the fingerprint of the plan the person approved; another plan does not start.")
+@click.option("--confirm", "confirm_seconds", default=45.0, type=float, show_default=True,
+              help="With --run: seconds to watch the pane until its agent runs, or stops at once (0: no watch).")
 @click.pass_context
-def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str) -> None:
+def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str, confirm_seconds: float) -> None:
     """Open one agent session by its id: the pane it runs in, or resumed in tmux (jgwill/Miadi#868).
 
     SESSION is a session id, or its first 8 characters or more. When it runs in a pane, the
     answer is that pane and nothing starts. When it does not, the plan resumes it with its launch
-    alias in a new tmux session of the name it last ran under, or in a new window of that session
-    when one of that name exists. Nothing is typed into an existing pane, and a headless call opens
-    as a conversation without its prompt. Dry run by default. Exits 4 when it cannot be opened (it
+    alias in a new tmux session of the name it last ran under. When one of that name exists, it
+    comes back in the pane it last ran in when that pane holds an idle shell with nothing typed
+    (the shell is replaced, the pane keeps its id), or else in a new window of that session.
+    Nothing is typed into an existing pane, and a headless call opens as a conversation without
+    its prompt. Dry run by default. Exits 4 when it cannot be opened (it
     runs outside tmux, it belongs to another account, its folder is gone, no rule resumes it) or
     when --expect names another plan.
     """
     from tide_runtime.agent_open import (
+        IN_PANE,
         REFUSED,
         RESUME,
         build_open_plan,
+        confirm_open,
         execute_open_plan,
         find_running_pane,
         format_open_plan,
+        idle_shell_pane,
         mark_opened,
         opening_lock,
+        pane_screen,
         session_records,
         tmux_pane_alive,
         tmux_session_exists,
@@ -725,7 +1046,8 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
 
     def plan_for(key: str):
         return build_open_plan(key, find_running=find_running_pane, session_exists=tmux_session_exists,
-                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive)
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive,
+                               idle_pane=idle_shell_pane)
 
     def answer(plan, executed: bool) -> None:
         if fmt == "json":
@@ -753,12 +1075,15 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
                 answer(plan, False)
                 sys.exit(4)
             _require_controller_execution(ctx.obj["config"], "Resuming an agent session")
+            before = pane_screen(plan.pane_id) if plan.target == IN_PANE and plan.pane_id else None
             try:
                 execute_open_plan(plan)
             except RuntimeError as exc:
                 console.print(f"[red]{exc}[/red]")
                 sys.exit(1)
             mark_opened(opened, plan)
+            if confirm_seconds > 0:
+                confirm_open(plan, before, wait=confirm_seconds)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     answer(plan, True)
@@ -2687,6 +3012,7 @@ scene = click.Group(
 for _command_name, _command in workspace.commands.items():
     scene.add_command(_command, _command_name)
 main.add_command(scene)
+main.add_command(schedule)
 
 
 # Ref: jgwill/Miadi#265

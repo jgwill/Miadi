@@ -1,11 +1,12 @@
 import { headers } from "next/headers"
-import { listReviews } from "@/lib/reviews-store"
+import { listFeedReviews } from "@/lib/reviews-store"
+import { feedExcerpt } from "@/lib/feed-excerpt"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 function escapeXml(value: string) {
-  return value
+  return value.replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -21,8 +22,14 @@ function getBaseUrl(requestHeaders: Headers) {
   return `${protocol}://${host}`
 }
 
-export async function GET() {
-  const [reviews, requestHeaders] = await Promise.all([listReviews(10000), headers()])
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams
+  const kind = params.get("kind")?.trim() || null
+  const full = params.get("full")
+  if ((full !== null && !["0", "1"].includes(full)) || (kind && kind.length > 128)) {
+    return new Response("Use full=1 for the archive and a kind slug up to 128 characters.", { status: 400, headers: { "X-Robots-Tag": "noindex, nofollow" } })
+  }
+  const [reviews, requestHeaders] = await Promise.all([listFeedReviews(kind, full === "1"), headers()])
   const baseUrl = getBaseUrl(requestHeaders)
   const items = reviews
     .map((review) => {
@@ -33,8 +40,9 @@ export async function GET() {
       <title>${escapeXml(title)}</title>
       <guid isPermaLink="true">${escapeXml(publicUrl)}</guid>
       <link>${escapeXml(publicUrl)}</link>
-      <description>${escapeXml(`Review: ${title}`)}</description>
-      <pubDate>${new Date(review.updated_at).toUTCString()}</pubDate>
+      ${review.kind ? `<category>${escapeXml(review.kind)}</category>` : ""}
+      <description>${escapeXml([review.channel, feedExcerpt(review.opening ?? "") || title].filter(Boolean).join("\n\n"))}</description>
+      <pubDate>${new Date(review.created_at).toUTCString()}</pubDate>
     </item>`
     })
     .join("")
@@ -42,7 +50,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Miadi Reviews</title>
+    <title>Miadi Reviews${kind ? ` · ${escapeXml(kind)}` : ""}</title>
     <link>${escapeXml(`${baseUrl}/review/index`)}</link>
     <description>Stored Miadi reviews</description>
     <language>en</language>${items}

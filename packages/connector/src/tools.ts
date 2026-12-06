@@ -16,7 +16,7 @@ import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { ConnectorConfig } from "./config.js";
 import type { MiadiClient } from "./miadi.js";
 import { MiadiError } from "./miadi.js";
-import type { ReviewClient } from "./reviews.js";
+import type { ReviewClient, ReviewSummary } from "./reviews.js";
 import { reviewIdOf, videoIdOf } from "./reviews.js";
 import type { JsonFile, Ledger } from "./store.js";
 import type { OAuthState } from "./oauth.js";
@@ -112,6 +112,34 @@ import { readingScope, canonicalVideo, suppliedDialogue } from "./reading/contra
 import { workflowId } from "./reading/workflow.js";
 import { readingTask } from "./reading/adapters.js";
 import { recordsSeenBy, redactRecord } from "./record-view.js";
+import {
+  MAX_REGISTRATION_BYTES,
+  MIN_REGISTRATION_BYTES,
+  REGISTRY_REVIEW_KIND,
+  REVIEW_SOURCE_RELATION,
+  ScreenwalkRefusal,
+  inventoryOf,
+  listRegistrations,
+  looksLikeScreenwalk,
+  namesOf,
+  namesScreenwalk,
+  pageText,
+  partIndex,
+  readBrief,
+  readMoments,
+  readRegistration,
+  readinessOf,
+  registryOrigins,
+  relateRegistration,
+  reviewRecordsOf,
+  reviewRelationsOf,
+  screenwalkRefOf,
+  screenwalksOfReview,
+  selectRegistration,
+  videoOf,
+  type ScreenwalkRef,
+} from "./screenwalks.js";
+import { annotateTools, clientToolsBlock, type ClientKey, type ClientLists } from "./client-tools.js";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
@@ -184,6 +212,8 @@ export interface ToolContext {
   steerSettleMs?: number;
   /** Where a repository's clone lives on this host, for reading the commits of a completion (jgwill/Miadi#993). Default: MIADI_CONNECTOR_CLONES, then the service's own checkout for jgwill/Miadi. */
   clones?: (repository: string) => string | undefined;
+  /** The tool list this request's client last fetched, and under which key it is kept (jgwill/Miadi#1180, client-tools.ts). Absent, get_capabilities says nothing of it. */
+  clientTools?: { lists: ClientLists; key: ClientKey | null };
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -230,6 +260,7 @@ function wrap<A>(fn: (args: A, extra: Extra) => Promise<unknown>) {
       return ok(await fn(args, extra));
     } catch (error) {
       if (error instanceof ToolRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
+      if (error instanceof ScreenwalkRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
       if (error instanceof UploadRefusal) return fail({ error: "invalid_upload", message: error.message });
       if (error instanceof FileRefusal) return fail({ error: error.code, message: error.message });
       if (error instanceof MiadiError) {
@@ -249,7 +280,7 @@ function wrap<A>(fn: (args: A, extra: Extra) => Promise<unknown>) {
 const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
-const refs = z.array(z.string()).max(50).default([]).describe("References: miadi-review:<uuid>, miadi-chronicle://<n>, owner/repo#n, session:<uuid>, a record id, or a URL.");
+const refs = z.array(z.string()).max(50).default([]).describe("References: miadi-review:<uuid>, miadi-chronicle://<n>, miadi-screenwalk:<id>, owner/repo#n, session:<uuid>, a record id, or a URL.");
 const circle = z.enum(CIRCLE_IDS);
 const claim = z.enum(CLAIM_CATEGORIES).describe("observed, hypothesis, desired_future, fiction or verified_implementation.");
 
@@ -377,8 +408,17 @@ const launchModelFields = {
     ),
 };
 
-export function registerTools(server: McpServer, ctx: ToolContext): void {
+/** Registers every tool, and returns the names it registered: what a tools/list of this server answers. */
+export function registerTools(server: McpServer, ctx: ToolContext): { tools: string[] } {
   const { config, miadi, reviews, ledger } = ctx;
+
+  // The names as they are registered, for the record of what each client last fetched (client-tools.ts).
+  const offered: string[] = [];
+  const registerTool = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
+  server.registerTool = ((name: string, ...rest: unknown[]) => {
+    offered.push(name);
+    return registerTool(name, ...rest);
+  }) as typeof server.registerTool;
 
   // One server is made per request, so the person a tool call runs for is this request's viewer.
   let viewer: MiadiPerson | undefined;
@@ -551,7 +591,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "What this connector can do for you",
       description:
-        "Start here with the Miadi connector. The capability handshake: who you are signed in as (who am I), your Miadi tier and scopes, the full list of Miadi tools with each one's status (live, needs_approval, write_tier), the services reached and the five circles. Call this first.",
+        "Start here with the Miadi connector. The capability handshake: who you are signed in as (who am I), your Miadi tier and scopes, the full list of Miadi tools with each one's status (live, needs_approval, write_tier), the services reached and the five circles. When the tool list your client holds is older than this server, client_tools says so: the version of that list, the tools it lacks, and how a person makes the client fetch it again. Call this first.",
       inputSchema: {},
       annotations: READ,
     },
@@ -567,9 +607,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       );
       // Miadi's answer now, not the sign-in's last one (cached up to five minutes).
       const foundations = holdsFoundationRead(fresh ?? person.permissions);
+      // The tool list this client last fetched, against the one this version offers (jgwill/Miadi#1180).
+      const oauthClient = ctx.oauthState.read().clients[auth.clientId];
+      const clientTools = ctx.clientTools
+        ? clientToolsBlock({ key: ctx.clientTools.key, entry: ctx.clientTools.lists.read(ctx.clientTools.key), version: VERSION, offered, client: { name: oauthClient?.client_name, redirect_uris: oauthClient?.redirect_uris } })
+        : null;
       return {
         service: "@miadi/connector",
         version: VERSION,
+        // Said first when it applies: what follows names what the server offers, and this client's list is older.
+        ...(clientTools ? { client_tools: clientTools } : {}),
         contract: "jgwill/Miadi#815 Connector v2, jgwill/Miadi#816 Review Bridge",
         reading_workflow: {
           contract: "transcript-first-v1",
@@ -598,7 +645,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           review_service: { url: config.reviewUrl, search: reviews.canSearch ? "enabled" : "disabled: no token on the connector host" },
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
-        tools: TOOL_STATUS,
+        tools: annotateTools(TOOL_STATUS, clientTools),
         mission_standard: ctx.draftReview ? await standardStatus(ctx.draftReview) : { state: "unavailable" },
         // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
         steering: {
@@ -607,6 +654,19 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           contract: STEERING_CONTRACT,
           // Host truth, as provider_capabilities is: what this host would load into a new session.
           ...(person.api_tier !== "write" ? {} : { on_this_host: Object.fromEntries(Object.values(ADAPTERS).map((a) => { const s = steeringOf(a.provider); return [a.provider, { steerable: s.steerable, adapter: s.adapter?.version ?? null, ...(s.reason ? { reason: s.reason } : {}) }]; })) }),
+        },
+        // The Screenwalk Registry, read as the person through Miadi's registry door (jgwill/Miadi#1180).
+        screenwalk_registry: {
+          read: "get_screenwalk",
+          list: "list_screenwalks",
+          review_step: "request_screenwalk_review",
+          registry: `${config.miadiPublicUrl}/screenwalks`,
+          accepts: ["<registry id>", "miadi-screenwalk:<id>", `${config.miadiPublicUrl}/screenwalks/<id>`],
+          authority: "your own Miadi sign-in: the registry's rights decide what you read (review or steward screenwalk registrations, or a facilitator's seat), and stewarding decides whether a relation is written on a registration",
+          review_match: "the registration's YouTube video id, searched in the Miadi Review Service",
+          review_search: reviews.canSearch ? "enabled" : "disabled: no review service token on the connector host",
+          relation: `a link (${REVIEW_SOURCE_RELATION}) in the connector's records from the registration to the review, and a ${REGISTRY_REVIEW_KIND} relation on the registration to the review`,
+          not_done_here: "No review is created without a person's approval. No inventory is copied into a review. A registration is not a transcript.",
         },
         foundation_read: {
           permission: FOUNDATIONS_PERMISSION,
@@ -634,7 +694,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Resolve a reference",
       description:
-        "Resolve one reference to what it points at: miadi-review:<uuid> (with the episodes that hold it), miadi-chronicle://<n> or chronicle:<folder>, miadi-ceremony:, miadi-circle:, miadi-foundation:, miadi-tracing:, session:<uuid>, owner/repo#n (GitHub issue), a YouTube URL or video id, or a connector record id. Also lists connector records that cite it.",
+        "Resolve one reference to what it points at: miadi-review:<uuid> (with the episodes that hold it), miadi-screenwalk:<id> or a screenwalk's page URL (its registration's identity, video and standing), miadi-chronicle://<n> or chronicle:<folder>, miadi-ceremony:, miadi-circle:, miadi-foundation:, miadi-tracing:, session:<uuid>, owner/repo#n (GitHub issue), a YouTube URL or video id, or a connector record id. Also lists connector records that cite it.",
       inputSchema: { ref: z.string().min(1) },
       annotations: READ,
     },
@@ -670,6 +730,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           body: String(i.body ?? "").slice(0, 6000),
           cited_by: cited,
         };
+      }
+      if (looksLikeScreenwalk(r, walkOrigins)) {
+        const w = await walkRead(person, r);
+        return { ref: r, kind: "screenwalk", ...walkHead(person, w), cited_by: records().filter((x) => namesScreenwalk(x, w.named.id)), next: "get_screenwalk reads the whole registration, its brief or its moments." };
       }
       const video = videoIdOf(r);
       if (video && !reviewIdOf(r)) {
@@ -726,6 +790,152 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     if (!reviews.canSearch) return { state: "search_unavailable", message: "The connector host has no review service token; give the review id instead." };
     const found = (await reviews.search(videoId, 10)).filter((x: any) => x.video_id === videoId);
     return found.map((x: any) => reviews.summary(x));
+  }
+
+  // ── the screenwalk registry, read as the person (jgwill/Miadi#1180) ─────
+
+  const walkOrigins = registryOrigins(config);
+  /** Where a registration is read by a person, on this factory's public address. */
+  const walkLinks = (id: string) => {
+    const record = `${config.miadiPublicUrl}/api/screenwalks/registrations/${encodeURIComponent(id)}`;
+    return { page_url: `${config.miadiPublicUrl}/screenwalks/${encodeURIComponent(id)}`, record_url: record, brief_url: `${record}?format=brief`, moments_url: `${record}?format=moments` };
+  };
+
+  interface WalkRead {
+    named: ScreenwalkRef;
+    registration: Record<string, any>;
+    summary: Record<string, any> | null;
+    read_at: string;
+  }
+
+  /** A registration read as the person. The registry's refusal becomes this tool's, in the registry's terms. */
+  async function walkRead(person: MiadiPerson, input: string): Promise<WalkRead> {
+    const named = screenwalkRefOf(input, walkOrigins);
+    const read = await readRegistration(miadi, person.token, named.id);
+    if (read.state !== "found") throw new ToolRefusal(read.state, read.message, { screenwalk: named.reference });
+    return { named, registration: read.registration, summary: read.summary, read_at: new Date().toISOString() };
+  }
+
+  /** What every answer about one registration carries: its identity, its video, where it stands, and where and as whom it was read. */
+  const walkHead = (person: MiadiPerson, w: WalkRead) => ({
+    state: "found" as const,
+    screenwalk: { id: w.named.id, reference: w.named.reference, ...walkLinks(w.named.id) },
+    resolved_from: w.named.form,
+    schema: w.registration.schema ?? null,
+    revision: w.registration.revision as number,
+    registered: w.registration.registered ?? null,
+    ...(w.registration.test === true ? { test: true } : {}),
+    video: videoOf(w.registration),
+    names: namesOf(w.registration, w.summary),
+    readiness: readinessOf(w.registration, w.summary),
+    inventory: inventoryOf(w.registration),
+    source: {
+      registry: `${config.miadiPublicUrl}/screenwalks`,
+      door: `GET /api/screenwalks/registrations/${w.named.id}`,
+      read_as: { person_id: person.id, name: person.name },
+      read_at: w.read_at,
+      revision: w.registration.revision as number,
+    },
+  });
+
+  type VideoReviews = { state: "found" | "no_review" | "ambiguous" | "lookup_unavailable"; reviews: ReviewSummary[]; message?: string };
+
+  /**
+   * The reviews the Miadi Review Service holds of one video, matched by its YouTube video id: the key the registry and
+   * the Review Service share. A search that cannot run is an answer of its own, never read as "no review".
+   */
+  async function reviewsOfVideo(videoId: string): Promise<VideoReviews> {
+    if (!reviews.canSearch) return { state: "lookup_unavailable", reviews: [], message: "The connector host has no review service token, so the Miadi Review Service cannot be searched by video." };
+    try {
+      const found = (await reviews.search(videoId, 10)).filter((x: any) => x.video_id === videoId).map((x: any) => reviews.summary(x));
+      return { state: found.length === 0 ? "no_review" : found.length === 1 ? "found" : "ambiguous", reviews: found };
+    } catch (error) {
+      return { state: "lookup_unavailable", reviews: [], message: `The Miadi Review Service could not be searched: ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  }
+
+  const WALK_REVIEW_NEXT: Record<VideoReviews["state"] | "related", string> = {
+    related: "The registration and the review of its video are related in both directions. review_lookup reads the review.",
+    found: "A review of this video exists. request_screenwalk_review records the relation between the two and creates nothing.",
+    no_review: "No review of this video exists. request_screenwalk_review prepares one create request with this registration as its source, for a person to approve.",
+    ambiguous: "Several reviews of this video exist. Nothing is related or created until a person names the one.",
+    lookup_unavailable: "Whether a review exists is unknown. Ask for no new review until the lookup works.",
+  };
+
+  /** Read-only: whether a review of the registration's video exists, and what relates the two on each side. */
+  async function walkReview(w: WalkRead) {
+    const video = videoOf(w.registration);
+    const onRegistration = reviewRelationsOf(w.registration);
+    const inRecords = reviewRecordsOf(records(), w.named.id);
+    const base = { matched_by: "youtube_video_id" as const, video_id: video.video_id, service: config.reviewUrl };
+    if (!video.video_id) {
+      return { ...base, state: "no_video_id" as const, message: "The registration's video URL names no YouTube video id, so no review can be matched to it.", reviews: [], relation: { on_registration: onRegistration, in_connector_records: inRecords } };
+    }
+    const found = await reviewsOfVideo(video.video_id);
+    const one = found.state === "found" ? found.reviews[0]! : null;
+    const recorded = one ? { from_registration: onRegistration.some((x) => x.review_id === one.review_id), from_review: inRecords.some((x) => x.review_id === one.review_id) } : null;
+    return {
+      ...base,
+      state: found.state,
+      ...(found.message ? { message: found.message } : {}),
+      reviews: found.reviews,
+      relation: { on_registration: onRegistration, in_connector_records: inRecords, ...(recorded ? { recorded } : {}) },
+      next: WALK_REVIEW_NEXT[recorded?.from_registration && recorded.from_review ? "related" : found.state],
+    };
+  }
+
+  /**
+   * Record that a review is the review of a registered screenwalk's video, on both sides, once: a link in the
+   * connector's records (the name those records already give a source and its review), which a review's page and
+   * review_lookup read, and a relation on the registration itself, which its page and its brief read. The second is
+   * written as the person and needs the right to steward registrations; without it the first still stands.
+   */
+  async function relateWalkReview(person: MiadiPerson, auth: AuthInfo, w: WalkRead, review: ReviewSummary, source: Record<string, unknown>, a: { intention?: string; role?: string }) {
+    const to = `miadi-review:${review.review_id}`;
+    const prior = all().find((r) => r.kind === "link" && r.body.relation === REVIEW_SOURCE_RELATION && namesScreenwalk(r, w.named.id) && reviewIdOf(String(r.body.to ?? "")) === review.review_id);
+    const link =
+      prior ??
+      append("link", person, auth, {
+        circle: "continuity",
+        refs: [w.named.reference, to],
+        intention: a.intention ?? "Relate a registered screenwalk to the Miadi Review of its video.",
+        ...(a.role ? { role: a.role } : {}),
+        idempotency_key: `screenwalk-review:${w.named.id}:${review.review_id}`,
+        body: {
+          from: w.named.reference,
+          to,
+          relation: REVIEW_SOURCE_RELATION,
+          note: `The Miadi Review Service holds this one review of the video the screenwalk registers (YouTube video id ${String(source.video_id)}). The registration was read at revision ${String(source.revision)}.`,
+          source,
+        },
+      });
+    const held = reviewRelationsOf(w.registration).find((x) => x.review_id === review.review_id);
+    // The registry writes its addresses with "//" (miadi-chronicle://257); the review's address follows it there.
+    const relation = { id: `review-${review.review_id}`, kind: REGISTRY_REVIEW_KIND, target: `miadi-review://${review.review_id}` };
+    const words = {
+      ...relation,
+      label: "Miadi Review of this walk's video",
+      note: `${review.url}. Matched by the YouTube video id ${String(source.video_id)}. Recorded through the Miadi connector; the connector's record is ${link.id}.`,
+    };
+    let written: Awaited<ReturnType<typeof relateRegistration>> = held ? { state: "held" } : await relateRegistration(miadi, person.token, w.named.id, w.registration.revision, words);
+    if (written.state === "not_recorded" && written.reason === "conflict") {
+      // The registration moved between the read and the write: read it once more and write against what it is now.
+      const again = await readRegistration(miadi, person.token, w.named.id);
+      if (again.state === "found") {
+        written = reviewRelationsOf(again.registration).some((x) => x.review_id === review.review_id)
+          ? { state: "held" }
+          : await relateRegistration(miadi, person.token, w.named.id, again.registration.revision, words);
+      }
+    }
+    return {
+      from_review: { state: prior ? "held" : "recorded", where: "the connector's records", record: link.id, from: w.named.reference, to, relation: REVIEW_SOURCE_RELATION, read_by: ["review_lookup", "get_screenwalk", `${config.miadiPublicUrl}/reviews/${review.review_id}`] },
+      from_registration: {
+        where: "the registration",
+        ...(held ? { relation: held.id, kind: held.kind, target: held.target } : relation),
+        ...written,
+        read_by: ["get_screenwalk", walkLinks(w.named.id).page_url],
+      },
+    };
   }
 
   server.registerTool(
@@ -1210,7 +1420,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Find a Miadi review",
       description:
-        "Find the review of a video before anything is created: by review id, review URL, YouTube URL or video id, or keywords. Returns review id, latest version, video, Deep Diver readiness and the episodes that hold it. Never creates a review.",
+        "Find the review of a video before anything is created: by review id, review URL, YouTube URL or video id, or keywords. Returns review id, latest version, video, Deep Diver readiness, the episodes that hold it and the registered screenwalks related to it. Never creates a review.",
       inputSchema: { query: z.string().min(1) },
       annotations: READ,
     },
@@ -1221,13 +1431,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const r = await reviews.get(id);
         if (!r) return { query, state: "not_found", review_id: id };
         const holders = await miadi.get(person.token, `/api/chronicle/resolve?uri=${encodeURIComponent(`miadi-review:${id}`)}`).then((b: any) => b?.holders ?? b?.resolution?.holders ?? null, () => null);
-        return { query, state: "found", review: reviews.summary(r), transcript: await transcriptBrief(id, r.video_id), holders, cited_by: touching(`miadi-review:${id}`) };
+        return { query, state: "found", review: reviews.summary(r), transcript: await transcriptBrief(id, r.video_id), holders, screenwalks: screenwalksOfReview(records(), id), cited_by: touching(`miadi-review:${id}`) };
       }
       const video = videoIdOf(query);
       if (video) {
         const found = await lookupByVideo(video);
         const intents = records().filter((r) => r.kind === "source_intent" && r.body.video_id === video);
-        const withTranscript = Array.isArray(found) ? await Promise.all(found.slice(0, 5).map(async (x: any) => ({ ...x, transcript: await transcriptBrief(x.review_id, video) }))) : found;
+        const withTranscript = Array.isArray(found) ? await Promise.all(found.slice(0, 5).map(async (x: any) => ({ ...x, transcript: await transcriptBrief(x.review_id, video), screenwalks: screenwalksOfReview(records(), x.review_id) }))) : found;
         return { query, video_id: video, state: Array.isArray(found) && found.length ? "found" : "no_review", reviews: withTranscript, source_intents: intents };
       }
       if (!reviews.canSearch) return { query, state: "search_unavailable" };
@@ -1313,6 +1523,168 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           waited_ms: Date.now() - waitedFrom,
           next: settled === STILL_RUNNING ? "The attempt goes on. Follow it with review_transcript_status or the status link." : status.state === "acquiring" ? "The connector retries by itself at next_attempt_at." : "Nothing further is needed from this call.",
         },
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_screenwalk",
+    {
+      title: "Read a registered screenwalk",
+      description:
+        "Read one screenwalk's registration from the Screenwalk Registry, as you: its registry id and page, the canonical YouTube URL and video id, the safe title, title and description with where they stand, its revision and who registered it, and the inventory already prepared for it (question sets and their states, segments, sources, questions, purpose lists and their items, relations including correlates, names as heard, coverage, and what a person checked), in the registry's own schema. Give the registry id (2612021410), miadi-screenwalk:<id>, or the screenwalk's page URL on this factory. format: record (the default; parts keeps only the top-level parts you name, purpose keeps one purpose list), brief (the registry's Markdown brief; purpose gives the brief of one list) or moments (one row per timeframe). A registration larger than max_bytes comes in pages with its size and sha256, never cut silently. With record it also says whether the Miadi Review Service holds a review of this video, matched by the YouTube video id, and what relates the two. Read-only: it never changes the registration and never creates a review. The inventory is the registry's record of what was asked about the video, not a review and not a transcript.",
+      inputSchema: {
+        ref: z.string().min(1).max(500).describe("The registry id, miadi-screenwalk:<id>, or the screenwalk's page URL on this factory's registry."),
+        format: z.enum(["record", "brief", "moments"]).default("record"),
+        purpose: z.string().max(80).optional().describe("A purpose list's id (follow-ups, circle-topics, …). With brief: the brief of that list. With record: that list only among the purposes."),
+        parts: z.array(z.string().min(1).max(40)).max(30).optional().describe("With record: only these top-level parts of the registration (video, rounds, decisions, knowledge, purposes, relations, names, topics, notices, coverage, stages, …)."),
+        offset: z.number().int().min(0).optional().describe("With a paged answer: the next.offset it returned."),
+        revision: z.string().max(64).optional().describe("With offset: the next.revision it returned, so pages of two revisions are never joined."),
+        max_bytes: z.number().int().min(MIN_REGISTRATION_BYTES).max(MAX_REGISTRATION_BYTES).optional().describe("The most bytes of registration, brief or moments one answer carries. Default 100000."),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { ref: string; format?: "record" | "brief" | "moments"; purpose?: string; parts?: string[]; offset?: number; revision?: string; max_bytes?: number }, extra) => {
+      const { person } = who(extra);
+      const format = a.format ?? "record";
+      if (format !== "record" && a.parts?.length) throw new ToolRefusal("invalid_request", "parts selects parts of the record; the brief and the moment index are the registry's own projections and come whole.");
+      if (format === "moments" && a.purpose) throw new ToolRefusal("invalid_request", "purpose selects a list in the brief or in the record; the moment index has no purpose filter.");
+      const w = await walkRead(person, a.ref);
+      const head = walkHead(person, w);
+      const lists = (Array.isArray(w.registration.purposes) ? w.registration.purposes : []).map((l: any) => String(l?.id));
+      if (a.purpose && !lists.includes(a.purpose)) throw new ToolRefusal("purpose_not_found", `No purpose list "${a.purpose}" in this registration.`, { purposes: lists });
+      const paging = { ...(a.offset !== undefined ? { offset: a.offset } : {}), ...(a.revision ? { revision: a.revision } : {}), ...(a.max_bytes ? { maxBytes: a.max_bytes } : {}) };
+      if (format === "brief") {
+        const brief = await readBrief(miadi, person.token, w.named.id, a.purpose);
+        if (brief.state !== "found") throw new ToolRefusal(brief.state, brief.message, { screenwalk: w.named.reference });
+        const page = pageText(brief.markdown, paging);
+        return { ...head, format, ...(a.purpose ? { purpose: a.purpose } : {}), brief: { bytes: page.bytes, sha256: page.sha256, complete: page.complete, page: page.page, markdown: page.text } };
+      }
+      if (format === "moments") {
+        const m = await readMoments(miadi, person.token, w.named.id);
+        if (m.state !== "found") throw new ToolRefusal(m.state, m.message, { screenwalk: w.named.reference });
+        const page = pageText(JSON.stringify(m.moments), paging);
+        return {
+          ...head,
+          format,
+          moments_revision: m.revision,
+          ...(m.revision !== null && m.revision !== w.registration.revision ? { note: "The registration changed between the two reads: the moment index is of the revision it names." } : {}),
+          rows: m.moments.length,
+          ...(page.complete ? { moments: m.moments } : { moments: null, paged: { encoding: "json", bytes: page.bytes, sha256: page.sha256, page: page.page, text: page.text } }),
+        };
+      }
+      const selected = selectRegistration(w.registration, { ...(a.parts?.length ? { parts: a.parts } : {}), ...(a.purpose ? { purpose: a.purpose } : {}) });
+      const page = pageText(JSON.stringify(selected.value), paging);
+      return {
+        ...head,
+        format,
+        parts: {
+          returned: selected.returned,
+          left_out: selected.left_out,
+          ...("purposes_left_out" in selected ? { purpose: selected.purpose, purposes_left_out: selected.purposes_left_out } : {}),
+          index: partIndex(w.registration),
+        },
+        ...(page.complete
+          ? { registration: selected.value }
+          : {
+              registration: null,
+              paged: {
+                encoding: "json",
+                bytes: page.bytes,
+                sha256: page.sha256,
+                page: page.page,
+                text: page.text,
+                note: "This selection is larger than one answer carries. Its JSON text comes in pages: join them in order and check the sha256, or ask for fewer parts.",
+              },
+            }),
+        // A following page of one read does not search the Review Service again.
+        ...(a.offset ? {} : { review: await walkReview(w) }),
+      };
+    }),
+  );
+
+  server.registerTool(
+    "list_screenwalks",
+    {
+      title: "List registered screenwalks",
+      description:
+        "The screenwalk registrations you may see in the Screenwalk Registry, newest registration first, as the registry's own list returns them: registry id, page, video URL and id, title, where the names stand, revision, who registered it and when, coverage and counts. Filter by the day they were registered (registered_on, a UTC day) or a window (registered_from, registered_to), by status, coverage, a name heard in them, or a video (YouTube URL or id). with_review adds, for at most 10 rows, whether the Miadi Review Service holds a review of each video. Read-only. A registration listed here says nothing about whether another agent's validation of it has finished.",
+      inputSchema: {
+        registered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("A UTC day, YYYY-MM-DD: the registrations registered that day."),
+        registered_from: z.string().max(40).optional().describe("An ISO date or instant: registered at or after it."),
+        registered_to: z.string().max(40).optional().describe("An ISO date or instant: registered before it."),
+        status: z.enum(["proposed", "needs_review", "approved", "approved_with_changes", "rejected"]).optional(),
+        coverage: z.enum(["thin", "partial", "complete"]).optional(),
+        name: z.string().max(100).optional().describe("Words of a name heard, likely or settled in the registration."),
+        video: z.string().max(200).optional().describe("A YouTube URL or video id: the registrations of that video."),
+        with_review: z.boolean().optional().describe("Add each row's review state from the Miadi Review Service (at most 10 rows a call)."),
+        limit: z.number().int().min(1).max(100).default(25),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { registered_on?: string; registered_from?: string; registered_to?: string; status?: string; coverage?: string; name?: string; video?: string; with_review?: boolean; limit?: number; offset?: number }, extra) => {
+      const { person } = who(extra);
+      const instant = (value: string | undefined, what: string): number | null => {
+        if (!value) return null;
+        const t = Date.parse(value);
+        if (!Number.isFinite(t)) throw new ToolRefusal("invalid_request", `${what} is an ISO date or instant (2026-12-02 or 2026-12-02T15:00:00Z).`);
+        return t;
+      };
+      const day = instant(a.registered_on ? `${a.registered_on}T00:00:00.000Z` : undefined, "registered_on");
+      const from = day ?? instant(a.registered_from, "registered_from");
+      const to = day !== null ? day + 86_400_000 : instant(a.registered_to, "registered_to");
+      const video = a.video ? videoOf({ video: { url: a.video.trim().length === 11 ? `https://youtu.be/${a.video.trim()}` : a.video } }).video_id : null;
+      if (a.video && !video) throw new ToolRefusal("invalid_ref", "video is a YouTube URL or an 11-character video id.");
+      const listed = await listRegistrations(miadi, person.token, { ...(a.status ? { status: a.status } : {}), ...(a.name ? { name: a.name } : {}), ...(a.coverage ? { coverage: a.coverage } : {}) });
+      if (listed.state !== "found") throw new ToolRefusal(listed.state, listed.message);
+      const read_at = new Date().toISOString();
+      const kept = listed.registrations.filter((s) => {
+        const at = Date.parse(String(s?.registered?.at ?? ""));
+        if (from !== null && !(at >= from)) return false;
+        if (to !== null && !(at < to)) return false;
+        return !video || videoOf({ video: s?.video }).video_id === video;
+      });
+      const limit = Math.min(a.limit ?? 25, a.with_review ? 10 : 100);
+      const offset = a.offset ?? 0;
+      const page = kept.slice(offset, offset + limit);
+      const rows = await Promise.all(
+        page.map(async (s) => {
+          const v = videoOf({ video: s?.video });
+          const row = {
+            screenwalk: s?.screenwalk ?? null,
+            reference: s?.reference ?? null,
+            page_url: walkLinks(String(s?.screenwalk ?? "")).page_url,
+            registered: { at: s?.registered?.at ?? null, by: s?.registered?.by?.name ?? null },
+            video: { url: v.url, video_id: v.video_id, duration: v.duration },
+            title: s?.current?.title ?? v.uploaded_title,
+            safe_title: s?.current?.safe_title ?? null,
+            status: s?.status ?? null,
+            approved: s?.approved === true,
+            revision: s?.revision ?? null,
+            coverage: s?.coverage ?? null,
+            transcript: s?.transcript ?? null,
+            counts: s?.counts ?? null,
+            purpose_items: s?.detail?.checked?.purpose_items?.total ?? null,
+            ...(s?.test ? { test: true } : {}),
+          };
+          if (!a.with_review) return row;
+          if (!v.video_id) return { ...row, review: { state: "no_video_id", reviews: [] } };
+          const found = await reviewsOfVideo(v.video_id);
+          return { ...row, review: { state: found.state, ...(found.message ? { message: found.message } : {}), reviews: found.reviews.map((x) => ({ review_id: x.review_id, ref: x.ref, url: x.url, title: x.title, latest_version: x.latest_version })) } };
+        }),
+      );
+      return {
+        registry: `${config.miadiPublicUrl}/screenwalks`,
+        filters: { ...(a.registered_on ? { registered_on: a.registered_on } : {}), ...(a.registered_from ? { registered_from: a.registered_from } : {}), ...(a.registered_to ? { registered_to: a.registered_to } : {}), ...(a.status ? { status: a.status } : {}), ...(a.coverage ? { coverage: a.coverage } : {}), ...(a.name ? { name: a.name } : {}), ...(video ? { video_id: video } : {}) },
+        total: kept.length,
+        offset,
+        returned: rows.length,
+        next_offset: offset + rows.length < kept.length ? offset + rows.length : null,
+        ...(a.with_review && (a.limit ?? 25) > 10 ? { note: "with_review reads at most 10 rows a call; follow next_offset for the rest." } : {}),
+        ...(a.with_review ? { review_match: "each video's YouTube id, searched in the Miadi Review Service" } : {}),
+        registrations: rows,
+        source: { door: "GET /api/screenwalks/registrations", read_as: { person_id: person.id, name: person.name }, read_at },
       };
     }),
   );
@@ -2891,6 +3263,104 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   server.registerTool(
+    "request_screenwalk_review",
+    {
+      title: "Relate a registered screenwalk to its review, or ask for one",
+      description:
+        "One step from a registered screenwalk to its Miadi Review, safe to repeat. It reads the registration as you, takes its canonical YouTube video id and looks that video up in the Miadi Review Service. When one review exists it creates nothing: it records the relation between the registration and that review, in the connector's records and on the registration (the second when you may steward registrations), and returns the review. When none exists it prepares one create request for the canonical video, carrying the registry reference and the revision read; it waits for a person's approval like every review operation, and asking again returns the same request. When several reviews exist, or the Review Service cannot be searched, it writes nothing and says so. It never copies the registration's inventory into a review, never treats its answers as a transcript, and starts no Deep Diver and no episode link.",
+      inputSchema: {
+        screenwalk: z.string().min(1).max(500).describe("The registry id, miadi-screenwalk:<id>, or the screenwalk's page URL on this factory's registry."),
+        refs,
+        ...base,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    wrap(async (a: { screenwalk: string; refs: string[]; intention?: string; role?: string; idempotency_key?: string }, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const w = await walkRead(person, a.screenwalk);
+      if (w.registration.test === true) throw new ToolRefusal("test_record", "This registration is a test record: no review is related to it or asked for it.");
+      const video = videoOf(w.registration);
+      if (!video.video_id) throw new ToolRefusal("no_video_id", "The registration's video URL names no YouTube video id, so no review can be matched or asked for.", { screenwalk: w.named.reference });
+      const links = walkLinks(w.named.id);
+      const source = {
+        kind: "screenwalk_registration",
+        reference: w.named.reference,
+        revision: w.registration.revision as number,
+        page_url: links.page_url,
+        video_id: video.video_id,
+        video_url: video.canonical_url,
+        matched_by: "youtube_video_id",
+        read_at: w.read_at,
+      };
+      const found = await reviewsOfVideo(video.video_id);
+      const head = {
+        screenwalk: { id: w.named.id, reference: w.named.reference, page_url: links.page_url, revision: w.registration.revision as number },
+        video: { video_id: video.video_id, canonical_url: video.canonical_url },
+        lookup: { service: config.reviewUrl, matched_by: "youtube_video_id", state: found.state },
+        review_created: false,
+      };
+      if (found.state === "lookup_unavailable") {
+        return { ...head, state: "lookup_unavailable", message: `${found.message} Nothing was recorded and no request was made: a create request is prepared only after the lookup has answered.` };
+      }
+      if (found.state === "ambiguous") {
+        return { ...head, state: "ambiguous", message: "Several reviews of this video exist in the Miadi Review Service. Nothing was related and no request was made: a person names the review this registration belongs with.", reviews: found.reviews };
+      }
+      if (found.state === "found") {
+        const review = found.reviews[0]!;
+        const relation = await relateWalkReview(person, auth, w, review, source, a);
+        const both = relation.from_registration.state === "recorded" || relation.from_registration.state === "held";
+        return {
+          ...head,
+          state: "review_exists",
+          message: both
+            ? "A review of this video exists. No review was created. The registration and the review are related in both directions."
+            : "A review of this video exists. No review was created. The relation is in the connector's records; it is not on the registration yet.",
+          review,
+          relation,
+        };
+      }
+      // No review: one create request for this video stands at a time, whoever asked for it.
+      const standing = all().find(
+        (r) =>
+          r.kind === "review_operation_request" &&
+          r.body.operation === "create" &&
+          r.body.video_id === video.video_id &&
+          (r.approval_state === "awaiting_approval" || (r.approval_state === "approved" && r.state !== "completed" && (r.completion_receipt as { outcome?: unknown } | undefined)?.outcome !== "failed")),
+      );
+      if (standing) {
+        return {
+          ...head,
+          state: standing.approval_state === "approved" ? "create_running" : "create_waiting",
+          message:
+            standing.approval_state === "approved"
+              ? "A create request for this video was approved and has not finished. No second request was made."
+              : "A create request for this video already waits for a person's approval. No second request was made.",
+          request: redact(standing),
+          names_this_registration: namesScreenwalk(standing, w.named.id),
+          approval_url: approvalUrl(standing.id),
+        };
+      }
+      const r = append("review_operation_request", person, auth, {
+        circle: "continuity",
+        refs: [...new Set([w.named.reference, ...a.refs, `https://youtu.be/${video.video_id}`])],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `screenwalk:${w.named.id}:review:create`,
+        approval_state: "awaiting_approval",
+        body: { operation: "create", review_id: null, video_id: video.video_id, source },
+      });
+      return {
+        ...head,
+        state: "create_prepared",
+        message: "No review of this video exists. One create request waits for a person's approval; nothing runs until then. Once the review exists, asking again records the relation.",
+        request: r,
+        approval_url: approvalUrl(r.id),
+      };
+    }),
+  );
+
+  server.registerTool(
     "request_participant_consent",
     {
       title: "Ask a person in a video whether its words may be published",
@@ -3448,6 +3918,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
     },
   );
+
+  return { tools: offered };
 }
 
 function asState(e: unknown) {
@@ -3510,6 +3982,8 @@ export const TOOL_STATUS: Record<string, string> = {
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",
   review_versions: "live (carries the transcript's state)",
+  get_screenwalk: "live (the Screenwalk Registry read as you: one registration by registry id, miadi-screenwalk:<id> or its page URL, in the registry's schema, or its brief or its moments; paged when large; says whether a review of its video exists)",
+  list_screenwalks: "live (the registrations you may see, by the day they were registered, status, coverage, a name or a video)",
   review_transcript_status: "live (read-only: unknown, absent, acquiring, stored, held or failed, with stages, digest, readback, retry schedule, remedy and plain links)",
   ensure_review_transcript: "live, contribute (acquires and stores an existing review's transcript under the authority that covers processing it: write tier or the source's registrant; no decision, no model call, never overwrites)",
   handoff_status: "live",
@@ -3540,6 +4014,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",
   revoke_session_steering: "live, contribute, write tier (stops a run's steering, or one steer not yet consumed)",
   request_review_operation: "live, contribute, needs_approval (create also stores the video's YouTube captions as the review's transcript, no model call)",
+  request_screenwalk_review: "live, contribute, needs_approval for a create (relates a registered screenwalk to the existing review of its video, or prepares one create request a person approves; never a second review of one video)",
   request_participant_consent: "live, contribute (one question to a person on the record in a withheld video, never for a name only mentioned, answered on a link only they decide on; sends nothing)",
   request_screenwalk_reading: "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hermes-conductor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), typed task routing, and multiplexer-friendly terminal event streams.",
   "keywords": [
     "hermes",
@@ -53,7 +53,7 @@
     "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/hermes-conductor-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
   },
   "dependencies": {
-    "@miadi/hooks-core": "^0.5.2"
+    "@miadi/hooks-core": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22",

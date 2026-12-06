@@ -2,7 +2,7 @@
  * What an episode HOLDS, every kind in one list.
  *
  * Each kind is typed in its own module (a review in `episode-review.ts`, a
- * prototype in `episode-prototype.ts`, …). This list names them together so a
+ * prototype in `episode-prototype.ts`, a story in `episode-story.ts`, …). This list names them together so a
  * host that offers, gates or counts what an episode holds covers every kind,
  * and a kind added here reaches all of them: Miadi gives one permission per
  * kind, and one for all of them, from it (jgwill/Miadi#830).
@@ -17,6 +17,7 @@ import type { TracingResource } from "./episode-tracing.js"
 export const EPISODE_HOLDING_KINDS = [
   "review",
   "prototype",
+  "story",
   "prompt",
   "trace",
   "foundation",
@@ -39,6 +40,7 @@ export interface EpisodeHolding {
 export const EPISODE_HOLDINGS: readonly EpisodeHolding[] = [
   { kind: "review", label: "Reviews" },
   { kind: "prototype", label: "Prototypes" },
+  { kind: "story", label: "Stories" },
   { kind: "prompt", label: "Prompts" },
   { kind: "trace", label: "Traces" },
   { kind: "foundation", label: "Foundations" },

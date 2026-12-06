@@ -29,7 +29,7 @@ import { wheel } from "@/lib/wheel"
 export const teachingsHome = () => process.env.MIADI_TEACHINGS_EPISODE || "2026-11-07-episode-573-closing-a-cycle-the-person-answers-the-agents-continue"
 export const teachingsCeremony = () => process.env.MIADI_TEACHINGS_CEREMONY || "40af90ab-ffe7-4096-9bb6-b3804a7656ff"
 export const teachingsRoot = () => chronicleRoot()
-export const homeDir = () => path.join(chronicleRoot(), teachingsHome())
+export const homeDir = () => path.join(/*turbopackIgnore: true*/ chronicleRoot(), teachingsHome())
 export const homeNumber = () => teachingsHome().match(/-episode-(\d+)-/)?.[1] ?? null
 
 export type Heard = CircleHeard
@@ -138,7 +138,7 @@ export function speakRequest(identity: Identity, request: TeachingRequest, optio
     content: request.question,
     source: `${teachingsHome()}/${TEACHINGS_FOLDER}/${REQUESTS_FILE}#${request.at}`,
     tags: ["teaching-request"],
-    metadata: { about: request.about },
+    metadata: { about: request.about, ...(request.revises ? { revises: request.revises } : {}) },
     why: "asking for a teaching",
   })
 }

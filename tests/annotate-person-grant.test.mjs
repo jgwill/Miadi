@@ -21,6 +21,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore } from "@medicine-wheel/community-identity"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
+import { seatHolderIs } from "./helpers/factory-seat.mjs"
 
 registerRouteTestHooks({ stubs: { "@/lib/wheel": "wheel-people.mjs" } })
 
@@ -31,7 +32,12 @@ const GUEST = "node:human:test:guest"
 const COURIER = "node:human:test:courier"
 const STARTER = "node:human:test:starter"
 
-let markRoute, resolveRoute, marksRoute, exportRoute, deliverRoute, grants, identity
+let markRoute, resolveRoute, marksRoute, exportRoute, deliverRoute, grants, identity, viewer
+/**
+ * A reply is the factory account's: the person under test holds that account, so the permissions
+ * of jgwill/Miadi#1106 decide for their own seat (jgwill/Miadi#1165). The last test is the other case.
+ */
+const seat = (id) => seatHolderIs(id, viewer)
 let miaToken, guestToken, courierToken, starterToken
 
 function person(id, name, role, extra = {}) {
@@ -63,6 +69,7 @@ before(async () => {
   deliverRoute = await importRoute("app/api/tide/annotate/deliver/route.ts")
   grants = await importRoute("lib/community/permissions.ts")
   identity = await importRoute("lib/identity.ts")
+  viewer = await importRoute("lib/cockpit-viewer.ts")
 })
 
 function req(path, { token, body, loopback = false, method = "POST" } = {}) {
@@ -94,39 +101,46 @@ test("identity: a personal grant is honoured by may(); the role alone does not c
 })
 
 test("mark: a person with the grant passes the gate, from outside, with no writer token", async () => {
+  seat(MIA)
   const res = await markRoute.POST(req("/api/tide/annotate/mark", { token: miaToken, body: OUTSIDE_ROOT }))
   assert.equal(res.status, 400)
   assert.match((await res.json()).error, /vessel root|not found/)
 })
 
 test("mark: a body author naming someone else is refused for a person's token", async () => {
+  seat(MIA)
   const res = await markRoute.POST(req("/api/tide/annotate/mark", { token: miaToken, body: { ...OUTSIDE_ROOT, author: { id: "william@gaia", name: "William" } } }))
   assert.equal(res.status, 409)
   assert.match((await res.json()).error, /Mia/)
 })
 
 test("mark: a body author that is the token's own person is accepted", async () => {
+  seat(MIA)
   const res = await markRoute.POST(req("/api/tide/annotate/mark", { token: miaToken, body: { ...OUTSIDE_ROOT, author: { id: MIA, name: "Mia" } } }))
   assert.equal(res.status, 400)
 })
 
 test("mark: a person without the grant is refused, even over loopback", async () => {
+  seat(GUEST)
   const res = await markRoute.POST(req("/api/tide/annotate/mark", { token: guestToken, body: OUTSIDE_ROOT, loopback: true }))
   assert.equal(res.status, 403)
   assert.match((await res.json()).error, /Annotate agent replies/)
 })
 
 test("resolve: a person with the grant passes the gate", async () => {
+  seat(MIA)
   const res = await resolveRoute.POST(req("/api/tide/annotate/resolve", { token: miaToken, body: { pane: "--not-a-pane" } }))
   assert.equal(res.status, 400)
 })
 
 test("resolve: a person without the grant is refused", async () => {
+  seat(GUEST)
   const res = await resolveRoute.POST(req("/api/tide/annotate/resolve", { token: guestToken, body: { pane: "--not-a-pane" } }))
   assert.equal(res.status, 403)
 })
 
 test("marks: a person with the grant reads; a doc outside the vessel root is refused", async () => {
+  seat(MIA)
   const r = req("/api/tide/annotate/marks?doc=%2Fetc%2Fhostname.md", { token: miaToken, method: "GET" })
   const res = await marksRoute.GET(Object.assign(r, { nextUrl: new URL(r.url) }))
   assert.equal(res.status, 400)
@@ -137,7 +151,9 @@ test("export: the review a delivery would paste is read with the marks' gate, ne
     const r = req("/api/tide/annotate/export?doc=%2Fetc%2Fhostname.md", { token, method: "GET" })
     return exportRoute.GET(Object.assign(r, { nextUrl: new URL(r.url) }))
   }
+  seat(MIA)
   assert.equal((await get(miaToken)).status, 400, "a person with the grant passes the gate; the doc is refused")
+  seat(GUEST)
   assert.equal((await get(guestToken)).status, 403, "a person without the grant is refused")
   assert.equal((await get(undefined)).status, 401)
 })
@@ -154,28 +170,48 @@ test("legacy paths unchanged: no token 401, reader 401, writer reaches validatio
 const DELIVER = { pane: "%99999", doc: "/etc/hostname.md" }
 
 test("deliver: annotating alone does not let a person deliver", async () => {
+  seat(MIA)
   const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: miaToken, body: DELIVER, loopback: true }))
   assert.equal(res.status, 403)
   assert.match((await res.json()).error, /Deliver marks to agents/)
 })
 
 test("deliver: tide_deliver passes the gate without Enter", async () => {
+  seat(COURIER)
   const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: courierToken, body: DELIVER }))
   assert.equal(res.status, 400)
 })
 
 test("deliver: pressing Enter also needs tide_submit", async () => {
+  seat(COURIER)
   const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: courierToken, body: { ...DELIVER, submit: true } }))
   assert.equal(res.status, 403)
   assert.match((await res.json()).error, /Press Enter after delivering/)
 })
 
 test("deliver: tide_deliver and tide_submit together pass the gate with Enter", async () => {
+  seat(STARTER)
   const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: starterToken, body: { ...DELIVER, submit: true } }))
   assert.equal(res.status, 400)
 })
 
 test("deliver: legacy writer token unchanged; no token 401", async () => {
   assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { body: DELIVER }))).status, 401)
+  assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: WRITER, body: DELIVER }))).status, 400)
+})
+
+// ─── the account's seat comes first (jgwill/Miadi#1165) ──────────────────────
+
+test("a person with no seat on the factory's account and no relation toward its holder reaches no reply, whatever they hold", async () => {
+  // Guest holds the account. Mia holds tide_annotate and Starter holds tide_deliver and tide_submit:
+  // neither permission reaches another person's sessions (M6 D2). The answer is the one for a
+  // session that does not exist.
+  seat(GUEST)
+  const mark = await markRoute.POST(req("/api/tide/annotate/mark", { token: miaToken, body: OUTSIDE_ROOT }))
+  assert.equal(mark.status, 404)
+  assert.deepEqual(await mark.json(), { error: "No such session." })
+  assert.equal((await resolveRoute.POST(req("/api/tide/annotate/resolve", { token: miaToken, body: { pane: "--not-a-pane" } }))).status, 404)
+  assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: starterToken, body: { ...DELIVER, submit: true } }))).status, 404)
+  // The writer token names no person: it is the service's own caller, as before.
   assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: WRITER, body: DELIVER }))).status, 400)
 })

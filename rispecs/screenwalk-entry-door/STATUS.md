@@ -1,6 +1,21 @@
 # STATUS — the Return
 
-## What is built (2026-11-26)
+## What is built (2026-12-02), the walk's transcript and the review of a walk
+
+Branch `feat/screenwalk-review`, merged to main, issue jgwill/Miadi#1182 (continues jgwill/Miadi#1180). Spec: `08-walk-transcript-and-review.spec.md`. Proven on a preview built by `scripts/ops/miadi-lane-build.sh`, against a copy of the chronicle. It reaches :3335 at the mail seat's build at close.
+
+- The page of a registered walk shows the transcript its related review holds, read through from the review service at each reading, with its source, what made it, when, its sha256, and one line saying whether that sha256 matches the digest this host recorded. miadi-screenwalk://2612020933 shows the 37,757 characters held by miadi-review://367818bc-cc52-49c3-9ba0-4a1c99b62fbb, and the digest matches.
+- A related review that holds no transcript, and a review service that does not answer, are two different notes.
+- The transcript act takes a steward's token from a script. `packages/connector/scripts/screenwalk-transcript.mjs` acquires a walk's words by YouTube's captions, else by a transcription made on the host, and stores them with no review.
+- The Episode 550 ERD (`diagrams/screenwalk.erdf.json` in the chronicle) holds `Transcript`, stored by a Registration and held by a Review, and says the registration is the review of a walk.
+
+## What is not yet (2026-12-02)
+
+- The next major version, in `08`, "Intention for the next major version": one record per walk in the factory, two kinds of review, the service read, editing in the factory only (D6), visibility per walk (Q1). A record of intent, decided by Guillaume.
+- A v0 prompt for the review service (D4): written from that section once the next version is settled.
+- An answer of the door that carries the transcript's text, and a conditional read by revision. Both are named in the read contract and not built.
+
+## What is built (2026-11-26), the entry door
 
 Commit 21de6f07 on branch `feat/1102-screenwalk-entry-door-amend`, merged as f0f7e454 (jgwill/Miadi#1103). Running on :3335 since build `z1tRwv2ytIXMX4HsNdlKG`, verified read-only there (`.mia/screenwalk-entry-door-261126/verify-3335-261126.log`). `@miadi/episodic-memory-schema` 0.18.0 published (`latest`). Recorded under Episode 257's `rispecs:` (chronicle commit b8022b3d).
 
@@ -9,7 +24,7 @@ Commit 21de6f07 on branch `feat/1102-screenwalk-entry-door-amend`, merged as f0f
 - The title stays the YouTube title (100 at most); `creative_title` keeps a creative title at any length, noted when longer than 100.
 - Episode pages gather what their walks relate to them, for a person signed in; Episode 257 shows 15 relations, the 10 SharedSpark possibilities first.
 
-## What is not yet
+## What is not yet (2026-11-26)
 
 - The acceptance correction of 2611260648, Iggy's act through the built route. Under her own agent token (jgwill/Miadi#1097) it needs `screenwalk_steward` on her agent person, because the walk records Guillaume's id; through the page under Guillaume's sign-in it passes as it stands.
 - The six corrections of 2026-11-25, waiting with Iggy.

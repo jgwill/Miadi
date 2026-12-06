@@ -932,7 +932,7 @@ export async function resolveFoundationRefForTerminal(
   let path: string | null = null
   const root = options.foundationsRoot ?? readFoundationsRoot()
   if (root) {
-    const candidate = join(root, parsed.slug, ...(parsed.file ? parsed.file.split("/") : ["README.md"]))
+    const candidate = join(/*turbopackIgnore: true*/ root, parsed.slug, ...(parsed.file ? parsed.file.split("/") : ["README.md"]))
     if (await exists(candidate)) {
       path = candidate
       doors.push({ kind: "readme", label: parsed.file ? "file·packet" : "file·readme", url: fileUrl(candidate) })

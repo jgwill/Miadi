@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 import shlex
 import subprocess
 import time
 
+from tide_runtime.account import local_account
 from tide_runtime.domain_detector import DomainDetector
 from tide_runtime.secret_sanitizer import sanitize_secrets
 
@@ -45,6 +46,9 @@ class TerminalTarget:
     command: str
     domain_id: str | None = None
     domain_confidence: int = 0
+    # The account whose tmux server holds this pane, {host, user} (jgwill/Miadi#1162).
+    # Out of equality and hashing: a dict cannot be hashed, and a target is the same pane either way.
+    account: dict | None = field(default=None, compare=False)
 
     def __init__(
         self,
@@ -60,6 +64,7 @@ class TerminalTarget:
         command: str,
         domain_id: str | None = None,
         domain_confidence: int = 0,
+        account: dict | None = None,
     ) -> None:
         object.__setattr__(self, "session_id", session_id)
         object.__setattr__(self, "session_name", session_name)
@@ -73,6 +78,7 @@ class TerminalTarget:
         object.__setattr__(self, "command", command)
         object.__setattr__(self, "domain_id", domain_id)
         object.__setattr__(self, "domain_confidence", domain_confidence)
+        object.__setattr__(self, "account", account)
 
     @property
     def terminal_id(self) -> str:
@@ -118,6 +124,8 @@ class TerminalTarget:
             "attach_command": self.attach_command,
             "switch_command": self.switch_command,
             "select_pane_command": self.select_pane_command,
+            # Absent, never null, when unknown: the contract's account is optional, not nullable.
+            **({"account": self.account} if self.account else {}),
         }
 
 
@@ -136,6 +144,8 @@ class TerminalInventory:
 
     def __init__(self, detector: DomainDetector | None = None) -> None:
         self._detector = detector
+        # tmux answers for this process's own server, so every pane listed is in its account.
+        self._account = local_account()
 
     def list_targets(
         self,
@@ -220,6 +230,7 @@ class TerminalInventory:
             command=command,
             domain_id=domain_id,
             domain_confidence=domain_confidence,
+            account=self._account,
         )
 
 

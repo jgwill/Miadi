@@ -32,12 +32,43 @@
 #   --set-mode <m>   write the mode flag (dev|prod) after a successful build, before the restart
 #   --user <name>    service owner (default: mia)
 #   --project-dir <path>
+#   --build-dir <path>  build in this checkout and move the artifact into
+#                    --project-dir's .next (see "Build directory")
+#   --in-place       build in --project-dir itself, uncommitted files included
+#
+# One build at a time
+# -------------------
+# `next build` runs under the host-wide lock of miadi-build-lock.sh. When a lane
+# is building, this script says which build holds the lock, waits, and builds
+# when it ends. Every build, passed or failed, appends its duration to
+# ~/.local/state/miadi-delivery/builds.jsonl (miadi-build-record.mjs).
+#
+# Build directory (the default since 2026-12-02, jgwill/Miadi#1178)
+# ------------------------------------------------------------------
+# A prod build runs in a clean checkout of the project dir's HEAD and only the
+# artifact moves into --project-dir's .next, where the same stop, swap and
+# start put it in service. On 2026-12-02 the same commit compiled in 66 min in
+# the shared checkout and in 3 min in a clean worktree.
+#
+# Without options that checkout is $MIADI_REFRESH_BUILD_DIR
+# (/a/ws/jgwill/Miadi/3335-build). The refresh creates it, moves it to HEAD
+# (discarding what the previous refresh changed there), links .env and
+# .env.local, and copies the packages' dist from the project dir. --build-dir
+# names another checkout, which is used as it is. --in-place builds in the
+# project dir as before.
+#
+# This changes what ships. A build in place ships every file in the project
+# dir, tracked or not. A build dir ships the committed HEAD and nothing else:
+# the refresh lists the uncommitted paths under app/, components/, lib/ and
+# packages/ that it leaves out.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./miadi-paths.sh
 source "${SCRIPT_DIR}/miadi-paths.sh"
+# shellcheck source=./miadi-build-lock.sh
+source "${SCRIPT_DIR}/miadi-build-lock.sh"
 
 USER_NAME="${MIADI_USER:-mia}"
 PROJECT_DIR="${MIADI_PROJECT_DIR:-/a/src/Miadi-18}"
@@ -49,6 +80,10 @@ USE_LATEST=false
 FORCE_BUILD=""
 DO_RESTART=true
 SET_MODE=""
+BUILD_DIR=""
+IN_PLACE=false
+# The checkout the refresh builds :3335 from by default (jgwill/Miadi#1178).
+MANAGED_BUILD_DIR="${MIADI_REFRESH_BUILD_DIR:-/a/ws/jgwill/Miadi/3335-build}"
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -60,6 +95,8 @@ while [[ $# -gt 0 ]]; do
         --set-mode)    SET_MODE="$2"; shift 2 ;;
         --user)        USER_NAME="$2"; shift 2 ;;
         --project-dir) PROJECT_DIR="$2"; shift 2 ;;
+        --build-dir)   BUILD_DIR="$2"; shift 2 ;;
+        --in-place)    IN_PLACE=true; shift ;;
         -h|--help)     sed -n '2,/^set -euo/p' "$0" | grep '^#' | cut -c3-; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
@@ -79,20 +116,71 @@ echo "  Miadi refresh — mode: ${MODE}   prefix: ${MIADI_ETC}"
 echo "═══════════════════════════════════════════════════════════"
 
 cd "$PROJECT_DIR"
+TARGET_REAL="$(pwd -P)"
 
-# 1. Bring first-party packages to their latest published versions.
-if [[ "$DO_UPDATE" == true ]]; then
-    echo "→ Updating first-party packages: ${FIRST_PARTY[*]}"
-    if [[ "$USE_LATEST" == true ]]; then
-        pnpm update "${FIRST_PARTY[@]}" --recursive --latest
+# Where the build runs: the project dir, unless --build-dir named another checkout.
+BUILD_IN="$TARGET_REAL"
+# The managed build checkout: HEAD of the project dir, its .env files, its dist.
+# Only for a refresh that builds, and never when the caller chose --in-place or
+# a --build-dir of their own.
+if [[ -z "$BUILD_DIR" && "$IN_PLACE" != true ]] \
+   && [[ "$FORCE_BUILD" == true || ( -z "$FORCE_BUILD" && "$MODE" == "prod" ) ]] \
+   && git -C "$TARGET_REAL" rev-parse --git-dir >/dev/null 2>&1; then
+    head_sha="$(git -C "$TARGET_REAL" rev-parse HEAD)"
+    if [[ ! -d "$MANAGED_BUILD_DIR" ]]; then
+        echo "→ Creating the build checkout ${MANAGED_BUILD_DIR} at ${head_sha:0:8}"
+        mkdir -p "$(dirname "$MANAGED_BUILD_DIR")"
+        git -C "$TARGET_REAL" worktree add -q --detach "$MANAGED_BUILD_DIR" "$head_sha"
     else
-        pnpm update "${FIRST_PARTY[@]}" --recursive
+        echo "→ Moving the build checkout ${MANAGED_BUILD_DIR} to ${head_sha:0:8}"
+        git -C "$MANAGED_BUILD_DIR" checkout -q -f --detach "$head_sha"
     fi
+    for f in .env .env.local; do
+        [[ -e "$TARGET_REAL/$f" ]] && ln -sfn "$TARGET_REAL/$f" "$MANAGED_BUILD_DIR/$f"
+    done
+    for d in "$TARGET_REAL"/packages/*/dist; do
+        [[ -d "$d" ]] || continue
+        pkg="$(basename "$(dirname "$d")")"
+        [[ -d "$MANAGED_BUILD_DIR/packages/$pkg" ]] || continue
+        rsync -a --delete "$d/" "$MANAGED_BUILD_DIR/packages/$pkg/dist/"
+    done
+    left_out="$(git -C "$TARGET_REAL" status --short -- app components lib packages | grep -v '/dist/' || true)"
+    if [[ -n "$left_out" ]]; then
+        echo "  Not shipped (uncommitted in ${TARGET_REAL}; --in-place would ship them):"
+        printf '%s\n' "$left_out" | sed 's/^/    /' | head -40
+    fi
+    BUILD_DIR="$MANAGED_BUILD_DIR"
+fi
+if [[ -n "$BUILD_DIR" ]]; then
+    [[ -d "$BUILD_DIR" ]] || { echo "ERROR: build dir not found: $BUILD_DIR" >&2; exit 1; }
+    BUILD_IN="$(cd "$BUILD_DIR" && pwd -P)"
+    echo "  Build dir: ${BUILD_IN} (its artifact moves into ${TARGET_REAL}/.next)"
 fi
 
-# 2. Install. The release-age gate no longer rejects our own fresh publishes.
-echo "→ Installing..."
-pnpm install
+# Runs in the current directory.
+refresh_deps() {
+    # 1. Bring first-party packages to their latest published versions.
+    if [[ "$DO_UPDATE" == true ]]; then
+        echo "→ Updating first-party packages: ${FIRST_PARTY[*]}"
+        if [[ "$USE_LATEST" == true ]]; then
+            pnpm update "${FIRST_PARTY[@]}" --recursive --latest
+        else
+            pnpm update "${FIRST_PARTY[@]}" --recursive
+        fi
+    fi
+
+    # 2. Install. The release-age gate no longer rejects our own fresh publishes.
+    echo "→ Installing..."
+    pnpm install
+}
+
+refresh_deps
+if [[ "$BUILD_IN" != "$TARGET_REAL" ]]; then
+    # The server runs on the project dir's node_modules and the build reads the
+    # build dir's, so both take the same update.
+    echo "→ Same update and install in the build dir..."
+    ( cd "$BUILD_IN" && refresh_deps )
+fi
 
 # 3. Build BEFORE touching the running service, so a failure costs nothing.
 #
@@ -101,6 +189,9 @@ pnpm install
 # every page but / answer "Internal Server Error" (client reference manifest
 # missing) for the whole build, about 13 minutes (2026-10-06).
 STAGE_DIR=".next-build"
+# What the swap moves into .next: the staged build, or the artifact a build dir
+# sent over.
+SWAP_FROM="$STAGE_DIR"
 BUILD=false
 if [[ -n "$FORCE_BUILD" ]]; then
     BUILD="$FORCE_BUILD"
@@ -115,8 +206,35 @@ if [[ "$BUILD" == true ]]; then
         mkdir -p "$STAGE_DIR"
         mv .next/cache "$STAGE_DIR/cache"
     fi
-    echo "→ Building into ${STAGE_DIR} (server still serving from .next)..."
-    if ! MIADI_NEXT_DIST_DIR="$STAGE_DIR" pnpm build; then
+    if [[ "$BUILD_IN" != "$TARGET_REAL" ]]; then
+        # .env and .env.local are not in git, so a worktree has none until it
+        # is given them, and the build reads both.
+        for f in .env .env.local; do
+            if [[ -e "$f" && ! -e "$BUILD_IN/$f" ]]; then
+                echo "✗ ${BUILD_IN} has no ${f}, and the build reads it." >&2
+                echo "  Link it: ln -s ${TARGET_REAL}/${f} ${BUILD_IN}/${f}" >&2
+                exit 1
+            fi
+        done
+        cd "$BUILD_IN"
+    fi
+    # One build at a time on the host: a lane's build ends before this one starts.
+    miadi_build_lock_acquire refresh "$BUILD_IN" "$STAGE_DIR"
+    echo "→ Building ${BUILD_IN} into ${STAGE_DIR} (server still serving from .next)..."
+    build_start=$(date +%s)
+    build_rc=0
+    MIADI_NEXT_DIST_DIR="$STAGE_DIR" pnpm build || build_rc=$?
+    build_end=$(date +%s)
+    record_args=(--kind refresh --project "$BUILD_IN" --dist "$STAGE_DIR"
+        --start "$build_start" --end "$build_end" --exit "$build_rc"
+        --lock-wait "$MIADI_BUILD_LOCK_WAITED")
+    if [[ "$BUILD_IN" != "$TARGET_REAL" ]]; then
+        record_args+=(--target "$TARGET_REAL")
+    fi
+    node "${SCRIPT_DIR}/miadi-build-record.mjs" "${record_args[@]}" \
+        || echo "⚠ The build was not recorded in builds.jsonl" >&2
+    miadi_build_lock_release
+    if (( build_rc != 0 )); then
         echo "✗ Build failed — mode flag and running server left untouched." >&2
         exit 1
     fi
@@ -140,18 +258,77 @@ if [[ "$BUILD" == true ]]; then
         exit 1
     fi
     echo "✓ Build complete (BUILD_ID: $(cat "$STAGE_DIR/BUILD_ID"))"
+
+    # Build-dir mode: bring the artifact into the project dir. Still before any
+    # stop, so a refusal here costs no downtime.
+    if [[ "$BUILD_IN" != "$TARGET_REAL" ]]; then
+        from="${BUILD_IN}/${STAGE_DIR}"
+
+        # The server will run this artifact on the project dir's Next.
+        next_built="$(node -p "require('${BUILD_IN}/node_modules/next/package.json').version")"
+        next_served="$(node -p "require('${TARGET_REAL}/node_modules/next/package.json').version")"
+        if [[ "$next_built" != "$next_served" ]]; then
+            echo "✗ Built with next ${next_built}, but ${TARGET_REAL} would serve it with next ${next_served} — refusing to move it." >&2
+            exit 1
+        fi
+
+        # Turbopack links each external package from <dist>/node_modules into
+        # node_modules/.pnpm by a relative path. After the move that path is
+        # read from the project dir, so it has to exist there.
+        if [[ -d "$from/node_modules" ]]; then
+            while IFS= read -r link; do
+                to="$(readlink "$link")"
+                if [[ "$to" == /* ]]; then
+                    echo "✗ ${link} points at an absolute path (${to}) — refusing to move the artifact." >&2
+                    exit 1
+                fi
+                if [[ ! -e "$(realpath -m "${TARGET_REAL}/.next/node_modules/${to}")" ]]; then
+                    echo "✗ ${TARGET_REAL} does not have what $(basename "$link") links to (${to})." >&2
+                    echo "  The two trees hold different installs — refusing to move the artifact." >&2
+                    exit 1
+                fi
+            done < <(find "$from/node_modules" -maxdepth 1 -type l)
+        fi
+
+        # Next writes the build directory's absolute path into
+        # required-server-files (.json and .js). Every other path is relative.
+        # The path is matched whole: one that only starts with the build dir's
+        # name (a sibling, or a project dir named after it) is left alone.
+        from_ere="$(printf '%s' "$BUILD_IN" | sed 's/[][\.*^$+?(){}|#]/\\&/g')"
+        to_esc="$(printf '%s' "$TARGET_REAL" | sed 's/[&#\]/\\&/g')"
+        whole="${from_ere}([^A-Za-z0-9._-]|\$)"
+        { grep -rlF --exclude-dir=cache "$BUILD_IN" "$from" 2>/dev/null || true; } \
+            | xargs -r -d '\n' sed -E -i -e "s#${whole}#${to_esc}\1#g"
+        leaks="$(grep -rlE --exclude-dir=cache -e "$whole" "$from" 2>/dev/null || true)"
+        if [[ -n "$leaks" ]]; then
+            echo "✗ These files still name the build dir ${BUILD_IN} — refusing to move the artifact:" >&2
+            head -10 <<<"$leaks" >&2
+            exit 1
+        fi
+
+        cd "$PROJECT_DIR"
+        # Only this block ever writes .next-incoming, so one found here is the
+        # rest of an earlier run that was refused or interrupted.
+        SWAP_FROM=".next-incoming"
+        rm -rf "$SWAP_FROM"
+        mkdir "$SWAP_FROM"
+        # Everything but the cache: `next start` never reads it, and it stays
+        # where the next build in the build dir looks for it.
+        find "$from" -mindepth 1 -maxdepth 1 ! -name cache -exec mv -t "$SWAP_FROM" {} +
+        echo "✓ Artifact moved from ${from} to ${TARGET_REAL}/${SWAP_FROM}"
+    fi
 fi
 
 # Runs only while the server is stopped, so no request sees a half-moved .next.
 swap_in_build() {
     rm -rf .next.prev
     [[ -d .next ]] && mv .next .next.prev
-    mv "$STAGE_DIR" .next
+    mv "$SWAP_FROM" .next
     # .next/dev is the dev server's output, not part of a build.
     if [[ -d .next.prev/dev && ! -e .next/dev ]]; then
         mv .next.prev/dev .next/dev
     fi
-    echo "✓ ${STAGE_DIR} is now .next (previous build kept at .next.prev)"
+    echo "✓ ${SWAP_FROM} is now .next (previous build kept at .next.prev)"
 }
 
 # The mode flag follows a successful build, never leads it (miadi-mode.sh prod).
@@ -186,5 +363,5 @@ if [[ "$DO_RESTART" == true ]]; then
     exit 1
 fi
 
-[[ "$BUILD" == true ]] && echo "✓ Build left staged at ${STAGE_DIR}; .next not swapped (--no-restart)"
+[[ "$BUILD" == true ]] && echo "✓ Build left staged at ${SWAP_FROM}; .next not swapped (--no-restart)"
 echo "✓ Refresh complete (service untouched)"

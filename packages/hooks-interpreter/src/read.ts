@@ -489,11 +489,11 @@ export async function readSession(
     ordering: "file-append-order"
   };
 
-  if (!existsSync(sessionDir)) {
+  if (!existsSync(/*turbopackIgnore: true*/ sessionDir)) {
     return { events: [], report };
   }
 
-  const entries = readdirSync(sessionDir, { withFileTypes: true })
+  const entries = readdirSync(/*turbopackIgnore: true*/ sessionDir, { withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => e.name)
     .sort();

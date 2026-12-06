@@ -43,3 +43,43 @@ migration map that says which surfaces change, which keep the word, and which ar
 1. Which term names the three readings (the candidates and their grounding are in `synthesis.md`).
 2. Where "universe" stays: creator-made worlds (E1), Dramatica's class (E2), dated records (F).
 3. The migration order for outward surfaces (HTTP, MCP, published packages, persisted keys).
+
+## Extension, 2026-11-30
+
+### Why now
+
+On 2026-11-30 Guillaume asked that this packet be extended with "what my  engineer insight in the dance
+points points toward", and said it "will also give room to" the Story Architect, "constructing narrative
+universe inside of it" (GW1 in `universes-domains-and-the-engineer.md`). The insight is in his recording of
+2026-11-29: whatever universe a creator makes, an engineer is needed, and the domain of ceremonial
+technology (GW4, GW5).
+
+### Current reality
+
+- D1 and D2 are applied in ten repositories. "universe" is free for what a creator makes.
+- The factory has three domains since jgwill/Miadi#815, and the word `domain` also names the terminal
+  grouping D3 ruled on. A sibling packet reads D3 as covering both (EF7).
+- The insight is unfinished in the recording. The factory mail seat asked him what the engineer does, and
+  no answer is recorded (EF11).
+- The Story Architect holds one story per document, with its world elements inside it. Nothing holds a
+  universe that several stories share (EF13, EF14).
+
+### Desired outcome
+
+A page exists that the next work on universes can start from: his words kept verbatim with their time,
+the three words (universe, domain, perspective) set beside each other with their sources, each reading
+marked as a reading, and the questions only he can answer listed once.
+
+### Audience
+
+- Guillaume, who answers OQ1 to OQ6.
+- The sessions that will work on the Story Architect and on Episode 583, so they quote his words and
+  not a reading of them.
+- The stewards of `foundations/tracing-provider-vocabulary/`, for EF7.
+
+### Decisions this extension supports
+
+1. What the engineer is and does in a universe (OQ1, OQ4).
+2. Whether `domain` keeps two senses or one of them takes a qualifier (OQ5).
+3. Whether a narrative universe in the Story Architect is one story's world or a thing several stories
+   share (OQ6).

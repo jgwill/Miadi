@@ -2,6 +2,8 @@ import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { getTerminals, TERMINALS_TIMEOUT_MS, TideError } from "@miadi/tide"
 import type { TideTerminalsResult } from "@miadi/tide"
+import { accountsHeader, mergedListing, type AccountListing } from "@/lib/cockpit-accounts"
+import { requestListingSources } from "@/lib/cockpit-viewer"
 
 export const dynamic = "force-dynamic"
 
@@ -187,18 +189,36 @@ function describe(err: unknown): { reason: string; message: string; detail: Reco
  * a reshaped success would break the arrival it exists to serve. Freshness
  * travels in headers, where it cannot break a consumer that ignores it.
  */
-function serve(entry: Inventory, freshness: "fresh" | "stale"): NextResponse {
+function serve(entry: Inventory, freshness: "fresh" | "stale", listing: Listing): NextResponse {
   const age = Date.now() - entry.collectedAt
-  return NextResponse.json(entry.rows, {
+  return NextResponse.json(listing.rows, {
     headers: {
       "cache-control": "no-store",
       "x-tide-inventory-freshness": freshness,
       "x-tide-inventory-age-ms": String(age),
       "x-tide-inventory-collected-at": new Date(entry.collectedAt).toISOString(),
       "x-tide-collection-ms": String(entry.collectionMs),
-      "x-tide-inventory-panes": String(entry.rows.length),
+      "x-tide-inventory-panes": String(listing.rows.length),
+      // Which accounts this answer lists for the reader, and why one lists nothing (jgwill/Miadi#1165).
+      "x-tide-inventory-accounts": accountsHeader(listing.accounts),
     },
   })
+}
+
+interface Listing {
+  rows: TideTerminalsResult
+  accounts: AccountListing[]
+}
+
+/**
+ * The inventory as this reader's cockpit lists it (jgwill/Miadi#1165): the factory account's
+ * rows as collected above, then the rows of each other account on this host that resolves to
+ * the reader. The cache above holds the factory's account alone, so one reader's accounts are
+ * never served to another, and each row of it is resolved for this reader before it is listed.
+ * Other accounts are read through `readOtherAccount` (lib/cockpit-accounts.ts), the door of H8.
+ */
+async function listingFor(req: NextRequest, entry: Inventory, domain?: string): Promise<Listing> {
+  return mergedListing(entry.rows, "terminals", await requestListingSources(req), { domain })
 }
 
 export async function GET(req: NextRequest) {
@@ -215,7 +235,7 @@ export async function GET(req: NextRequest) {
   const arrived = Date.now()
   const fresh = req.nextUrl.searchParams.get("fresh") === "1"
 
-  if (!fresh && cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh")
+  if (!fresh && cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh", await listingFor(req, cached, domain))
 
   if (!fresh && cached && age !== null && age <= MAX_STALE_MS) {
     // Stale-while-revalidate: he gets an answer now, and the next arrival gets
@@ -223,11 +243,12 @@ export async function GET(req: NextRequest) {
     void collect(key, domain).catch(err => {
       console.error(`[api/tide/terminals] background revalidation failed: ${describe(err).message}`)
     })
-    return serve(cached, "stale")
+    return serve(cached, "stale", await listingFor(req, cached, domain))
   }
 
   try {
-    return serve(await (fresh ? collectSince(key, domain, arrived) : collect(key, domain)), "fresh")
+    const entry = await (fresh ? collectSince(key, domain, arrived) : collect(key, domain))
+    return serve(entry, "fresh", await listingFor(req, entry, domain))
   } catch (err) {
     const { reason, message, detail } = describe(err)
     // Full detail — including the resolved binary path — to the server log. The

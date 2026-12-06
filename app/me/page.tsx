@@ -13,6 +13,7 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
 import { agentAnchor, AgentRelationLines, SeatState, seesLabel } from "@/components/community/agents";
+import { SessionReachCard } from "@/components/community/session-reach";
 import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
@@ -244,6 +245,9 @@ export default function MePage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Who may see the sessions of this person's accounts, and whose they may see (jgwill/Miadi#1165). */}
+      {!m.system && !onWritingHost && <SessionReachCard />}
 
       {!m.system && (
         <Card>

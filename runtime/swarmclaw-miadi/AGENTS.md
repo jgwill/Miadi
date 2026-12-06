@@ -2,7 +2,14 @@
 
 Miadi's SwarmClaw container, `swarmclaw-swarmclaw-1`, image `jgwill/miadi-swarm` on Docker Hub.
 The upstream app is the submodule `runtime/swarmclaw`; this folder holds only what Miadi adds.
-State and secrets live in `/srv/miadi/swarmclaw` and are never committed. Issue: jgwill/Miadi#626.
+State and secrets live in `/srv/miadi/swarmclaw` and are never committed. Issues: jgwill/Miadi#626,
+and jgwill/Miadi#1110 for the factory inside it and the swarm's own working clone.
+
+## What running the factory here teaches
+
+`FACTORY-IN-A-CONTAINER.md` keeps what the factory needs to run well in this container, what
+cannot run here and needs a part on gaia, and what belongs upstream in the kit's packages. Read it
+before changing what the container runs, and add to it what you learn here.
 
 ## Maintaining and deploying it is your act
 
@@ -28,6 +35,17 @@ agent's own acts. Do them and report what was pushed. Do not ask first.
 
 ## Changes
 
+- 2026-11-27, next build (push.sh prints its tag): session continuity and the factory's newest.
+  The build takes the factory as published (it was at miadi-tide 0.1.12, miadi-terminal 0.4.0,
+  miadi-config 0.2.6), adds miadi-kit, and `mct`/`miadi-chronicle` from @miadi/chronicle-tui.
+  `miadi-swarm-tmux` does what `miadi-terminal enable restore` turns on with systemd on a host: at
+  start the tmux server restores its last save and `tide agents restore` brings back the agents
+  that were running; a save every 15 minutes and on `docker stop` (the entrypoint now runs the app
+  as its child to do it, with a 30 s grace period); a server that ends while agents run comes back.
+  The tmux plugins are pinned in the image. /etc/miadi/miadi.env sets MIADI_SESSIONDATA_ROOT to the
+  mounted shared capture, since env.sh falls back to ~/_sessiondata where /src is absent. tide's
+  snapshot store is pruned daily. `scripts/shell.sh <session>` opens a tmux seat that survives a
+  rebuild; rebuild.sh shows the seats before it recreates.
 - 2026-10-25, `1.9.40-2610251126`: after the 2026-10-24 crash. The factory came to
   miadi-config 0.2.6, miadi-tide 0.1.12 (tide 0.9.48) and miadi-chronicle-client 0.1.2, and the
   agent CLIs to their latest. The env file got Miadi's current reader token (the old one was
@@ -44,7 +62,14 @@ agent's own acts. Do them and report what was pushed. Do not ask first.
 4. Administration: Secrets, Wallets, Providers, Usage, Activity, Autonomy, Logs. ⌘K searches all of it.
 5. Agent CLIs the swarm's agents run: claude, codex, copilot, pi.
 6. SSH: `ssh -p 2222 mia@gaia`, with a key in `/srv/miadi/swarmclaw/home/.ssh/authorized_keys`.
-7. The Miadi factory from apt: miadi-config, tmux 3.7c, tide and its daemon, tan, inquiry-weave, passages, mkepisode, the chronicle MCP servers.
+7. The Miadi factory from apt: miadi-config, tmux 3.7c, tide and its daemon, tan, inquiry-weave, passages, mkepisode, the chronicle MCP servers, miadi-kit.
 8. Shell tools: vim, nano, htop, ripgrep, dig, ping, traceroute, mtr, socat, tcpdump, rsync.
 9. Mounted: the Miadi checkout (`/a/src/Miadi`), the chronicle episodes, `/workspace/repos`, the Twine stories, `/opt/binscripts`.
 10. `miadi-swarm-check`, run inside the container, lists what it holds, one line per check.
+11. Session continuity, `miadi-swarm-tmux status`: tmux sessions are saved every 15 minutes and on
+    stop, and come back after a recreate with the agents that were running in them (tide). Seats
+    opened with `mct new <team> <session>` or `scripts/shell.sh [session]` from gaia come back; a
+    bare `docker exec` shell (`scripts/shell.sh --bash`) does not. `miadi-swarm-tmux stop` ends the server on purpose and
+    holds it down until `miadi-swarm-tmux start`. Logs: `~/.miadi/navigator/restore/`.
+12. `mct` and `miadi-chronicle` (@miadi/chronicle-tui), and `miadi-kit update` for the kit's
+    plugins in claude, codex, copilot and pi.

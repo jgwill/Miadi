@@ -78,7 +78,7 @@ function textOf(body: any): string | null {
 
 function missionFor(name: string): string | null {
   try {
-    const hit = fs.readdirSync(missionsDir()).filter((entry) => entry.startsWith(`${name}.`)).sort().at(-1)
+    const hit = fs.readdirSync(/*turbopackIgnore: true*/ missionsDir()).filter((entry) => entry.startsWith(`${name}.`)).sort().at(-1)
     return hit ?? null
   } catch {
     return null
@@ -89,7 +89,7 @@ function missionFor(name: string): string | null {
 async function followUps(): Promise<PinnedPrompt[]> {
   let files: string[] = []
   try {
-    files = fs.readdirSync(inventoryDir()).filter((f) => f.endsWith(".json"))
+    files = fs.readdirSync(/*turbopackIgnore: true*/ inventoryDir()).filter((f) => f.endsWith(".json"))
   } catch {
     return []
   }

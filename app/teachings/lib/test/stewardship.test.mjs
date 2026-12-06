@@ -213,3 +213,34 @@ test("every steward act is one line in the request's file and one commit by path
   assert.match(landed.at(-1).subject, /Stella moved a request/)
   assert.deepEqual(landed.at(-1).paths, [`${HOME}/teachings/requests.jsonl`])
 })
+
+// jgwill/Miadi#1152, T14: a request kept for a person who asked somewhere else.
+test("a steward keeps a request a person asked elsewhere: it is theirs, marked relayed, said as the steward's turn, and the person is not seated", async () => {
+  state.nodes.set("node:human:guillaume", { id: "node:human:guillaume", name: "Guillaume", type: "human" })
+  const words = "adjustments to existing one as well as new ones that might be required"
+  const result = await steward(steward1, { action: "ask", person: "node:human:guillaume", question: words, from: "session c06e9b53, 2026-11-30T16:46:24Z" })
+  assert.equal(result.ok, true, result.message)
+  const [kept] = readRequests()
+  assert.equal(kept.question, words)
+  assert.deepEqual(kept.person, { id: "node:human:guillaume", name: "Guillaume" })
+  assert.equal(kept.how, "relayed")
+  assert.deepEqual(kept.relayed, { by: { id: "node:human:steward", name: "Stella" }, from: "session c06e9b53, 2026-11-30T16:46:24Z" })
+  assert.equal(kept.circle.state, "spoken")
+  assert.equal(state.diary.at(-1).participant, "node:human:steward")
+  assert.ok(state.diary.at(-1).content.includes(words))
+  assert.deepEqual(state.diary.at(-1).metadata.tags, ["teaching-request", "teaching-request-relayed"])
+  assert.equal(seated("node:human:guillaume", "circle:573"), false)
+})
+
+test("the ask act is the steward's: a reviewer and a person without the right are refused, and so are an unknown person and a missing address", async () => {
+  state.nodes.set("node:human:guillaume", { id: "node:human:guillaume", name: "Guillaume", type: "human" })
+  const act = { action: "ask", person: "node:human:guillaume", question: "What is a draft?", from: "factory mail uid 1" }
+  assert.equal((await steward(reviewer, act)).status, 403)
+  assert.equal((await steward(nobody, act)).status, 403)
+  assert.equal((await steward(steward1, { ...act, person: "node:human:absent" })).status, 404)
+  assert.equal((await steward(steward1, { ...act, person: "circle:573" })).status, 404)
+  assert.equal((await steward(steward1, { ...act, from: " " })).status, 400)
+  assert.equal((await steward(steward1, { ...act, question: " " })).status, 400)
+  assert.equal((await steward(steward1, { ...act, revises: "573/no-such-teaching" })).status, 404)
+  assert.equal(readRequests().length, 0)
+})

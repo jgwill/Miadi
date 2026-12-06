@@ -25,7 +25,7 @@ import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type An
  * admissions apply as everywhere else. Proven in tests/annotate-routes.test.mjs.
  */
 export async function POST(req: NextRequest) {
-  const access = await annotateAccess(req)
+  const access = await annotateAccess(req, "tide_annotate", "read")
   if (access.response) return access.response
 
   let body: { pane?: unknown; pick?: unknown; host?: unknown }

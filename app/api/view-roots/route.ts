@@ -82,7 +82,7 @@ async function validateCandidate(candidate: string): Promise<string | null> {
   // A directory holding private instructions is refused outright.
   for (const secret of ["CLAUDE.local.md", ".env"]) {
     try {
-      await fs.access(path.join(real, secret));
+      await fs.access(path.join(/*turbopackIgnore: true*/ real, secret));
       return `refused: ${real} contains ${secret}`;
     } catch {
       /* absent is what we want */

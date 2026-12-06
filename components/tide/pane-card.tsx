@@ -2,9 +2,10 @@
 
 import { useState, type ReactNode } from "react"
 import {
-  Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
-  SquareTerminal, Terminal, Users, type LucideIcon,
+  Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Handshake, Hash, Info, KeyRound, Link2,
+  ScanEye, SquareTerminal, Terminal, UserRound, Users, type LucideIcon,
 } from "lucide-react"
+import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
 import { copyText } from "./copy-chip"
 import { DomainBadge, domainColor, domainSignal } from "./domain-badge"
@@ -13,6 +14,8 @@ import type { HostedDraft } from "@/lib/tide-drafts"
 import { AgentStateChip } from "./session-frame"
 import type { FrameAgent } from "@/lib/tide-session-frame"
 import { paneTitle } from "@/lib/tide-pane-identity"
+import { paneRowKey } from "@/lib/tide-account-rows"
+import { reachWords, showsReach, type PaneReach } from "@/lib/session-reach-words"
 
 // The identity rules live in a React-free module so they can be asserted
 // directly (tests/tide-pane-identity.test.mjs). Re-exported here because this
@@ -54,6 +57,18 @@ export const PANE_CARD_CSS = `
   font-family: monospace; font-size: 11px; color: #f0f0f0;
 }
 .tide-card__team-id { flex: 0 0 auto; font-weight: 600; }
+/* Where the session runs: its account at the head, at one place down the list, then its folder.
+   The account is what tells two sessions of one name apart, so it is the heavier of the two. It is
+   a fact of the row, not an action: no gold and no border. */
+.tide-card__where { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-bottom: 4px; font-family: monospace; font-size: 11px; color: #d0d0d0; }
+.tide-card__where .tide-card__cwd { flex: 1 1 auto; min-width: 0; word-break: break-all; }
+/* Baseline, with the icon centred by the rule below: the address then sits on the folder's own line of text. */
+.tide-card__account { display: inline-flex; align-items: baseline; gap: 4px; flex: 0 0 auto; font-weight: 600; color: #d0d0d0; }
+.tide-card__account > svg { align-self: center; }
+/* A row this cockpit lists and does not open: the state said in the row, glyph and words. */
+.tide-card__closed { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #d0d0d0; }
+/* Whose session it is and what the reader may do with it: a state, in the row's dim text, never gold. */
+.tide-card__reach { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; font-family: monospace; font-size: 11px; color: #d0d0d0; }
 .tide-card__team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d0d0d0; }
 .tide-card__team.is-none { border-style: dashed; background: transparent; color: #959595; }
 .tide-card__draft {
@@ -118,6 +133,17 @@ export interface PaneData {
   captured_at: string
   /** The agent the runtime found in the pane (context snapshot `agent`), when one is known (jgwill/Miadi#1031). */
   agent?: FrameAgent | null
+  /**
+   * The Unix account whose tmux server holds the pane (jgwill/Miadi#1162). Absent from a daemon
+   * older than the field, and then the pane is one of the account this cockpit runs in.
+   */
+  account?: TideAccount
+  /**
+   * What the reader holds on the session, as the listing resolved it (jgwill/Miadi#1165): their
+   * own seat, full trust or witness, and whose session it is. Absent for a reader who is not a
+   * signed-in person, and on a row that names no account.
+   */
+  reach?: PaneReach
   drift?: PaneDrift
 }
 
@@ -133,10 +159,12 @@ export interface TmuxOrigin {
  * unknown (an older server) or the parts are not an address the grammar reads
  * back, so the card never offers to copy something that does not open.
  */
-export function paneTmuxAddress(pane: Pick<PaneData, "session_name">, origin: TmuxOrigin | null | undefined): string | null {
+export function paneTmuxAddress(pane: Pick<PaneData, "session_name" | "account">, origin: TmuxOrigin | null | undefined): string | null {
   const session = pane.session_name?.trim()
-  if (!origin || !session) return null
-  const citation = tmuxCitation({ account: origin.account, host: origin.host, session })
+  // The pane's own account when it names one: a session of another account is addressed there (jgwill/Miadi#1165).
+  const where = pane.account ? { account: pane.account.user, host: pane.account.host } : origin
+  if (!where || !session) return null
+  const citation = tmuxCitation({ account: where.account, host: where.host, session })
   return parseTmuxUri(citation) ? citation : null
 }
 
@@ -215,6 +243,47 @@ export function paneTeam(pane: Pick<PaneData, "session_name">, teams: TeamsAnswe
   const session = pane.session_name?.trim()
   if (!session || !teams) return null
   return teams.sessions[session] ?? { id: "unassigned", name: null, source: "no rule matched" }
+}
+
+/** Why a row of another account has no way in, naming the account this cockpit does open when it is known. */
+const closedBecause = (ownAccount?: string) =>
+  ownAccount ? `Not from this cockpit: it opens the sessions of ${ownAccount} only.` : "Not from this cockpit: it opens the sessions of the account it runs in only."
+
+/**
+ * The account the session runs in, as `<user>@<host>` (jgwill/Miadi#1165). One cockpit lists
+ * the sessions of several accounts, and two of them can hold a session of the same name, so
+ * every row that names its account says it.
+ */
+function AccountChip({ account }: { account: TideAccount }) {
+  const address = tideAccountAddress(account)
+  return (
+    <span className="tide-card__account" title={`Account: ${address}. The Unix account this session runs in.`} translate="no">
+      <UserRound size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      {address}
+    </span>
+  )
+}
+
+/**
+ * One icon per meaning on the cockpit: a witness reads, full trust steers, the own seat is the
+ * reader's. The own seat is a key, not a person: the account's chip above it is the person glyph,
+ * and two person glyphs one over the other read as one drawn twice (critic U34).
+ */
+export const REACH_ICON: Record<"own" | "full" | "witness", LucideIcon> = { own: KeyRound, full: Handshake, witness: ScanEye }
+
+/**
+ * Whose session a row is and what the reader may do with it (jgwill/Miadi#1165): "Guillaume's ·
+ * you witness", "Mia's · full trust", "yours". A state, so a glyph and its words, never gold.
+ */
+function ReachChip({ reach, account }: { reach: PaneReach; account?: string }) {
+  const words = reachWords(reach, { account })
+  const Icon = REACH_ICON[words.kind]
+  return (
+    <span className="tide-card__reach" title={words.long}>
+      <Icon size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      {words.short}
+    </span>
+  )
 }
 
 /**
@@ -341,10 +410,20 @@ export function PaneCard({
   drafts,
   onOpenDraft,
   onOpenSession,
+  foreign,
+  closed,
+  ownAccount,
 }: {
   pane: PaneData
   selected?: boolean
+  /** The row has no way in from this cockpit: another account's session the listing gave the reader nothing on. */
+  closed?: boolean
+  /** Absent for a row that opens nothing: its name is then dim, since gold is what a person acts on. */
   onClick?: () => void
+  /** The pane runs in an account other than the one this cockpit's routes act in (jgwill/Miadi#1165). */
+  foreign?: boolean
+  /** The address of the account this cockpit runs in, for the words of a row it does not open. */
+  ownAccount?: string
   /** Account and host of the tmux server, for the session's `miadi-tmux:` address. */
   origin?: TmuxOrigin | null
   /** The session's team; null while `/api/tide/teams` has not answered. */
@@ -372,6 +451,7 @@ export function PaneCard({
       onClick={onClick}
       className="tide-card"
       data-pane={pane.tmux_pane}
+      data-row={paneRowKey(pane, pane.tmux_pane)}
       style={{
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
@@ -384,7 +464,10 @@ export function PaneCard({
         borderRadius: 8,
         cursor: onClick ? "pointer" : "default",
         transition: "all .15s",
-        opacity: pane.drift === "stale" ? 0.35 : pane.domain_id ? 1 : 0.6,
+        // A row with no domain is dimmed. Not the selected row, and not a row of another account
+        // than the cockpit's: domains are mapped for the cockpit's own account, and at 0.6 the
+        // words that say whose the session is fell to 4.3:1 on the selected ground (critic U23).
+        opacity: pane.drift === "stale" ? 0.35 : pane.domain_id || foreign || selected ? 1 : 0.6,
       }}
     >
       {/* The top line is the session's whole name and nothing else but two
@@ -398,7 +481,7 @@ export function PaneCard({
           title={title ? `session ${pane.session_name ?? "?"} · window ${pane.window_name ?? "?"}` : "tmux pane id"}
           translate="no"
           style={{
-            fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600,
+            fontFamily: "monospace", fontSize: 12, color: onClick ? "#d4a843" : "#d0d0d0", fontWeight: 600,
             flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.45,
             paddingTop: 4,
           }}
@@ -417,8 +500,9 @@ export function PaneCard({
         </span>
       </div>
 
-      <div className="tide-card__cwd" title={pane.cwd} style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
-        {pane.cwd}
+      <div className="tide-card__where">
+        {pane.account && <AccountChip account={pane.account} />}
+        <div className="tide-card__cwd" title={pane.cwd}>{pane.cwd}</div>
       </div>
 
       {lastCmd && (
@@ -431,6 +515,11 @@ export function PaneCard({
       {open && (
         <div className="tide-card__facts" onClick={e => e.stopPropagation()}>
           <Fact icon={Hash} name="pane" title="tmux pane id — the address steering targets">{pane.tmux_pane}</Fact>
+          {pane.account && <Fact icon={UserRound} name="account" title="The Unix account this session runs in">{tideAccountAddress(pane.account)}</Fact>}
+          {closed && <Fact icon={CircleSlash} name="opens">{closedBecause(ownAccount)}</Fact>}
+          {showsReach(pane.reach, foreign ?? false) && (
+            <Fact icon={REACH_ICON[reachWords(pane.reach).kind]} name="you hold">{reachWords(pane.reach, { account: pane.account ? tideAccountAddress(pane.account) : null }).long}</Fact>
+          )}
           <Fact icon={Cpu} name="pid">{pane.pid}</Fact>
           {team && (
             <Fact icon={Users} name="team">
@@ -458,6 +547,13 @@ export function PaneCard({
           the domain is in the details. */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 10, flex: "1 1 auto", minWidth: 0 }}>
+          {closed && (
+            <span className="tide-card__closed" title={closedBecause(ownAccount)}>
+              <CircleSlash size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              does not open here
+            </span>
+          )}
+          {!closed && showsReach(pane.reach, foreign ?? false) && <ReachChip reach={pane.reach} account={pane.account ? tideAccountAddress(pane.account) : undefined} />}
           {pane.is_active && (
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 4,
@@ -517,8 +613,11 @@ export function PaneGrid({
   draftHosts,
   onOpenDraft,
   onOpenSession,
+  isForeign,
+  ownAccount,
 }: {
   panes: PaneData[]
+  /** The selected row's key (`paneRowKey`): a pane id is one pane only inside one account. */
   selectedPane?: string
   onSelect: (pane: PaneData) => void
   origin?: TmuxOrigin | null
@@ -526,22 +625,38 @@ export function PaneGrid({
   draftHosts?: Record<string, HostedDraft[]>
   onOpenDraft?: (id: string) => void
   onOpenSession?: (session: string) => void
+  /**
+   * Whether a pane runs in an account other than the one this cockpit's own routes act in. Such
+   * a row opens when the listing says what the reader holds on it (`reach`): the inspector then
+   * names the account to every route. Without it the row is listed and does not open. Teams and
+   * drafts are the factory account's records, keyed by session name, so they are not read for it.
+   */
+  isForeign?: (pane: PaneData) => boolean
+  ownAccount?: string
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      {panes.map((p, i) => (
-        <PaneCard
-          key={`${p.tmux_pane}-${i}`}
-          pane={p}
-          selected={selectedPane === p.tmux_pane}
-          onClick={() => onSelect(p)}
-          origin={origin}
-          team={paneTeam(p, teams)}
-          drafts={p.session_name ? draftHosts?.[p.session_name] : undefined}
-          onOpenDraft={onOpenDraft}
-          onOpenSession={onOpenSession}
-        />
-      ))}
+      {panes.map((p, i) => {
+        const key = paneRowKey(p, p.tmux_pane)
+        const foreign = isForeign?.(p) ?? false
+        const closed = foreign && !p.reach
+        return (
+          <PaneCard
+            key={`${key}-${i}`}
+            pane={p}
+            selected={selectedPane === key}
+            onClick={closed ? undefined : () => onSelect(p)}
+            foreign={foreign}
+            closed={closed}
+            ownAccount={ownAccount}
+            origin={origin}
+            team={foreign ? null : paneTeam(p, teams)}
+            drafts={!foreign && p.session_name ? draftHosts?.[p.session_name] : undefined}
+            onOpenDraft={onOpenDraft}
+            onOpenSession={onOpenSession}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -556,6 +671,8 @@ export function DomainGroup({
   draftHosts,
   onOpenDraft,
   onOpenSession,
+  isForeign,
+  ownAccount,
 }: {
   domainId: string | null
   panes: PaneData[]
@@ -566,6 +683,8 @@ export function DomainGroup({
   draftHosts?: Record<string, HostedDraft[]>
   onOpenDraft?: (id: string) => void
   onOpenSession?: (session: string) => void
+  isForeign?: (pane: PaneData) => boolean
+  ownAccount?: string
 }) {
   const color = domainColor(domainId)
   const label = domainId ?? "unknown"
@@ -577,7 +696,7 @@ export function DomainGroup({
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
       </div>
-      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} draftHosts={draftHosts} onOpenDraft={onOpenDraft} onOpenSession={onOpenSession} />
+      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} draftHosts={draftHosts} onOpenDraft={onOpenDraft} onOpenSession={onOpenSession} isForeign={isForeign} ownAccount={ownAccount} />
     </div>
   )
 }

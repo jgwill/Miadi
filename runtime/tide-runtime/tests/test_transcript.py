@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tide_runtime.transcript import claude_transcript_path, format_dialogue, read_dialogue
+from tide_runtime.transcript import claude_transcript_path, format_dialogue, read_dialogue, session_dialogue
 
 SESSION = "0296bc73-5dee-436d-ad77-c2b0a2221e22"
 
@@ -322,3 +322,27 @@ def test_an_output_delivered_twice_keeps_its_calls(tmp_path: Path) -> None:
     ])
     tools = read_dialogue(path)[0]["tools"]
     assert [c["name"] for c in tools[0]["calls"]] == ["Bash"] and tools[1]["calls"] == []
+
+
+def test_a_session_s_dialogue_is_read_by_its_id_without_a_pane(tmp_path: Path) -> None:
+    transcript = _write(tmp_path / "t" / f"{SESSION}.jsonl", [
+        _user("what were you doing"), _assistant({"type": "text", "text": "Closing the tmux sessions."}),
+    ])
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text(json.dumps({"event": "session.start", "agent": "claude", "session_id": SESSION,
+                                    "cwd": "/nowhere", "transcript_path": str(transcript),
+                                    "name": {"name": "t8-close"}}) + "\n")
+
+    result = session_dialogue(SESSION[:8], bindings=bindings)
+
+    assert result["error"] is None and result["total"] == 2
+    assert [e["text"] for e in result["entries"]] == ["what were you doing", "Closing the tmux sessions."]
+    assert result["agent"]["name"] == "t8-close" and result["transcript"] == str(transcript)
+    assert session_dialogue(SESSION, limit=1, bindings=bindings)["entries"][0]["text"] == "Closing the tmux sessions."
+
+
+def test_an_unknown_session_or_another_agent_kind_answers_an_error(tmp_path: Path) -> None:
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text(json.dumps({"event": "session.start", "agent": "codex", "session_id": SESSION, "cwd": "/x"}) + "\n")
+    assert "no session" in session_dialogue("ffffffff", bindings=bindings)["error"]
+    assert session_dialogue(SESSION, bindings=bindings)["error"] == "no transcript reader for codex agents"

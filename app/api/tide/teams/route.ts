@@ -1,5 +1,6 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { factorySeatDenied } from "@/lib/session-gate"
 import { factoryDir } from "@/lib/factory-review-ready"
 import {
   assignTeams,
@@ -49,6 +50,8 @@ export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req)
   if (denied) return denied
   const catalog = loadTeams()
+  // The team of each session names the factory's sessions: a person who holds nothing on them is told the teams and no session (jgwill/Miadi#1165).
+  if (await factorySeatDenied(req, "read")) return json({ teams: teamsSummary(catalog), file: catalog.file, sessions: {} })
   let live
   try {
     live = await sessionTeams()
@@ -59,6 +62,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const seat = await factorySeatDenied(req, "write")
+  if (seat) return seat
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
   if (!isTrustedTailnetRequest(req) && !(await isWriterRequest(req))) {

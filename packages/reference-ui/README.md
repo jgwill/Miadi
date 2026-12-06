@@ -13,7 +13,7 @@ the chronicle or its grounding:
 | `miadi-notebook:<uuid>` | a Deep Diver notebook an episode holds |
 | `miadi-review:<uuid>` | a Miadi review; the resolve door also names the episodes holding it |
 | `miadi-prototype:<slug>` | a prototype made from an episode |
-| `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset or score config (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
+| `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset, score config or decision instance (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
 | `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
 | `miadi-capability:<owner>/<repo>/<kind>/<name>` | one thing a git repository provides: a package, a CLI, a skill (Episode 568); its page names what its files say and, for a package, what consumes it |
 | `miadi-tmux:<account>@<host>:<session>` | a tmux session; the open door sends a person who runs that host to it in the cockpit, and the terminal click moves to it when it is on the same server (jgwill/Miadi#968) |

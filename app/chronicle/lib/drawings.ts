@@ -116,13 +116,13 @@ export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
   const systems: EpisodeSystem[] = []
   for (const file of names.filter((n) => SYSTEM_FILE.test(n)).sort()) {
     try {
-      const def = readJson(path.join(dir, file)) as { settings?: { name?: unknown }; members?: { path?: unknown }[] }
+      const def = readJson(path.join(/*turbopackIgnore: true*/ dir, file)) as { settings?: { name?: unknown }; members?: { path?: unknown }[] }
       const members = (Array.isArray(def?.members) ? def.members : [])
         .map((m) => (typeof m?.path === "string" ? m.path : ""))
         // Members kept in the same folder: a path elsewhere is the loom's to open.
         .filter((p) => DRAWING_FILE.test(p))
       const name = typeof def?.settings?.name === "string" ? def.settings.name : file.replace(/\.sysdf\.json$/i, "")
-      systems.push({ file, path: path.join(dir, file), name, members })
+      systems.push({ file, path: path.join(/*turbopackIgnore: true*/ dir, file), name, members })
     } catch {
       // A system that does not read groups nothing; its drawings still show.
     }
@@ -132,11 +132,11 @@ export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
   for (const file of names.filter((n) => DRAWING_FILE.test(n))) {
     const kind = drawingKind(file)!
     try {
-      const definition = unwrap(kind, readJson(path.join(dir, file)))
+      const definition = unwrap(kind, readJson(path.join(/*turbopackIgnore: true*/ dir, file)))
       const system = systems.find((s) => s.members.includes(file))
       drawings.push({
         file,
-        path: path.join(dir, file),
+        path: path.join(/*turbopackIgnore: true*/ dir, file),
         kind,
         name: nameOf(definition, file),
         definition,

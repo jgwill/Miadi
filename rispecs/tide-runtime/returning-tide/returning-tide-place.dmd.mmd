@@ -1,0 +1,56 @@
+flowchart BT
+  i1(["session"])
+  i2(["last_turn"])
+  i3(["situation"])
+  i4(["mode"])
+  i5(["duty"])
+  i6(["pin"])
+  i7(["steered_hours"])
+  i8(["steered_rank"])
+  i9(["silent_days"])
+  k1>"ReturningTideStatus"]
+  k2>"SessionsCockpit"]
+  k3>"SunwiseLaw<br/><i>authority</i>"]
+  subgraph g1["session: one request"]
+    d1["waits_on_person<br/><i>question · noul</i>"]:::question
+    d2["finished<br/><i>question · noul</i>"]:::question
+    d3["listener<br/><i>question · noul</i>"]:::question
+    d4["in_focus<br/><i>question · noul</i>"]:::question
+  end
+  d5["place<br/><i>table · first · 12 rules</i>"]
+  d6["wake<br/><i>table · first · 4 rules</i>"]
+  d7["ruling<br/><i>person · an administrator in the cockpit's Sessions tab, by restore,…</i>"]:::person
+  i1 --> d1
+  i2 --> d1
+  i1 --> d2
+  i2 --> d2
+  i1 --> d3
+  i2 --> d3
+  i1 --> d4
+  i2 --> d4
+  i3 --> d4
+  i5 --> d5
+  i6 --> d5
+  i4 --> d5
+  i7 --> d5
+  i8 --> d5
+  i9 --> d5
+  d1 --> d5
+  d2 --> d5
+  d4 --> d5
+  d5 --> d6
+  d1 --> d6
+  d3 --> d6
+  d5 --> d7
+  k1 -.-> d1
+  k1 -.-> d2
+  k2 -.-> d3
+  k2 -.-> d4
+  k1 -.-> d5
+  k2 -.-> d5
+  k1 -.-> d6
+  k3 -.-o d2
+  k3 -.-o d5
+  k3 -.-o d7
+  classDef question stroke-dasharray: 6 4
+  classDef person stroke-width: 3px

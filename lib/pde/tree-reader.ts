@@ -308,13 +308,13 @@ export function printTree(node: PDETreeNode, indent: string = ''): string {
  */
 export async function readTreeAuto(folderPathOrUuid: string, baseDir: string = '.pde'): Promise<PDETreeNode> {
   const isPath = folderPathOrUuid.startsWith('/') || folderPathOrUuid.includes('.pde');
-  const absBase = path.isAbsolute(baseDir) ? baseDir : path.resolve(process.cwd(), baseDir);
+  const absBase = path.isAbsolute(baseDir) ? baseDir : path.resolve(/*turbopackIgnore: true*/ process.cwd(), baseDir);
 
   // Path-form input: read directly
   if (isPath) {
     const absPath = path.isAbsolute(folderPathOrUuid)
       ? folderPathOrUuid
-      : path.resolve(process.cwd(), folderPathOrUuid);
+      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), folderPathOrUuid);
     try {
       return await readTree(absPath);
     } catch {

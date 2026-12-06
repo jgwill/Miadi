@@ -1,5 +1,6 @@
 "use client"
 
+import { Check, Copy } from "lucide-react"
 import { useState } from "react"
 
 // Progressive enhancement only: if this JS never runs (e.g. on an e-reader),
@@ -19,8 +20,9 @@ export function CopyMarkdownButton({ markdown }: { markdown: string }) {
   }
 
   return (
-    <button type="button" onClick={copy} className="miadi-btn">
-      {copied ? "Copied" : "Copy markdown"}
+    <button type="button" onClick={copy} title="Copy markdown" aria-label="Copy markdown">
+      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      <span className="sr-only" role="status">{copied ? "Markdown copied" : ""}</span>
     </button>
   )
 }

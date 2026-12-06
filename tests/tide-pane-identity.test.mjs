@@ -112,6 +112,17 @@ test("is lowercased once, so the caller compares a lowercased needle", () => {
   assert.ok(text.includes("ironsilk"))
 })
 
+test("finds a pane by the account its card names, and a pane with no account by everything else", () => {
+  assert.ok(paneSearchText(pane({ account: { host: "gaia", user: "guillaume" } })).includes("guillaume@gaia"))
+  assert.ok(!paneSearchText(pane()).includes("@"))
+})
+
+test("finds one account's session by its key, and not the session of that name in another account", () => {
+  const key = "guillaume@gaia/l5-m3a"
+  assert.ok(paneSearchText(pane({ session_name: "l5-m3a", account: { host: "gaia", user: "guillaume" } })).includes(key))
+  assert.ok(!paneSearchText(pane({ session_name: "l5-m3a", account: { host: "gaia", user: "mia" } })).includes(key))
+})
+
 test("survives a pane with no domain and no commands", () => {
   assert.doesNotThrow(() =>
     paneSearchText(pane({ domain_id: null, recent_commands: [] })),

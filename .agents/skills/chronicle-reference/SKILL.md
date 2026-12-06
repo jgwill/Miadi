@@ -91,6 +91,14 @@ Good candidates:
 
 Do not invent positional fragments such as a transition index when inserting a sibling would change what the reference means. A reference that rots under ordinary editing is not a reference contract.
 
+## Hand an episode story to Story Architect
+
+Open the episode’s Stories card and use **Download JSON**. Its attachment comes from
+`GET /api/chronicle/episodes/<ref>/stories?id=<story-id>&download=1`. Confirm the
+download has a top-level `version` and `structure` and import that download in
+Story Architect before giving the author its link. The episode file viewer wraps
+text files, including JSON, in a response with `content` and a revision for editing.
+
 ## Attention access
 
 Address Attention through the episode reference and stable item ID, never through an absolute path:

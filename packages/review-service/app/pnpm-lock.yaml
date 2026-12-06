@@ -36,11 +36,11 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(@date-fns/tz@1.4.1)(@types/react@19.2.14)(date-fns@4.1.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@miadi/hooks-core':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.6.2
+        version: 0.6.2
       '@miadi/reference-ui':
-        specifier: ^0.2.4
-        version: 0.2.4(react@19.2.4)
+        specifier: ^0.3.0
+        version: 0.3.0(react@19.2.4)
       '@neondatabase/serverless':
         specifier: ^1.1.0
         version: 1.1.0
@@ -524,20 +524,20 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@miadi/episodic-memory-schema@0.16.0':
-    resolution: {integrity: sha512-pGzxxY9B8WOlv7j2CmEEdI9khB5XdKkHx8UvT596IJ0wfLGVu3LoPAuXgM0g9XiYH6AGsU6XXTRe7RrFwYruNw==}
+  '@miadi/episodic-memory-schema@0.17.1':
+    resolution: {integrity: sha512-PxvqpifNSj/+8QodqG+Nydbkav+dCFIOQiuMgEDAHDubj5iIBDI0hysZd+bdtz2Zx7FbNxtKts7mb92qkDpPvA==}
     engines: {node: '>=18.17'}
 
-  '@miadi/hooks-core@0.6.0':
-    resolution: {integrity: sha512-2gtZEgoZKb1+rqyuhhfWtzR8svWSjPWkPjzWk2Tl4UkBbNBWYhoK+Q2RT/ADj6MV2LG3b4hfOJmhJCHVVeNjuw==}
+  '@miadi/hooks-core@0.6.2':
+    resolution: {integrity: sha512-6Ijh/jP4wZVwDLYLoM+5C+xzNiBav+O5boQweSYAjbChDPFH0Vza2WTxtpAOwtj17m6CdYqLv18roEUT3PusfA==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.17.7':
-    resolution: {integrity: sha512-oqTCfLDhV6grZzqyB4rAy6PjdfT8v79zycxQqpGn58mKdfv3KAitpb7IeF0fi9vgL5kkZZ73AX12cAhIYPAhvw==}
+  '@miadi/inquiry-weave@0.19.1':
+    resolution: {integrity: sha512-zb/dshUrCJ5ZHqnoKnX5z5k3n1AIrrV6SHkRpG3VNMX5g4LnsOICEmTBtIiWqJcRwF1k5hX1A12IdrvhPzKI4A==}
     hasBin: true
 
-  '@miadi/reference-ui@0.2.4':
-    resolution: {integrity: sha512-GkVHWGzUGYqwuf5CJXOvVjHCHJelMjtpmAXSlAghVkKBftLOjkq+41K4yaIMzf/jjUgyNDB5S2NOjvg3A5jNSw==}
+  '@miadi/reference-ui@0.3.0':
+    resolution: {integrity: sha512-NZPNafJKHhI7EM7XCS98sv3jHP9Iy34f2++hy4GF+dKA3zKHb3FX9FRpgs4RfcKYl+HuSuHdbEmoxlPdr5MHXw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18'
@@ -3209,18 +3209,18 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@miadi/episodic-memory-schema@0.16.0': {}
+  '@miadi/episodic-memory-schema@0.17.1': {}
 
-  '@miadi/hooks-core@0.6.0': {}
+  '@miadi/hooks-core@0.6.2': {}
 
-  '@miadi/inquiry-weave@0.17.7':
+  '@miadi/inquiry-weave@0.19.1':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.0
+      '@miadi/episodic-memory-schema': 0.17.1
       yaml: 2.9.1
 
-  '@miadi/reference-ui@0.2.4(react@19.2.4)':
+  '@miadi/reference-ui@0.3.0(react@19.2.4)':
     dependencies:
-      '@miadi/inquiry-weave': 0.17.7
+      '@miadi/inquiry-weave': 0.19.1
     optionalDependencies:
       react: 19.2.4
 

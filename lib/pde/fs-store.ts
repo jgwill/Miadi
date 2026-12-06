@@ -10,12 +10,14 @@
  * of them. Never import `readPDEMeta` / `readTreeAuto` here.
  *
  * Ref: jgwill/Miadi — /api/pde/list and /api/pde/[uuid] fs+redis merge.
+ * Ref: jgwill/Miadi#1150 — the `.pde` of each git worktree of a configured workspace.
  */
 
 import fs from "fs"
 import path from "path"
 import { harvestArtifacts } from "@/lib/pde/tree-reader"
 import { countSteers, readSteers } from "@/lib/pde/steers"
+import { clearWorktreeCache, worktreePdeRoots } from "@/lib/pde/worktrees"
 import { loadWorkspacesConfig } from "@/lib/stc/workspace-resolver"
 import { trace } from "@/lib/tracer"
 import type {
@@ -31,6 +33,11 @@ import type {
 const FOLDER_RE = /^\d{10}--[0-9a-f-]{36}$/
 const MAX_DEPTH = 5
 const CACHE_TTL_MS = 10_000
+// The worktree pass reads many more folders than the main checkouts (116 roots on
+// gaia on 2026-11-30), so its records are kept longer. A uuid that is not found
+// refreshes them at once, see getFsDecomposition.
+const WORKTREE_TTL_MS = 60_000
+const WORKTREE_REFRESH_MIN_MS = 10_000
 const SKIP_DIRS = new Set(["node_modules", ".git"])
 
 /** Where a `.pde` root comes from and which workspace it belongs to. */
@@ -39,6 +46,8 @@ export interface PdeRootSpec {
   workspace: string // stc-workspaces id, CHRONICLE_WORKSPACE, or "cwd"
   label: string
   episode: string | null // chronicle episode folder name, else null
+  branch: string | null // branch of the linked git worktree the root is in, else null
+  worktree: string | null // path of that linked git worktree, else null
 }
 
 export const CHRONICLE_WORKSPACE = "miadi-chronicle"
@@ -50,6 +59,8 @@ interface FsPdeRecord {
   root: string
   episode: string | null
   workspace: string
+  branch: string | null
+  worktree: string | null
   json: Record<string, unknown>
   meta?: Record<string, unknown>
   markdownPath?: string
@@ -90,16 +101,27 @@ function realpathSafe(p: string): string {
  * 2. Every `<localPath>/.pde` of `config/stc-workspaces.json` that exists.
  * 3. `<cwd>/.pde` (deduped: the running tree usually is one of the above).
  * 4. Every `<MIADI_CHRONICLE_ROOT>/<episode>/.pde`, workspace "miadi-chronicle".
+ * 5. The `.pde` of every linked git worktree of a configured workspace, tagged
+ *    with that workspace and the worktree's branch (jgwill/Miadi#1150). They come
+ *    last, so a decomposition a main checkout or an episode already holds is
+ *    read from there. `PDE_SCAN_WORKTREES=off` leaves this step out. When the
+ *    running tree is itself such a worktree, step 3 tags it the same way.
  * Roots are deduplicated by realpath; only existing directories are returned.
  */
 export function pdeRootSpecs(): PdeRootSpec[] {
   const specs: PdeRootSpec[] = []
   const seen = new Set<string>()
-  const add = (root: string, workspace: string, label: string, episode: string | null) => {
+  const add = (
+    root: string,
+    workspace: string,
+    label: string,
+    episode: string | null,
+    linked?: { branch: string | null; worktree: string },
+  ) => {
     const rp = realpathSafe(root)
     if (seen.has(rp) || !isDir(rp)) return
     seen.add(rp)
-    specs.push({ root: rp, workspace, label, episode })
+    specs.push({ root: rp, workspace, label, episode, branch: linked?.branch ?? null, worktree: linked?.worktree ?? null })
   }
 
   let configured: Array<{ id: string; localPath: string; label: string }> = []
@@ -128,13 +150,21 @@ export function pdeRootSpecs(): PdeRootSpec[] {
 
   for (const w of configured) add(path.join(w.localPath, ".pde"), w.id, w.label, null)
 
-  add(path.resolve(process.cwd(), ".pde"), "cwd", `${process.cwd()}/.pde`, null)
+  const linked = scanWorktrees()
+    ? configured.flatMap((w) => worktreePdeRoots(w.localPath).map((r) => ({ ...r, id: w.id, label: w.label })))
+    : []
+  const linkedByRoot = new Map(linked.map((r) => [realpathSafe(r.root), r]))
+
+  const cwdRoot = path.resolve(process.cwd(), ".pde")
+  const cwdLinked = linkedByRoot.get(realpathSafe(cwdRoot))
+  if (cwdLinked) add(cwdRoot, cwdLinked.id, cwdLinked.label, null, cwdLinked)
+  else add(cwdRoot, "cwd", `${process.cwd()}/.pde`, null)
 
   const chronicle = chronicleRoot()
   if (chronicle && isDir(chronicle)) {
     let entries: fs.Dirent[] = []
     try {
-      entries = fs.readdirSync(chronicle, { withFileTypes: true })
+      entries = fs.readdirSync(/*turbopackIgnore: true*/ chronicle, { withFileTypes: true })
     } catch (e) {
       console.warn(`[pde/fs-store] cannot read MIADI_CHRONICLE_ROOT ${chronicle}: ${String(e)}`)
     }
@@ -144,7 +174,15 @@ export function pdeRootSpecs(): PdeRootSpec[] {
     }
   }
 
+  for (const r of linked) add(r.root, r.id, r.label, null, r)
+
   return specs
+}
+
+/** False when `PDE_SCAN_WORKTREES` is 0, off, false or no. */
+function scanWorktrees(): boolean {
+  const raw = (process.env.PDE_SCAN_WORKTREES ?? "").trim().toLowerCase()
+  return !["0", "off", "false", "no"].includes(raw)
 }
 
 /** Absolute `.pde` roots to scan (see pdeRootSpecs for provenance). */
@@ -206,13 +244,26 @@ function readRecord(folderPath: string, spec: PdeRootSpec): FsPdeRecord | null {
     root: spec.root,
     episode: spec.episode,
     workspace: spec.workspace,
+    branch: spec.branch,
+    worktree: spec.worktree,
     json,
     meta,
     markdownPath,
   }
 }
 
-function walk(dir: string, depth: number, spec: PdeRootSpec, out: FsPdeRecord[]): void {
+/** The uuid in a decomposition folder's name, `<YYMMDDHHmm>--<uuid>`. */
+function folderUuid(name: string): string {
+  return name.slice(name.indexOf("--") + 2)
+}
+
+/**
+ * Collect the decompositions under `dir`. With `held`, a folder whose uuid is
+ * already in the set is not read again (its children still are), and every
+ * folder read is added to it: a worktree repeats each committed decomposition
+ * of its repository.
+ */
+function walk(dir: string, depth: number, spec: PdeRootSpec, out: FsPdeRecord[], held?: Set<string>): void {
   if (depth > MAX_DEPTH) return
   let entries: fs.Dirent[]
   try {
@@ -225,11 +276,14 @@ function walk(dir: string, depth: number, spec: PdeRootSpec, out: FsPdeRecord[])
     if (!entry.isDirectory()) continue
     if (SKIP_DIRS.has(entry.name)) continue
     const full = path.join(dir, entry.name)
-    if (FOLDER_RE.test(entry.name)) {
+    if (FOLDER_RE.test(entry.name) && !held?.has(folderUuid(entry.name))) {
       const rec = readRecord(full, spec)
-      if (rec) out.push(rec)
+      if (rec) {
+        out.push(rec)
+        held?.add(folderUuid(entry.name))
+      }
     }
-    walk(full, depth + 1, spec, out)
+    walk(full, depth + 1, spec, out, held)
   }
 }
 
@@ -240,6 +294,41 @@ interface ScanResult {
 }
 
 let scanCache: { key: string; at: number; result: ScanResult } | null = null
+let worktreeCache: { key: string; at: number; records: FsPdeRecord[] } | null = null
+let worktreeRefreshedAt = 0
+
+/**
+ * The decompositions only a linked worktree holds. `held` names the folders the
+ * other roots already gave. Kept for WORKTREE_TTL_MS.
+ */
+function worktreeRecords(specs: PdeRootSpec[], held: Set<string>): FsPdeRecord[] {
+  if (specs.length === 0) return []
+  const key = specs.map((s) => s.root).join(":")
+  const now = Date.now()
+  if (worktreeCache && worktreeCache.key === key && now - worktreeCache.at < WORKTREE_TTL_MS) {
+    return worktreeCache.records
+  }
+  const records: FsPdeRecord[] = []
+  for (const spec of specs) walk(spec.root, 1, spec, records, held)
+  worktreeCache = { key, at: now, records }
+  trace("pde.fs.worktrees", { roots: specs.length, records: records.length, ms: Date.now() - now })
+  return records
+}
+
+/**
+ * Forget what is kept about worktrees, so the next scan asks git and reads their
+ * folders again. At most once per WORKTREE_REFRESH_MIN_MS. True when it did.
+ */
+function refreshWorktrees(): boolean {
+  const now = Date.now()
+  if (process.env.PDE_ROOTS?.trim() || !scanWorktrees()) return false // no worktree is read in those modes
+  if (now - worktreeRefreshedAt < WORKTREE_REFRESH_MIN_MS) return false
+  worktreeRefreshedAt = now
+  clearWorktreeCache()
+  worktreeCache = null
+  scanCache = null
+  return true
+}
 
 function scan(): ScanResult {
   const specs = pdeRootSpecs()
@@ -250,11 +339,16 @@ function scan(): ScanResult {
     return scanCache.result
   }
 
+  // Main checkouts, the running tree and the episodes first. The linked worktrees
+  // after them, reading only the folders those did not give (jgwill/Miadi#1150).
   const records: FsPdeRecord[] = []
   for (const spec of specs) {
-    walk(spec.root, 1, spec, records)
+    if (!spec.worktree) walk(spec.root, 1, spec, records)
   }
-  // Dedupe by id (same folder reachable twice via PDE_ROOTS overlap); first wins.
+  const held = new Set(records.map((r) => folderUuid(path.basename(r.folderPath))))
+  records.push(...worktreeRecords(specs.filter((s) => s.worktree), held))
+  // Dedupe by id (same folder reachable twice via PDE_ROOTS overlap, or a
+  // decomposition a worktree shares with its main checkout); first wins.
   const seen = new Set<string>()
   const unique = records.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
   unique.sort((a, b) => (a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : 0))
@@ -324,6 +418,8 @@ function toSummary(rec: FsPdeRecord): PdeSummary {
     sessionId: strOrNull(meta.session_id),
     childKind: strOrNull(meta.child_kind),
     workspace: rec.workspace,
+    branch: rec.branch,
+    worktree: rec.worktree,
     steerCount: countSteers(rec.folderPath),
   }
 }
@@ -363,16 +459,21 @@ export interface FsDecomposition {
   root: string
   episode: string | null
   workspace: string
+  branch: string | null
+  worktree: string | null
 }
 
 /**
  * Resolve one decomposition by uuid from disk, or null when no root holds it.
+ * A uuid that is not found may have been made in a worktree since the last
+ * worktree pass, so that pass is run again once before answering null.
  */
 export async function getFsDecomposition(uuid: string): Promise<FsDecomposition | null> {
-  const { records } = scan()
-  const rec =
+  const find = (records: FsPdeRecord[]) =>
     records.find((r) => r.id === uuid) ??
     records.find((r) => path.basename(r.folderPath).endsWith(`--${uuid}`))
+  let rec = find(scan().records)
+  if (!rec && refreshWorktrees()) rec = find(scan().records)
   if (!rec) return null
 
   const decomposition = {
@@ -415,5 +516,7 @@ export async function getFsDecomposition(uuid: string): Promise<FsDecomposition 
     root: rec.root,
     episode: rec.episode,
     workspace: rec.workspace,
+    branch: rec.branch,
+    worktree: rec.worktree,
   }
 }

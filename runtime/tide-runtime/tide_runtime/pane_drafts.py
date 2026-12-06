@@ -280,7 +280,12 @@ def line_that_ran(screen: str, text: str, prompt: re.Pattern[str]) -> str | None
     Added words count only on the most recent command, still naming the session the draft
     names, and not interrupted (``^C``). draft:d05e3cce0b77 (2026-11-22) had its quote closed
     and Enter pressed within one observation: it was recorded ``cleared`` while its session
-    started, and the cockpit lost the way from the draft to that session."""
+    started, and the cockpit lost the way from the draft to that session.
+
+    The most recent command is the last prompt line that holds one: Enter at an empty prompt runs
+    nothing. draft:3e1cea6e0e3c (2026-11-28) had 18 characters added and ran; an Enter on the empty
+    prompt came before the next observation, and the empty line read as the most recent command,
+    so the draft was recorded ``cleared`` with no ``sent`` (jgwill/Miadi#1126)."""
     first = text.split("\n", 1)[0]
     if not first.strip():
         return None
@@ -292,7 +297,7 @@ def line_that_ran(screen: str, text: str, prompt: re.Pattern[str]) -> str | None
         if line in ran:
             return line
     target = team_target(text)
-    last = ran[-1] if ran else ""
+    last = next((line for line in reversed(ran) if line.strip()), "")
     if (target and target["session"] and last.startswith(first) and not last.rstrip().endswith("^C")
             and team_target(last) == target):
         return last

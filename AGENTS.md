@@ -122,9 +122,10 @@ its `change` says. A new prototype gets its row with
 ## Service and Port 3335
 
 Port `3335` is the single public surface and where Guillaume looks. Dev and
-prod contend for it, one occupant at a time. Next builds from the filesystem,
-not git, so untracked work under `app/` and `packages/` ships in a prod build:
-run `git status --short` and state what is shipping before any rebuild.
+prod contend for it, one occupant at a time. Since 2026-12-02 a prod build runs
+in a clean checkout of HEAD (`/a/ws/jgwill/Miadi/3335-build`), so only committed
+work ships; the refresh lists the uncommitted paths it leaves out, and
+`--in-place` ships them (jgwill/Miadi#1178).
 
 The daily dependency refresh, pnpm cooldown rules, and service lifecycle live
 in the `miadi-service-ops` skill (`skills/miadi-service-ops/`). The scripts are
@@ -232,6 +233,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 | `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
 | `skills/miadi-pde-lineage` | before changing miaco's decompose/settle, `@miadi/pde-core`, `@miadi/pde-ui`, `app/pde`, `lib/pde` or the milestone chain: the three decomposition lineages, the phases, the held decisions, the settle loop (jgwill/Miadi#1081) |
 | `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |
+| `skills/open-issues-before-change` | before changing a function or file: open the issues the kin file cites and search open issues for the names you change (jgwill/Miadi#1156 held the answer the code then contradicted) |
 | `skills/software-development/swarm-conductor` | coordinating a multi-pane agent swarm across herdr and tmux |
 | `skills/software-development/miadi-python-typescript-parity-rise` | evolving a feature that has a Python parity route and a TypeScript app surface |
 | `skills/creative/miadi-narrative-clustering-314` | jgwill/Miadi#314 narrative clustering, Story Forms, Story Beats |

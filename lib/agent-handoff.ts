@@ -82,7 +82,7 @@ const LOG_FILE = () => process.env.MIADI_AGENT_HANDOFF_LOG || "/srv/miadi/agent-
 
 export async function handoffSettings(): Promise<HandoffSettings> {
   try {
-    const raw = JSON.parse(await readFile(SETTINGS_FILE(), "utf8")) as Partial<HandoffSettings>;
+    const raw = JSON.parse(await readFile(/*turbopackIgnore: true*/ SETTINGS_FILE(), "utf8")) as Partial<HandoffSettings>;
     return {
       enabled: raw.enabled === true,
       miadi_url: typeof raw.miadi_url === "string" && raw.miadi_url ? raw.miadi_url.replace(/\/+$/, "") : "https://miadi.tail3b11eb.ts.net",
@@ -220,7 +220,7 @@ async function record(r: HandoffRecord): Promise<HandoffRecord> {
 /** Every hand-off a ceremony caused, oldest first. */
 export async function handoffsFor(ceremonyId: string): Promise<HandoffRecord[]> {
   try {
-    return (await readFile(LOG_FILE(), "utf8"))
+    return (await readFile(/*turbopackIgnore: true*/ LOG_FILE(), "utf8"))
       .split("\n")
       .filter(Boolean)
       .map((line) => { try { return JSON.parse(line) as HandoffRecord; } catch { return null; } })

@@ -1,0 +1,41 @@
+[
+  {
+    "role": "human",
+    "kind": "prompt",
+    "text": "Upgrade the DMDF spec and run its tests.",
+    "at": "2026-11-28T21:36:10.000Z"
+  },
+  {
+    "role": "tools",
+    "kind": "tools",
+    "text": "",
+    "at": "2026-11-28T21:36:20.000Z",
+    "tools": [
+      {
+        "name": "REPL",
+        "brief": "Read the spec",
+        "script": 6,
+        "calls": [
+          {
+            "name": "Read",
+            "brief": "/a/rispecs/dmdf.spec.md"
+          }
+        ],
+        "status": "settled"
+      },
+      {
+        "name": "REPL",
+        "brief": "Run the spec tests",
+        "script": 7,
+        "calls": [],
+        "pending": true
+      }
+    ]
+  },
+  {
+    "role": "agent",
+    "kind": "text",
+    "text": "The tests run in script #7. I will read their result when it lands.",
+    "at": "2026-11-28T21:36:51.000Z"
+  }
+]

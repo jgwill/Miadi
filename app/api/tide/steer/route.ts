@@ -5,6 +5,10 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
 import { normalizeSteerMessage, STEER_MAX_HERDR, STEER_MAX_TMUX } from "@/lib/tide-steer-message"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
+import { accountAct, accountSteer, doorPane, typeParts } from "@/lib/account-door"
+import { viewerOf } from "@/lib/cockpit-viewer"
+import { paneSession, sessionGate } from "@/lib/session-gate"
+import { tideAccountAddress } from "@miadi/tide-contract"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
@@ -97,7 +101,12 @@ function humanConsentGate() {
  * The rule and its tests: lib/tide-steer-message.ts.
  */
 
-export async function POST(req: NextRequest) {
+/**
+ * The writer gate as it stood: the response that refuses, or null. A request that carries no
+ * person passes it before its body is read. A signed-in person passes it for their own seat;
+ * a person who holds full trust on the session does not need it (lib/session-gate.ts, M6 D3).
+ */
+async function writerRefusal(req: NextRequest): Promise<Response | null> {
   const denied = await requireApiAccess(req, { write: true });
   if (denied) return denied;
   if (!(await isAuthorizedWriter(req))) {
@@ -120,6 +129,18 @@ export async function POST(req: NextRequest) {
       "[tide/steer] unauthenticated keystroke injection accepted — MIADI_STEER_DEV_BYPASS=1 (non-production only)",
     )
   }
+  return null
+}
+
+export async function POST(req: NextRequest) {
+  // Who is asking is settled before the body is read. A request with no person is judged by
+  // the writer gate here. A signed-in person is judged below, by what they hold on the
+  // session they name (jgwill/Miadi#1165).
+  const signedIn = viewerOf((await personAccess(req).catch(() => null))?.identity ?? null)
+  if (!signedIn) {
+    const refused = await writerRefusal(req)
+    if (refused) return refused
+  }
 
   let body: {
     pane?: unknown
@@ -130,10 +151,27 @@ export async function POST(req: NextRequest) {
     paneLabel?: unknown
     session?: unknown
     key?: unknown
+    account?: unknown
+    expect_session?: unknown
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const { pane, message, submit, preview, multiplexer, paneLabel, session, key } = body
+  const { pane, message, submit, preview, multiplexer, paneLabel, session, key, account, expect_session } = body
+
+  // The session's account is part of its address: `account` names it when it is not the
+  // factory's own. A herdr pane carries no account and keeps the gates it had. A preview is
+  // judged as the act it previews.
+  const named = typeof account === "string" && account.trim() ? account.trim() : null
+  if (named && multiplexer === "herdr") return NextResponse.json({ error: "a herdr pane names no account" }, { status: 400 })
+  const gate = multiplexer === "herdr" ? null : await sessionGate(req, { account: named, pane: typeof pane === "string" ? pane : null }, "write")
+  if (gate && !gate.ok) return gate.response
+  const granted = Boolean(gate?.ok && gate.granted)
+  if (signedIn && !granted) {
+    const refused = await writerRefusal(req)
+    if (refused) return refused
+  }
+  // The account another person's session runs in, when the act goes through the door (lib/account-door.ts).
+  const through = gate?.ok && gate.other ? gate.account : null
 
   // Pressing Enter in a pane is `tide_submit` for a signed-in person, the
   // permission that already covers Enter after delivered marks. The cockpit
@@ -147,12 +185,30 @@ export async function POST(req: NextRequest) {
   // A single key presses Enter only when it is Enter: the arrows move through an
   // agent's choices and confirm nothing.
   const pressesEnter = preview !== true && (key !== undefined ? key === "Enter" : submit !== false)
-  if (pressesEnter) {
+  if (pressesEnter && !granted) {
     const presented = await identityOf(req).catch(() => null)
     const person = presented
       ? (presented.system ? null : presented)
       : ((await personAccess(req).catch(() => null))?.identity ?? null)
     if (person && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+  }
+
+  // The session the person chose. A tmux pane number names a pane only within one account's server,
+  // and tmux gives the number again after it restarts, so the same number can answer for another
+  // session. When the caller names the session it chose, the pane's own tmux is asked which session
+  // the pane sits in now, and nothing is typed or previewed unless they agree.
+  const expected = typeof expect_session === "string" && expect_session.trim() ? expect_session.trim() : null
+  if (expected && gate?.ok && typeof pane === "string" && /^%?\d+$/.test(pane)) {
+    const now = await paneSession(gate.account, gate.other, pane)
+    if (now !== expected) {
+      const where = `pane ${doorPane(pane)}${gate.other ? ` of ${tideAccountAddress(gate.account)}` : ""}`
+      return NextResponse.json({
+        error: now
+          ? `Nothing was typed: ${where} is now in session ${now}, not ${expected}. Refresh the list and choose the session again.`
+          : `Nothing was typed: ${where} is gone. Refresh the list.`,
+        code: "pane_moved", expected_session: expected, current_session: now,
+      }, { status: 409 })
+    }
   }
 
   // One key, to answer an agent's question from the cockpit: move through its
@@ -166,6 +222,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "pane must be a tmux pane index (118) or pane id (%118)" }, { status: 400 })
     }
     try {
+      if (through) {
+        const target = doorPane(pane)
+        if (preview !== true) await accountAct(through.user, { verb: "key", pane: target, key })
+        return NextResponse.json({ mode: preview === true ? "preview" : "sent", result: { target, key, account: tideAccountAddress(through), ...(preview === true ? {} : { sent_at: new Date().toISOString() }) } })
+      }
       if (preview === true) return NextResponse.json({ mode: "preview", result: buildPaneKeyPlan(pane, key) })
       const result = await sendPaneKey(pane, key, { gate: humanConsentGate() })
       return NextResponse.json({ mode: "sent", result })
@@ -276,6 +337,12 @@ export async function POST(req: NextRequest) {
 
   // No manual shell escaping: @miadi/tide invokes tmux via execFile arg-arrays (no shell).
   try {
+    if (through) {
+      // Another account's pane: the root-owned tool types it as that account, part by part.
+      if (preview === true) return NextResponse.json({ mode: "preview", result: { target: doorPane(pane), account: tideAccountAddress(through), parts: typeParts(text).length, submit: withEnter } })
+      const result = await accountSteer(through.user, pane, text, withEnter)
+      return NextResponse.json({ mode: "sent", result: { ...result, account: tideAccountAddress(through) } })
+    }
     if (preview === true) {
       const result = buildSendKeysPlan(pane, text, withEnter)
       return NextResponse.json({ mode: "preview", result })

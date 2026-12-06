@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import json
+import os
 import re
 import shlex
 import subprocess
@@ -352,7 +354,113 @@ RESUME_RULES: dict[str, ResumeRule] = {
 }
 
 
+def started_in_code_mode(path: str) -> bool:
+    """True when the transcript's last ``repl-mode`` record says Code Mode: Claude writes
+    ``{"type":"repl-mode","replMode":true}`` when such a session starts, and refuses to resume it
+    without CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1."""
+    mode = False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if '"repl-mode"' not in line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(record, dict) and record.get("type") == "repl-mode":
+                    mode = bool(record.get("replMode"))
+    except OSError:
+        return False
+    return mode
+
+
+def claude_in_code_mode(agent: dict, home: Path | None = None) -> bool:
+    """Whether a Claude agent must be resumed in Code Mode: its process had the variable (read
+    while it ran), or its transcript says it was started so (an agent found only on the binding
+    line, whose process is gone)."""
+    if agent.get("code_mode"):
+        return True
+    if str(agent.get("kind") or AGENT) != AGENT:
+        return False
+    path = str(agent.get("transcript_path") or "")
+    session_id = str(agent.get("session_id") or "")
+    if not path and session_id:
+        found = sorted((home or Path.home()).glob(f".claude/projects/*/{session_id}.jsonl"))
+        path = str(found[0]) if found else ""
+    return bool(path) and started_in_code_mode(path)
+
+
+MODEL_FALLBACK = "opus"
+
+
+def account_model(model: str, *, state_path: Path | None = None, environ: dict | None = None) -> str:
+    """The model a resume can run on this account.
+
+    A model the plan reaches only with usage credits (Fable, Mythos: Claude Code's cached
+    ``tengu_usage_overage_included_models``) becomes ``MIADI_TIDE_MODEL_FALLBACK`` (opus) when Claude
+    Code's cached account says it cannot pay with credits (``credits_can_pay`` no). Otherwise Claude Code
+    stops the resumed session at "Fable now runs on usage credits" before its first prompt: on 2026-12-05,
+    after two crashes, the Episode 587 companion and ten other sessions waited there for a person's Enter.
+    ``MIADI_TIDE_KEEP_MODEL=1`` keeps every model as launched.
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get("MIADI_TIDE_KEEP_MODEL") == "1" or not model:
+        return model
+    try:
+        state = json.loads((state_path or Path.home() / ".claude.json").read_text())
+    except (OSError, ValueError):
+        return model
+    utilization = ((state.get("cachedUsageUtilization") or {}).get("utilization") or {})
+    can_pay = str((utilization.get("extra_usage") or {}).get("credits_can_pay") or "").lower()
+    if can_pay not in ("no", "false"):
+        return model
+    flags = state.get("cachedFeatureFlags") or state.get("cachedGrowthBookFeatures") or {}
+    names = flags.get("tengu_usage_overage_included_models") or ["Fable"]
+    families = {str(name).split()[0].lower() for name in names if str(name).strip()}
+    if any(family in model.lower() for family in families):
+        return environ.get("MIADI_TIDE_MODEL_FALLBACK") or MODEL_FALLBACK
+    return model
+
+
+def with_account_model(command: list[str], **kwargs) -> tuple[list[str], str]:
+    """``command`` with each ``--model`` the account cannot run replaced (``account_model``), and a note."""
+    out: list[str] = []
+    notes: list[str] = []
+    i = 0
+    while i < len(command):
+        arg = command[i]
+        if arg == "--model" and i + 1 < len(command):
+            model = account_model(command[i + 1], **kwargs)
+            if model != command[i + 1]:
+                notes.append(f"{command[i + 1]} -> {model}, no usage credits")
+            out += [arg, model]
+            i += 2
+            continue
+        if arg.startswith("--model="):
+            before = arg.split("=", 1)[1]
+            model = account_model(before, **kwargs)
+            if model != before:
+                notes.append(f"{before} -> {model}, no usage credits")
+            out.append(f"--model={model}")
+            i += 1
+            continue
+        out.append(arg)
+        i += 1
+    return out, "; ".join(notes)
+
+
 def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]:
+    """``_resume_argv``, with a model the account cannot run replaced for a Claude session."""
+    command, how = _resume_argv(agent, launchers)
+    if command and str(agent.get("kind") or AGENT) == AGENT:
+        command, note = with_account_model(command)
+        if note:
+            how = f"{how}; model {note}"
+    return command, how
+
+
+def _resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]:
     """The command that resumes ``agent`` with its tools, and how it was chosen.
 
     An empty command means tide cannot resume this agent. The second value says why.

@@ -1,0 +1,372 @@
+{
+  "settings": {
+    "namespace": "miadi.factory",
+    "name": "ReturningTidePlace",
+    "description": "Where one agent session goes when gaia comes back from a crash or a reboot: back first as a duty, in the first wave, in a plan an administrator answers, relaunched quietly, kept down, waiting for an administrator, or offered to close because its work is done. And whether it gets a wake-up message.",
+    "notes": "Drawn on 2026-12-04 in Episode 588 (miadi-chronicle://588), which continues Episode 587, to smcraft rispec 85 (Weaverbird, the State Loom decision model). Guillaume asked that the Sessions cockpit of jgwill/Miadi#1190 be based on an executable decision model. Phase 1 of Returning Tide (jgwill/Miadi#1183, tide 0.9.96) decides with fixed rules in tide_runtime/agent_restore.py: duties, then the first wave of sessions a person steered within 24 h, then the rest, and sessions silent for 7 days stay down. This model keeps those rules as the table `place` and adds what fixed rules cannot see: whether the session's last turn waits on a person, whether its work is finished, whether it is a listener seat, and whether the person's current situation names its work. Jev answers those four from the session's own words. The three boot modes are the options O1, O2 and O3 of D10 on the walk-through page. The bars are phase 1's settings and starting lines for Jev's answers; no ruling has moved them. Version 0.2.0 (same day): `in_focus` asks whether the situation names the session itself or its work. In 0.1.0 it asked about the work only, and Jev scored 0.28 for episode-587-mia-companion although the situation names that session.",
+    "version": "0.2.0"
+  },
+  "inputs": [
+    {
+      "name": "session",
+      "description": "The session's record: its tmux name, account, agent, team, episode and folder, from the binding line."
+    },
+    {
+      "name": "last_turn",
+      "description": "The end of the session's last assistant turn before the cut, at most 2,000 characters, from its transcript."
+    },
+    {
+      "name": "situation",
+      "description": "What the person is doing when gaia comes back: their latest words to the factory, or the episode they work in."
+    },
+    {
+      "name": "mode",
+      "type": "string",
+      "description": "The boot policy chosen in the cockpit: steered_first (O1), duties_only (O2) or proposed_plan (O3)."
+    },
+    {
+      "name": "duty",
+      "type": "boolean",
+      "description": "true when tide's duties.json names this session as a standing duty."
+    },
+    {
+      "name": "pin",
+      "type": "string",
+      "description": "always, never or none: an administrator's pin on this session in the cockpit."
+    },
+    {
+      "name": "steered_hours",
+      "type": "number",
+      "description": "Hours between a person's last prompt to this session and the cut, from the steering line. 9999 when no person ever steered it."
+    },
+    {
+      "name": "steered_rank",
+      "type": "number",
+      "description": "Its rank among the sessions a person steered, 1 for the most recent. 9999 when no person steered it."
+    },
+    {
+      "name": "silent_days",
+      "type": "number",
+      "description": "Days between its last message and the cut."
+    }
+  ],
+  "knowledge": [
+    {
+      "name": "ReturningTideStatus",
+      "kind": "source",
+      "ref": "jgwill/Miadi rispecs/tide-runtime/returning-tide/STATUS.md",
+      "description": "Phase 1 as built and the 21:13 boot of 2026-12-03 replayed: 24 relaunched, 25 kept down, 2 wake-up messages."
+    },
+    {
+      "name": "SessionsCockpit",
+      "kind": "source",
+      "ref": "https://claude.ai/artifact/FFVWXmHB1PAk1JBVzk8zhb",
+      "description": "The walk-through of the Sessions tab: the data model, the events, the commands and the decisions D10 to D15."
+    },
+    {
+      "name": "SunwiseLaw",
+      "kind": "authority",
+      "ref": "/etc/claude-code/CLAUDE.md",
+      "description": "A live session is a relation. Closing it happens with it, its record kept, and the decision and its actor are recorded."
+    }
+  ],
+  "bars": [
+    {
+      "name": "yes_at",
+      "value": 0.7,
+      "calibrated_from": 0,
+      "description": "A noul at or above it counts as yes. A starting line until twenty rulings exist."
+    },
+    {
+      "name": "first_wave",
+      "value": 6,
+      "calibrated_from": 0,
+      "description": "How many steered sessions come back in the first wave. Phase 1's MIADI_TIDE_FIRST_WAVE."
+    },
+    {
+      "name": "steered_within_hours",
+      "value": 24,
+      "calibrated_from": 0,
+      "description": "How recent a person's steer must be for the first wave. Phase 1's MIADI_TIDE_STEERED_WITHIN_HOURS."
+    },
+    {
+      "name": "cold_days",
+      "value": 7,
+      "calibrated_from": 0,
+      "description": "Days without a message after which a session stays down. Phase 1's --cold-days."
+    }
+  ],
+  "decisions": [
+    {
+      "name": "waits_on_person",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Does `last_turn` end by asking a person something: a question, a plan or a choice to approve, a check to run, so that the session cannot go on without a person's answer?",
+        "criteria": {
+          "true": "The last turn ends waiting on a person's answer.",
+          "false": "The last turn asks nothing of a person, or the session can go on alone."
+        }
+      },
+      "requires": [
+        "session",
+        "last_turn"
+      ],
+      "knowledge": [
+        "ReturningTideStatus"
+      ]
+    },
+    {
+      "name": "finished",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Does `last_turn` report the session's work as done, committed and pushed or delivered, with nothing left for this session to do?",
+        "criteria": {
+          "true": "The session's work is done and nothing is left for it.",
+          "false": "Work is left for this session, or the last turn does not say."
+        }
+      },
+      "requires": [
+        "session",
+        "last_turn"
+      ],
+      "knowledge": [
+        "ReturningTideStatus"
+      ],
+      "authority": [
+        "SunwiseLaw"
+      ]
+    },
+    {
+      "name": "listener",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Is `session` a seat whose use is to hear a person or a mailbox and answer: an episode companion, a mail watch, a witness or a listener?",
+        "criteria": {
+          "true": "The session is a listener seat.",
+          "false": "The session does a task and is not a listener."
+        }
+      },
+      "requires": [
+        "session",
+        "last_turn"
+      ],
+      "knowledge": [
+        "SessionsCockpit"
+      ]
+    },
+    {
+      "name": "in_focus",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Does `situation` name this session, by its tmux name or its episode, or name its work, issue or repository, as what the person is attending to now?",
+        "criteria": {
+          "true": "The situation names this session or its work.",
+          "false": "The situation names other sessions and other work."
+        }
+      },
+      "requires": [
+        "session",
+        "last_turn",
+        "situation"
+      ],
+      "knowledge": [
+        "SessionsCockpit"
+      ]
+    },
+    {
+      "name": "place",
+      "logic": {
+        "kind": "table",
+        "hit": "first",
+        "rules": [
+          {
+            "when": "it is a standing duty",
+            "if": "duty == true",
+            "then": "duty"
+          },
+          {
+            "when": "an administrator pinned it to always come back",
+            "if": "pin == \"always\"",
+            "then": "first_wave"
+          },
+          {
+            "when": "an administrator pinned it to never come back by policy",
+            "if": "pin == \"never\"",
+            "then": "kept_down"
+          },
+          {
+            "when": "its work is done and it asks nothing of a person",
+            "if": "finished.yes >= yes_at and waits_on_person.yes < yes_at",
+            "then": "offer_close"
+          },
+          {
+            "when": "the policy is duties only",
+            "if": "mode == \"duties_only\"",
+            "then": "waits"
+          },
+          {
+            "when": "the person's situation names its work, under the proposed plan",
+            "if": "in_focus.yes >= yes_at and mode == \"proposed_plan\"",
+            "then": "in_plan"
+          },
+          {
+            "when": "the person's situation names its work",
+            "if": "in_focus.yes >= yes_at",
+            "then": "first_wave"
+          },
+          {
+            "when": "a person steered it recently and it ranks in the first wave, under the proposed plan",
+            "if": "steered_hours <= steered_within_hours and steered_rank <= first_wave and mode == \"proposed_plan\"",
+            "then": "in_plan"
+          },
+          {
+            "when": "a person steered it recently and it ranks in the first wave",
+            "if": "steered_hours <= steered_within_hours and steered_rank <= first_wave",
+            "then": "first_wave"
+          },
+          {
+            "when": "it has been silent for the cold days",
+            "if": "silent_days >= cold_days",
+            "then": "kept_down"
+          },
+          {
+            "when": "the proposed plan leaves it out",
+            "if": "mode == \"proposed_plan\"",
+            "then": "waits"
+          },
+          {
+            "when": "otherwise",
+            "if": "otherwise",
+            "then": "relaunched_quiet"
+          }
+        ],
+        "failure": {
+          "then": "waits",
+          "description": "Without Jev's answers a session waits for an administrator: nothing restarts on a guess."
+        }
+      },
+      "requires": [
+        "duty",
+        "pin",
+        "mode",
+        "steered_hours",
+        "steered_rank",
+        "silent_days",
+        "waits_on_person",
+        "finished",
+        "in_focus"
+      ],
+      "knowledge": [
+        "ReturningTideStatus",
+        "SessionsCockpit"
+      ],
+      "authority": [
+        "SunwiseLaw"
+      ],
+      "outcomes": [
+        "duty",
+        "first_wave",
+        "in_plan",
+        "relaunched_quiet",
+        "kept_down",
+        "waits",
+        "offer_close"
+      ]
+    },
+    {
+      "name": "wake",
+      "logic": {
+        "kind": "table",
+        "hit": "first",
+        "rules": [
+          {
+            "when": "it comes back first or in the first wave and its last turn waits on a person",
+            "if": "(place.outcome == \"duty\" or place.outcome == \"first_wave\") and waits_on_person.yes >= yes_at",
+            "then": "leave_question"
+          },
+          {
+            "when": "it comes back first or in the first wave",
+            "if": "place.outcome == \"duty\" or place.outcome == \"first_wave\"",
+            "then": "briefing"
+          },
+          {
+            "when": "it is a listener the plan brings back",
+            "if": "place.outcome == \"in_plan\" and listener.yes >= yes_at",
+            "then": "briefing"
+          },
+          {
+            "when": "otherwise",
+            "if": "otherwise",
+            "then": "none"
+          }
+        ],
+        "failure": {
+          "then": "none",
+          "description": "Without an answer, no message is typed into a session."
+        }
+      },
+      "requires": [
+        "place",
+        "waits_on_person",
+        "listener"
+      ],
+      "knowledge": [
+        "ReturningTideStatus"
+      ],
+      "outcomes": [
+        "briefing",
+        "leave_question",
+        "none"
+      ]
+    },
+    {
+      "name": "ruling",
+      "logic": {
+        "kind": "person",
+        "who": "an administrator in the cockpit's Sessions tab, by restore, suspend, pin or close",
+        "description": "Written beside the decision it answers. The latest one is in force, and it names its actor."
+      },
+      "requires": [
+        "place"
+      ],
+      "authority": [
+        "SunwiseLaw"
+      ],
+      "outcomes": [
+        "duty",
+        "first_wave",
+        "in_plan",
+        "relaunched_quiet",
+        "kept_down",
+        "waits",
+        "offer_close"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "session",
+      "questions": [
+        "waits_on_person",
+        "finished",
+        "listener",
+        "in_focus"
+      ],
+      "description": "One request per session. The four questions see the same three inputs, and each is answered without the others."
+    }
+  ],
+  "binding": {
+    "model": "jev-1.14.0",
+    "credentials": "JEV_AI_API_KEY"
+  },
+  "rulings": {
+    "ledger": "~/.miadi/decisions/returning-tide-place.jsonl",
+    "key": "decision_id",
+    "bar_after": 20,
+    "decision": "ruling"
+  }
+}

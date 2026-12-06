@@ -2,7 +2,7 @@
 // the hubs it registers) and the session inventory. Read-only; nothing here
 // writes a mapping or a record.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
 import { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE, SHIPPED_PACKAGES } from "./shipped-capabilities";
 import { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
@@ -11,9 +11,9 @@ import { parseWhere, type RepositoryWhere } from "./hosts";
 import { CAPABILITY_STAGES, CapabilityFacetSchema, type CapabilityFacet, type CapabilityStage } from "@medicine-wheel/capabilities";
 import { CAPABILITY_KINDS, capabilitiesOf, capabilityAddress, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
-import { join } from "node:path";
-import { findMappingDir, readHub } from "@medicine-wheel/developer-repository-mapping/node";
-import { parseJsonl, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
+import { dirname, join, resolve } from "node:path";
+import { findMappingDir, originRepository, readHub, readRepositoryCapabilities } from "@medicine-wheel/developer-repository-mapping/node";
+import { CAPABILITY_FILE, CAPABILITY_FILE_SCHEMA, parseJsonl, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
 import { capabilitySessions, listRepositories, repositoryView, sessionsByRepository, type CapabilitySession, type SessionsByRepository } from "./join";
 import { lineageGraph, lineageOf, parseLineage, type LineageEdge, type LineageGraph, type RepositoryLineage } from "./lineage";
@@ -31,14 +31,68 @@ export function hubPath(env: Env = process.env): string | undefined {
   return env.MIADI_REPOSITORY_MAPPING_HUB?.trim() || undefined;
 }
 
+/**
+ * The folders that hold clones on this host, each as `<root>/<owner>/<name>` or
+ * `<root>/<name>`: `MIADI_REPOSITORY_CLONES`, colon-separated. Unset, the
+ * folders around the hub clone: `…/repos/jgwill/jgwill` sits beside its owner's
+ * other clones, so its parent holds `<name>` and its grandparent `<owner>/<name>`.
+ * With no hub either, none: a repository is then read only from a clone a person names.
+ */
+export function cloneRoots(env: Env = process.env): string[] {
+  const named = env.MIADI_REPOSITORY_CLONES?.split(":").map((root) => root.trim()).filter(Boolean);
+  if (named?.length) return named;
+  const hub = hubPath(env);
+  if (!hub) return [];
+  const clone = resolve(hub.replace(/\/\.miadi\/repository-mapping\/?$/, ""));
+  return [dirname(clone), dirname(dirname(clone))];
+}
+
+/**
+ * The clone of a repository under the roots: the first folder that is a git
+ * repository whose `origin` names it, compared case-folded. A folder of the
+ * right name that is a clone of something else is never read as it.
+ */
+export async function findRepositoryClone(repository: string, roots: readonly string[] = cloneRoots()): Promise<string | undefined> {
+  const id = (repository.startsWith("repository:") ? repository : `repository:${repository}`).toLowerCase();
+  const [owner, name] = id.slice("repository:".length).split("/");
+  if (!owner || !name) return undefined;
+  for (const root of roots) {
+    for (const candidate of [join(root, owner, name), join(root, name)]) {
+      if (!existsSync(join(candidate, ".git"))) continue;
+      if ((await originRepository(candidate))?.toLowerCase() === id) return candidate;
+    }
+    // Folder names keep the repository's own spelling (jgwill/Miadi): match the remote, not the case of the path.
+    for (const dir of [join(root, owner), root]) {
+      let entries: string[] = [];
+      try {
+        entries = existsSync(dir) ? readdirSync(dir) : [];
+      } catch {
+        entries = [];
+      }
+      for (const entry of entries) {
+        if (entry.toLowerCase() !== name) continue;
+        const candidate = join(dir, entry);
+        if (existsSync(join(candidate, ".git")) && (await originRepository(candidate))?.toLowerCase() === id) return candidate;
+      }
+    }
+  }
+  return undefined;
+}
+
 export interface ReadOptions {
+  /** the clone to read one repository's capabilities from, instead of looking for it under {@link cloneRoots} */
+  clone?: string;
+  /** the folders to look for a repository's clone in; default {@link cloneRoots} */
+  clones?: string[];
+  /** `repositoryDetail`: read the repository's clone on this host for what it provides. Off by default: it runs git for each file the scan reads. */
+  live?: boolean;
   /** hub clone or mapping folder; default {@link hubPath} */
   hub?: string;
   /** inventory directory; default {@link inventoryDir} */
   inventory?: string;
   /** a lineage JSONL read before the shipped one; default `MIADI_REPOSITORY_LINEAGE` */
   lineage?: string;
-  /** a capability JSONL read before the shipped rows; default `MIADI_REPOSITORY_CAPABILITIES` */
+  /** a capability map (`mw-repomap capabilities map --out`) read before the shipped rows; default `MIADI_REPOSITORY_CAPABILITIES` */
   capabilities?: string;
   /** a where JSONL (`miadi-repomap where --write`) read before the shipped readings; default `MIADI_REPOSITORY_HOSTS` */
   hosts?: string;
@@ -57,7 +111,7 @@ export function readWhere(path: string | undefined = process.env.MIADI_REPOSITOR
   const unread: MappingIssue[] = [];
   if (path) {
     try {
-      texts.push({ text: readFileSync(path, "utf8"), source: path });
+      texts.push({ text: readFileSync(/*turbopackIgnore: true*/ path, "utf8"), source: path });
     } catch (error) {
       unread.push({ severity: "error", file: path, message: `hosts not read: ${(error as Error).message}` });
     }
@@ -127,9 +181,15 @@ export function readCapabilities(
   const sources: { rows: unknown[]; source: string }[] = [];
   if (path) {
     try {
-      const parsed = parseJsonl(readFileSync(path, "utf8"), CapabilityFacetSchema, path);
-      issues.push(...parsed.issues);
-      sources.push({ rows: parsed.rows, source: path });
+      const text = readFileSync(/*turbopackIgnore: true*/ path, "utf8");
+      if (isRepositoryCapabilityFile(text)) {
+        // One line instead of an error on every row: the two files hold different rows.
+        issues.push({ severity: "error", file: path, message: OWN_FILE_NOT_A_MAP });
+      } else {
+        const parsed = parseJsonl(text, CapabilityFacetSchema, path);
+        issues.push(...parsed.issues);
+        sources.push({ rows: parsed.rows, source: path });
+      }
     } catch (error) {
       issues.push({ severity: "error", file: path, message: `capabilities not read: ${(error as Error).message}` });
     }
@@ -158,6 +218,20 @@ export function readCapabilities(
   return { from: sources.map((s) => s.source), scans: SHIPPED_CAPABILITIES_SCANS, capabilities, issues };
 }
 
+/** What `--capabilities` and `MIADI_REPOSITORY_CAPABILITIES` are told when they are given a repository's own file. */
+export const OWN_FILE_NOT_A_MAP =
+  `this is a repository's own ${CAPABILITY_FILE}, not a capability map. A map holds one row per capability and provider, written by "mw-repomap capabilities map <clone>... --out <file>". To read one repository from its clone: miadi-repomap capabilities <owner/name> --clone <clone>`;
+
+/** True for the text of a repository's own capability file: its first line is that format's header. */
+export function isRepositoryCapabilityFile(text: string): boolean {
+  const first = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+  try {
+    return (JSON.parse(first) as { schema?: unknown })?.schema === CAPABILITY_FILE_SCHEMA;
+  } catch {
+    return false;
+  }
+}
+
 export interface CapabilitiesAnswer {
   from: string[];
   scans: typeof SHIPPED_CAPABILITIES_SCANS;
@@ -183,7 +257,87 @@ export const stageOf = (c: CapabilityFacet): CapabilityStage | "unstated" => c.s
  * With `stage`, only the capabilities at that stage: `specified` lists what is written down and not yet built.
  */
 export function repositoryCapabilities(repository?: string, options: Pick<ReadOptions, "capabilities"> & { stage?: CapabilityStage | "unstated" } = {}): CapabilitiesAnswer {
+  return answerCapabilities(readCapabilities(options.capabilities), repository, options.stage);
+}
+
+/** One repository's capabilities as its clone holds them at one commit. */
+export interface CloneReading {
+  /** the clone read */
+  clone: string;
+  /** `repository:<owner>/<name>`, as the clone's origin names it */
+  repository: string;
+  ref: string;
+  commit: string;
+  /** `file` when the commit holds the repository's own capability file, `scan` when only its files were read */
+  source: "file" | "scan";
+  capabilities: CapabilityFacet[];
+  issues: MappingIssue[];
+}
+
+/**
+ * Read one repository from its clone on this host: the clone named, else the
+ * one found under {@link cloneRoots}. Its own committed capability file first,
+ * merged with what the commit's files say, at its default branch as last
+ * fetched. Undefined when this host holds no clone of it. A clone named that
+ * is another repository's is an error and is not read.
+ */
+export async function readCloneCapabilities(
+  repository: string,
+  options: Pick<ReadOptions, "clone" | "clones"> & { ref?: string; observedBy?: string } = {},
+): Promise<CloneReading | { clone: string; error: string } | undefined> {
+  const id = repository.startsWith("repository:") ? repository : `repository:${repository}`;
+  const clone = options.clone ?? (await findRepositoryClone(id, options.clones ?? cloneRoots()));
+  if (!clone) return undefined;
+  try {
+    const read = await readRepositoryCapabilities(clone, { ...(options.ref ? { ref: options.ref } : {}), observedBy: options.observedBy ?? "miadi-repomap" });
+    if (read.repository.toLowerCase() !== id.toLowerCase()) {
+      return { clone, error: `${clone} is a clone of ${read.repository.replace(/^repository:/, "")}, not of ${id.replace(/^repository:/, "")}` };
+    }
+    return { clone, repository: read.repository, ref: read.ref, commit: read.commit, source: read.source, capabilities: read.capabilities, issues: read.issues };
+  } catch (error) {
+    return { clone, error: (error as Error).message };
+  }
+}
+
+/** A map's rows with one repository's replaced by what its clone says: the clone speaks for its repository. */
+function withClone(read: CapabilitiesRead, reading: CloneReading): CapabilitiesRead {
+  const id = reading.repository.toLowerCase();
+  const others = read.capabilities.filter((c) => !c.providedBy.some((p) => p.toLowerCase() === id));
+  const where = `${reading.clone} @ ${reading.commit.slice(0, 12)} (${reading.source === "file" ? `its own ${CAPABILITY_FILE}` : "its files; it holds no capability file"})`;
+  return {
+    ...read,
+    from: [where, ...read.from],
+    capabilities: [...reading.capabilities, ...others],
+    issues: [...reading.issues.map((i) => ({ ...i, file: `${reading.repository.replace(/^repository:/, "")}:${i.file ?? ""}` })), ...read.issues],
+  };
+}
+
+/**
+ * "What does this repository provide?", read from its clone on this host when
+ * there is one (jgwill/Miadi#1148): a repository that committed its own
+ * capability file is shown as that file says, with no map made by hand. With no
+ * clone, or no repository, the answer is {@link repositoryCapabilities}'s.
+ */
+export async function repositoryCapabilitiesLive(
+  repository?: string,
+  options: Pick<ReadOptions, "capabilities" | "clone" | "clones"> & { stage?: CapabilityStage | "unstated"; ref?: string; observedBy?: string } = {},
+): Promise<CapabilitiesAnswer & { clone?: Pick<CloneReading, "clone" | "ref" | "commit" | "source"> }> {
   const read = readCapabilities(options.capabilities);
+  if (!repository) return answerCapabilities(read, repository, options.stage);
+  const reading = await readCloneCapabilities(repository, options);
+  if (!reading) return answerCapabilities(read, repository, options.stage);
+  if ("error" in reading) {
+    const answer = answerCapabilities(read, repository, options.stage);
+    return { ...answer, issues: [{ severity: "error", file: reading.clone, message: `the clone was not read: ${reading.error}` }, ...answer.issues] };
+  }
+  return {
+    ...answerCapabilities(withClone(read, reading), repository, options.stage),
+    clone: { clone: reading.clone, ref: reading.ref, commit: reading.commit, source: reading.source },
+  };
+}
+
+function answerCapabilities(read: CapabilitiesRead, repository: string | undefined, stage: CapabilityStage | "unstated" | undefined): CapabilitiesAnswer {
+  const options = { stage };
   const id = repository ? (repository.startsWith("repository:") ? repository : `repository:${repository}`) : undefined;
   const provided = id ? capabilitiesOf(id, read.capabilities) : read.capabilities;
   const stages = Object.fromEntries([...CAPABILITY_STAGES, "unstated"].map((k) => [k, 0])) as Record<CapabilityStage | "unstated", number>;
@@ -289,7 +443,7 @@ export function readLineage(path: string | undefined = process.env.MIADI_REPOSIT
   const unread: MappingIssue[] = [];
   if (path) {
     try {
-      texts.push({ text: readFileSync(path, "utf8"), source: path });
+      texts.push({ text: readFileSync(/*turbopackIgnore: true*/ path, "utf8"), source: path });
     } catch (error) {
       unread.push({ severity: "error", file: path, message: `lineage not read: ${(error as Error).message}` });
     }
@@ -352,6 +506,9 @@ export async function repositoryDetail(
   options: ReadOptions = {},
 ): Promise<{ hub: HubState; inventory: InventoryState; repository?: RepositoryView }> {
   const read = await readMapper(options);
+  // The repository asked about is read from its clone on this host when there is one: its own committed file speaks first.
+  const reading = options.live || options.clone ? await readCloneCapabilities(repository, options) : undefined;
+  if (reading && !("error" in reading)) read.capabilities = withClone(read.capabilities, reading);
   const view = repositoryView(
     repository,
     read.mapping,

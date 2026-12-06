@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# Session continuity in the swarm container, where no systemd runs.
+#
+# On a Miadi host, `miadi-terminal enable restore` turns on systemd user units: tmux-server.service
+# (the server starts at boot, tmux-continuum restores the last save, and tide brings the agents
+# back), tmux-save.timer (a save every 15 minutes) and tmux-server-watch.timer (a server that ended
+# comes back). This script does their work here with the package's own files:
+# /usr/share/miadi-terminal/session-continuity/ for the tmux settings and hooks, and the tmux
+# plugins the image holds at /usr/share/miadi-swarm/tmux-plugins. miadi-swarm-entrypoint runs
+# `supervise` at start and `save` on `docker stop`, as tmux-server.service's ExecStop saves before
+# the server ends. tide's daemon, which takes the snapshots a restore reads, is the entrypoint's.
+#
+#   miadi-swarm-tmux setup      link the image's plugins into ~/.tmux/plugins and add the restore
+#                               line to ~/.tmux.conf, the line `miadi-terminal enable restore` writes
+#   miadi-swarm-tmux start      start the server, which restores the last save; lifts a hold
+#   miadi-swarm-tmux save       save the sessions now
+#   miadi-swarm-tmux stop       save, hold the watch, and end the server (and every agent in it)
+#   miadi-swarm-tmux watch      one check: a server that ended while agents ran comes back
+#   miadi-swarm-tmux supervise  setup and start, then watch every minute and save every 15 minutes
+#   miadi-swarm-tmux status     the server, its sessions, the last save, the last restore, the agents
+#
+# Its log is ~/.miadi/navigator/restore/swarm-tmux.log, beside the logs of tide's restores.
+#   MIADI_SWARM_TMUX_SAVE_SECONDS   between saves (default 900, tmux-save.timer's 15 minutes)
+#   MIADI_SWARM_TMUX_WATCH_SECONDS  between watches (default 60, tmux-server-watch.timer's minute)
+#   MIADI_TMUX_WATCH_MAX            servers the watch starts in an hour at most (default 3)
+set -u
+unset TMUX TMUX_PANE
+
+PLUGINS_SRC=/usr/share/miadi-swarm/tmux-plugins
+PLUGINS=$HOME/.tmux/plugins
+CONF=$HOME/.tmux.conf
+CONTINUITY_CONF=/usr/share/miadi-terminal/session-continuity/session-continuity.conf
+# Exactly the line miadi-terminal writes, so `miadi-terminal status` reads restore as configured.
+CONTINUITY_LINE="source-file $CONTINUITY_CONF  # miadi-terminal restore"
+GAIA_BLOCK="# >>> gaia tmux operator workrooms >>>"
+SAVES=$HOME/.local/share/tmux/resurrect
+NAVIGATOR=${MIADI_HOME:-$HOME/.miadi/navigator}
+STATE=$NAVIGATOR/restore
+LOG=$STATE/swarm-tmux.log
+HOLD=$STATE/swarm-tmux.hold
+STARTS=$STATE/swarm-tmux.starts
+SOCKET="${TMUX_TMPDIR:-/tmp}/tmux-$(id -u)/default"
+SAVE_EVERY=${MIADI_SWARM_TMUX_SAVE_SECONDS:-900}
+WATCH_EVERY=${MIADI_SWARM_TMUX_WATCH_SECONDS:-60}
+WATCH_MAX=${MIADI_TMUX_WATCH_MAX:-3}
+
+say() {
+  mkdir -p "$STATE"
+  echo "$(date -Is) $*" >>"$LOG"
+  echo "miadi-swarm-tmux: $*"
+}
+
+# running, gone (an ended server left its socket), absent (no socket), ending (shut down, held by
+# a client), or unknown: the same reading as miadi-terminal's server-watch.sh.
+server_state() {
+  local answer
+  answer=$(tmux -S "$SOCKET" has-session 2>&1) && { echo running; return; }
+  case $answer in
+    "no server running"*) echo gone ;;
+    "error connecting to"*"No such file or directory"*) echo absent ;;
+    "server exited"*) echo ending ;;
+    *) echo "unknown: $answer" ;;
+  esac
+}
+
+setup() {
+  local p
+  mkdir -p "$PLUGINS"
+  # A plugin the account already has, cloned or linked, is left as it is.
+  for p in tpm tmux-resurrect tmux-continuum; do
+    [ -e "$PLUGINS/$p" ] || [ -L "$PLUGINS/$p" ] || ln -s "$PLUGINS_SRC/$p" "$PLUGINS/$p"
+  done
+  if [ -f "$CONF" ] && grep -qF -e "$CONTINUITY_LINE" -e "$GAIA_BLOCK" "$CONF"; then
+    return 0
+  fi
+  # A config that loads these plugins its own way would make continuum restore twice: on gaia,
+  # 2026-10-03, four restores split 32 empty panes into 19 sessions. That config is left alone.
+  if [ -f "$CONF" ] && grep -qE "@plugin +['\"]tmux-plugins/(tpm|tmux-resurrect|tmux-continuum)['\"]|tpm/tpm" "$CONF"; then
+    say "$CONF loads the tmux plugins itself: the restore line is not added (miadi-terminal enable restore moves them)"
+    return 0
+  fi
+  echo "$CONTINUITY_LINE" >>"$CONF"
+  say "restore enabled in $CONF"
+}
+
+start() {
+  rm -f "$HOLD"
+  [ "$(server_state)" = running ] && return 0
+  setup
+  # As tmux-server.service's ExecStartPre: a crash in the middle of a save can leave `last`
+  # naming a file that never reached the disk. Point it at the newest save on disk.
+  if [ ! -e "$SAVES/last" ]; then
+    local newest
+    newest=$(ls -t "$SAVES"/tmux_resurrect_*.txt 2>/dev/null | head -n 1)
+    [ -n "$newest" ] && ln -sfn "$(basename "$newest")" "$SAVES/last"
+  fi
+  local save
+  save=$(readlink "$SAVES/last" 2>/dev/null)
+  say "starting the tmux server: tmux-continuum restores ${save:-nothing, there is no save yet}, then tide brings the agents back"
+  # Started as `tmux`, through env, as the unit does: continuum counts the processes named tmux
+  # to decide whether this is the first server. Session 0 starts it; tmux-resurrect removes it
+  # once it restores from scratch.
+  (cd "$HOME" && env tmux new-session -d -c "$HOME") || { say "tmux new-session failed"; return 1; }
+}
+
+save() {
+  [ "$(server_state)" = running ] || return 0
+  # A server started without session-continuity.conf saves into another folder, which the next
+  # restore does not read (miadi-terminal's switch-over steps set the same option).
+  tmux set-option -g @resurrect-dir "$SAVES"
+  # A save names its file by the second. A second save in the same second, with nothing changed
+  # (a stop right after the 15-minute save), writes that same file, finds it equal to `last` and
+  # removes it: `last` is left naming nothing and the next start restores nothing (seen in this
+  # script's test, 2026-11-27). So the second is waited out.
+  if [ "$(readlink "$SAVES/last" 2>/dev/null)" = "tmux_resurrect_$(date +%Y%m%dT%H%M%S).txt" ]; then
+    sleep 1
+  fi
+  if ! tmux run-shell "$PLUGINS/tmux-resurrect/scripts/save.sh quiet"; then
+    say "the save failed"
+    return 1
+  fi
+  # On disk now rather than at the next writeback, so a crash minutes later keeps it.
+  sync -f "$SAVES/last" 2>/dev/null || sync
+}
+
+stop() {
+  save
+  mkdir -p "$STATE"
+  date -Is >"$HOLD"
+  say "held: the watch starts no server until miadi-swarm-tmux start"
+  [ "$(server_state)" = running ] && tmux kill-server
+  return 0
+}
+
+# tide's last snapshot with panes names a running agent: the query server-watch.sh makes.
+agents_were_running() {
+  python3 - "$NAVIGATOR/context/snapshots.sqlite3" 2>/dev/null <<'PY'
+import json, sqlite3, sys
+conn = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True, timeout=5)
+for (payload,) in conn.execute("SELECT payload FROM context_snapshots ORDER BY timestamp_epoch DESC LIMIT 3000"):
+    terminals = json.loads(payload).get("terminals")
+    if terminals:
+        sys.exit(0 if any((t.get("agent") or {}).get("state") == "running" for t in terminals) else 1)
+sys.exit(1)
+PY
+}
+
+# A server that ended while the container stayed up comes back, and its restore hands the agents
+# to tide. Nothing is started when the server was stopped on purpose (the hold), when no agent
+# was running (a person who closes the last shell does not want tmux back), or after
+# MIADI_TMUX_WATCH_MAX starts in the last hour: something keeps ending it.
+watch() {
+  [ -e "$HOLD" ] && return 0
+  local now_state now recent held
+  now_state=$(server_state)
+  case $now_state in
+    running | absent) return 0 ;;
+    gone) ;;
+    ending)
+      say "the server answers 'server exited' and a client holds it: left alone, see tmux-server-watch's notes"
+      return 0 ;;
+    *)
+      say "$now_state"
+      return 0 ;;
+  esac
+  agents_were_running || return 0
+  mkdir -p "$STATE"
+  now=$(date +%s)
+  recent=$(awk -v since="$((now - 3600))" '$1 >= since' "$STARTS" 2>/dev/null | wc -l)
+  if [ "$recent" -ge "$WATCH_MAX" ]; then
+    held="not starting a server: $recent started in the last hour, and something keeps ending it. Find what, then remove $STARTS."
+    [ "$(tail -n 1 "$LOG" 2>/dev/null | cut -d' ' -f2-)" = "$held" ] || say "$held"
+    return 0
+  fi
+  say "the tmux server ended while agents ran"
+  echo "$now" >>"$STARTS"
+  start
+}
+
+supervise() {
+  mkdir -p "$STATE"
+  exec 9>"$STATE/swarm-tmux.lock"
+  flock -n 9 || { echo "miadi-swarm-tmux: another supervise runs" >&2; exit 1; }
+  start
+  local now last_save
+  last_save=$(date +%s)
+  while :; do
+    sleep "$WATCH_EVERY"
+    watch
+    now=$(date +%s)
+    if [ $((now - last_save)) -ge "$SAVE_EVERY" ]; then
+      save
+      last_save=$now
+    fi
+  done
+}
+
+status() {
+  local state last hook
+  state=$(server_state)
+  echo "server     $state ($SOCKET)"
+  if [ "$state" = running ]; then
+    tmux list-sessions -F '           #{session_name}: #{session_windows} window(s)#{?session_attached, attached,}'
+    echo "restore    @continuum-restore=$(tmux show-option -gqv @continuum-restore), saves into $(tmux show-option -gqv @resurrect-dir)"
+  fi
+  last=$(readlink "$SAVES/last" 2>/dev/null)
+  if [ -n "$last" ] && [ -e "$SAVES/last" ]; then
+    echo "last save  $last, $(( ($(date +%s) - $(stat -c %Y "$SAVES/last")) / 60 )) minutes ago"
+  else
+    echo "last save  none yet (the first comes ${SAVE_EVERY}s after the server starts)"
+  fi
+  hook=$(ls -t "$STATE"/hook-*.log 2>/dev/null | head -n 1)
+  [ -n "$hook" ] && echo "restore    $hook: $(tail -n 1 "$hook" | cut -c1-140)"
+  [ -e "$HOLD" ] && echo "held       since $(cat "$HOLD"): miadi-swarm-tmux start lifts it"
+  if pgrep -u "$(id -u)" -f 'miadi-swarm-tmux supervise' >/dev/null; then echo "supervise  running"; else echo "supervise  not running"; fi
+  if [ "$state" = running ]; then
+    local agents
+    agents=$(timeout 30 tide agents list 2>&1)
+    echo "agents     ${agents:+(tide agents list)}${agents:-none in the panes of this server}"
+    [ -n "$agents" ] && printf '%s\n' "$agents" | sed 's/^/           /'
+  fi
+  return 0
+}
+
+case ${1:-} in
+  setup) setup ;;
+  start) start ;;
+  save) save ;;
+  stop) stop ;;
+  watch) watch ;;
+  supervise) supervise ;;
+  status) status ;;
+  -h | --help | "") sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "miadi-swarm-tmux: unknown command $1 (see --help)" >&2; exit 2 ;;
+esac

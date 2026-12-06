@@ -24,6 +24,9 @@ import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { chronicleUrisBeforeQtRewrite, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { tmuxDoorAnswer } from "@/lib/tmux-info"
+import { shownAccounts } from "@/lib/cockpit-accounts"
+import { listingSourcesFor } from "@/lib/cockpit-viewer"
+import { identityOf } from "@/lib/identity"
 import { connectorRecordLocation, parseConnectorRecordRef } from "@/lib/connector-record-ref"
 import { readLedger } from "@/lib/research"
 import { doorRelative } from "@/lib/door-location"
@@ -110,7 +113,9 @@ export async function GET(request: NextRequest) {
   // A tmux session opens in the cockpit of the host that holds it (jgwill/Miadi#968).
   const tmux = parseTmuxUri(uri)
   if (tmux) {
-    const answer = tmuxDoorAnswer(tmux, uri, await requestIsSignedIn(request))
+    // Which accounts the cockpit shows is resolved for the person who asks (jgwill/Miadi#1165).
+    const viewer = await identityOf(request).catch(() => null)
+    const answer = tmuxDoorAnswer(tmux, uri, viewer !== null, viewer ? await shownAccounts(listingSourcesFor(viewer)) : undefined)
     if ("elsewhere" in answer) return page(404, "This session is on another host", answer.elsewhere, { href: "/tide", label: "Open this cockpit" })
     return new Response(null, { status: 302, headers: { Location: doorRelative(answer.location), "Cache-Control": "no-store" } })
   }

@@ -115,7 +115,7 @@ export async function resolveCompositionRef(
 
   const matches: string[] = []
   for (const agent of await listAgents(studio.studioRoot)) {
-    const candidate = join(studio.studioRoot, agent, trimmed)
+    const candidate = join(/*turbopackIgnore: true*/ studio.studioRoot, agent, trimmed)
     if (await isDirectory(candidate)) matches.push(candidate)
   }
 
@@ -142,17 +142,17 @@ export async function listStudio(
   const refs: CompositionRef[] = []
 
   for (const agent of await listAgents(studio.studioRoot)) {
-    const shelf = join(studio.studioRoot, agent)
+    const shelf = join(/*turbopackIgnore: true*/ studio.studioRoot, agent)
     let entries: string[]
     try {
-      entries = (await readdir(shelf, { withFileTypes: true }))
+      entries = (await readdir(/*turbopackIgnore: true*/ shelf, { withFileTypes: true }))
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
         .map((entry) => entry.name)
         .sort()
     } catch {
       continue
     }
-    for (const slug of entries) refs.push(await describe(join(shelf, slug), studio.studioRoot))
+    for (const slug of entries) refs.push(await describe(join(/*turbopackIgnore: true*/ shelf, slug), studio.studioRoot))
   }
 
   return refs

@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.1.0",
+  "story": {
+    "id": "story_echoes_001",
+    "title": "Echoes of the Past",
+    "genre": "Mystery Thriller",
+    "logline": "A hardened detective uncovers clues linking a cold case to his own haunting history.",
+    "created_at": "2026-09-12T07:59:05.019Z",
+    "narratives": [
+      {
+        "id": "narrative_main",
+        "title": "Central Narrative",
+        "subtext": {
+          "perspectives": [
+            {
+              "id": "persp_mc",
+              "pov": "i",
+              "summary": "Michael Radford",
+              "storytelling": "Michael Radford has spent his life convincing himself that control is the key to survival. When his instincts betray him, he realizes his defenses are suffocating him."
+            },
+            {
+              "id": "persp_os",
+              "pov": "they",
+              "summary": "The Investigation",
+              "storytelling": "A complex web of corruption in the city's police force."
+            }
+          ],
+          "players": [
+            {
+              "id": "player_mc",
+              "name": "Detective John Marlowe",
+              "role": "Main Character",
+              "visual": "Wears a trenchcoat, shadows under eyes.",
+              "audio": "Gruff voice, frequent sighs.",
+              "summary": "A seasoned detective battling personal demons.",
+              "storytelling": "John projects a stoic front masking turmoil.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            }
+          ],
+          "dynamics": [
+            {
+              "id": "dyn_outcome",
+              "dynamic": "Story Outcome",
+              "vector": "Success",
+              "summary": "Investigation succeeds.",
+              "storytelling": "The truth prevails."
+            }
+          ],
+          "storypoints": [
+            {
+              "id": "sp_issue",
+              "appreciation": "issue",
+              "narrative_function": "security",
+              "summary": "The issue of feeling safe vs vulnerable.",
+              "storytelling": "John refuses backup because he trusts no one.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            },
+            {
+              "id": "sp_inciting",
+              "appreciation": "initial_story_driver",
+              "custom_appreciation": "Inciting Incident",
+              "narrative_function": "investigation",
+              "illustration": "finding the body",
+              "summary": "The Ghost on the Pier",
+              "storytelling": "John is called to a crime scene that perfectly mimics the unsolved murder of his wife, forcing him out of his drunken stupor and back into the game.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_os"
+                }
+              ]
+            },
+            {
+              "id": "sp_climax",
+              "appreciation": "fourth_story_driver",
+              "custom_appreciation": "Climax",
+              "narrative_function": "truth",
+              "illustration": "the captain's confession",
+              "summary": "The Truth Revealed",
+              "storytelling": "Cornered in the precinct archives, the Captain reveals the department buried the evidence years ago. John holds the gun, teetering between execution and arrest.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_os"
+                }
+              ]
+            },
+            {
+              "id": "sp_resolution",
+              "appreciation": "concluding_story_driver",
+              "custom_appreciation": "Resolution",
+              "narrative_function": "closure",
+              "illustration": "surrendering the badge",
+              "summary": "Walking Away",
+              "storytelling": "The case is closed, the corrupt are exposed. John places his badge on the desk—not in defeat, but in release. He walks out into the morning sun, finally leaving the dead to rest.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            }
+          ],
+          "storybeats": [
+            {
+              "id": "sb_01",
+              "appreciation": "signpost",
+              "sequence": 1,
+              "narrative_function": "memory",
+              "illustration": "the smell of brine triggering a panic attack",
+              "summary": "The Ghost of the Pier",
+              "storytelling": "The rotting boardwalk presents a static Situation of decay where the past refuses to die. The silence holds a Potential energy, a kinetic charge waiting to spark. John's reaction is a visceral Expression of trauma—shaking hands and a sudden, violent nausea that forces the internal pain outward.",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "expression"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            },
+            {
+              "id": "sb_02",
+              "appreciation": "signpost",
+              "sequence": 2,
+              "narrative_function": "preconscious",
+              "illustration": "shoving the suspect against the brick wall",
+              "summary": "Friction in the Precinct",
+              "storytelling": "John takes impulsive Action, shoving a suspect against the wall in plain view. This creates immediate Resistance from the precinct captain and the system itself. Testing boundaries, John engages in dangerous Experimentation with blatant insubordination to see just how far the line will stretch before breaking.",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            },
+            {
+              "id": "sb_03",
+              "appreciation": "signpost",
+              "sequence": 3,
+              "narrative_function": "subconscious",
+              "illustration": "justifying the darkness within",
+              "summary": "The Shadow Self",
+              "storytelling": "John constructs a Justification for his brutality: 'Fire fights fire.' He enters the dark Current of the city's underworld, allowing its momentum to pull him along. Slowly, he begins an Integration of the killer's logic into his own, blurring the distinction between hunter and prey.",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "current",
+                "temporal": "integration"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            },
+            {
+              "id": "sb_04",
+              "appreciation": "signpost",
+              "sequence": 4,
+              "narrative_function": "conscious",
+              "illustration": "holstering the gun despite the rage",
+              "summary": "The Silent Judgment",
+              "storytelling": "Standing over the culprit, John feels the raw Power of life and death in his hands. But he rises above the impulse in a moment of Transcendence, recognizing that vengeance is a trap. He forms a settled Opinion: he is a guardian, not an avenger, and holsters his weapon.",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "transcendence"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_mc"
+                }
+              ]
+            }
+          ]
+        },
+        "storytelling": {
+          "overviews": [
+            {
+              "id": "ov_01",
+              "summary": "Genre Overview",
+              "storytelling": "Noir atmosphere with high contrast lighting."
+            }
+          ],
+          "moments": [
+            {
+              "id": "mom_01",
+              "summary": "The Discovery",
+              "synopsis": "John finds the crucial evidence.",
+              "audience_experiential_pov": "third_person_limited",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "sb_01"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

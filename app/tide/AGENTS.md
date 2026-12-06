@@ -161,6 +161,19 @@ The steer cap is `steerMax()` in `lib/tide-steer-message.ts`: 32,000 characters 
 parts of at most 8,000 bytes (`splitLiteral` in `@miadi/tide`; tmux 3.7c refuses one command of
 about 16 KB), 2,000 on herdr. The composer shows the count from 1,000 characters.
 
+## Several accounts in one cockpit (jgwill/Miadi#1165)
+
+The cockpit lists the factory account's sessions and, beside them, the sessions of the other
+accounts on this host that the signed-in person may see. `lib/cockpit-accounts.ts` resolves
+every row for the reader through `lib/session-capability.ts`: the own seat, full trust or
+witness. A row that resolves to nothing is not listed, and the reach chip of `pane-card.tsx`
+says whose it is (`REACH_ICON`: `KeyRound`, `Handshake`, `ScanEye`). Another account is read
+and acted on only through `lib/account-door.ts` (`sudo -n miadi-local-account tide-read|tide-act`),
+and every write passes `lib/session-gate.ts`, which refuses a witness. A request with no person
+(a shared token, the loopback) keeps the factory's own listing and reaches no other account.
+What a host needs for it, and how to check it: `docs/profile.md`, "One cockpit, several
+accounts on a host".
+
 ## Pane identity: name vs address
 
 A pane id (`%22`, `w1:p2`) is an **address** — exact, steerable, unreadable. A

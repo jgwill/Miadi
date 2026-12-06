@@ -1,6 +1,6 @@
 {
   "name": "@miadi/plan-insight",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Capability-injected plan interpretation and relational carriage for existing Miette perspective files.",
   "license": "MIT",
   "author": "Miadi",
@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@miadi/episodic-memory-schema": "workspace:^",
-    "@miadi/hooks-core": "^0.5.2"
+    "@miadi/hooks-core": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

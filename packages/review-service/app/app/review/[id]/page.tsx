@@ -19,7 +19,9 @@ import { ensureReviewEventsSchema } from "@/lib/review-events"
 import { ReviewCreatedStatus } from "@/components/review-created-status"
 import { ReviewOwnerControls } from "@/components/review-owner-controls"
 import { DiverReadyControl } from "@/components/diver-ready-control"
-import { CopyMarkdownButton } from "@/components/copy-markdown-button"
+import { ReviewReaderToolbar } from "@/components/review-reader-toolbar"
+import { OptionsDisclosure } from "@/components/ui/options-disclosure"
+import { SlidersHorizontal } from "lucide-react"
 import { transcriptProvenanceLine } from "@/lib/transcript-metadata"
 import { stripMarkdownComments } from "@/lib/markdown-comments"
 
@@ -113,11 +115,25 @@ const READER_CSS = `
   border-radius: 4px;
   cursor: pointer;
 }
-.miadi-actions .miadi-edit {
-  margin-inline-start: auto;
-  font-family: "Courier New", Courier, monospace;
-  font-weight: 700;
+.reader-tools {
+  display: flex; align-items: center; gap: 2px;
+  border-bottom: 1px solid #bfc1c4; padding-bottom: 0.35rem; margin: -0.8rem 0 1rem;
+  color: #455566; font: 600 0.85rem/1.2 system-ui, sans-serif;
 }
+.reader-tools a, .reader-tools button {
+  min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; color: inherit; cursor: pointer; text-decoration: none;
+}
+.reader-tools :is(a,button):hover { background: #e7ebee; }
+.reader-tools :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.reader-tools .reader-edit { margin-inline-start: auto; gap: 0.4rem; padding: 0 0.75rem; color: #1d4e74; }
+.reader-options { margin: 0 0 1rem; font-family: system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) {
+  .reader-tools { color: #bbc4ce; border-color: #363b44; }
+  .reader-tools .reader-edit { color: #84bde5; }
+  .reader-tools :is(a,button):hover { background: #20252d; }
+}
+@media print { .reader-tools, .reader-options { display: none; } }
 .miadi-versions {
   border-top: 1px solid #e2e0d8;
   padding-top: 1rem;
@@ -374,6 +390,7 @@ export default async function ReviewPage({
     <div className="miadi-reader mr-auto-dark">
       <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
       <div className="miadi-wrap">
+        <ReviewReaderToolbar id={review.id} videoId={review.video_id} hasTranscript={Boolean(review.transcript)} markdown={current.markdown} canEdit={hasPortalSession} />
         <p className="miadi-eyebrow">Miadi Review</p>
         <h1 className="miadi-title text-balance">
           {current.title ?? review.title ?? "Untitled review"}
@@ -391,51 +408,16 @@ export default async function ReviewPage({
           ) : null}
         </p>
 
-        <div className="miadi-actions">
-          {review.video_id ? (
-            <a
-              href={`https://youtu.be/${review.video_id}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Watch source
-            </a>
-          ) : null}
-          {factoryLink}
-          <CopyMarkdownButton markdown={current.markdown} />
-          {review.transcript ? (
-            <a
-              href={`/review/${review.id}/transcript`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View transcript
-            </a>
-          ) : null}
-          {hasPortalSession ? (
-            <a
-              href={`/review/manage?selected=${review.id}#editor`}
-              className="miadi-edit"
-              aria-label={`Edit ${current.title ?? review.title ?? "review"}`}
-            >
-              Edit
-            </a>
-          ) : null}
-        </div>
-
         {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
-
-        {hasPortalSession ? <ReviewCreatedStatus review={review} /> : null}
-        {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
-          {hasPortalSession ? (
-            <DiverReadyControl
-            id={review.id}
-            state={review}
-            action={updateDiverFromPortal}
-            noHolders={holderCount === 0}
-            className="miadi-versions"
-          />
-        ) : null}
+        {hasPortalSession && (
+          <div className="reader-options">
+            <OptionsDisclosure label="Review options" icon={<SlidersHorizontal size={16} aria-hidden="true" />}>
+              <ReviewCreatedStatus review={review} />
+              <ReviewOwnerControls review={review} />
+              <DiverReadyControl id={review.id} state={review} action={updateDiverFromPortal} noHolders={holderCount === 0} />
+            </OptionsDisclosure>
+          </div>
+        )}
 
         {versions.length > 1 ? (
           <nav className="miadi-versions" aria-label="Review versions">

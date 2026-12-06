@@ -10,8 +10,13 @@ import {
   Bot,
   ChevronRight,
   Library,
+  CircleCheck,
+  CircleDashed,
+  CirclePause,
   CircleSlash,
+  CircleX,
   Clapperboard,
+  FileSearch,
   FileText,
   Film,
   Flag,
@@ -25,6 +30,7 @@ import {
   Layers,
   ListOrdered,
   ListTodo,
+  LoaderCircle,
   MessageSquareQuote,
   Mic,
   Forward,
@@ -42,7 +48,11 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
+import { reviewToken } from "@miadi/connector/reviews"
+import { reviewServiceBase } from "@/app/chronicle/lib/artefactRef"
+import { readLedger } from "@/lib/research"
 import { findRegistration, isRegistrant, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
+import { ownTranscriptFacts, relatedReviews, reviewTranscriptOf, type DigestCheck, type ReviewTranscript } from "@/lib/screenwalk-transcript"
 import {
   BLUE_STEPS,
   PURPOSE_LABEL,
@@ -142,11 +152,134 @@ function Explain({ children }: { children: ReactNode }) {
 }
 
 /** A labelled fact for a line of facts: the label faint, the value dim. */
-function Fact({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
+function Fact({ label, children, title, wrap }: { label: string; children: ReactNode; title?: string; wrap?: boolean }) {
   return (
-    <span title={title}>
+    <span title={title} style={wrap ? { minWidth: 0, overflowWrap: "anywhere" } : undefined}>
       {label} <span style={{ color: PALETTE.textDim }}>{children}</span>
     </span>
+  )
+}
+
+/** A time as a line of facts reads it: the day and the minute, in UTC. */
+const minute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`
+/** What made a transcript, in words: the review service names the connector by its package's short name. */
+const MADE_BY: Record<string, string> = { "miadi-connector": "the Miadi connector" }
+
+/** The review of the walk's video, in the factory: an outbound row, the address being the link. */
+function ReviewRow({ id, words }: { id: string; words: string }) {
+  return (
+    <Link
+      href={`/reviews/${id}`}
+      className={`miadi-press ${ROW_CLASS}`}
+      title={`Open miadi-review://${id} in the factory: its versions, where its transcript stands and who decided each change`}
+      style={{ ...ROW, color: PALETTE.text, marginTop: 8, textDecoration: "none" }}
+    >
+      <FileSearch aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+      <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>{words}</span>
+      <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>miadi-review://{id.slice(0, 8)}</span>
+      <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
+        <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
+      </span>
+    </Link>
+  )
+}
+
+/**
+ * How the text read now stands against the digest recorded when it was stored: a state glyph, then the verdict.
+ * A match with this host's own record is the completed glyph. A text that differs is a warning. Where this host
+ * holds no record, the glyph is the dashed ring of what is not known here. `holder` says whose text it is: the
+ * review service's, read through, or the registration's own file.
+ */
+function DigestLine({ check, holder = "review" }: { check: DigestCheck; holder?: "review" | "registration" }) {
+  const recorded = check.recorded ? check.recorded.slice(0, 8) : ""
+  const here = check.against === "host_record"
+  const own = holder === "registration"
+  const [Icon, color, words] =
+    check.verdict === "differs"
+      ? ([
+          TriangleAlert,
+          SOUTH_INK,
+          own
+            ? `Differs from the digest recorded when it was stored (${recorded}): the stored file is no longer the text stored then.`
+            : here
+              ? `Differs from the digest this host recorded when it stored it (${recorded}): the text the review service holds is no longer the one stored then.`
+              : `Differs from the review service's own digest (${recorded}).`,
+        ] as const)
+      : check.verdict === "matches" && (own || here)
+        ? ([CircleCheck, PALETTE.textDim, own ? "Matches the digest recorded when it was stored." : "Matches the digest this host recorded when it stored it. Read from the review service now."] as const)
+        : check.verdict === "matches"
+          ? ([CircleDashed, PALETTE.faint, "This host holds no record of storing it. It matches the review service's own digest. Read from the review service now."] as const)
+          : ([CircleDashed, PALETTE.faint, "No digest is recorded for it, here or at the review service, so the text is compared with nothing."] as const)
+  return (
+    <p role="note" style={{ ...NOTE, margin: "6px 0 0" }}>
+      <Icon aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color, marginTop: 2 }} />
+      <span style={check.verdict === "differs" ? { color: PALETTE.text } : undefined}>{words}</span>
+    </p>
+  )
+}
+
+/** The transcript the related review holds, with where it came from: the review, the source, what made it, when, its sha256. */
+function ReviewTranscriptPart({ held }: { held: Extract<ReviewTranscript, { state: "stored" }> }) {
+  const madeBy = held.made_by ? `${MADE_BY[held.made_by] ?? held.made_by}${held.record ? ", on this host" : ""}` : null
+  return (
+    <>
+      <details style={{ ...CARD, padding: "8px 12px" }}>
+        <summary className="miadi-press screenwalk-summary" style={SUMMARY}>
+          <ChevronRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          Read the transcript
+        </summary>
+        <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "8px 0 0", maxHeight: 420, overflow: "auto", whiteSpace: "pre-wrap" }}>{held.text}</pre>
+      </details>
+      <p className="miadi-facts" style={{ ...FACTS, margin: "6px 0 0" }}>
+        <Fact label="source" wrap>{held.source}</Fact>
+        {madeBy && <Fact label="made by">{madeBy}</Fact>}
+        {held.stored_at && <Fact label="stored">{minute(held.stored_at)}</Fact>}
+        {held.language && <Fact label="language">{held.language}</Fact>}
+        {held.words !== null && <Fact label="words">{held.words}</Fact>}
+        {held.covers && <Fact label="covers">{held.covers}</Fact>}
+        <Fact label="sha256" title={held.check.read}>{held.check.read.slice(0, 8)}</Fact>
+      </p>
+      <DigestLine check={held.check} />
+      <ReviewRow id={held.review_id} words="held by review" />
+    </>
+  )
+}
+
+/**
+ * Why no transcript is shown, when the registration stores none. Each reason has its own glyph: nothing held
+ * (warning), a job still acquiring (working), a source withheld (paused), a job or a reading that failed (failed).
+ */
+function NoTranscript({ captions, review }: { captions: string | undefined; review: ReviewTranscript | null }) {
+  const record = review?.record ?? null
+  const why = record?.reason ? ` ${record.reason}` : ""
+  const [Icon, color, words, spin] = !review
+    ? ([TriangleAlert, SOUTH_INK, `No transcript is stored for this video${captions === "none" ? ", and YouTube has no captions for it" : ""}.`, false] as const)
+    : review.state === "unread"
+      ? ([CircleX, SOUTH_INK, `The review of this video could not be read now: ${review.reason}. Its transcript is not shown.`, false] as const)
+      : record?.state === "acquiring"
+        ? ([LoaderCircle, PALETTE.textDim, `The review of this video holds no transcript yet: its transcript job is acquiring one.${why}`, true] as const)
+        : record?.state === "held"
+          ? ([CirclePause, PALETTE.accent, `The review of this video holds no transcript: its source is withheld, so its transcript is held.${why}`, false] as const)
+          : record?.state === "failed"
+            ? ([CircleX, SOUTH_INK, `The review of this video holds no transcript: its transcript job failed.${why}`, false] as const)
+            : ([TriangleAlert, SOUTH_INK, "This registration stores no transcript, and the review of this video holds none.", false] as const)
+  // What this host recorded stays readable when the review service does not answer.
+  const kept = review?.state === "unread" && record?.state === "stored" && record.sha256 ? record : null
+  return (
+    <>
+      <p role="note" title={review?.state === "unread" ? review.detail : undefined} style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", gap: 6 }}>
+        <Icon aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color, marginTop: 2 }} className={spin ? "motion-safe:animate-spin" : undefined} />
+        <span>{words} Every timeframe and attribution below was given by a model that watched it.</span>
+      </p>
+      {kept && (
+        <p className="miadi-facts" style={{ ...FACTS, margin: "6px 0 0" }}>
+          <span>this host recorded a transcript stored there</span>
+          {kept.stored_at && <Fact label="stored">{minute(kept.stored_at)}</Fact>}
+          {kept.words !== undefined && <Fact label="words">{kept.words}</Fact>}
+          <Fact label="sha256" title={kept.sha256}>{kept.sha256?.slice(0, 8)}</Fact>
+        </p>
+      )}
+    </>
   )
 }
 
@@ -259,7 +392,12 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   // A correction goes through the entry door, as the registration did: the registrant or a steward, signed in as a person.
   const mayCorrect = rights.person && (rights.steward || isRegistrant(identity, r))
   const transcript = readTranscriptText(found)
-  const transcriptStored = k.transcript.state === "stored" && transcript !== null
+  const ownTranscript = k.transcript.state === "stored" && transcript !== null
+  const own = ownTranscript ? ownTranscriptFacts(k.transcript.source ?? "", transcript) : null
+  // A registration that stores no transcript shows the one its related review holds, read through from the review
+  // service and compared with the digest this host recorded when it stored it (jgwill/Miadi#1182).
+  const fromReview = ownTranscript || !relatedReviews(r).length ? null : await reviewTranscriptOf(r, { baseUrl: reviewServiceBase(), token: reviewToken(), ledger: readLedger() })
+  const transcriptStored = ownTranscript || fromReview?.state === "stored"
   const questions = k.prompts.length ? await questionTexts() : new Map<string, ScreenwalkQuestionText>()
   const brief = registrationBrief(r)
   // How the prompts were run, said once when every prompt was run the same way.
@@ -478,22 +616,29 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         <VideoPlayer url={r.video.url} title={r.video.uploaded_title} />
 
         <Sub icon={<FileText aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Transcript</Sub>
-        {transcriptStored ? (
-          <details style={{ ...CARD, padding: "8px 12px" }}>
-            <summary className="miadi-press screenwalk-summary" style={SUMMARY}>
-              <ChevronRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-              Read the transcript: {k.transcript.source}
-              {k.transcript.by ? `, stored by ${k.transcript.by}` : ""}
-              {k.transcript.at ? ` on ${day(k.transcript.at)}` : ""}
-            </summary>
-            <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "8px 0 0", maxHeight: 420, overflow: "auto", whiteSpace: "pre-wrap" }}>{transcript}</pre>
-          </details>
+        {own ? (
+          <>
+            <details style={{ ...CARD, padding: "8px 12px" }}>
+              <summary className="miadi-press screenwalk-summary" style={SUMMARY}>
+                <ChevronRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+                Read the transcript
+              </summary>
+              <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "8px 0 0", maxHeight: 420, overflow: "auto", whiteSpace: "pre-wrap" }}>{transcript}</pre>
+            </details>
+            <p className="miadi-facts" style={{ ...FACTS, margin: "6px 0 0" }}>
+              <Fact label="source" wrap>{own.source}</Fact>
+              {k.transcript.by && <Fact label="stored by">{k.transcript.by}</Fact>}
+              {k.transcript.at && <Fact label="stored">{minute(k.transcript.at)}</Fact>}
+              <Fact label="sha256" title={own.check.read}>{own.check.read.slice(0, 8)}</Fact>
+            </p>
+            {own.check.verdict !== "unrecorded" && <DigestLine check={own.check} holder="registration" />}
+          </>
+        ) : fromReview?.state === "stored" ? (
+          <ReviewTranscriptPart held={fromReview} />
         ) : (
           <>
-            <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", gap: 6 }}>
-              <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
-              <span>No transcript is stored for this video, and YouTube has no captions for it. Every timeframe and attribution below was given by a model that watched it.</span>
-            </p>
+            <NoTranscript captions={r.video.captions} review={fromReview} />
+            {fromReview && <ReviewRow id={fromReview.review_id} words="the review" />}
             {checker && <TranscriptForm id={r.screenwalk} revision={r.revision} />}
           </>
         )}

@@ -12,7 +12,8 @@ import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harnes
 
 registerRouteTestHooks()
 
-const HERE = { account: "mia", host: "gaia.example.net" }
+/** What the cockpit shows a signed-in reader nobody resolved another account for: the factory's own (jgwill/Miadi#1165). */
+const SHOWN = { factory: { user: "mia", host: "gaia.example.net" }, others: [] }
 
 let info
 let dsl
@@ -22,11 +23,11 @@ before(async () => {
   dsl = await importRoute("app/chronicle/lib/dsl.ts")
 })
 
-const answer = (uri, signedIn = true) => info.tmuxDoorAnswer(dsl.parseTmuxUri(uri), uri, signedIn, HERE)
+const answer = (uri, signedIn = true) => info.tmuxDoorAnswer(dsl.parseTmuxUri(uri), uri, signedIn, SHOWN)
 
 test("a person signed in reaches the session in this host's cockpit, by short or full host name", () => {
   for (const uri of ["miadi-tmux://mia@gaia:t8-a", "miadi-tmux:mia@gaia.example.net:t8-a", "miadi-tmux://mia@gaia/t8-a"]) {
-    assert.deepEqual(answer(uri), { location: "/tide?mux=tmux&session=t8-a" }, uri)
+    assert.deepEqual(answer(uri), { location: "/tide?mux=tmux&session=t8-a&full=1" }, uri)
   }
 })
 

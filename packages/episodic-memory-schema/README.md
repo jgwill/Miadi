@@ -208,6 +208,12 @@ modifies source material.
   `toEpisodeMediaRecord` reads one tolerantly in file order; `episodeMediaCredit` gives the line
   a surface shows at the bottom of the picture. `EpisodeManifestEntry.cover` carries the cover
   `episode.yaml` names.
+- **Stories held by an episode.** `readEpisodeStories`, `toEpisodeStoryEntry`, `storyNodeId`,
+  `storyRelationOf` and `EpisodeStoryEntry` type a story document inside `episode.yaml`
+  (`stories:`): its id and the store it lives in, the format of the document, a path for one kept
+  in the episode's folder, and the relation, `is-told-in` when nobody said. Its node id is
+  `story-document:<store>:<id>`, apart from the `story:<name>` ids of the story library. The
+  telling stays in the document. Pure: no fs, no fetch.
 
 ## Versioning
 

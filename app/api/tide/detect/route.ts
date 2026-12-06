@@ -1,4 +1,5 @@
 import { requireApiAccess } from "@/lib/api-access"
+import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { detect } from "@miadi/tide"
 
@@ -7,6 +8,9 @@ export const dynamic = "force-dynamic"
 export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req);
   if (denied) return denied;
+  // The pane is one of the factory's own account: what the person holds there comes first (jgwill/Miadi#1165).
+  const seat = await factorySeatDenied(req, "read")
+  if (seat) return seat
   const paneParam = req.nextUrl.searchParams.get("pane")?.trim()
   const cwd = req.nextUrl.searchParams.get("cwd")?.trim() || undefined
 

@@ -12,7 +12,9 @@ import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harnes
 registerRouteTestHooks({
   stubs: {
     "@/lib/api-access": "tide-transcript-api-access.mjs",
+    "@/lib/session-gate": "session-gate-open.mjs",
     "@miadi/tide": "tide-transcript-tide.mjs",
+    "@/lib/tide-drafts-access": "tide-transcript-drafts-access.mjs",
   },
 })
 
@@ -75,4 +77,19 @@ test("a runtime too old for --verbatim is named, not a bare 500", async () => {
   assert.equal(r.status, 501)
   assert.match((await r.json()).error, /older than ironsilk 0\.9\.81/)
   globalThis.__transcriptTest.answer = keep
+})
+
+test("the text door of a pane with no agent names the draft its session holds, for the drafts' author (#1120)", async () => {
+  globalThis.__transcriptTest.answer = { ...ANSWER, agent: null, entries: [], total: 0, error: "no agent session is known for this pane" }
+  globalThis.__transcriptTest.session = "mctgo-2611281033-t4-miao-status-stories-2611281038"
+  globalThis.__transcriptTest.drafts = [{ id: "3e1cea6e00", state: "parked", kind: "mctgo", version: 2, pane: "mctgo-2611281033-t4-miao-status-stories-2611281038:0.0", target_session: "t4-miao-status-stories-2611281033" }]
+  globalThis.__transcriptTest.reach = "author"
+  const text = await (await get("pane=263&format=text")).text()
+  assert.match(text, /\nstate: Plans session t4-miao-status-stories-2611281033\nholds: a draft, a session being planned\ndraft: draft parked · v2 · not flagged ready\n/)
+  // Anyone else reads the pane as before: which session holds a draft is the author's to see.
+  globalThis.__transcriptTest.reach = "observer"
+  const other = await (await get("pane=263&format=text")).text()
+  assert.match(other, /\nstate: No agent known yet\n/)
+  globalThis.__transcriptTest.reach = undefined
+  globalThis.__transcriptTest.drafts = undefined
 })

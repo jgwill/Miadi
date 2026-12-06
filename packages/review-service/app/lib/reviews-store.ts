@@ -84,6 +84,19 @@ export async function getLatestVersion(reviewId: string): Promise<ReviewVersionR
 
 export type ReviewSort = "recent" | "created_desc" | "created_asc"
 
+export async function listFeedReviews(kind: string | null, full: boolean) {
+  return (await sql`
+    SELECT r.id, r.kind, r.channel, r.created_at,
+      COALESCE(NULLIF(BTRIM(v.title), ''), NULLIF(BTRIM(r.title), ''), 'Untitled review') AS title,
+      LEFT(v.markdown, 8192) AS opening
+    FROM reviews r
+    LEFT JOIN review_versions v ON v.review_id = r.id AND v.version = r.latest_version
+    WHERE (${kind}::text IS NULL OR r.kind = ${kind})
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT ${full ? null : 10}
+  `) as { id: string; kind: string | null; channel: string | null; created_at: string; title: string; opening: string | null }[]
+}
+
 export async function listReviews(
   limit = 20,
   offset = 0,

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { identityOf, may, type Identity } from "@/lib/identity"
 import { PERMISSION_CATALOG } from "@/lib/community/permissions"
+import { sessionGate, type SessionAct } from "@/lib/session-gate"
 
 /**
  * Who may fetch and mark an agent's reply, and as whom.
@@ -34,10 +35,18 @@ export function notHeld(identity: Identity, permission: string): Response {
   )
 }
 
-export async function annotateAccess(req: Request, permission = "tide_annotate"): Promise<AnnotateAccess> {
+/**
+ * `act` says whether the route reads the session or writes to it. What the person holds on
+ * the factory's sessions is asked first (lib/session-gate.ts, jgwill/Miadi#1165): nothing
+ * answers 404, a witness's write answers 403 "witness: observe only", and a relation that
+ * gives the act needs no permission beside it.
+ */
+export async function annotateAccess(req: Request, permission = "tide_annotate", act: SessionAct = "write"): Promise<AnnotateAccess> {
+  const seat = await sessionGate(req, {}, act)
+  if (!seat.ok) return { response: seat.response }
   const identity = await identityOf(req).catch(() => null)
   if (identity && !identity.system) {
-    if (await may(identity, permission)) return { person: identity }
+    if (seat.granted || (await may(identity, permission))) return { person: identity }
     return { response: notHeld(identity, permission) }
   }
   const denied = await requireApiAccess(req, { write: true })

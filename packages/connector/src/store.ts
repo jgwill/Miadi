@@ -9,6 +9,9 @@
  * - ledger.jsonl the records people contribute through the connector
  *                (observations, handoffs, proposals). Append-only: a record
  *                is never edited, a later record supersedes it.
+ * - client-tools.json  the tool list each client last fetched: its version and
+ *                tool names, by OAuth client id or by session id. No token and
+ *                no person (client-tools.ts).
  */
 import { appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, statSync, writeSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
@@ -106,5 +109,6 @@ export function statePaths(dir: string) {
   return {
     oauth: join(dir, "oauth.json"),
     ledger: join(dir, "ledger.jsonl"),
+    clientTools: join(dir, "client-tools.json"),
   };
 }

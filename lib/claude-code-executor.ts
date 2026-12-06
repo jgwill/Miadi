@@ -167,7 +167,7 @@ export class ClaudeCodeExecutor {
 
     for (const { name, path } of configFiles) {
       try {
-        const content = readFileSync(path, 'utf-8');
+        const content = readFileSync(/*turbopackIgnore: true*/ path, 'utf-8');
         const config: MCPConfig = JSON.parse(content);
         this.mcpConfigs.set(name, config);
         console.log(`✅ Loaded MCP config: ${name}`);

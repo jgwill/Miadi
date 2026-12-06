@@ -11,6 +11,12 @@
  * ending in "…" ("✽ Cerebrating… (running UserPromptSubmit hooks… 3/4 · 3s)").
  * An answered turn swaps it for a past tense ("✻ Cooked for 18s · done 7:36 PM").
  *
+ * Code Mode decouples the turn from the work (jgwill/Miadi#1119): the REPL answers with a
+ * receipt, "(dispatched #N)", and the script runs on after the turn has ended, with an idle
+ * screen. The screen cannot say so; the transcript can. A script whose receipt was read and
+ * whose output has not arrived (tide-runtime `read_dialogue`: `script: N`, `pending`) is work,
+ * in any entry of the dialogue, not only the last.
+ *
  * Ref: jgwill/Miadi#381
  */
 
@@ -18,6 +24,22 @@ const CLAUDE_SPINNER = /^[·✢✳✶✻✽*] [^\s…]+…/m
 
 export function isAgentBusy(screen: string | null | undefined): boolean {
   return typeof screen === "string" && (/esc to interrupt/i.test(screen) || CLAUDE_SPINNER.test(screen))
+}
+
+/** What this file reads of a dialogue entry (lib/tide-session-frame.ts FrameEntry). */
+export interface ActivityEntry {
+  role: string
+  tools?: { script?: number; pending?: boolean }[]
+}
+
+/** A dispatched Code Mode script still runs: its receipt was read and its output has not arrived. */
+export function scriptRuns(entries: readonly ActivityEntry[] | null | undefined): boolean {
+  return (entries ?? []).some((e) => e.role === "tools" && (e.tools ?? []).some((t) => !!t.pending && (t.script ?? 0) > 0))
+}
+
+/** Busy for the follow: the screen's signal, or a script of the session still running (jgwill/Miadi#1119). */
+export function isSessionBusy(screen: string | null | undefined, entries?: readonly ActivityEntry[] | null): boolean {
+  return isAgentBusy(screen) || scriptRuns(entries)
 }
 
 /** sent: written, not yet seen working · working: turn running · done: answered · timeout: gave up watching */

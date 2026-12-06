@@ -12,6 +12,12 @@
  * `miadi-tracing:<domain>/<resource>/<id>[@version]` names the domain and the
  * resource, never the provider, so a later provider changes no episode.
  *
+ * A `decision` reference names a decision instance, which lives in a ledger on
+ * a host and not at the provider. The provider holds its trace once someone
+ * sent it, tagged `decision:<instance id>`: the service describes and opens a
+ * decision through that trace, and answers null when none was sent
+ * (jgwill/Miadi#1147).
+ *
  * What crosses this layer is metadata: names, versions, labels, sessions,
  * timestamps, counts, the provider's page for a resource. Never a key, never a
  * prompt body, never a trace's input or output. A host that wants those reads
@@ -43,6 +49,14 @@ export {
   tracingReference,
 }
 export type { TracingDomain, TracingRef, TracingResource }
+
+/** The tag a decision instance's trace carries at the provider, so the trace is found from the instance's address. */
+export const DECISION_TRACE_TAG_PREFIX = "decision:"
+
+/** `decision:<instance id>`. */
+export function decisionTraceTag(id: string): string {
+  return `${DECISION_TRACE_TAG_PREFIX}${id}`
+}
 
 /** The environment name that holds a setting for one domain: `CEREMONY_LANGFUSE_PUBLIC_KEY`. */
 export function domainEnvName(domain: TracingDomain, suffix: string): string {
@@ -195,6 +209,9 @@ export function createTracingService(provider: TracingProvider): TracingService 
       return fallback
     }
   }
+  // A decision instance's trace, found by its tag. Null when nobody sent one.
+  const decisionTrace = async (ref: TracingRef): Promise<TraceSummary | null> =>
+    (await quiet(() => provider.listTraces(ref.domain, { tags: [decisionTraceTag(ref.id)], limit: 1 }), []))[0] ?? null
   return {
     provider: provider.name,
     domains: () => TRACING_DOMAINS.filter((d) => provider.configured(d)),
@@ -225,13 +242,23 @@ export function createTracingService(provider: TracingProvider): TracingService 
           const c = (await quiet(() => provider.listScoreConfigs(ref.domain), [])).find((x) => x.id === ref.id || x.name === ref.id)
           return c ? { ...base, name: c.name ?? c.id, timestamp: c.updatedAt } : null
         }
+        case "decision": {
+          const t = await decisionTrace(ref)
+          return t ? { ...base, name: t.name, session: t.sessionId, timestamp: t.timestamp, observations: t.observations } : null
+        }
       }
     },
     async uiUrl(input) {
       const ref = refOf(input)
       if (!ref) return null
       const p = await project(ref.domain)
-      return p ? provider.uiUrl(ref.domain, ref, p) : null
+      if (!p) return null
+      if (ref.resource === "decision") {
+        // A decision has no page of its own at a provider: it opens at its trace's.
+        const t = await decisionTrace(ref)
+        return t ? provider.uiUrl(ref.domain, { domain: ref.domain, resource: "trace", id: t.id }, p) : null
+      }
+      return provider.uiUrl(ref.domain, ref, p)
     },
     prompt: (domain, name, options = {}) => (provider.configured(domain) ? quiet(() => provider.getPrompt(domain, name, options), null) : Promise.resolve(null)),
     listTraces: (domain, options) => (provider.configured(domain) ? quiet(() => provider.listTraces(domain, options), []) : Promise.resolve([])),

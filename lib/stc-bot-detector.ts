@@ -367,7 +367,7 @@ export function claimCommitDelivery(repository: string, ref: string, bot: string
 
     const id = createHash('sha1').update(`${repository}|${ref}|${bot}`).digest('hex').slice(0, 40);
     try {
-      fs.mkdirSync(path.join(dir, id));
+      fs.mkdirSync(path.join(/*turbopackIgnore: true*/ dir, id));
     } catch (error: any) {
       if (error?.code === 'EEXIST') return false;
       throw error;

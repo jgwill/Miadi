@@ -20,6 +20,16 @@ test("a notebook address is its uuid, a prototype its slug, a tracing resource i
   assert.equal(artefactOpenRoute(pr), "/api/chronicle/open?uri=miadi-prototype%3Amiadi-factory-interface-analysis")
 })
 
+test("a decision instance's address is a tracing address (jgwill/Miadi#1147)", () => {
+  const d = parseArtefactUri("miadi-tracing://eng/decision/isd-20261130134149626")
+  assert.deepEqual([d.kind, d.id, d.canonical, d.tracing], ["tracing", "eng/decision/isd-20261130134149626", "miadi-tracing:eng/decision/isd-20261130134149626", { domain: "eng", resource: "decision", id: "isd-20261130134149626" }])
+  assert.equal(artefactNodeId(d), "tracing:eng/decision/isd-20261130134149626")
+  assert.equal(parseArtefactUri("miadi-tracing:eng/decision/plan-read.line-3").tracing.id, "plan-read.line-3", "a run with no id of its own is named by its line")
+  const [inText] = findTextReferences("Decided in miadi-tracing://eng/decision/isd-20261130134149626 on that day.")
+  assert.deepEqual([inText.kind, inText.form, parseArtefactUri(inText.uri).tracing.resource], ["tracing", "bare", "decision"])
+  assert.equal(parseArtefactUri("miadi-tracing:engineering/decision/isd-1"), null)
+})
+
 test("miadi-trace: and miadi-prompt: are aliases that canonicalise to the tracing scheme", () => {
   const t = parseArtefactUri(`miadi-trace:ceremony/${TRACE}`)
   assert.deepEqual([t.kind, t.canonical, t.tracing.resource], ["tracing", `miadi-tracing:ceremony/trace/${TRACE}`, "trace"])

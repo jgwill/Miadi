@@ -90,7 +90,7 @@ export async function readCompositionLinks(
 
   let entries: string[]
   try {
-    entries = (await readdir(chronicleRoot, { withFileTypes: true }))
+    entries = (await readdir(/*turbopackIgnore: true*/ chronicleRoot, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
       .map((entry) => entry.name)
       .sort()

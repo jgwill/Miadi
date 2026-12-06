@@ -16,6 +16,9 @@ services:
       - "2222:2222"
     # docker-init as PID 1 reaps what ssh sessions and agent runs leave behind; node does not.
     init: true
+    # On stop, miadi-swarm-entrypoint saves the tmux sessions before it stops the app, so the next
+    # container restores them. Docker's 10 s default leaves little room for both.
+    stop_grace_period: 30s
     volumes:
       - /srv/miadi/swarmclaw/data:/app/data
       - /a/src/Miadi-18:/a/src/Miadi

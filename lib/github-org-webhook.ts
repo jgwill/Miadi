@@ -18,7 +18,7 @@ export function orgSecretName(org: string): string {
 
 export function orgEventsDir(org: string): string {
   const root = process.env.MIADI_ORG_EVENTS_DIR?.trim() || "/srv/miadi/org-events";
-  return join(root, org.toLowerCase());
+  return join(/*turbopackIgnore: true*/ root, org.toLowerCase());
 }
 
 export type OrgDeliveryHeaders = {

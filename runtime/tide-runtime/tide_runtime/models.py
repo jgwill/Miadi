@@ -105,6 +105,9 @@ class TerminalContext:
     # A tool that is not an agent but asks to come back, from its @miadi-resume note:
     # {kind, command}. miadi-chronicle sets one while it runs (jgwill/Miadi#643).
     tool: dict | None
+    # The account whose tmux server holds this pane, {host, user}: the reader's.
+    # None in snapshots written before the field existed. jgwill/Miadi#1162.
+    account: dict | None
     domain_id: str | None
     domain_confidence: int
     recent_commands: list[str] = field(default_factory=list)
@@ -132,6 +135,7 @@ class TerminalContext:
         pane_index: int | None = None,
         agent: dict | None = None,
         tool: dict | None = None,
+        account: dict | None = None,
     ) -> None:
         self.pid = pid
         self.cwd = cwd
@@ -142,6 +146,7 @@ class TerminalContext:
         self.pane_index = pane_index
         self.agent = agent
         self.tool = tool
+        self.account = account
         self.domain_id = domain_id
         self.domain_confidence = domain_confidence
         self.recent_commands = recent_commands or []
@@ -217,6 +222,8 @@ class ContextSnapshot:
                     "is_active": t.is_active,
                     "recent_commands": t.recent_commands,
                     "captured_at": t.captured_at,
+                    # Absent, never null, when unknown: the contract's account is optional, not nullable.
+                    **({"account": t.account} if t.account else {}),
                 }
                 for t in self.terminals
             ],

@@ -11,6 +11,13 @@ import { markPreparedStarted, preparedDir, readPrepared } from "@/lib/tide-prepa
 import { teamHistory, teamPlaces } from "@/lib/tide-start-places"
 import { launchWithModel, parseTeamSessionBody } from "@/lib/tide-team-session"
 import { sessionTeams, startTeamSession, teamStartChoices, TideError } from "@miadi/tide"
+import { tideAccountAddress } from "@miadi/tide-contract"
+import { accountAct, AccountDoorError } from "@/lib/account-door"
+import { ownAccounts } from "@/lib/cockpit-accounts"
+import { requestListingSources } from "@/lib/cockpit-viewer"
+import { factorySeatDenied, sessionGate } from "@/lib/session-gate"
+import { reachedBy } from "@/lib/session-reach"
+import { listedToFingerprint } from "@/lib/session-reach-words"
 import { NextRequest, NextResponse } from "next/server"
 
 export const dynamic = "force-dynamic"
@@ -60,6 +67,10 @@ const failure = (err: unknown) => json({ error: err instanceof Error ? err.messa
 export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req)
   if (denied) return denied
+  // The person's own accounts on this host, where a session is started as that account (jgwill/Miadi#1165).
+  const own_accounts = (await ownAccounts(await requestListingSources(req)).catch(() => [])).map((account) => tideAccountAddress(account))
+  // A start on a team is a session in the factory's own account: a person who may not write there is offered none.
+  if (await factorySeatDenied(req, "write")) return json({ file: null, host: hostname(), launches: [], teams: [], own_accounts, factory_start: false })
   try {
     const [choices, live] = await Promise.all([teamStartChoices(), sessionTeams()])
     const catalog = loadTeams()
@@ -72,6 +83,8 @@ export async function GET(req: NextRequest) {
       file: choices.file,
       error: choices.error,
       host: hostname(),
+      own_accounts,
+      factory_start: true,
       launches: choices.launches,
       teams: choices.teams.map((t) => ({ t, places: placesOf(t) })).map(({ t, places }) => ({
         id: t.id,
@@ -94,6 +107,49 @@ export async function POST(req: NextRequest) {
   const site = req.headers.get("sec-fetch-site")
   if (site === "cross-site" || site === "same-site") return json({ error: "Starting a session is refused from another site" }, 403)
   if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) return json({ error: "The body must be application/json" }, 415)
+  // `?account=<user>@<host>` starts a plain session in the signed-in person's own account, through
+  // the door (lib/account-door.ts, `tide-act session-new`). The own seat alone gives this: no
+  // relation starts a session in another person's account. Without it, the start is on a team in
+  // the factory's own account, as before.
+  const named = new URL(req.url).searchParams.get("account")
+  if (named) {
+    const gate = await sessionGate(req, { account: named }, "write")
+    if (!gate.ok) return gate.response
+    if (gate.other) {
+      if (gate.capability !== "own") return json({ state: "refused", reason: "A session is started in one's own account.", error: "A session is started in one's own account." }, 403)
+      let name: unknown
+      let expect: unknown
+      try {
+        const body = (await req.json()) as { session?: unknown; expect_listed_to?: unknown } | null
+        name = body?.session
+        expect = body?.expect_listed_to
+      } catch {
+        return json({ error: "invalid JSON" }, 400)
+      }
+      if (typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(name)) {
+        const reason = "A session name is letters, digits, _ and -, at most 80, and starts with a letter or a digit."
+        return json({ state: "refused", reason, error: reason }, 400)
+      }
+      // The plan said who is listed this account's sessions. When that changed since it was shown,
+      // nothing starts: the page shows the new answer and the person confirms that one.
+      if (typeof expect === "string" && gate.viewer) {
+        const now = listedToFingerprint(await reachedBy(gate.viewer.id))
+        if (now !== expect) {
+          const reason = "Who may see your sessions changed since this plan was shown."
+          return json({ state: "changed", reason, error: reason, listed_to: now }, 409)
+        }
+      }
+      try {
+        const started = JSON.parse(await accountAct(gate.account.user, { verb: "session-new", name })) as { session?: string }
+        return json({ state: "started", session: started.session ?? name, account: tideAccountAddress(gate.account) })
+      } catch (err) {
+        if (err instanceof AccountDoorError && err.kind === "refused") return json({ state: "refused", reason: err.message.replace(/^miadi-local-account: /, ""), error: err.message.replace(/^miadi-local-account: /, "") }, 409)
+        return failure(err)
+      }
+    }
+  }
+  const seat = await factorySeatDenied(req, "write")
+  if (seat) return seat
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
   if (!isTrustedTailnetRequest(req) && !(await isWriterRequest(req))) {

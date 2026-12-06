@@ -239,12 +239,12 @@ export function sessionMemories(sessionDir: string, sessionId: string): MemoryNo
 /** The newest copy of each memory file across the capture root. */
 export function scanMemory(options: MemoryScanOptions = {}): MemoryScan {
   const root = options.root ?? process.env.MIADI_SESSIONDATA_ROOT ?? DEFAULT_SESSIONDATA_ROOT;
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`no sessiondata root at ${root}`);
+  if (!existsSync(/*turbopackIgnore: true*/ root) || !statSync(/*turbopackIgnore: true*/ root).isDirectory()) throw new Error(`no sessiondata root at ${root}`);
   const groups = new Map<string, { newest: MemoryNote; writes: number; sessions: Set<string> }>();
   let sessionsRead = 0;
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
+  for (const entry of readdirSync(/*turbopackIgnore: true*/ root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const dir = join(root, entry.name);
+    const dir = join(/*turbopackIgnore: true*/ root, entry.name);
     if (!existsSync(join(dir, "_claude_memory.jsonl")) && !existsSync(join(dir, "_claude_files_written.jsonl"))) continue;
     sessionsRead += 1;
     for (const m of sessionMemories(dir, entry.name)) {
@@ -260,11 +260,11 @@ export function scanMemory(options: MemoryScanOptions = {}): MemoryScan {
     }
   }
   const entries: MemoryEntry[] = [...groups.values()].map((g) => {
-    const dir = join(root, g.newest.session_id);
+    const dir = join(/*turbopackIgnore: true*/ root, g.newest.session_id);
     const note = withFrontmatter(g.newest, dir);
     return {
       ...note,
-      copy_path: note.copy ? join(dir, note.copy) : null,
+      copy_path: note.copy ? join(/*turbopackIgnore: true*/ dir, note.copy) : null,
       writes: g.writes,
       sessions: g.sessions.size
     };

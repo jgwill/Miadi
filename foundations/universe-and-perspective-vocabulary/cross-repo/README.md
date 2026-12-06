@@ -7,6 +7,11 @@ dirty-file count were recorded before the survey lanes ran and were identical af
 Note added 2026-11-09: the sentence above describes the survey. The renames came after William's go, and the
 Status table below records them.
 
+Note added 2026-11-30: jgwill/mia-code#93 is still open for one step, removing the kept aliases in a later
+minor. Lane A of that day measured jgwill/mia-code at `2244d8d`: `miaco/` and `rispecs/` have 0 hits for
+"universe" (its comment on the issue). What Guillaume's words in the dance of 2026-11-29 add, and the
+questions they leave open, are in `../universes-domains-and-the-engineer.md`. Q-D below stays open.
+
 The naming rule for every file here is `../synthesis.md` D1 with **N1**: no bare `perspective` or
 `perspectives` key in a shared record. Where a file below proposes a bare key (coaia-narrative's
 `perspectives` field), read `perspective_types`.

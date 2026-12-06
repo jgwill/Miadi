@@ -12,7 +12,7 @@ import { assertVesselDoc, listMarks } from "@miadi/tide"
  * inside the vessel root is read.
  */
 export async function GET(req: NextRequest) {
-  const access = await annotateAccess(req)
+  const access = await annotateAccess(req, "tide_annotate", "read")
   if (access.response) return access.response
   try {
     const doc = await assertVesselDoc(req.nextUrl.searchParams.get("doc"))

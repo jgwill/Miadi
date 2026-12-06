@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from tide_runtime.account import local_account
 from tide_runtime.desktop_observer import DesktopObserver
 from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
 from tide_runtime.pane_agents import PaneAgentResolver
@@ -112,6 +113,7 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             pane_index=t.get("pane_index"),
             agent=t.get("agent"),
             tool=t.get("tool"),
+            account=t.get("account"),
             domain_id=t.get("domain_id"),
             domain_confidence=t.get("domain_confidence", 0),
             recent_commands=t.get("recent_commands", []),
@@ -167,6 +169,9 @@ class ContextEngine:
         self._desktop_observer = desktop_observer or DesktopObserver()
         self._latest_snapshot: ContextSnapshot | None = None
         self._agent_resolver: PaneAgentResolver | None = None
+        # The account every pane this engine reads belongs to: tmux answers for this
+        # process's own server (jgwill/Miadi#1162).
+        self._account = local_account()
 
     @property
     def _index_path(self) -> Path:
@@ -266,6 +271,7 @@ class ContextEngine:
             pane_index=info.get("pane_index"),
             agent=agent,
             tool=tool,
+            account=self._account,
             domain_id=match.domain_id if match else None,
             domain_confidence=match.confidence if match else 0,
             recent_commands=self.get_recent_commands(pane_id),
@@ -283,7 +289,7 @@ class ContextEngine:
                 timeout=2,
             )
             socket_path, _, start = result.stdout.strip().partition("|")
-            return PaneAgentResolver(socket_path, float(start or 0))
+            return PaneAgentResolver(socket_path, float(start or 0), account=self._account)
         except Exception:
             return None
 
