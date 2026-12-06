@@ -311,6 +311,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |
 | [`voice-mcp/`](./voice-mcp/) | Voice MCP |
 | [`wampum-narrative-engine/`](./wampum-narrative-engine/) | Wampum Narrative Engine |
+| [`weaverbird/`](./weaverbird/) | Weaverbird in the factory: an agent opens a drawing by its rise:// address with its own Miadi token, at a branch, a pull request or a commit, and a person sees it on the canvas (phase 1 built, jgwill/Miadi#1196) |
 
 ## Moved
 
