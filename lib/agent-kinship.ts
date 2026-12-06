@@ -18,7 +18,7 @@
  */
 
 import type { KinshipReading } from "@medicine-wheel/client";
-import { AGENT_READERS_ANSWERS, AgentKinshipInputSchema, AI_ROLES, personFromNode, SEE_CIRCLES, type AgentKinshipInput, type AgentReadersAnswer } from "@medicine-wheel/community-identity";
+import { AGENT_READERS_ANSWERS, AGENT_SESSION_SCOPE, AgentKinshipInputSchema, AI_ROLES, personFromNode, SEE_CIRCLES, START_SESSIONS, type AgentKinshipInput, type AgentReadersAnswer } from "@medicine-wheel/community-identity";
 import { may, type Identity } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 
@@ -42,7 +42,22 @@ export interface SaidOfPerson extends Said {
 }
 export interface ServiceSaid extends SaidOfPerson {
   sees_circles: SeesCircles;
+  sessions: SessionChoice;
 }
+
+/**
+ * What an agent inherits of the sessions of the person it serves, as that person chose it on the
+ * service relation (jgwill/Miadi#1203, @medicine-wheel/community-identity's agent-sessions): whether
+ * it starts sessions where the person may, and what it reaches of the sessions the person reaches.
+ * With no grant: it starts nothing and reaches nothing.
+ */
+export type SessionReachChoice = "none" | "session_witness" | "session_full";
+export const SESSION_REACH_CHOICES: readonly SessionReachChoice[] = ["none", "session_witness", "session_full"];
+export interface SessionChoice {
+  start: boolean;
+  reach: SessionReachChoice;
+}
+export const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
 export interface CircleSeen {
   circle_id: string;
   circle_name: string;
@@ -75,7 +90,7 @@ export interface PersonAgent {
   /** The person answers for it. */
   answers_for?: Said;
   /** It serves the person. */
-  served_by?: Said & { sees_circles: SeesCircles };
+  served_by?: Said & { sees_circles: SeesCircles; sessions: SessionChoice };
 }
 
 type Grants = readonly { kind: string; scope?: string }[] | undefined;
@@ -86,9 +101,20 @@ export function seesCirclesOf(grants: Grants): SeesCircles {
   return grant?.scope === "facilitated" || grant?.scope === "sits_in" ? grant.scope : "none";
 }
 
-/** The grants that say it, for a statement: none is an empty list. */
-export function grantsFor(sees: SeesCircles): { kind: typeof SEE_CIRCLES; scope: "facilitated" | "sits_in" }[] {
-  return sees === "none" ? [] : [{ kind: SEE_CIRCLES, scope: sees }];
+/** What a list of grants gives an agent of the person's sessions. With no grant, nothing. */
+export function sessionsOf(grants: Grants): SessionChoice {
+  const list = grants ?? [];
+  const reach = list.find((g) => g.kind === "session_full" || g.kind === "session_witness");
+  return { start: list.some((g) => g.kind === START_SESSIONS), reach: reach ? (reach.kind as SessionReachChoice) : "none" };
+}
+
+/** The grants that say it, for a statement: none is an empty list. Each choice left out gives nothing. */
+export function grantsFor(sees: SeesCircles, sessions: SessionChoice = NO_SESSIONS): { kind: string; scope: string }[] {
+  return [
+    ...(sees === "none" ? [] : [{ kind: SEE_CIRCLES, scope: sees }]),
+    ...(sessions.start ? [{ kind: START_SESSIONS, scope: AGENT_SESSION_SCOPE }] : []),
+    ...(sessions.reach === "none" ? [] : [{ kind: sessions.reach, scope: AGENT_SESSION_SCOPE }]),
+  ];
 }
 
 /** True when the seat is held by an agent: an agent node, or a human node holding an AI role recorded before the agent type existed. */
@@ -155,7 +181,7 @@ export function agentRelationsFrom(reading: KinshipReading, active?: ReadonlySet
   return {
     comes_from: reading.comes_from.map(ofPerson),
     responsibility_held_by: reading.responsibility_held_by.map(ofPerson),
-    serves: reading.serves.map((r) => ({ ...ofPerson(r), sees_circles: seesCirclesOf(r.grants) })),
+    serves: reading.serves.map((r) => ({ ...ofPerson(r), sees_circles: seesCirclesOf(r.grants), sessions: sessionsOf(r.grants) })),
     sees_circles: reading.sees_circles.filter((view) => !active || active.has(view.through_person_id)).map((view) => ({
       circle_id: view.circle_id,
       circle_name: reading.circles[view.circle_id]?.name ?? view.circle_id,
@@ -181,7 +207,7 @@ export function agentsOfPerson(reading: KinshipReading): PersonAgent[] {
   };
   for (const r of reading.gave_rise_to) entry(r.agent_id).gave_rise_to = said(reading, r);
   for (const r of reading.holds_responsibility_for) entry(r.agent_id).answers_for = said(reading, r);
-  for (const r of reading.served_by) entry(r.agent_id).served_by = { ...said(reading, r), sees_circles: seesCirclesOf(r.grants) };
+  for (const r of reading.served_by) entry(r.agent_id).served_by = { ...said(reading, r), sees_circles: seesCirclesOf(r.grants), sessions: sessionsOf(r.grants) };
   return [...agents.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 

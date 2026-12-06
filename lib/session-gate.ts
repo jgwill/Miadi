@@ -25,10 +25,10 @@ import { NextResponse } from "next/server"
 import type { TideAccount } from "@miadi/tide-contract"
 import { accountRead, doorPane } from "@/lib/account-door"
 import { personAccess } from "@/lib/api-access"
-import { resolutionFor, type ListingSources } from "@/lib/cockpit-accounts"
+import { mayStartOn, resolutionFor, type ListingSources } from "@/lib/cockpit-accounts"
 import { listingSourcesFor, viewerOf } from "@/lib/cockpit-viewer"
 import type { Identity } from "@/lib/identity"
-import type { CapabilitySource, SessionCapability } from "@/lib/session-capability"
+import type { AgentOf, CapabilityAnswer, CapabilitySource, SessionCapability } from "@/lib/session-capability"
 import { parseAccountAddress, sameTideAccount } from "@/lib/tide-account-rows"
 
 export const WITNESS_REFUSAL = "witness: observe only"
@@ -51,8 +51,10 @@ export type SessionGate =
       other: boolean
       /** Null only for a request with no person, on the factory's own account. */
       capability: SessionCapability | null
-      /** True when a relation or a grant on this session gives the capability: it alone allows the act. */
+      /** True when a relation, a grant on this session, or a person's choice for their agent gives the capability: it alone allows the act. */
       granted: boolean
+      /** Set when the viewer acts as an agent of this person (jgwill/Miadi#1203). */
+      agent_of?: AgentOf
     }
   | { ok: false; response: Response }
 
@@ -113,12 +115,25 @@ export async function sessionGate(request: Request, target: GateTarget, act: Ses
     return { ok: true, viewer: null, account: factory, other: false, capability: null, granted: false }
   }
 
-  if (other && !sources.reader.reach(account).reachable) return { ok: false, response: noSuchSession() }
+  const resolved = await resolveTarget(sources, account, other, target, deps)
+  if (!resolved) return { ok: false, response: noSuchSession() }
+  const { answer } = resolved
+
+  const decision = gateDecision({ capability: answer.capability, act })
+  if (decision === "none") return { ok: false, response: noSuchSession() }
+  if (decision === "witness") return { ok: false, response: witnessOnly() }
+  const source: CapabilitySource | null = answer.source
+  return { ok: true, viewer, account: resolved.account, other, capability: answer.capability, granted: source === "relation" || source === "session grant" || source === "agent of", ...(answer.agent_of ? { agent_of: answer.agent_of } : {}) }
+}
+
+/** What the viewer holds on the account and the session a route names, resolved as the listing resolves it. Null: nothing resolves. */
+async function resolveTarget(sources: ListingSources, account: TideAccount, other: boolean, target: GateTarget, deps: GateDeps): Promise<{ account: TideAccount; answer: CapabilityAnswer } | null> {
+  if (other && !sources.reader.reach(account).reachable) return null
   const resolution = await resolutionFor(sources)
-  if (!resolution) return { ok: false, response: noSuchSession() }
+  if (!resolution) return null
 
   // The wheel stores the host as tide writes it, so the factory's own form of the account is the one resolved.
-  const resolved = other ? account : factory
+  const resolved = other ? account : sources.factory
   let answer = resolution.resolve({ account: resolved })
   const pane = target.pane?.trim()
   // A grant on one session governs that session. Which session a pane sits in is asked of
@@ -127,12 +142,51 @@ export async function sessionGate(request: Request, target: GateTarget, act: Ses
     const session = pane ? await (deps.paneSession ?? paneSession)(resolved, other, pane) : (target.session?.trim() || null)
     if (session) answer = resolution.resolve({ account: resolved, session_name: session })
   }
+  return { account: resolved, answer }
+}
 
-  const decision = gateDecision({ capability: answer.capability, act })
-  if (decision === "none") return { ok: false, response: noSuchSession() }
-  if (decision === "witness") return { ok: false, response: witnessOnly() }
-  const source: CapabilitySource | null = answer.source
-  return { ok: true, viewer, account: resolved, other, capability: answer.capability, granted: source === "relation" || source === "session grant" }
+export type StartGate =
+  | { ok: true; viewer: Identity["person"] | null; account: TideAccount; other: boolean; agent_of?: AgentOf; owner_id?: string }
+  | { ok: false; response: Response }
+
+export const START_REFUSAL = {
+  account: "A session is started in one's own account, or by an agent whose person lets it start there.",
+  factory: "You hold nothing that starts a session on a team here.",
+} as const
+
+/** The refusal of a start by a viewer who may see or act on the account but not start there. */
+export function startRefused(where: keyof typeof START_REFUSAL = "factory"): Response {
+  const reason = START_REFUSAL[where]
+  return NextResponse.json({ state: "refused", reason, error: reason }, { status: 403, headers: { "cache-control": "no-store" } })
+}
+
+/**
+ * Whether the request's person may start a session in the account a route names (another
+ * account: a plain session through the door) or, naming none, on a team in the factory's own
+ * account (jgwill/Miadi#1203, D3, `mayStartOn`). Start is judged apart from reach: an agent
+ * whose person lets it start may start where the person may, whatever reach it was given, and an
+ * agent given reach without start starts nothing. Nothing resolved answers 404, as every gate.
+ * A request that carries no person starts on the factory's own account under the route's gates.
+ */
+export async function startGate(request: Request, target: GateTarget = {}, deps: GateDeps = {}): Promise<StartGate> {
+  const identity = deps.identity ? await deps.identity(request) : ((await personAccess(request).catch(() => null))?.identity ?? null)
+  const sources = (deps.sources ?? listingSourcesFor)(identity, { fresh: true })
+  const viewer = viewerOf(identity)
+  const factory = sources.factory
+  const named = target.account?.trim()
+  const account = named ? parseAccountAddress(named) : factory
+  if (!account) return { ok: false, response: noSuchSession() }
+  const other = !sameTideAccount(account, factory)
+  if (!viewer) {
+    if (other) return { ok: false, response: noSuchSession() }
+    return { ok: true, viewer: null, account: factory, other: false }
+  }
+  const resolved = await resolveTarget(sources, account, other, target, deps)
+  if (!resolved || (resolved.answer.capability === null && !resolved.answer.agent_of)) return { ok: false, response: noSuchSession() }
+  // Seen and not startable answers why; not seen answers as if the session did not exist.
+  if (!mayStartOn(resolved.answer, other ? "account" : "factory")) return { ok: false, response: resolved.answer.capability ? startRefused(other ? "account" : "factory") : noSuchSession() }
+  const { answer } = resolved
+  return { ok: true, viewer, account: resolved.account, other, ...(answer.agent_of ? { agent_of: answer.agent_of } : {}), ...(answer.owner_id ? { owner_id: answer.owner_id } : {}) }
 }
 
 /**

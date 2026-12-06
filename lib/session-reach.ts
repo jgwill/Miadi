@@ -14,6 +14,7 @@
  */
 
 import {
+  agentSessionGrants,
   personFromNode,
   planSessionReach,
   sessionGrantFor,
@@ -25,7 +26,7 @@ import {
   type SessionGrantKind,
   type SessionReach,
 } from "@medicine-wheel/community-identity"
-import type { ViewerRelations } from "@/lib/cockpit-accounts"
+import type { ServedPerson, ViewerRelations } from "@/lib/cockpit-accounts"
 import { factoryAccount } from "@/lib/cockpit-accounts"
 import { wheel } from "@/lib/wheel"
 
@@ -75,6 +76,43 @@ const held = new Map<string, { at: number; reaches: Promise<SessionReach[]> }>()
 /** Drops what was read for these persons, so the next listing and the next act read the wheel again. */
 export function forgetRelations(...personIds: string[]): void {
   for (const id of personIds) held.delete(id)
+  // A person's relations are also what their agents inherit.
+  if (personIds.length) served.clear()
+}
+
+/**
+ * The persons an agent serves who chose to give it a session grant, each with what they chose and
+ * their own relations: what the agent inherits (jgwill/Miadi#1203). Pure: a test builds it from
+ * fixtures. The rules are the wheel's (`agentSessionGrants`): only grants the person said count,
+ * and a service relation with none gives nothing.
+ */
+export function servedFrom(edges: readonly KinshipEdge[], agentId: string): ServedPerson[] {
+  return agentSessionGrants(agentId, edges)
+    .filter((grant) => grant.start || grant.reach)
+    .map((grant) => ({ person_id: grant.person_id, start: grant.start, reach: grant.reach, relations: relationsFrom(sessionReachOf(edges, grant.person_id).reaches, grant.person_id) }))
+}
+
+const served = new Map<string, { at: number; served: Promise<ServedPerson[]> }>()
+
+/**
+ * What the viewer inherits as an agent of the persons it serves, read like `viewerRelations`: at
+ * most every ten seconds for a listing, from the wheel at the moment of an act that writes. A
+ * viewer who serves nobody answers an empty list, and a wheel that does not answer gives nothing.
+ */
+export async function viewerServed(viewerId: string, options: { fresh?: boolean } = {}): Promise<ServedPerson[] | null> {
+  let entry = served.get(viewerId)
+  if (options.fresh || !entry || Date.now() - entry.at >= FRESH_MS) {
+    const read = everyEdge().then((edges) => servedFrom(edges, viewerId))
+    entry = { at: Date.now(), served: read }
+    served.set(viewerId, entry)
+    read.catch(() => served.delete(viewerId))
+  }
+  try {
+    return await entry.served
+  } catch (err) {
+    console.error(`[session-reach] the wheel did not answer, nothing is inherited by ${viewerId}: ${err instanceof Error ? err.message : String(err)}`)
+    return null
+  }
 }
 
 /**
