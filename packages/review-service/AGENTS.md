@@ -1,5 +1,12 @@
 Miadi Review skill: it lives in jgwill/dotagents (`~/.agents/skills/miadi-review/SKILL.md`). `skills/miadi-review` in this package is a symbolic link to it, made on each host by `skills/link-to-dotagents.sh` (see `skills/README.md`). On Ilex, Pi discovers the same live source through `~/.pi/agent/skills/miadi-review`; keep that entry as a symlink rather than copying the skill.
 
+## How this package and jgwill/dotagents relate
+
+- The Review Service app stays here, in `app/`, hosted on Vercel at `https://miadi-review-service.vercel.app`. It did not move.
+- The skills that use it (`miadi-review`, `miadi-review-academic-fields`, `miadi-review-internal-usage`) live in jgwill/dotagents. A musical composition review, `miadi-review-musical-composition`, is prepared there with Jerry (Episode 590, `miadi-chronicle://590`).
+- The links in `skills/` exist so agents on a host can create reviews from the factory's paths. Each holds its host's home directory, so none is committed: each host makes its own with `skills/link-to-dotagents.sh`.
+- Next, in a later chapter of Episode 590: a registered screenwalk becomes a review on its own when Iggy's blue cycle for it ends. How the skills and this package share that work is not decided yet.
+
 ## Where this code comes from, and who deploys it
 
 Its capability row, `miadi-capability://jgwill/Miadi/app/miadi-review-service` in
