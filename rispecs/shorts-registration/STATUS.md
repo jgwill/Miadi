@@ -38,3 +38,10 @@
 - The stub reads as a workplace: sections named, decisions held and marked
   held, no recommendation wearing a ruling's clothes.
 - The pilot data in S7 matches the verified record of 2026-12-05.
+
+## Update — 2026-12-07
+
+- **The SPEC is complete.** `SPEC.md` was completed from the stub to the full specification on 2026-12-07 (three specialist designs reconciled; current-state claims cited to their sources; H1–H3 still held exactly as held, recommendations marked as Iggy's).
+- **The job now exists as issue #1222** — « Build: register a Short — the entry door, the record, and the index (specification in PR #1195) » — created 2026-12-07. The issue is the job; this PR is its payload.
+- **Pilot preparation:** the four segment transcriptions are being cut from YouTube Studio's transcript of walk 2612040600 (no saved transcript existed; the video carries no captions track). Until they land, the four pilot records correctly sit at *verified*, transcription pending.
+- What remains before a factory seat can be told to do the job: Guillaume's word to Mia (as with #1203), and his rulings H1–H3 only if a phase blocks on one.
