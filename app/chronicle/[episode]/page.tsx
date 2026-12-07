@@ -257,7 +257,7 @@ export default async function EpisodeRoomPage({
         ...(walk?.steps ? { walk: { id: walk.id, at: walk.at, steps: walk.steps } } : {}),
         markedWalks,
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
-        ...(fullOn ? { full: fullOn.file } : {}),
+        ...(fullOn ? { full: fullOn.file } : diagramFile ? { missing: diagramFile } : {}),
       }
     : undefined
 
