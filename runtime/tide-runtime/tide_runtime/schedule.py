@@ -27,7 +27,11 @@ class Action:
 
 ACTIONS: dict[str, Action] = {
     "deliver_prompt": Action(scheduled_prompt.prepare, scheduled_prompt.send,
-                             scheduled_prompt.cursor, scheduled_prompt.received)
+                             scheduled_prompt.cursor, scheduled_prompt.received),
+    # Written by `tide agents restore` for each seat it briefed (jgwill/Miadi#1207): it types only when the
+    # usage limit stopped that seat after the restore, and ends "settled" otherwise.
+    "continue_after_limit": Action(scheduled_prompt.prepare_continue, scheduled_prompt.send_continue,
+                                   scheduled_prompt.cursor, scheduled_prompt.received),
 }
 
 
@@ -148,7 +152,11 @@ class Schedule:
             if action.received(payload, row["cursor"]):
                 self.transition(row, "received", cursor=row["cursor"])
         else:
-            destination, reason = action.prepare(payload)
+            try:
+                destination, reason = action.prepare(payload)
+            except scheduled_prompt.Settled as settled:
+                self.transition(row, "settled", str(settled))
+                return
             if destination is None:
                 if reason != row["reason"]:
                     self.transition(row, "pending", reason)
