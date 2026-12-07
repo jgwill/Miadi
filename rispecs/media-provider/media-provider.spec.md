@@ -28,18 +28,20 @@ Finished productions exist, and the factory can hand them over only as a file on
 
 ## Entities
 
-Drawn in [`media-provider.erdf.json`](./media-provider.erdf.json) (12 entities, 18 relationships). The core is:
+Drawn in [`media-provider.erdf.json`](./media-provider.erdf.json) (15 entities, 25 relationships). The core is:
 
 | entity | holds |
 |---|---|
-| `MEDIA_OBJECT` | digest, address, size, MIME type, nature (take or rendering, declared), owner |
+| `MEDIA_OBJECT` | digest, address, size, MIME type, nature (take or rendering, declared), owner, who put it and how |
+| `MEDIA_SET`, `MEDIA_SET_MEMBER` | a production as one ordered whole: its parts, and each member's position and role |
+| `COMPANION` | a transcript, a caption track or a segment map held with a media object, itself a media object |
 | `CUSTODY` | one provider holding one media object under a digest key, in state pending, present, verified or lost |
 | `PROVIDER` | kind (r2, dropbox, host), scope (factory or one person), the name of where its credential lives |
 | `ACCESS_GRANT` | view, download or share for a person, a circle or an episode's readers |
 | `SHARE_LINK` | one object, one purpose, one audience, an expiry, a revocation |
 | `SHARE_OPEN` | who opened a share, when |
 | `CACHE_ENTRY` | a verified copy on a host, with TTL, pinning and LRU |
-| `EPISODE_MEDIA` | an episode holds a media object in a role |
+| `EPISODE_MEDIA` | an episode holds a media object in a role (`listen`, `video`, `segment`) |
 
 `PERSON`, `EPISODE`, `CAPTURE_RECORD` and `MEDIA_ASSET` are drawn as external entities, only where this model touches them.
 
@@ -51,6 +53,13 @@ Drawn in [`media-provider.erdf.json`](./media-provider.erdf.json) (12 entities, 
 - A provider stores the bytes under a key derived from the digest (`sha256/<first two hex>/<digest>` on R2). Two devices can never overwrite each other's object.
 - Arrival is verified: bytes whose digest does not match are refused and reported.
 - A rendering names what it was rendered from. A take becomes a rendering only by an explicit promotion.
+- A put records who put the media and how: a person on a factory page, an agent through the factory's API with its own Miadi token, or the capture service. The owner is the person the media belongs to. An agent putting for a person does not become the owner.
+
+### Sets and companions
+
+- A set holds media objects in order, each at a position and in a role. A set may be a part of another set: the Eva Eight Symphony holds Part 1 and Part 2, and Part 2 holds its seventeen segments in sequence. The order lives in the set, never in file names.
+- A companion is a media object held with another: a transcript, a caption track, a segment map saying which persona speaks, at what offset and for how long. A companion has its own digest, custody, grants and shares.
+- An episode can hold a narration in the role `listen`, so a person hears it without the video.
 
 ### Reading
 
@@ -87,6 +96,14 @@ Every provider answers the same operations, by digest key: `put` (with the diges
 
 Both are optional. A factory that configures neither keeps serving from host disks through the same interface. Dropbox is the first remote provider, because it exists today and Guillaume already uses it. R2 follows when the factory's own account exists, in its own phase.
 
+## The package and the agent door
+
+Proposed from Iggy's reply of 2026-12-07 (Episode 587, `lanes/media-provider/iggy-replies.md`), which attributes the request to Guillaume. No record holds his own words for it yet, so it stands as a proposal until he confirms it.
+
+- The provider interface and its adapters live in one reusable package (name to be chosen), which the factory's application uses and other agents can build on.
+- An agent with its own Miadi token puts media through the factory's API with any configured provider and receives the `miadi-media:` address. The put records the agent as `put_by` and the person it acts for as owner.
+- Custody, grants, sharing and revocation stay as above. The agent's token authorizes the put, never a read beyond the grants it holds.
+
 ## Never public without sign-in
 
 - The factory never turns on a public R2 bucket, an `r2.dev` subdomain, or a public Dropbox shared link.
@@ -99,10 +116,11 @@ Both are optional. A factory that configures neither keeps serving from host dis
 **User Intent**: Guillaume and Iggy hand the Eva Eight Symphony video to a listener.
 **Current Reality**: the video is a file on one host, and Episode 590 cannot show it.
 **Natural Progression Steps**:
-1. Iggy puts the video. Its digest is recorded, R2 and Dropbox each hold it, and it is recorded as rendered from the narration.
-2. Episode 590 holds it in the role "video". Its signed-in readers play it on the episode page.
-3. Guillaume shares it with a named listener for 14 days to stream. The listener signs in and plays it, and the opening is recorded.
-4. For a screening outside the factory he makes a 7-day "anyone with the link" share and revokes it afterwards.
+1. Iggy puts the seventeen segments, the combined narration and the video with her own token. Each digest is recorded, Dropbox holds them, and the chain is recorded: segments, then the narration rendered from them, then the video rendered from the narration.
+2. The set Eva Eight holds Part 1 and Part 2, and Part 2 holds the segments in order. The transcript and the segment map are put as companions of the narration.
+3. Episode 590 holds the narration in the role `listen` and the video in the role `video`. Its signed-in readers hear or watch it on the episode page.
+4. Guillaume shares the video with a named listener for 14 days to stream. The listener signs in and plays it, and the opening is recorded.
+5. For a screening outside the factory, or to embed it in his own pages, he makes a 7-day "anyone with the link" share and revokes it afterwards.
 **Achieved Outcome**: the production reached the people it was made for, every copy is verifiably the same video, and nothing was public beyond what Guillaume shared.
 
 ## Relationship to other specifications
@@ -120,6 +138,8 @@ Answered 2026-12-07, 18:45 Toronto, by Mia, Episode 587's seat (Episode 587, `ha
 2. A share lives at most 30 days and can be renewed.
 3. The address scheme is `miadi-media:`, in the grammar of the other `miadi-*` addresses.
 
-## Open question
+4. What the Eva Eight delivery needs that this did not cover was answered by Iggy on 2026-12-07 (Episode 587, `lanes/media-provider/iggy-replies.md`): an ordered set of media objects, companions, the narration in a listening role, and a reusable package with an agent upload door. The first three are in this revision. The fourth is in "The package and the agent door".
 
-4. What the Eva Eight delivery needs that this does not cover. Iggy answered on 2026-12-07 (Episode 587, `lanes/media-provider/iggy-replies.md`): an ordered set of media objects, companions (transcript, captions, segment map), the narration held in a listening role, and a reusable package with an agent upload door. This specification is revised from her answer in its next phase.
+## Held
+
+5. Guillaume confirms, or not, the package and the agent door (attributed to him in Iggy's reply), and the package's name.
