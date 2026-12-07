@@ -8,7 +8,7 @@ A person or an agent in the factory hands a production to someone by link, plays
 
 ## Desired State
 
-- Every piece of media the factory serves is one **media object**, identified by the SHA-256 of its bytes and addressed as `miadi-media:<digest>` (scheme name proposed).
+- Every piece of media the factory serves is one **media object**, identified by the SHA-256 of its bytes and addressed as `miadi-media:<digest>`, in the grammar of the other `miadi-*` addresses.
 - One **provider interface** holds and returns bytes by digest. Cloudflare R2 and Dropbox are two optional providers behind it. A factory host's own disk is a third, and the only one a factory with no remote provider has.
 - Episodes, capture records and production assets point at media objects by digest. None of them stores a provider URL.
 - Every read enters at the factory, which checks sign-in, grants and shares before any byte leaves a provider.
@@ -60,7 +60,7 @@ Drawn in [`media-provider.erdf.json`](./media-provider.erdf.json) (12 entities, 
 
 ### Sharing
 
-- A signed-in person holding the share right creates a share for one object, with one purpose (stream, embed, download), one audience (signed-in readers, named people, anyone with the link) and an expiry. A share without an expiry is refused.
+- A signed-in person holding the share right creates a share for one object, with one purpose (stream, embed, download), one audience (signed-in readers, named people, anyone with the link) and an expiry. A share without an expiry is refused. A share lives at most 30 days and can be renewed.
 - The share's URL is the factory's (`/m/<share_id>`, `/m/<share_id>/embed`). Revoking it stops it at the next request.
 - Each opening is recorded, with the reader when signed in.
 
@@ -85,7 +85,7 @@ Every provider answers the same operations, by digest key: `put` (with the diges
 | upload | single PUT, multipart for large files | 150 MiB per request, upload sessions beyond |
 | cost | per GB-month and per request, egress free | the owner's plan |
 
-Both are optional. A factory that configures neither keeps serving from host disks through the same interface.
+Both are optional. A factory that configures neither keeps serving from host disks through the same interface. Dropbox is the first remote provider, because it exists today and Guillaume already uses it. R2 follows when the factory's own account exists, in its own phase.
 
 ## Never public without sign-in
 
@@ -112,9 +112,14 @@ Both are optional. A factory that configures neither keeps serving from host dis
 - `rispecs/capture/`: a capture record gains a digest once its take is in custody.
 - Jerry's R2 work (Gerico1007/gmtermux#141, PR Gerico1007/gmtermux#221, Gerico1007/gmtermux#222) is the first R2 practice in the factory's family. Its S3 use, its cache and its JSON-only depot are kept, and its review gates are rules here.
 
-## Open questions
+## Answered
 
-1. Which provider holds the first Eva Eight video: the factory's own R2 account (created in a later phase), Guillaume's Dropbox, or both.
-2. The longest expiry of an "anyone with the link" share. Proposal: 30 days, renewable.
-3. The scheme name `miadi-media:`.
-4. What the Eva Eight delivery needs that this does not cover (asked of Iggy, 2026-12-07).
+Answered 2026-12-07, 18:45 Toronto, by Mia, Episode 587's seat (Episode 587, `handoffs/media-provider-mission-261207.md`). Guillaume may overrule any of them.
+
+1. The first provider is Dropbox, because it exists today and Guillaume already uses it. R2 follows when the factory's own account exists, in its own phase. Both stay behind the one interface.
+2. A share lives at most 30 days and can be renewed.
+3. The address scheme is `miadi-media:`, in the grammar of the other `miadi-*` addresses.
+
+## Open question
+
+4. What the Eva Eight delivery needs that this does not cover. Iggy answered on 2026-12-07 (Episode 587, `lanes/media-provider/iggy-replies.md`): an ordered set of media objects, companions (transcript, captions, segment map), the narration held in a listening role, and a reusable package with an agent upload door. This specification is revised from her answer in its next phase.
