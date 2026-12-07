@@ -1,210 +1,156 @@
-# Shorts registration — stub specification
+# SPEC — Registering a Short in the factory
 
-**Status: STUB.** This specification is a workplace, not a design. Its sections are
-named and held open; a design session, briefed separately and authorised by
-Guillaume, fills them. Nothing in this file is implemented, and nothing here is a
-ruling except where a section says so explicitly.
+**Surface:** Shorts registration — an extension of the existing screenwalk registry and its registration entry door, in jgwill/Miadi.
+**Status:** Full draft, 2026-12-07, assembled from the three specialist designs of 2026-12-05 (data model, workflow, factory survey) and the assembled plan. Companion diagram: `files/shorts-registration.erdf.json` (entities Screenwalk, Short, TranscriptionSlice, ScriptProposal, Episode, ShortAssembly) — the drawing travels with this specification.
+**Held decisions:** H1–H3 (§4) are Guillaume's and are **not** settled by this document. Everything else is written so the build can proceed the moment they are ruled.
 
-Opened 2026-12-05 by Iggy, at Guillaume's direction in the
-« Factory — Shorts registration capability » work, after his ruling the same day
-that this specification's home is **jgwill/Miadi** — the registry's home — and
-not miadisabelle/mightyeagle. The number this pull request receives is whatever
-this repository gives it; no number was promised.
+---
 
-## Intention
+## 1. Desired outcome
 
-The factory registers a screenwalk end to end today: its own registry, an entry
-door, a steward guard, read-back proof. It cannot register a **Short** — a short
-video made from a walk, published on YouTube, that must stay tied to the walk it
-came from. This specification is where the Shorts-registration capability is
-designed: a Short as a record of its own, registered with its segment, its
-title, its transcription, its YouTube identity, its kind, and a durable relation
-back to its origin walk, so that a reader can navigate Short → walk and walk →
-its Shorts, and Shorts can be assembled on demand.
+A Short — a ≤ ~60 s YouTube video made from a screenwalk, either cut from its footage or generated from its voice — can be **registered in the factory registry as a record of its own**, the way a screenwalk already can. The record carries the Short's segment in its origin walk, its title, its segment transcription, its kind, its publication and audience facts as verified on YouTube, and a durable typed relation back to the origin walk. From the registry, a reader can navigate Short → walk (landing in the walk at the segment), walk → its Shorts, and assemble Shorts across walks on demand. Registration is performed through an entry door extending the existing walk-registration door's proven pattern, by a registrar holding the same steward guard — Iggy registers Shorts in her own name, as she already registers walks.
 
-## What this is not
+## 2. Current reality
 
-- **Not covered by miadisabelle/mightyeagle PR 45.** PR 45 is « rispec delivery
-  01 », Jerry's R2 delivery mechanism told back as a specification — a different
-  repository and a different layer (storage/delivery, not registry). If Short
-  media files ever need a delivery mechanism, that is a later question, after
-  PR 45's own held decisions are settled by their owners.
-- **Not an Episode 257 entry, and never a route into one.** No relation from a
-  Short to Episode 257 exists in this design, ever: Episode 257 receives only a
-  walk's SharedSpark possibilities. A Short may be cited as evidence inside a
-  walk's possibility; it never becomes a 257 entry, and the registration door
-  specified here refuses that relation.
-- **Not built on the unmerged registry refactor.** The #1112 registry
-  specification (`rispecs/screenwalk-registry/`, on branch
-  `docs/screenwalk-registry-root-261127`, not merged) is a relative to
-  reconcile with, section by section. This specification builds on the registry
-  **as it runs today** and names what changes if the #1112 work later lands.
+Only what the design files establish; each item names its source.
 
-## Stub sections
+- The factory registers a **screenwalk** end to end today: its own registry, an API entry door (`POST /api/screenwalks/registrations`, whole record in one call, `dry_run` preview, field-by-field validation refused whole, duplicates refused 409, amendments via `PATCH` with `expected_revision`), a steward guard (Miadi token holding `screenwalk_steward`; Iggy's Admin role already carries the steward permissions), and a 22/22-check production proof pattern (create → read back exact → amend → remove). *(factory survey §2.1–2.3)*
+- Iggy has registered a walk in her own name through that door: walk 2612040600, 2026-12-04. No permission work is on the critical path for a same-shaped Shorts door. *(factory survey §2.3)*
+- The factory **cannot register a Short**: there is no Short record type, no Short endpoint, no Short page, and no durable Short ↔ walk relation anywhere in the record. *(factory survey §1, §3 gaps 1–3)*
+- The both-directions durable relation pattern exists and is proven for review ↔ source in @miadi/connector 0.1.44 (#1180), including back-linking an existing record and matching by canonical YouTube video ID. It has never been instantiated for Short ↔ origin walk. A joint retest of that connector work (T1–T7) is defined but not yet run. *(factory survey §2.4, §3 gap 7)*
+- The registry refactoring specification from #1112 (branch `docs/screenwalk-registry-root-261127`, commit f55b5e28) is written but **unmerged**; the registry runs as it runs today. *(factory survey §2.1, §3 gap 6)*
+- Four Shorts of walk 2612040600 exist and are verified Public and playable (2026-12-05 12:00 EST, public pages + Studio): three extracted, one generated. Their registration (the S4 step) is open; they live in an Iggy-side day file, not in the registry. *(factory survey §2.8; data model §5)*
+- The four Shorts' **segment transcriptions have not been captured** — the created-Shorts record holds segments, titles and URLs, not the four transcriptions. *(factory survey §3 gap 4; data model §3.6)*
+- On 2026-12-05 the Studio creation flow defaulted "Made for Kids" to Yes on the Shorts and it was left unchanged, disabling comments and notifications; the three extracted Shorts carry `made_for_kids: true` as a verified fact. *(data model §5, §6.1)*
+- PR 45 (miadisabelle/mightyeagle) does **not** cover this work — it specifies Jerry's R2 delivery mechanism, a different repository and layer. *(factory survey §2.5)*
 
-Each section is a stub: its question, its grounding, and what the design session
-must settle. Section numbers are this file's own.
+## 3. Decisions taken (from the designs)
 
-### S1 — The Short record's shape *(stub)*
+- **D1 — Placement in the Blue cycle.** Shorts registration is a **parallel sub-cycle** of the eight-step Blue cycle, not a ninth step and not a field inside walk registration. Ordering rule, non-negotiable: author → publish → verify by read-back → register. If the capability is blocked, the main cycle proceeds and reports Shorts as *published-verified, registration pending* — the gap named, never absorbed. *(workflow §2)*
+- **D2 — Identity.** Canonical ID `miadi-short:<youtubeVideoId>`; walk-local ordinal `<originWalkStamp>-S<n>` as human handle and permanent alias. The URL `https://youtube.com/shorts/<youtubeVideoId>` is **derived, never stored**. One video ID = one record forever; a re-upload is a new record linked by `supersedes`. A withdrawn Short is tombstoned (`status: withdrawn`, with reason), never deleted. The canonical record is created at publication; earlier lifecycle rungs live on a candidate record keyed by the ordinal, promoted at publication with its full status history. *(data model §2)*
+- **D3 — Transcription storage.** The segment's words are stored **in full on the Short record, as a slice with a pointer** to the walk transcript span it was cut from (`transcription.text`, `.source`, `.walk_ref`, `.verified`, `.language`). The walk transcript stays the authority; the pointer makes an upstream correction detectable. A Short whose transcription is not yet captured is blocked from the `registered` rung — pending capture is recorded as such, never filled in. *(data model §3.6)*
+- **D4 — Verification discipline.** Every publication field (title, visibility, duration, audience, AI label) must carry a read-back source and `verified_at`. Intended or draft values are rejected at the door. For extracted Shorts, `ai_label.present: false` is recorded once verified — the recorded absence is what makes the field trustworthy. *(data model §3.3, §6 invariant 1)*
+- **D5 — Registry home.** Same central registry, **own entity type** for the Short — not a list inside the walk's record, not a second registry. This follows the registry's founding principle (#1112): a record lives in a registry of its own kind and reaches other things only by relation. *(factory survey §5 Phase 1, §8 decision 2; data model §7)*
+- **D6 — Build on the registry as it runs today.** The specification states its relation to the unmerged #1112 refactor spec explicitly and names what changes if that work later lands; it does not silently assume the refactor. *(factory survey §3 gap 6, §5 Phase 1)*
+- **D7 — Permission shape.** Extend the existing walk-registry permission family (`screenwalk_steward` gains Short-record create/update; review rides on `screenwalk_review`) rather than minting a sibling permission — one steward door keeps pass-2 auditing in one place. No new permission work is required for Iggy (D-current-reality, §2). *(workflow §8 decision 1)*
+- **D8 — Registration stays an explicit act in v1.** The connector's future-trigger attachment point (after `landRegistration`) is designed for, not built; no automatic registration trigger in v1. *(factory survey §5 Phase 4)*
+- **D9 — Review is not a gate.** Human review of a registered Short (approve / approve-with-changes / reject, dashboard) is a review state carried on the record, after registration — mirroring the walk record's pattern. It never blocks registration or indexing; a rejected Short stays indexed, flagged, so counts reconcile. *(workflow §3)*
 
-A Short's record lives in the registry as a record of its own and reaches its
-origin walk, and episodes, only by typed relations — the registry's own
-founding rule, one level down. Identity is two-part, mirroring the walks:
-a canonical ID built from the Short's YouTube video ID (`miadi-short:<id>`),
-with the walk-local ordinal (`<walk-stamp>-S<n>`) as its human handle. The URL
-is derived from the video ID, never stored as a separate fact. A withdrawn
-Short's record is tombstoned, never deleted. A record is promoted to its
-canonical ID at publication, not at draft. *Held as decision H1.*
+## 4. HELD decisions — Guillaume's, not settled here
 
-The proposed entity diagram for this stub is `shorts-registration.erdf.json`,
-beside this file: an ERDF drawing of the record, its transcription slice, and
-its relations, marked proposed draft in its own description. It is drawable
-and openable in the loom (the Stateloom designer, `?doc=`), so the shape can
-be discussed on the drawing itself; it is held under the same held decisions
-H1–H3, and settles none of them.
+- **H1 — Record shape.** Does a Short live as its own registry record, reaching its origin walk by relation (the design's shape), or as a list inside the walk's record?
+  - **RECOMMENDATION (Iggy's): R1a — a Short as its own record**, linked to its origin walk by relation. It follows the registry's founding principle (#1112) and matches the Short's own lifecycle, which already diverged from the walk's on day one.
+- **H2 — The audience field.** Does the Short record carry the audience setting (`made_for_kids`, `comments_enabled`, `verified_at`) as a required structured field recorded as verified fact?
+  - **RECOMMENDATION (Iggy's): R2a — audience_setting as a required, verified, structured field.** On 2026-12-05 Studio silently defaulted all four pilot Shorts to Made-for-Kids = Yes, disabling comments and notifications; as structured fields the door can require them and a query can find every Short carrying an unchosen default. (The separate question of *correcting* the four published Shorts' setting is also Guillaume's; it does not block registration — the setting is recorded as-is.)
+- **H3 — Scope of v1.** One schema for both kinds of Short (extracted + generated, with kind/style/AI-label fields), or extracted only?
+  - **RECOMMENDATION (Iggy's): R3a — both kinds in one schema.** The pilot set already contains both; a generated Short cannot be registered truthfully without the kind, style and AI-label fields.
 
-### S2 — The fields *(stub)*
+## 5. Functional surface
 
-The design session settles the field list against the data-model design; the
-stub names what every record must be able to carry:
+### 5.1 The Short record
 
-- **Identity and origin:** canonical ID, YouTube video ID, origin walk
-  (exactly one), segment start/end within the walk, and `segment_basis`
-  (`footage` for an extracted Short, `voice` for a generated one, whose
-  picture is new and only the voice is the walk's).
-- **Title and duration:** as published on YouTube, read back — never as
-  authored in a draft, and never a placeholder value.
-- **Transcription:** the segment's words in full on the record, as a slice
-  with its provenance and a pointer to the walk transcript it was cut from;
-  the walk's transcript stays the authority.
-- **Kind and generation:** `kind` (`extracted` | `generated`); for a generated
-  Short, its style (Cinematic / Vintage / Anime / Digital as observed in
-  Studio), a description of the generated picture, and the public AI label
-  (« Made with AI ») read back from the public page — for extracted Shorts,
-  the label's verified absence is recorded, which is what makes the field
-  trustworthy.
-- **Publication facts:** visibility, publication date, and the audience
-  setting (made-for-kids, comments enabled) as verified facts with their
-  verification time. *The audience field is held as decision H2.*
-- **Provenance:** registrar, registration time, revision; corrections are new
-  revisions, never silent edits. A script reference where a proposed script
-  preceded creation, and the suggestion source where one is known; their
-  absence is a recorded fact, not a gap.
+One lifecycle field, `status`, values in §5.4 order. Required = must be present for the record to pass registration validation. Field names follow the registry's snake_case convention.
 
-### S3 — The Short ↔ walk relation, both directions *(stub)*
+**Identity and origin (required):** `id` (canonical, D2) · `youtube_video_id` · `ordinal` · `origin_walk` (relation, exactly one; carries the walk's stamp and YouTube ID as read-back anchors) · `segment_start`, `segment_end` (mm:ss within the origin walk; for a generated Short, the *source voice segment*) · `segment_basis` (`footage` | `voice`) · `title` (as published, read back) · `duration_seconds` (as verified after publication — never a draft or placeholder value).
 
-A typed, directional relation stored on the Short record — `extracted-from` or
-`generated-from`, by segment basis — with the back-link rendered on the walk's
-record at read time, following the durable both-directions pattern the
-connector work (jgwill/Miadi#1180, @miadi/connector 0.1.44) proved between the
-registry and reviews. Navigation: Short → walk in one hop, landing in the walk
-at the segment's start; walk → its Shorts, ordered by segment start. A Short
-never duplicates or inherits the walk's episode relations; navigation Short →
-episode goes through the walk record. Whether Episode 120 (the editing home)
-takes an episode-side relation to the Shorts assembled into it is settled in
-this section, not assumed. **No Short → Episode 257 relation, ever** (see
-« What this is not »).
+**Kind and labelling (required):** `kind` (`extracted` | `generated`) · `generation_style` (required iff generated: `Cinematic` | `Vintage` | `Anime` | `Digital`; null for extracted) · `generated_visual_description` (for generated Shorts: what the generated picture actually is) · `ai_label` (`{ present, label, text }`, read back from the public page; required for every record, per D4) · `generation_segments` (optional in v1).
 
-### S4 — The states ladder *(stub)*
+**Publication state (required):** `visibility` (`public` | `unlisted` | `private`, as verified, with `verified_at`) · `published_on` · `audience_setting` (`{ made_for_kids, comments_enabled, verified_at }` — subject to H2) · `registered_by`, `registered_at`, `revision` (corrections are new revisions, never silent edits) · `status_history` (append-only `{ status, at, by, note? }`).
 
-One status field carries the Blue cycle's ladder end to end:
+**Content (required: transcription; script reference where one exists):** `transcription` (per D3) · `script_ref` (pointer to the script proposal the Short was made from, under Cosmo subgoal goal_7dac322c241e; null when no script preceded creation — null is a fact, not a gap) · `suggestion_source` (`studio_suggested` | `turn_audio_suggested` | `script_proposal` | `manual_segment`) · `type` (result / key point / follow-up invitation / community inquiry, from the script-proposal rung).
+
+### 5.2 Relations
+
+Typed, directional, stored on the Short record; the back-link is rendered, not hand-maintained, on the target (the #1180 pattern).
+
+| Relation | Direction | Cardinality | Rule |
+|---|---|---|---|
+| `extracted-from` / `generated-from` | Short → origin walk | exactly 1, mandatory | Verb chosen by `segment_basis`. A Short never has two origin walks in v1; a multi-walk piece is an Episode 120 montage, never a Short record. |
+| `has-short` | Episode 120 → Short | 0..n, optional | Episode 120 is the media-editing/montage home. Set from the episode side only; the relation carries a written description of what the Short does in the montage. The Short record shows it as a back-link only. A Short does not inherit or duplicate its walk's episode relations — navigation Short → episode goes through the walk record. |
+| — | Short → Episode 257 | **0 — HARD RULE** | **No relation from a Short to Episode 257, ever.** Episode 257 receives only a walk's SharedSpark possibilities. If a Short surfaces such a possibility, the possibility is registered on the **walk's** record under the existing walk-level practice, and the Short is cited inside that possibility's text as evidence. The registration door must **refuse** a direct Short → 257 relation — a validation rule, not a convention. |
+| `supersedes` / `superseded-by` | Short → Short | 0..1 each | Re-uploads and corrected re-cuts (D2). |
+| `same-segment-as` | Short → Short | 0..n | Two Shorts cut from the same walk segment (e.g. extracted and generated versions of one passage); materialised at registration time when the registrar knows it. |
+
+**Read surface (via @miadi/connector, extending the #1180 pattern):** Short → walk (one hop, with segment timestamps; deep link into the walk at `segment_start`) · walk → its Shorts (ordered by segment start) · Episode 120 → its Shorts · assembly query: all Shorts matching (kind, style, audience, duration ceiling) across walks. A **ShortAssembly** is a query plus an optional named snapshot record (`{ id, title, created_by, created_at, items: [{ short_id, position, transition_music_to_next? }] }`) referencing Shorts by canonical ID — never copies of their facts; a withdrawn Short renders as its tombstone inside a snapshot.
+
+### 5.3 The entry door
+
+Extends the walk door's contract, same shape:
+
+- Create/amend door for Short records beside `POST /api/screenwalks/registrations` (e.g. `POST /api/shorts/registrations` with `PATCH …/<id>` amendments) — whole record in one call; `"dry_run": true` previews without writing; a human entry page beside the API door, same POST underneath.
+- Guard: Miadi token + the steward permission of D7. Refusals name what is missing, in the walk door's form (401 no/invalid token; 403 naming the missing permission).
+- Validation is field-by-field **before any write**; an invalid entry is refused whole, every failing path named, nothing partly written. Duplicates refused (409) by canonical YouTube video ID, naming the existing record.
+- Amendments carry `expected_revision` + note and are logged in the record.
+- New schema name/version for the Short record (e.g. `miadi.short-registration/1`); `miadi.screenwalk-registration/2` is untouched.
+- **Validation invariants enforced at the door:** (1) verify-before-register — every publication field carries a read-back source and timestamp (D4); (2) exactly one origin walk, and the segment falls inside that walk's duration; (3) kind coherence — `generated` ⇒ `segment_basis = voice` and `generation_style` present; `extracted` ⇒ `segment_basis = footage` and `generation_style` null; (4) **no direct relation to Episode 257 — refused** (§5.2); (5) identity immutability — `id` and `youtube_video_id` never change after registration; (6) a stored URL field is forbidden — the URL is derived (D2); (7) the registry never changes a YouTube setting — it records what the setting is and when it was verified; a later correction appears as a new revision.
+
+### 5.4 States
+
+Eight states, in order:
 
 ```
-imagined → script-proposed → approved → created → online → registered → indexed
+imagined → script-proposed → approved → created → online → verified → registered → indexed
 ```
 
-with `withdrawn` as a tombstone reachable from `online` / `registered`. A Short
-never climbs a rung without the consent the rung requires — `approved` records
-Guillaume's word for that walk, on the record — and a record whose publication
-facts are not verified by read-back is **not** registered: registration is its
-own step, after the Short is online and verified, never inside, before, or
-instead of verification. `indexed` is a checked state, not a synonym for
-registered: findable by walk, by day, and by episode, assemblable into an
-ordered sequence, with the day's counts reconciled and every gap naming the
-Shorts in it.
+(plus the terminal tombstone `withdrawn`, reachable from `online` / `registered`.)
 
-### S5 — The registration door *(stub)*
+- **imagined** — a candidate moment with origin walk, segment estimate, one-line reason. Lives on the candidate record (ordinal key). A candidate may be retired with a recorded reason (side-exit; recorded, not deleted).
+- **script-proposed** — a written proposal: title, exact segment in/out (checked against the walk's actual duration), the segment transcript, kind (and style if generated), purpose/type. Written from the walk's transcript and questioning, not from memory.
+- **approved** — Guillaume's word for this Short, for that walk, recorded on the record (`approved_by`, `approved_at`) — or a dated full-authority grant for that day, recorded as the consent basis. Approval of one Short confers nothing on its neighbours. A material change after approval (segment, title, kind) returns the Short to script-proposed.
+- **created** — the Short exists as a YouTube object (draft/uploading/processing) with an assigned ID, recorded as *assigned*, not *live*; a placeholder duration is never written as fact. A re-verification check is scheduled at creation. If processing fails or the object disappears, the Short returns to **approved** with the failed attempt recorded.
+- **online** — observed Public and playable on its public page. An observation, not yet a verification.
+- **verified** — read-back passed on **both doors** — public page (plays, title matches proposal, real duration, AI label noted) and Studio listing (visibility, publish date, duration) — and the two agree with each other and with the proposal. Verification is read-only. A Short may sit here with the flag `transcript: missing`; it may **not** advance without its transcript (§6 of the workflow design: recovery order — walk transcript cut to the segment → the Short's own caption track → fresh transcription of the segment audio; never reconstructed from memory).
+- **registered** — the registry holds the record, written through the entry door, and the registrar has **read it back at the source** and confirmed every field matches the verified facts. A submitted-but-unread registration is still *verified*.
+- **indexed** — all five index checks of §5.5 pass.
 
-The door extends the proven walk entry-door pattern
-(`rispecs/screenwalk-entry-door/`, jgwill/Miadi#1102) rather than inventing a
-new one: whole record in one entry, a check that writes nothing, field-by-field
-validation with the whole record refused on any failure and every failing path
-named, duplicates refused by the Short's canonical YouTube identity, amendments
-as logged revisions, and the same steward guard as the walk door — no new
-permission work is on the critical path. The Short record carries its own
-schema name/version; the walk registration schema is untouched. Acceptance is
-the entry door's own proof form: create a test Short record, read it back
-exact, amend it, remove it, and prove the existing walk registrations
-unchanged.
+A Short is always reported by its exact state name — never rounded up.
 
-### S6 — The connector surface *(stub)*
+### 5.5 Index and reconciliation
 
-A new @miadi/connector version after 0.1.44 exposes Short lookup — by origin
-walk, by Short YouTube identity — so tooling can read the Shorts inventory
-without re-entering information. An automatic registration trigger at the
-registration step is designed for, not built, in the first version:
-registration stays an explicit act. The pending joint retest of the #1180
-connector work (T1–T7) runs before or alongside this surface, so the path is
-jointly proven before Shorts are layered on it.
+A Short is indexed only when all five checks pass:
 
-### S7 — The pilot: the four Shorts of walk 2612040600 *(stub)*
+1. **By walk** — from the origin walk's record, every Short of that walk is reachable in one hop (gathered at read time from the relation, not stored inside the walk record); and from any Short's record, one hop back to its origin walk. Both directions checked.
+2. **By day** — a day index for the creation day, **generated from the registry records**, never hand-typed: every Short of the day, grouped by origin walk, each row carrying title, segment, duration, URL, kind, state, review state, and flags (AI label, Made-for-Kids), plus the link to the origin walk's record.
+3. **By episode** — where the origin walk belongs to an episode (the pilot Shorts belong with Episode 120 as editing home), the Short is reachable from that episode's context as well as from the walk's.
+4. **Assemblable** — the day's or walk's Shorts carry an order (proposal order by default) and the index holds enough to present them as one sequence on demand, at any later date, without redoing verification.
+5. **Counts reconcile, kinds distinguishable** — the index header states the count at every state (imagined = N₀ … indexed = N₇); any count differing from its neighbour names the specific Shorts in the gap. Extracted and generated Shorts are distinguishable in every view; a generated Short carries its AI disclosure into the index.
 
-The first real data, and the end-to-end proof on real records. Origin walk
-2612040600 « Naming the Interlocutrice » (YouTube `yKL9ZUISccE`, registered in
-the factory registry), and its four Shorts, all verified Public and playable on
-2026-12-05:
+If any check fails, the Short stays at *registered* and the failing check is the named next action.
 
-| Handle | YouTube ID | Kind | Segment in walk | Duration (verified) |
-|---|---|---|---|---|
-| 2612040600-S1 | `dL4SFhhxSo0` | extracted | 1:28–1:55 | 0:27 |
-| 2612040600-S2 | `j06uC7evrvE` | extracted | 16:16–16:43 | 0:28 |
-| 2612040600-S3 | `CXgIzbtRjVo` | extracted | 46:13–46:46 | 0:34 |
-| 2612040600-S4 | `HKPZXnxL1rI` | generated (Cinematic; « Made with AI ») | 13:15–14:05 (source voice) | 0:51 |
+## 6. Phases
 
-Before the pilot registrations: the four segment transcriptions drawn from the
-walk's transcript, and the AI-label read-backs still owed on S1–S3. Each pilot
-record is read back at the source and compared field by field before the pilot
-is reported landed. The audience setting on all four (Studio's « Made for
-Kids » default, left unchanged at creation) is recorded as-is; correcting it is
-Guillaume's decision, held outside this specification.
+Ordering: decisions before specification, specification before code, the write door before the relation surface, the relation before navigation, the four real Shorts as the pilot that proves every phase. Each build phase gets a **new factory session/handle** (standing rule, 2026-11-22) — a design session for Phase 1, a build session for Phases 2–3, the connector in the same build session if the specification lands it in the same lane, else a third new handle. Every session's report goes out from the factory's own email (miadi@sanctuaireagentique.com).
 
-### S8 — Navigation and assembly surface *(stub)*
+- **Phase 0 — Rulings.** H1–H3 (§4) ruled by Guillaume and recorded. Everything after is factory work.
+- **Phase 1 — Specification in the factory.** This SPEC (with the companion ERDF) lands as a rispec in jgwill/Miadi beside the registry spec (`rispecs/shorts-registration/`), carried by an issue, reconciled with the unmerged #1112 spec per D6. Guillaume's word on the specification before any building.
+- **Phase 2 — The entry door.** §5.3 built and proven in the walk door's own proof form (see acceptance A1).
+- **Phase 3 — The relation, both directions.** §5.2 wired: on create, the Short carries its origin-walk relation; the walk's record/brief renders its Shorts list; registering against an existing walk links to that record, never duplicates it.
+- **Phase 4 — Connector surface.** A new @miadi/connector version past 0.1.44 exposing Short lookup (by origin walk, by Short YouTube ID). The pending #1180 joint retest T1–T7 runs before or alongside this phase. No auto-trigger (D8).
+- **Phase 5 — Pilot backfill.** The four Shorts of walk 2612040600 (§7) registered through the door and read back at the source. Iggy-side first: the four segment transcriptions captured and the AI-label read-back on S1–S3 completed. The verified result is reported to Cosmo under goal_6567a9badc1a (full cycle), per the standing critical-point rule.
+- **Phase 6 — Navigation and assembly surface.** Shorts listable by walk and assembled on demand (§5.2, §5.5) from the factory surface; only after the surface matches the Phase 5 records exactly is the hand-built day page retired.
 
-A read surface where Shorts are listed by walk and assembled on demand, and
-the day index is generated from the registered records — never hand-typed from
-a day sheet. Only after this surface lands does the hand-assembled end-of-day
-page retire.
+**Explicitly not v1:** any use of Jerry's R2 delivery mechanism for hosting Short media assets; reviews of Shorts through the Miadi Review Service; the automatic registration trigger (D8).
 
-## Held decisions
+## 7. The pilot — the four Shorts of walk 2612040600
 
-These are **held**, not decided. The recommendations below are **Iggy's
-recommendations**, recorded as recommendations; Guillaume has not ruled on
-them. His one ruling so far is this specification's home (jgwill/Miadi,
-2026-12-05), recorded in `STATUS.md`.
+Origin walk 2612040600 « Naming the Interlocutrice » (YouTube `yKL9ZUISccE`, 46:54, Public; registered in the walk registry under Iggy's name). All four verified Public and playable 2026-12-05 12:00 EST; all four currently at state *verified* (workflow ladder), transcription pending capture, S1–S3 also owing the AI-label read-back.
 
-- **H1 — Record shape.** A Short as its own registry record, reaching its
-  walk by relation *(Iggy recommends)* — against: Shorts as a list inside the
-  walk's record (cheaper, but couples two lifecycles and makes navigation a
-  field, not a relation); or a separate Shorts registry apart from the walk
-  registry (a second door to guard and a second place to audit).
-- **H2 — The audience field.** The audience setting as a required, structured
-  field on the record, recorded as verified fact *(Iggy recommends)* — so the
-  door can require it and a search can find every Short still carrying an
-  unchosen default — against: an optional note (recorded only when someone
-  remembers); or no audience field at all.
-- **H3 — Scope of the first version.** Extracted and generated Shorts in one
-  schema from the start, with style and AI-label fields for the generated
-  kind *(Iggy recommends)* — the pilot set already contains both kinds —
-  against: extracted Shorts first, generated later (the pilot's fourth Short
-  waits, and the schema reopens almost immediately); or generated Shorts in
-  their own registry branch.
+| Ordinal | Canonical ID | Kind / basis | Segment | Duration | Notes |
+|---|---|---|---|---|---|
+| 2612040600-S1 | `miadi-short:dL4SFhhxSo0` | extracted / footage | 1:28–1:55 | 27 s | title « Who I am in the T8 seat »; made_for_kids: true (Studio default, unchosen); AI-label read-back owed |
+| 2612040600-S2 | `miadi-short:j06uC7evrvE` | extracted / footage | 16:16–16:43 | 28 s | title « How human and AI agent roles divide »; made_for_kids: true; AI-label read-back owed |
+| 2612040600-S3 | `miadi-short:CXgIzbtRjVo` | extracted / footage | 46:13–46:46 | 34 s | title « The lesson behind mistaking the speaker »; made_for_kids: true; AI-label read-back owed |
+| 2612040600-S4 | `miadi-short:HKPZXnxL1rI` | generated / voice, style Cinematic | source voice 13:15–14:05 | 51 s | title « Inspecting a dirty pull request »; AI label present: « Made with AI »; generated visuals: dark arched stone corridor/cloister, glowing lantern on the floor, consistent across five generated segments |
 
-## Quality criteria for the design that fills this stub
+## 8. Acceptance checks — verifiable at the artifact
 
-- Nothing is written by a check; every refusal names each failing field.
-- Every publication fact on a record carries its read-back source and time;
-  intended or draft values are refused.
-- A Short's record is never reported registered before it has been read back
-  at the source, field by field.
-- The Short → Episode 257 refusal is a validation rule at the door, not a
-  convention in a document.
+Each check passes only on evidence read at the source, not on a report that it was done.
+
+- **A1 — Door proof (Phase 2).** In the walk door's proof form: create a test Short record → read it back exact → amend it with `expected_revision` → remove it; and the existing walk registrations are hash-proved unchanged by the exercise.
+- **A2 — One extracted Short registered in Iggy's name.** One of S1–S3 is registered through the door by Iggy; the record is read back from the registry and **every field** matches the verified facts of §7 (segment, title, duration, visibility, audience values, AI label).
+- **A3 — One generated Short registered in Iggy's name.** S4 is registered by Iggy; read back at the source, its record carries `kind: generated`, `segment_basis: voice`, `generation_style: Cinematic`, the generated-visual description, and `ai_label.present: true` with the label's text as published.
+- **A4 — Field-by-field read-back of all four.** After the pilot, each of the four records is read back and compared field by field against `files/shorts-created-261205.md`; any mismatch is named, and the record is corrected by revision, not silently.
+- **A5 — Relations resolve both directions.** From each registered Short, its origin-walk record resolves in one hop (with the segment deep link); from walk 2612040600's record, all four Shorts are listed, ordered by segment start; a duplicate create for an already-registered video ID is refused, naming the existing record.
+- **A6 — The index reconciles.** The day index for 2026-12-05 is generated from the registry records; its header counts match the records at every state, with any gap naming the specific Shorts; extracted and generated are distinguishable in the index, and S4's AI disclosure appears in it.
+- **A7 — The Episode 257 rule holds at the artifact.** Attempting to register a Short with a direct relation to Episode 257 is **refused by the door**; and no registered Short record anywhere carries a Short → 257 relation. A walk-level SharedSpark possibility may cite a Short as evidence in its text — that is the only permitted path, and it lives on the walk's record.
+- **A8 — Transcription gate holds.** No record reaches `registered` with `transcription.text` pending: each of the four pilot records carries its segment's words with source and walk-span pointer (D3), verified against the published Short's audio.
