@@ -271,6 +271,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`live-story-monitor/`](./live-story-monitor/) | Live Story Monitor |
 | [`mcp-server/`](./mcp-server/) | Miadi MCP Server |
 | [`media-generation/`](./media-generation/) | Provider-neutral media-generation capability and first-provider RISE stubs (jgwill/Miadi#1036, jgwill/Miadi#1034) |
+| [`media-provider/`](./media-provider/) | One media provider for the factory: media held by SHA-256 and served by share link, embed, download and cache, with Cloudflare R2 and Dropbox as optional providers and nothing public without sign-in (proposal, jgwill/Miadi#1218) |
 | [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
 | [`memories/`](./memories/) | RAG vector store integration |
 | [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
