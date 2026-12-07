@@ -1211,6 +1211,7 @@ def restore(
             echo(f"agent-draft {draft.session}:{draft.window}.{draft.pane} <draft {len(draft.text)} chars> "
                  f"for session {draft.agent_session_id or '?'}")
         return steps
+    began = time.time()
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
                      boxed=boxed, relaunch_prompt=(lambda pane_id: wait_for_prompt(pane_id, timeout=5.0))
                      if catch_up else None)
@@ -1219,8 +1220,61 @@ def restore(
         if step.briefing and not step.held and (step.done.startswith("relaunched")
                                                 or step.done == "typed: memory floor") and step.session_id in works:
             mark_briefed(works[step.session_id])
+    try:
+        watch_for_limit(done, began, echo=echo)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        echo(f"usage-limit watch not written: {error}")
     finished()
     return done
+
+
+LIMIT_WATCH_SECONDS = 12 * 3600.0
+
+
+def limit_watches(done: list[RestoreStep], since: float) -> list[dict]:
+    """One usage-limit watch for each seat the restore relaunched with its briefing as first prompt
+    (jgwill/Miadi#1207, phase 2). A restore that starts many seats at once can meet the account's usage
+    limit: a seat started then opens Claude Code's usage-limit dialog and never continues by itself. The
+    watch (``scheduled_prompt.prepare_continue``) tells such a seat once, after the reset, to continue;
+    it ends without typing when the seat replied. A silent relaunch (held, or only listening) is not
+    watched: nothing is sent to it, and a take wakes a companion through the capture service."""
+    from tide_runtime.interrupted import transcript_of
+    from tide_runtime.scheduled_prompt import continue_text
+
+    watches = []
+    for step in done:
+        if (step.kind != "claude" or not step.session_id or not step.briefing or step.held
+                or step.briefing.startswith("/plan") or not step.done.startswith("relaunched")):
+            continue
+        watches.append({
+            "target": {"session": step.session, "agent": "claude", "session_id": step.session_id,
+                       "pane": step.pane_id},
+            "text": continue_text(step.briefing),
+            "transcript": str(transcript_of(step.session_id, step.cwd)),
+            "since": since,
+            "expires": since + LIMIT_WATCH_SECONDS,
+        })
+    return watches
+
+
+def watch_for_limit(done: list[RestoreStep], since: float, *, echo: Callable[[str], None] = print,
+                    add: Callable[[dict], object] | None = None) -> int:
+    """Save ``limit_watches`` in tide's schedule, which the daemon works through."""
+    watches = limit_watches(done, since)
+    if not watches:
+        return 0
+    if add is None:
+        from tide_runtime.schedule import Schedule
+
+        queue = Schedule()
+
+        def add(payload: dict) -> object:
+            return queue.add("continue_after_limit", payload, since + 30)
+    for payload in watches:
+        add(payload)
+    echo(f"{len(watches)} briefed seats are watched for the usage limit: one the limit stops after the restore "
+         "is told once to continue when it resets (`tide schedule list`)")
+    return len(watches)
 
 
 def run_steps(

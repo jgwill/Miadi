@@ -45,13 +45,19 @@ def schedule():
 @click.option("--pane", help="Pane ID when the named session has several agents.")
 @click.option("--at", required=True)
 @click.option("--file", type=click.File("r", encoding="utf-8"), default="-", show_default=True)
+@click.option("--after-limit", is_flag=True,
+              help="When the seat shows Claude Code's usage-limit dialog, wait until the limit has reset, "
+                   "close the dialog (Esc), then deliver.")
 @checked
-def add(session, pane, at, file):
+def add(session, pane, at, file, after_limit):
     """Authorize the saved prompt for unattended delivery."""
     due = due_time(at)
     target = bind(session, pane)
     queue = Schedule()
-    job = queue.add("deliver_prompt", {"target": target, "text": prompt_text(file.read())}, due)
+    payload = {"target": target, "text": prompt_text(file.read())}
+    if after_limit:
+        payload["after_limit"] = True
+    job = queue.add("deliver_prompt", payload, due)
     click.echo(f"{job}  {session}  {local_time(due)}  worker: {worker_status(queue)}")
 
 
