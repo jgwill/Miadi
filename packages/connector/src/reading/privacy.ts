@@ -1,4 +1,5 @@
 import type { ConnectorRecord } from "../records.js";
+import { agentInFullOf, type ServedBy } from "../record-shares.js";
 
 /** Processing approval never grants other readers access to drafts or completion text. */
 export function readingOwner(record: ConnectorRecord, records: ConnectorRecord[]): string | undefined {
@@ -9,7 +10,8 @@ export function readingOwner(record: ConnectorRecord, records: ConnectorRecord[]
   }
   return undefined;
 }
-export function canReadReading(record: ConnectorRecord, records: ConnectorRecord[], viewer: { id: string; api_tier?: string | null }): boolean {
+/** The source's owner, the factory's operators, and the owner's agent with full reach (H3 of jgwill/Miadi#1203). */
+export function canReadReading(record: ConnectorRecord, records: ConnectorRecord[], viewer: { id: string; api_tier?: string | null; serves?: readonly ServedBy[] }): boolean {
   const owner = readingOwner(record, records);
-  return !owner || viewer.api_tier === "write" || owner === viewer.id;
+  return !owner || viewer.api_tier === "write" || owner === viewer.id || agentInFullOf(viewer.serves, owner);
 }

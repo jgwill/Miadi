@@ -12,7 +12,11 @@
  * seated in a talking circle of that episode: Guillaume's principle of 2026-12-07, that a person seated in an
  * episode's talking circle reads what the episode holds and the records linked to it (jgwill/Miadi#1211).
  *
- * Ref: jgwill/Miadi#1005, jgwill/Miadi#879, jgwill/Miadi#1211
+ * An agent whose person chose full reach for it on their service relation reads every record its person made
+ * through the connector: Guillaume's whole-trust word of 2026-12-06 (Amendment 1 of jgwill/Miadi#1203), applied to
+ * records on 2026-12-07 (H3). He can reverse it.
+ *
+ * Ref: jgwill/Miadi#1005, jgwill/Miadi#879, jgwill/Miadi#1211, jgwill/Miadi#1203
  */
 
 import type { ConnectorRecord } from "./records.js";
@@ -32,8 +36,21 @@ export interface RecordShare {
   link: string;
 }
 
+/** A person an agent serves, with the reach of their sessions the person chose for it. */
+export interface ServedBy {
+  person_id: string;
+  reach?: string | null;
+}
+
+/** Whether the reader is an agent the person trusts in full: the person chose full reach for it on their service relation. */
+export function agentInFullOf(serves: readonly ServedBy[] | undefined, personId: string | undefined): boolean {
+  return !!personId && !!serves?.some((s) => s.person_id === personId && s.reach === "session_full");
+}
+
 export interface RecordReader {
   id: string;
+  /** For an agent: the persons it serves, with the reach each chose for it. */
+  serves?: readonly ServedBy[];
   api_tier?: string | null;
   /** The talking circles the reader sits in now; read only when a record is shared with a circle or names an episode. */
   circles?: Iterable<string>;
@@ -48,7 +65,7 @@ export interface EpisodeRoute {
 }
 
 export interface RecordAccess {
-  as: "author" | "shared" | "episode_circle" | "read_tier";
+  as: "author" | "agent_of_author" | "shared" | "episode_circle" | "read_tier";
   /** For a share: every share that reaches this reader. */
   routes: RecordShare[];
   /** For an episode's circle: every episode the record names whose circle the reader sits in. */
@@ -101,6 +118,7 @@ export function recordSharedWithACircle(record: ConnectorRecord, ledger: readonl
 /** How a reader may read a record: as its author, through a share (each one named), or with Miadi's read tier; null when not at all. */
 export function recordAccess(record: ConnectorRecord, ledger: readonly ConnectorRecord[], reader: RecordReader): RecordAccess | null {
   if (record.actor?.person_id === reader.id) return { as: "author", routes: [] };
+  if (agentInFullOf(reader.serves, record.actor?.person_id)) return { as: "agent_of_author", routes: [] };
   const circles = new Set(reader.circles ?? []);
   const routes = recordShares(record, ledger).filter((s) => s.person_id === reader.id || (s.circle !== undefined && circles.has(s.circle)));
   if (routes.length) return { as: "shared", routes };
