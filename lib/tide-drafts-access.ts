@@ -6,10 +6,11 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { isWriterRequest, mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import type { Identity } from "@/lib/identity"
-import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_RUN_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
+import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_RUN_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, draftWordsReaderOf, reachOf, seatedTarget, type DraftReach, type DraftWordsReader } from "@/lib/tide-drafts"
 import { may } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
 import { sessionGate } from "@/lib/session-gate"
+import { viewerServed } from "@/lib/session-reach"
 
 /**
  * Who reads /api/tide/drafts and who may withdraw a draft or flag it ready
@@ -174,15 +175,23 @@ export function draftAuthor(): string | null {
 }
 
 /**
- * Whether this request comes from the drafts' author: a person token or the /me
- * cookie naming exactly that person. A writer token, the tailnet and loopback name
- * nobody, so they never read a draft's words (Episode 548 Q5 stays Guillaume's).
+ * Who on this request reads the drafts' words: their author (a person token or the /me cookie
+ * naming exactly that person), or an agent the author lets reach their sessions in full
+ * (`draftWordsReaderOf`, H2 of jgwill/Miadi#1203). A writer token, the tailnet and loopback name
+ * nobody, so they never read a draft's words.
  */
-export async function isDraftAuthor(req: Request): Promise<boolean> {
+export async function draftWordsReader(req: Request): Promise<DraftWordsReader | null> {
   const author = draftAuthor()
-  if (!author) return false
+  if (!author) return null
   const access = await personAccess(req).catch(() => null)
-  return access?.identity.person.id === author
+  const personId = access?.identity.person.id
+  if (!personId) return null
+  const served = personId === author ? null : await viewerServed(personId)
+  return draftWordsReaderOf({ author, personId, served })
+}
+
+export async function readsDraftWords(req: Request): Promise<boolean> {
+  return (await draftWordsReader(req)) !== null
 }
 
 /** The observer's person, when the request carries one. */
@@ -229,7 +238,7 @@ export async function readerOf(req: Request): Promise<Identity | null> {
 
 /**
  * Who a request about a draft's readers comes from: the drafts' author (a named
- * person, `isDraftAuthor`), software holding the writer token and naming no person
+ * person, `readsDraftWords` without the agent), software holding the writer token and naming no person
  * (a seat of the factory: it reads the gate and writes an answer), or neither.
  */
 export async function readersCaller(req: Request): Promise<{ author: boolean; software: boolean; person: Identity | null }> {
