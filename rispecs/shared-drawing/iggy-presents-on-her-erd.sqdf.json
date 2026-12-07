@@ -1,0 +1,107 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharedDrawing",
+    "name": "IggyPresentsOnHerErd",
+    "description": "Iggy lights shapes on the ERD of jgwill/Miadi#1206 and speaks while Guillaume follows full screen on another device. Phases 3 to 6 of rispecs/shared-drawing/SPEC.md, not built."
+  },
+  "participants": [
+    {
+      "name": "Iggy",
+      "actor": "Iggy",
+      "description": "An agent off the tailnet, holding her own Miadi token and weaverbird_present."
+    },
+    {
+      "name": "Door",
+      "service": "POST /api/weaverbird/present",
+      "description": "The factory's door, the same gate as Weaverbird."
+    },
+    {
+      "name": "Voice",
+      "service": "miadi-voice",
+      "description": "Renders each step's words in Iggy's voice."
+    },
+    {
+      "name": "Stage",
+      "service": "the factory's stage for the drawing",
+      "description": "One stage per drawing, read by every surface through the factory."
+    },
+    {
+      "name": "Hub",
+      "service": "stateloom hub on gaia loopback",
+      "description": "So the loom and an agent's read_marks see the step."
+    },
+    {
+      "name": "FullScreen",
+      "service": "/weaverbird full screen",
+      "description": "Guillaume's view, signed in, on another device."
+    },
+    {
+      "name": "Guillaume",
+      "actor": "Guillaume",
+      "description": "Signed in at /me."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Iggy",
+      "to": "Door",
+      "label": "address of the #1206 ERD @main, three steps: PRODUCTION_FOLDER and MEDIA_ASSET, then SEGMENT_MAP and SEGMENT, then TRACE_RECORD and REFERENCE, each with its words"
+    },
+    {
+      "from": "Door",
+      "to": "Door",
+      "label": "token: Iggy holds weaverbird_present (else 401 or 403); every name is in the drawing (else 400 with the names it holds)"
+    },
+    {
+      "from": "Door",
+      "to": "Voice",
+      "label": "each step's words, in Iggy's voice"
+    },
+    {
+      "from": "Voice",
+      "to": "Door",
+      "label": "one recording per step"
+    },
+    {
+      "from": "Door",
+      "to": "Stage",
+      "label": "the presentation loaded on the drawing's stage"
+    },
+    {
+      "from": "Door",
+      "to": "Hub",
+      "label": "the same steps, on loopback"
+    },
+    {
+      "from": "Door",
+      "to": "Iggy",
+      "label": "201: the presentation and its open link"
+    },
+    {
+      "from": "Guillaume",
+      "to": "FullScreen",
+      "label": "opens the drawing full screen and taps play"
+    },
+    {
+      "from": "FullScreen",
+      "to": "Stage",
+      "label": "reads the presentation, signed in"
+    },
+    {
+      "from": "Stage",
+      "to": "FullScreen",
+      "label": "step 1: PRODUCTION_FOLDER and MEDIA_ASSET lit, Iggy's voice plays"
+    },
+    {
+      "from": "Guillaume",
+      "to": "FullScreen",
+      "label": "marks MEDIA_ASSET with a correction"
+    },
+    {
+      "from": "FullScreen",
+      "to": "Iggy",
+      "label": "the mark reaches her, with what was on screen"
+    }
+  ],
+  "fragments": []
+}
