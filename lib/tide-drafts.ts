@@ -410,6 +410,27 @@ export function draftAuthorOf(source: { setting?: string | null; personEnv?: str
   return line && PERSON_ID.test(line[1]) ? line[1] : null
 }
 
+/** Who reads the words of the drafts, and how. */
+export type DraftWordsReader = { as: "author" } | { as: "agent of"; person_id: string }
+
+/**
+ * Whether a person reads the words of the drafts this server reads: their author, or an agent the
+ * author lets reach their sessions in full (`session_full` on the service relation, the person's
+ * choice on /me/agents). Guillaume answered H2 on 2026-12-07: his agent reads the words of his
+ * drafts (jgwill/Miadi#1203). A witness grant reads the drafts without their words, and a grant to
+ * start alone reads none. No author, or nobody named: null.
+ */
+export function draftWordsReaderOf(source: {
+  author: string | null
+  personId: string | null | undefined
+  served?: readonly { person_id: string; reach: string | null }[] | null
+}): DraftWordsReader | null {
+  const { author, personId } = source
+  if (!author || !personId) return null
+  if (personId === author) return { as: "author" }
+  return source.served?.some((p) => p.person_id === author && p.reach === "session_full") ? { as: "agent of", person_id: author } : null
+}
+
 /**
  * The tmux session whose prompt holds a draft: the session part of its pane
  * address (`<session>:<window>.<pane>`). The pane is its author's alone, so a
