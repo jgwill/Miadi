@@ -82,6 +82,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
+import { CircleSlash, Maximize2, Minimize2 } from "lucide-react"
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
@@ -134,6 +135,10 @@ export interface EpisodeDiagramsProps {
   markedWalks?: MarkedWalk[]
   /** A mark to open, named by the page's `?mark=`: its drawing opens on its thread. */
   mark?: { file: string; id: string }
+  /** A drawing to open full screen, named by the page's `?diagram=` (jgwill/Miadi#1213). */
+  full?: string
+  /** A `?diagram=` that names no drawing of this episode: said, never dropped in silence. */
+  missing?: string
   /** Whether a Mia seat listens in this episode, as the server read it; the board asks again. */
   presence?: CompanionPresence
   /** The companion card's opener for this episode, given to a reader who may write. */
@@ -432,10 +437,14 @@ function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition 
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, opener, full: fullAtLoad, missing }: EpisodeDiagramsProps) {
+  const episodeNumber = /-episode-(\d+)-/.exec(episode)?.[1]
+  const fullFile = fullAtLoad && drawings.some((d) => d.file === fullAtLoad) ? fullAtLoad : null
   const [active, setActive] = useState(
-    markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.file : (drawings[0]?.file ?? ""),
+    markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.file : (fullFile ?? drawings[0]?.file ?? ""),
   )
+  // Full screen: the board over the whole page, opened by `?diagram=` or its control.
+  const [full, setFull] = useState(!!fullFile)
   const drawing = drawings.find((d) => d.file === active) ?? drawings[0]
   const [marksByFile, setMarksByFile] = useState<Record<string, Mark[]>>(() => Object.fromEntries(drawings.map((d) => [d.file, d.marks])))
   const marks = marksByFile[drawing?.file ?? ""] ?? []
@@ -586,7 +595,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
 
   // Each drawing, and each level of a machine, opens fitted to the board — unless a step is
   // lighting part of it, which fits what it lights instead.
-  const shownAt = `${drawing?.file}:${path.join("/")}`
+  const shownAt = `${drawing?.file}:${path.join("/")}:${full ? "full" : ""}`
   const fittedAt = useRef("")
   useEffect(() => {
     if (!boxes.length || fittedAt.current === shownAt) return
@@ -611,7 +620,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       return
     }
     const s = legible
-    let x = phone ? rect.width / 2 - (all.x + all.width / 2) * s : 24 - all.x * s
+    // Full screen, the drawing stands in the middle of the board, not in its corner.
+    let x = phone || full ? rect.width / 2 - (all.x + all.width / 2) * s : 24 - all.x * s
     let y = (phone ? 16 : 24) - all.y * s
     // A pin stands at the top-right corner of what it marks: those corners are kept in view.
     const pins = (marksRef.current[drawing?.file ?? ""] ?? [])
@@ -625,7 +635,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       y = shiftInto(y, around.y * s, (around.y + around.height) * s, rect.height, 48)
     }
     setViewport({ scale: s, x, y })
-  }, [boxes, shownAt, lit, drawing])
+  }, [boxes, shownAt, lit, drawing, full])
 
   // ── Who may mark, and as whom ────────────────────────────────────────
   const loadMarks = useCallback(
@@ -757,6 +767,103 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     const t = setTimeout(() => document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120)
     return () => clearTimeout(t)
   }, [markAtLoad, drawings])
+
+  // ── Full screen ───────────────────────────────────────────────────────
+  // The page under it does not scroll while the board covers it.
+  useEffect(() => {
+    if (!full) return
+    const before = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = before
+    }
+  }, [full])
+  // The address follows: `?diagram=<file>` while full screen, so it can be copied and opened again.
+  const fullAt = full ? (drawing?.file ?? null) : null
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if ((url.searchParams.get("diagram") ?? null) === fullAt) return
+    if (fullAt) url.searchParams.set("diagram", fullAt)
+    else url.searchParams.delete("diagram")
+    // Next wraps history.replaceState and WebKit counts both calls: the native one, once.
+    History.prototype.replaceState.call(window.history, window.history.state, "", url.toString())
+  }, [fullAt])
+  // The open drawing's chip stays in view in its row, which scrolls sideways on a phone: a page
+  // opened on one drawing (`?diagram=`) shows which it is.
+  const chipsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = chipsRef.current
+    const chip = nav?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!nav || !chip) return
+    const n = nav.getBoundingClientRect()
+    const c = chip.getBoundingClientRect()
+    if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left
+  }, [active, full])
+  // Escape leaves full screen when no card is open on the board and no field has the keys. A walk's
+  // caption on the board closes first, then the next Escape leaves.
+  const cardShown = !!draft || !!selected || panel || asking || dockOpen
+  const dismissStage = stage.dismiss
+  useEffect(() => {
+    if (!full || cardShown) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return
+      if (board.current?.querySelector(".slc-stage-caption")) {
+        dismissStage()
+        return
+      }
+      setFull(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [full, cardShown, dismissStage])
+  // Full screen holds the keyboard: focus starts on the board itself, so Space pans it as its zoom
+  // bar says (a focused button would take the Space), and Tab stays inside.
+  const sectionRef = useRef<HTMLElement>(null)
+  const fullControl = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!full) return
+    sectionRef.current?.focus({ preventScroll: true })
+    const onTab = (e: KeyboardEvent) => {
+      const root = sectionRef.current
+      if (e.key !== "Tab" || !root) return
+      const items = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.getClientRects().length > 0)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const at = document.activeElement
+      const inside = !!at && root.contains(at)
+      if (e.shiftKey && (at === first || at === root || !inside)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (at === last || !inside)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener("keydown", onTab)
+    return () => window.removeEventListener("keydown", onTab)
+  }, [full])
+  // Leaving full screen hands the keyboard back to the control that opens it again.
+  const wasFull = useRef(false)
+  useEffect(() => {
+    if (full) {
+      wasFull.current = true
+      return
+    }
+    if (!wasFull.current) return
+    wasFull.current = false
+    const at = document.activeElement
+    if (!at || at === document.body || sectionRef.current?.contains(at)) fullControl.current?.focus({ preventScroll: true })
+  }, [full])
+  // A card for a drawing this episode does not hold: the board comes into view with the notice.
+  useEffect(() => {
+    if (!missing) return
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const t = setTimeout(() => document.getElementById("diagrams")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }), 120)
+    return () => clearTimeout(t)
+  }, [missing])
 
   // Opened from the conversation page to walk one reply: shown paused, since a phone plays
   // a voice only after a tap. ▶ on the caption walks it.
@@ -1134,9 +1241,19 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   ) : null
 
   return (
-    <section id="diagrams" aria-label="Diagrams" className="miadi-diagrams" style={section}>
+    <section
+      id="diagrams"
+      ref={sectionRef}
+      aria-label={full ? `Diagrams of ${episodeNumber ? `Episode ${episodeNumber}` : episode}, full screen` : "Diagrams"}
+      {...(full ? { role: "dialog", "aria-modal": true, tabIndex: -1 } : {})}
+      className="miadi-diagrams"
+      style={full ? { ...section, ...fullSection } : section}
+    >
       <style>{ROOM_CSS}</style>
       <header style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px", marginBottom: 10 }}>
+        {full && (
+          <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim2 }}>{episodeNumber ? `Episode ${episodeNumber}` : episode}</span>
+        )}
         <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>Diagrams</span>
         <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
           {drawings.length} drawing{drawings.length === 1 ? "" : "s"}
@@ -1160,13 +1277,21 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             {askButton}
           </div>
         )}
+        {missing && (
+          <div role="status" style={{ flexBasis: "100%", display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, lineHeight: 1.4, color: PALETTE.textDim2 }}>
+            <CircleSlash size={15} strokeWidth={1.9} aria-hidden color={PALETTE.muted} style={{ flex: "0 0 auto", marginTop: 1 }} />
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              This episode holds no drawing named <span style={{ fontFamily: FONT_MONO }}>{missing}</span>. Its drawings are below.
+            </span>
+          </div>
+        )}
       </header>
 
       {asking && opener && !narrow && <div style={askBox}>{opener(loadPresence)}</div>}
 
       {/* One row that scrolls sideways on a phone, so the board stays near the top. Each chip
           says, in words, what waits on the person there, and what waits on Mia more quietly. */}
-      <nav aria-label="Drawings" style={{ display: "flex", flexWrap: "nowrap", overflowX: "auto", gap: 6, marginBottom: 10, paddingBottom: 2 }}>
+      <nav ref={chipsRef} aria-label="Drawings" style={{ display: "flex", flexWrap: "nowrap", overflowX: "auto", gap: 6, marginBottom: 10, paddingBottom: 2 }}>
         {drawings.map((d) => {
           const on = d.file === drawing.file
           const list = marksByFile[d.file] ?? []
@@ -1200,7 +1325,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       <div
         ref={board}
         className="miadi-diagram-board"
-        style={{ ...themeStyle(THEME), ...boardBox, ["--miadi-board-h" as string]: `${boardSize.height || 540}px`, ["--miadi-board-w" as string]: `${boardSize.width || 360}px` }}
+        style={{ ...themeStyle(THEME), ...boardBox, ...(full ? fullBoard : {}), ["--miadi-board-h" as string]: `${boardSize.height || 540}px`, ["--miadi-board-w" as string]: `${boardSize.width || 360}px` }}
       >
         {machine && (
           <StateMachineCanvas
@@ -1306,6 +1431,17 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             )}
             {newHere.length > 0 && <span className="miadi-new-dot" aria-hidden />}
           </button>
+          <button
+            ref={fullControl}
+            type="button"
+            className="miadi-chrome"
+            onClick={() => setFull((f) => !f)}
+            title={full ? "Leave full screen (Esc)" : "Open this drawing full screen"}
+            aria-label={full ? "Leave full screen" : "Open this drawing full screen"}
+            style={chrome}
+          >
+            {full ? <Minimize2 size={16} strokeWidth={1.9} aria-hidden /> : <Maximize2 size={16} strokeWidth={1.9} aria-hidden />}
+          </button>
         </div>
 
         {notice && (
@@ -1406,6 +1542,15 @@ const boardBox: CSSProperties = {
   background: PALETTE.canvas,
   touchAction: "none",
 }
+
+/** Full screen: the section over the whole page and its bar, the board taking what the header and chips leave. */
+const fullSection: CSSProperties = {
+  position: "fixed", inset: 0, zIndex: 70, margin: 0, borderRadius: 0, border: "none", overflow: "hidden", outline: "none",
+  display: "flex", flexDirection: "column",
+  padding: "10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))",
+}
+
+const fullBoard: CSSProperties = { flex: "1 1 auto", height: "auto", minHeight: 0 }
 
 const controls: CSSProperties = { position: "absolute", top: 8, right: 8, zIndex: 20, display: "flex", gap: 6 }
 
