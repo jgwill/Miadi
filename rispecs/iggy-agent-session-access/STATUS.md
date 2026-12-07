@@ -42,9 +42,9 @@ Guillaume answered H1 (no: only the person poses who their agent is, SPEC D8) an
 | H2, draft words for the author's agent | answered by Guillaume | done: `draftWordsReaderOf` (lib/tide-drafts.ts), `readsDraftWords` in the drafts list and words routes; `tests/tide-drafts.test.mjs` |
 | jgwill/Miadi#1211: `/records/<id>` on the factory's host answered 404 | `oq-20261207180016079` agent answers | done: `app/records/[id]/route.ts` leads to the connector's record page, where the connector decides who reads |
 | a record linked to an episode, for the people seated in its circles | `oq-20261207180014062` apply the record | done: `recordAccess` route `episode_circle` (packages/connector/src/record-shares.ts), the record page says which circle admitted the reader; `test/record-shares.test.mjs`, `test/connector.test.mjs` |
-| every record a person made, for their agent (#1211 expectation 4) | `oq-20261207180016793` person answers | HELD H3 (SPEC) |
+| every record a person made, for their agent (#1211 expectation 4) | `oq-20261207180016793` person answers | Guillaume answered yes the same day (SPEC D11): `agent_of_author` on the record page, readings included; `test/record-shares.test.mjs` |
 | a listing and search of connector records (#1211 expectations 2 and 3) | `oq-20261207180016616` apply the record | left to the session Guillaume opens with Mia on jgwill/Miadi#1210 and #1211, which #1211 names |
-| the Stateloom canvas beyond the tailnet (jgwill/Miadi#1196) | `oq-20261207180014680` person answers | HELD H4 (SPEC) |
+| the Stateloom canvas beyond the tailnet (jgwill/Miadi#1196) | `oq-20261207180014680` person answers | Guillaume answered the same day (SPEC D12): never public without sign-in, beyond the tailnet only behind the factory's sign-in. Not built: the canvas (4598) points browsers at the hub on `loomino.tail3b11eb.ts.net:4599`, so a gate has to sit in front of both, carry the hub's live connection, and get a public host on the gaia tunnel. The parts are on jgwill/Miadi#1196 |
 
 Seats and the person record, with Mia's token: Iggy was seated in Episode 587's Root Circle (`circle:1796318877213:itgzuc`). She already sat in Episode 590's (`circle:1796556941941:b1lsll`). Cosmo has no person record in the factory, so nobody was seated for him. Iggy's person record already carried the address Guillaume gave; it was compared without being printed and left as it was.
 
@@ -73,5 +73,4 @@ Clear enough to approve with changes. What to change on the approval page first:
 
 ## Held
 
-- H3 (Guillaume): every record a person made, for their agent.
-- H4 (Guillaume): the Stateloom canvas beyond the tailnet.
+Nothing. H3 and H4 were answered on 2026-12-07 (SPEC D11, D12).

@@ -13,6 +13,8 @@ export interface MiadiPerson extends Person {
   role?: string;
   api_tier: ApiTier;
   permissions: string[];
+  /** For an agent: the persons it serves, with the reach of their sessions each chose for it (jgwill/Miadi#1203). */
+  serves?: Array<{ person_id: string; reach: string | null }>;
 }
 
 /** Miadi could not be asked: not the same answer as "this token is nobody's". */
@@ -41,6 +43,13 @@ export function identifyThroughMiadi(miadiUrl: string, fetchImpl: typeof fetch =
       role: me.person.role,
       api_tier: me.api_tier === "write" || me.api_tier === "read" ? me.api_tier : null,
       permissions: Array.isArray(me.permissions) ? me.permissions.map(String) : [],
+      ...(Array.isArray(me.relations?.serves)
+        ? {
+            serves: me.relations.serves
+              .filter((s: any) => typeof s?.person_id === "string")
+              .map((s: any) => ({ person_id: String(s.person_id), reach: typeof s.sessions?.reach === "string" ? s.sessions.reach : null })),
+          }
+        : {}),
     };
   };
 }
