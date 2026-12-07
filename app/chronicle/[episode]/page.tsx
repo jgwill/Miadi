@@ -237,6 +237,11 @@ export default async function EpisodeRoomPage({
   const markParam = (await searchParams)?.mark
   const markId = Array.isArray(markParam) ? markParam[0] : markParam
   const markOn = markId ? drawings?.drawings.find((d) => d.marks.some((m) => m.id === markId)) : undefined
+  // A drawing opened full screen (`?diagram=<file>`, `diagrams/` optional): a companion card about a
+  // diagram opens it here, where the reply plays and the person answers on it (jgwill/Miadi#1213).
+  const diagramParam = (await searchParams)?.diagram
+  const diagramFile = (Array.isArray(diagramParam) ? diagramParam[0] : diagramParam)?.replace(/^(\.\/)?(diagrams\/)?/, "")
+  const fullOn = diagramFile ? drawings?.drawings.find((d) => d.file === diagramFile) : undefined
   const diagrams = drawings && drawings.drawings.length > 0
     ? {
         drawings: drawings.drawings,
@@ -252,6 +257,7 @@ export default async function EpisodeRoomPage({
         ...(walk?.steps ? { walk: { id: walk.id, at: walk.at, steps: walk.steps } } : {}),
         markedWalks,
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
+        ...(fullOn ? { full: fullOn.file } : {}),
       }
     : undefined
 
