@@ -3,7 +3,7 @@ import { requireApiAccess } from "@/lib/api-access"
 import { projectDrafts, seatedAddresses } from "@/lib/tide-drafts"
 import { summarize, type ReadersSummary } from "@/lib/tide-draft-readers"
 import { listReaders, readersDir } from "@/lib/tide-draft-readers-store"
-import { draftReach, isDraftAuthor, mayRunDrafts, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
+import { draftReach, readsDraftWords, mayRunDrafts, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 import { factorySeatDenied } from "@/lib/session-gate"
 
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
   const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
   const acts = reach === "author" && "person" in (await withdrawerOf(req))
-  const words = await isDraftAuthor(req)
+  const words = await readsDraftWords(req)
   let readers: Record<string, ReadersSummary> | undefined
   if (words) {
     try {

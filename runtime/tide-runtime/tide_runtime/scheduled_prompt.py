@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import uuid
 from dataclasses import asdict, dataclass
 from functools import lru_cache
@@ -13,6 +14,7 @@ from pathlib import Path
 from .agent_restore import current_panes, tmux_server
 from .pane_agents import bindings_path, load_bindings, PaneAgentResolver, sessiondata_root
 from .pane_drafts import read_agent_box
+from . import usage_limit
 
 GUARD = Path(__file__).with_name("pane-write-guard.sh")
 
@@ -33,6 +35,16 @@ def _binding_records(path, socket, started, fingerprint):
 
 class NotReady(Exception):
     """No terminal input has been sent; a later attempt is safe."""
+
+
+class Settled(Exception):
+    """Nothing is left to send: the job ends without typing, for the reason given."""
+
+# How long after the reset a seat stopped by the usage limit is left to Claude Code's own
+# "continue automatically" before it is told to continue.
+CONTINUE_GRACE_SECONDS = 180.0
+# How long a briefed seat that recorded nothing since the restore is left before it is told again.
+SILENT_SECONDS = 120.0
 
 
 def recipients():
@@ -69,25 +81,84 @@ def bind(session, pane=None):
     return asdict(matches[0])
 
 
-def prepare(payload):
-    target = payload["target"]
+def _recipient(target):
     matches = [r for r in recipients() if (r.agent, r.session_id) == (target["agent"], target["session_id"])]
-    if len(matches) != 1:
-        return None, "waiting for unique live binding"
-    recipient = matches[0]
-    result = subprocess.run(["bash", str(GUARD), recipient.pane, "--quiet"], timeout=8)
+    return matches[0] if len(matches) == 1 else None
+
+
+def _ready(pane):
+    """'' when the pane takes a prompt now, else why to wait."""
+    result = subprocess.run(["bash", str(GUARD), pane, "--quiet"], timeout=8)
     if result.returncode:
-        return None, {1: "composing", 2: "busy", 3: "no pane"}.get(result.returncode, "guard unavailable")
+        return {1: "composing", 2: "busy", 3: "no pane"}.get(result.returncode, "guard unavailable")
     # The dispatch guard detects activity. Tide's existing box reader also identifies
     # a Claude dialog/menu, which has no writable input box.
-    if read_agent_box(recipient.pane) != "":
-        return None, "waiting for empty agent input"
-    flags = subprocess.run(["tmux", "display-message", "-p", "-t", recipient.pane,
+    if read_agent_box(pane) != "":
+        return "waiting for empty agent input"
+    flags = subprocess.run(["tmux", "display-message", "-p", "-t", pane,
                             "#{pane_in_mode}|#{bracket_paste_flag}"],
                            capture_output=True, text=True, timeout=5)
     if flags.returncode or flags.stdout.strip() != "0|1":
-        return None, "waiting for agent paste mode"
-    return recipient.pane, ""
+        return "waiting for agent paste mode"
+    return ""
+
+
+def through_limit_dialog(pane):
+    """'' when the pane shows no usage-limit dialog, or showed one that was closed because the limit has
+    reset; else why to wait. The dialog is closed only after the reset (jgwill/Miadi#1207)."""
+    if not usage_limit.limit_dialog(pane):
+        return ""
+    until = usage_limit.account_limit()
+    if until:
+        return f"waiting for the usage limit to reset at {usage_limit.clock(until)}"
+    return "" if usage_limit.close_dialog(pane) else "the usage-limit dialog did not close"
+
+
+def prepare(payload):
+    recipient = _recipient(payload["target"])
+    if recipient is None:
+        return None, "waiting for unique live binding"
+    if payload.get("after_limit"):
+        waiting = through_limit_dialog(recipient.pane)
+        if waiting:
+            return None, waiting
+    waiting = _ready(recipient.pane)
+    return (None, waiting) if waiting else (recipient.pane, "")
+
+
+def prepare_continue(payload, now=None):
+    """A seat the restore briefed: told once to continue when the usage limit stopped it after the restore.
+
+    It ends without typing once the seat replied after the restore (it went on by itself, or Claude Code
+    continued it), when its answer was another API error, or when the watch expires. While the limit holds
+    it waits. A usage-limit dialog is closed after the reset, and the seat is told at a later pass if it
+    stays idle. A seat stopped without the dialog is left CONTINUE_GRACE_SECONDS past the reset to Claude
+    Code's own continue first. A seat that recorded nothing since the restore, idle at an empty prompt for
+    SILENT_SECONDS, never received its briefing and is told."""
+    now = time.time() if now is None else now
+    if now > payload.get("expires", float("inf")):
+        raise Settled("expired: the usage limit never stopped the seat after the restore")
+    recipient = _recipient(payload["target"])
+    if recipient is None:
+        return None, "waiting for unique live binding"
+    state, reset = usage_limit.after(Path(payload["transcript"]), payload["since"])
+    if state == "replied":
+        raise Settled("the seat replied after the restore")
+    if state == "error":
+        raise Settled("the seat's answer after the restore was an API error other than the usage limit")
+    until = usage_limit.account_limit(now)
+    if until:
+        return None, f"waiting for the usage limit to reset at {usage_limit.clock(until)}"
+    if usage_limit.limit_dialog(recipient.pane):
+        if not usage_limit.close_dialog(recipient.pane):
+            return None, "the usage-limit dialog did not close"
+        return None, "usage-limit dialog closed; the seat is told at the next pass if it stays idle"
+    if state == "limited" and now < reset + CONTINUE_GRACE_SECONDS:
+        return None, "the limit has reset; leaving Claude Code its own continue first"
+    if state == "nothing" and now < payload["since"] + SILENT_SECONDS:
+        return None, "waiting for the seat's first answer after the restore"
+    waiting = _ready(recipient.pane)
+    return (None, waiting) if waiting else (recipient.pane, "")
 
 
 def prompt_text(text: str) -> str:
@@ -96,12 +167,15 @@ def prompt_text(text: str) -> str:
     return text
 
 
-def send(pane, payload):
+def send(pane, payload, check=None):
     buffer = "tide-schedule-" + uuid.uuid4().hex
     subprocess.run(["tmux", "load-buffer", "-b", buffer, "-"], input=prompt_text(payload["text"]).encode(),
                    check=True, timeout=5)
     try:
-        current, reason = prepare(payload)
+        try:
+            current, reason = (check or prepare)(payload)
+        except Settled as settled:
+            raise NotReady(str(settled)) from settled
         if current != pane:
             raise NotReady(reason or "agent moved")
         subprocess.run(["tmux", "paste-buffer", "-p", "-d", "-b", buffer, "-t", pane,
@@ -147,3 +221,13 @@ def received(payload, start):
     except FileNotFoundError:
         pass
     return False
+
+
+def send_continue(pane, payload):
+    send(pane, payload, check=prepare_continue)
+
+
+def continue_text(briefing: str) -> str:
+    """The one line a seat stopped by the usage limit after the restore is told: its briefing, on one line
+    (a pasted line break arrives as pasted content, which ``received`` never matches)."""
+    return ("The usage limit stopped you after the restart and has reset now. " + " ".join(briefing.split()))

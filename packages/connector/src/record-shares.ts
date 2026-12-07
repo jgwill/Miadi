@@ -8,7 +8,11 @@
  * who shared what with whom, and when it ended, stays readable. A link anyone else makes shares nothing: the
  * author decides each share.
  *
- * Ref: jgwill/Miadi#1005, jgwill/Miadi#879
+ * A record that names an episode in its refs (`miadi-chronicle://<n>`, or a file of it) is read by the people
+ * seated in a talking circle of that episode: Guillaume's principle of 2026-12-07, that a person seated in an
+ * episode's talking circle reads what the episode holds and the records linked to it (jgwill/Miadi#1211).
+ *
+ * Ref: jgwill/Miadi#1005, jgwill/Miadi#879, jgwill/Miadi#1211
  */
 
 import type { ConnectorRecord } from "./records.js";
@@ -31,14 +35,34 @@ export interface RecordShare {
 export interface RecordReader {
   id: string;
   api_tier?: string | null;
-  /** The talking circles the reader sits in now; read only when a record is shared with a circle. */
+  /** The talking circles the reader sits in now; read only when a record is shared with a circle or names an episode. */
   circles?: Iterable<string>;
+  /** The episodes whose talking circles the reader sits in now, each with those circles. */
+  episodes?: ReadonlyMap<number, readonly string[]>;
+}
+
+/** An episode a record names, and the circle of it the reader sits in. */
+export interface EpisodeRoute {
+  episode: number;
+  circle: string;
 }
 
 export interface RecordAccess {
-  as: "author" | "shared" | "read_tier";
+  as: "author" | "shared" | "episode_circle" | "read_tier";
   /** For a share: every share that reaches this reader. */
   routes: RecordShare[];
+  /** For an episode's circle: every episode the record names whose circle the reader sits in. */
+  episodes?: EpisodeRoute[];
+}
+
+/** The episodes a record names in its refs: `miadi-chronicle://590`, `miadi-chronicle://0590`, or a file of it. */
+export function recordEpisodes(record: ConnectorRecord): number[] {
+  const found = new Set<number>();
+  for (const ref of record.refs ?? []) {
+    const m = /^miadi-chronicle:(?:\/\/)?0*(\d+)(?:\/|$)/i.exec(String(ref).trim());
+    if (m) found.add(Number.parseInt(m[1]!, 10));
+  }
+  return [...found];
 }
 
 /** Whom a share link names: a talking circle or a person, else nobody. */
@@ -80,6 +104,8 @@ export function recordAccess(record: ConnectorRecord, ledger: readonly Connector
   const circles = new Set(reader.circles ?? []);
   const routes = recordShares(record, ledger).filter((s) => s.person_id === reader.id || (s.circle !== undefined && circles.has(s.circle)));
   if (routes.length) return { as: "shared", routes };
+  const episodes = recordEpisodes(record).flatMap((episode) => (reader.episodes?.get(episode) ?? []).slice(0, 1).map((circle) => ({ episode, circle })));
+  if (episodes.length) return { as: "episode_circle", routes: [], episodes };
   if (reader.api_tier) return { as: "read_tier", routes: [] };
   return null;
 }

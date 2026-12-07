@@ -18,6 +18,7 @@ registerRouteTestHooks({
   stubs: {
     "@/lib/api-access": "tide-readers-api-access.mjs",
     "@/lib/session-gate": "session-gate-open.mjs",
+    "@/lib/session-reach": "session-reach-none.mjs",
     "@/lib/identity": "tide-readers-identity.mjs",
     "@/lib/api-gate": "tide-prepared-api-gate.mjs",
     "@/lib/wheel": "tide-readers-wheel.mjs",

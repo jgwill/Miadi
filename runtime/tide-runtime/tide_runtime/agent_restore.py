@@ -57,7 +57,9 @@ never carried out. Logs carry the line's length, never its words (jgwill/gaia#97
 
 A session whose reply had ended while a shell it started still ran (a listener, a watch: Claude
 Code's status ``shell`` in the snapshot) is woken the same way, with the names of what it left
-running since its process started. It decides what to start again (jgwill/Miadi#869).
+running since its process started. It decides what to start again (jgwill/Miadi#869). A Mia companion
+whose only open work was its listener is the exception: it relaunches silent, and a take wakes it
+(jgwill/Miadi#1207).
 
 A session started in Code Mode is resumed with its variable in front of the command: without it
 Claude Code refuses the resume, and on 2026-11-24 two seats stayed at their shell prompt.
@@ -83,8 +85,8 @@ import subprocess
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed,
-                                      open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
+from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, listening_only,
+                                      mark_briefed, open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
                                       transcript_of, turn_at_cut)
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
@@ -167,6 +169,7 @@ class RestoreStep:
     duty: str = ""  # the key of the standing duty this session holds (duties.py)
     held: str = ""  # the wake-up message a silent relaunch did not send (``quiet``)
     last_message: float = 0.0  # when anyone but a restore last sent the session a prompt (``park_cold``)
+    listening: bool = False  # its only open background work was its Mia listener: relaunched silent (#1207)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -653,8 +656,9 @@ def brief(
             transcript_of(step.session_id, step.cwd))
         turn = still_unanswered(turn_of(transcript), work)
         seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
-        step.briefing = first_prompt(turn, work, seat, step.bypass, background_of(transcript, step),
-                                     running=step.status == SHELL_STATUS)
+        background = background_of(transcript, step)
+        step.briefing = first_prompt(turn, work, seat, step.bypass, background, running=step.status == SHELL_STATUS)
+        step.listening = not step.briefing and listening_only(background)
         if seat is not None:
             seats_to_wake[seat.seat] = step.session
     for step in relaunches:
@@ -1158,6 +1162,10 @@ def restore(
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
+            companions = [step for step in agent_steps if step.listening]
+            if companions:
+                echo(f"{len(companions)} were only listening for a take (the Mia listener): relaunched silent, "
+                     "a take in their episode wakes them: " + ", ".join(step.session for step in companions))
             listening = [step for step in briefed if step.status == SHELL_STATUS]
             if listening:
                 echo(f"{len(listening)} of them had a shell of their own running (a listener, a watch); "
@@ -1203,6 +1211,7 @@ def restore(
             echo(f"agent-draft {draft.session}:{draft.window}.{draft.pane} <draft {len(draft.text)} chars> "
                  f"for session {draft.agent_session_id or '?'}")
         return steps
+    began = time.time()
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
                      boxed=boxed, relaunch_prompt=(lambda pane_id: wait_for_prompt(pane_id, timeout=5.0))
                      if catch_up else None)
@@ -1211,8 +1220,61 @@ def restore(
         if step.briefing and not step.held and (step.done.startswith("relaunched")
                                                 or step.done == "typed: memory floor") and step.session_id in works:
             mark_briefed(works[step.session_id])
+    try:
+        watch_for_limit(done, began, echo=echo)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        echo(f"usage-limit watch not written: {error}")
     finished()
     return done
+
+
+LIMIT_WATCH_SECONDS = 12 * 3600.0
+
+
+def limit_watches(done: list[RestoreStep], since: float) -> list[dict]:
+    """One usage-limit watch for each seat the restore relaunched with its briefing as first prompt
+    (jgwill/Miadi#1207, phase 2). A restore that starts many seats at once can meet the account's usage
+    limit: a seat started then opens Claude Code's usage-limit dialog and never continues by itself. The
+    watch (``scheduled_prompt.prepare_continue``) tells such a seat once, after the reset, to continue;
+    it ends without typing when the seat replied. A silent relaunch (held, or only listening) is not
+    watched: nothing is sent to it, and a take wakes a companion through the capture service."""
+    from tide_runtime.interrupted import transcript_of
+    from tide_runtime.scheduled_prompt import continue_text
+
+    watches = []
+    for step in done:
+        if (step.kind != "claude" or not step.session_id or not step.briefing or step.held
+                or step.briefing.startswith("/plan") or not step.done.startswith("relaunched")):
+            continue
+        watches.append({
+            "target": {"session": step.session, "agent": "claude", "session_id": step.session_id,
+                       "pane": step.pane_id},
+            "text": continue_text(step.briefing),
+            "transcript": str(transcript_of(step.session_id, step.cwd)),
+            "since": since,
+            "expires": since + LIMIT_WATCH_SECONDS,
+        })
+    return watches
+
+
+def watch_for_limit(done: list[RestoreStep], since: float, *, echo: Callable[[str], None] = print,
+                    add: Callable[[dict], object] | None = None) -> int:
+    """Save ``limit_watches`` in tide's schedule, which the daemon works through."""
+    watches = limit_watches(done, since)
+    if not watches:
+        return 0
+    if add is None:
+        from tide_runtime.schedule import Schedule
+
+        queue = Schedule()
+
+        def add(payload: dict) -> object:
+            return queue.add("continue_after_limit", payload, since + 30)
+    for payload in watches:
+        add(payload)
+    echo(f"{len(watches)} briefed seats are watched for the usage limit: one the limit stops after the restore "
+         "is told once to continue when it resets (`tide schedule list`)")
+    return len(watches)
 
 
 def run_steps(
