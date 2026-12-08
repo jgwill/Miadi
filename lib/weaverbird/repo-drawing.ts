@@ -33,7 +33,7 @@ const SUFFIX_KIND: Record<string, WeaverbirdKind> = { smdf: "machine", erdf: "er
 /** The same ceiling as the episode room's drawings (app/chronicle/lib/drawings.ts). */
 export const MAX_DRAWING_BYTES = 1_500_000
 export const DEFAULT_REPOSITORIES: readonly string[] = ["jgwill/Miadi"]
-export const ADDRESS_HINT = "rise://<owner>/<repo>/<path>.(smdf|erdf|sqdf|dmdf|sysdf).json, pinned with @<branch>, @pull/<n> or @<commit> when you want one"
+export const ADDRESS_HINT = "rise://<owner>/<repo>/<path>.(smdf|erdf|sqdf|dmdf|sysdf).json, pinned with @<branch>, @pull/<n> or @<commit> when you want one, or miadi-chronicle://<episode>/diagrams/<file> for a drawing an episode keeps"
 
 type Env = Record<string, string | undefined>
 
@@ -87,6 +87,8 @@ export interface Refusal {
   hint?: string
   /** What was looked at, in order, when nothing was found. */
   checked?: string[]
+  /** The episode's room, when the episode was found and the drawing was not. */
+  room?: { url: string; number: number }
 }
 
 export function parseDrawingAddress(address: string): { ok: true; value: DrawingAddress } | Refusal {
@@ -102,6 +104,8 @@ export function parseDrawingAddress(address: string): { ok: true; value: Drawing
 export type FoundBy = "asked" | "pull-request" | "default-branch" | "recorded-commit"
 
 export interface RepoDrawing {
+  /** Where the drawing is kept: a repository here, an episode in ./episode-drawing.ts. */
+  from: "repository"
   address: string
   kind: WeaverbirdKind
   /** The drawing's own name (`settings.name`), else the file's stem. */
@@ -139,13 +143,14 @@ const segments = (p: string) => p.split("/").map(encodeURIComponent).join("/")
 const COMMIT = /^[0-9a-f]{40}$/
 
 /** A state machine may be written wrapped (`{ stateMachine }`); the canvas draws the machine itself (as drawings.ts). */
-function unwrap(kind: WeaverbirdKind, raw: unknown): unknown {
+export function unwrapDrawing(kind: WeaverbirdKind, raw: unknown): unknown {
   if (kind !== "machine" || !raw || typeof raw !== "object") return raw
   const o = raw as Record<string, unknown>
   return o.stateMachine ?? o.definition ?? raw
 }
 
-function nameOf(definition: unknown, path: string): string {
+/** The drawing's own name (`settings.name`), else its file's stem. */
+export function drawingNameOf(definition: unknown, path: string): string {
   const name = (definition as { settings?: { name?: unknown } } | null)?.settings?.name
   if (typeof name === "string" && name.trim()) return name.trim()
   return (path.split("/").pop() ?? path).replace(/\.(smdf|erdf|sqdf|dmdf|sysdf)\.json$/, "")
@@ -235,13 +240,14 @@ export async function readRepoDrawing(address: DrawingAddress, options: ReadOpti
     // A folder answers with its listing.
     if (Array.isArray(raw) || !raw || typeof raw !== "object") return { ok: false, status: 404, error: "No such drawing" }
 
-    const definition = unwrap(address.kind, raw)
+    const definition = unwrapDrawing(address.kind, raw)
     return {
       ok: true,
       drawing: {
+        from: "repository",
         address: address.address,
         kind: address.kind,
-        name: nameOf(definition, address.path),
+        name: drawingNameOf(definition, address.path),
         definition,
         bytes,
         source: {
