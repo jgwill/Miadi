@@ -990,6 +990,13 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       openDock(true)
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       document.getElementById("diagrams")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })
+      // The keyboard follows: the open conversation takes focus, so the next Tab is inside it.
+      setTimeout(() => {
+        const talk = document.querySelector<HTMLElement>("#diagrams .slc-talk-panel")
+        if (!talk) return
+        if (!talk.hasAttribute("tabindex")) talk.setAttribute("tabindex", "-1")
+        talk.focus({ preventScroll: true })
+      }, 150)
     }
     window.addEventListener(TALK_EVENT, onTalk)
     return () => window.removeEventListener(TALK_EVENT, onTalk)
