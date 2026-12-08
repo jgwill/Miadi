@@ -1,0 +1,8 @@
+weave: 1
+artefact: adequate-networking
+episodes:
+  - path: 2026-06-24-episode-090-networking-ceremonies
+    number: 90
+    related_at: 2026-08-17T00:00:00.000Z
+issue: miadisabelle/mightyeagle#16
+issue_url: https://github.com/miadisabelle/mightyeagle/issues/16

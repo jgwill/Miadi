@@ -1,0 +1,8 @@
+weave: 1
+artefact: north
+episodes:
+  - path: 2026-07-20-episode-290-gaia-and-eury
+    number: 290
+    related_at: 2026-08-05T17:18:43.736Z
+issue: miadisabelle/mightyeagle#14
+issue_url: https://github.com/miadisabelle/mightyeagle/issues/14

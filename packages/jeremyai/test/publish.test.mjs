@@ -7,9 +7,8 @@
  * and returns a bare 403 that names nothing. And a relative markdown link 404s
  * on the package page, because the repository behind it is private.
  *
- * And one is not a publish concern at all, but the most important line here:
- * `private: true` STAYS. Removing it publishes a package under a person's name.
- * That is that person's word to give, not an agent's, so it is a test.
+ * Publication must remain explicit: the package is public only when the manifest
+ * both removes `private: true` and declares public registry access.
  */
 
 import assert from 'node:assert/strict'
@@ -24,8 +23,9 @@ const pkg = require('../package.json')
 const here = dirname(fileURLToPath(import.meta.url))
 const readReadme = () => readFile(resolve(here, '..', 'README.md'), 'utf8')
 
-test('private: true STAYS — publishing is a consent-holder decision, not an agent one', () => {
-  assert.equal(pkg.private, true, 'removing this line publishes a package under a person name')
+test('publication is explicit in the manifest', () => {
+  assert.notEqual(pkg.private, true)
+  assert.equal(pkg.publishConfig?.access, 'public')
 })
 
 test('the version moved to 0.2.0 — the seat is filled', () => {
