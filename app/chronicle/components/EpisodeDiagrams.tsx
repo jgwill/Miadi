@@ -97,6 +97,9 @@ export interface WalkDetail {
 
 export type MarkedWalk = WalkDetail["reply"] & { text: string; mark: { id: string; doc: string } }
 
+/** The event the rail's companion card sends to open "Talk with Mia" on the board (jgwill/Miadi#1225). */
+export const TALK_EVENT = "miadi:stateloom-talk"
+
 /** The event the companion card sends to open a mark on the board: its drawing, with its thread. */
 export const MARK_EVENT = "miadi:stateloom-mark"
 
@@ -980,6 +983,17 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     }
     setDockOpen(open)
   }
+  // The rail's card points a writer here: the board comes into view with "Talk with Mia" open.
+  useEffect(() => {
+    const onTalk = (event: Event) => {
+      if ((event as CustomEvent<{ episode: string }>).detail?.episode !== episode) return
+      openDock(true)
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      document.getElementById("diagrams")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })
+    }
+    window.addEventListener(TALK_EVENT, onTalk)
+    return () => window.removeEventListener(TALK_EVENT, onTalk)
+  })
 
   // Answer on the caption: a composer on what is lit.
   const answer = () => {

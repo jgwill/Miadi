@@ -36,7 +36,9 @@ import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { SESSION_MODELS } from "@/lib/tide-team-session"
 import { FONT_MONO, PALETTE } from "../lib/theme"
-import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
+import { ArrowDownToLine, Mic } from "lucide-react"
+import { MARK_EVENT, TALK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
+import { ROW, ROW_CLASS } from "./Reference"
 import { EpisodeHandoff } from "./EpisodeHandoff"
 import { mountedPath } from "@/lib/public-mount"
 
@@ -146,6 +148,36 @@ function SeatWithHandoff({ episode, seats, handoff }: { episode: string; seats: 
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
 export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles, handoff }: EpisodeCompanionProps) {
+  // A person who may write talks with the companion in the board's dock, "Talk with Mia": this card
+  // does not repeat the replies for them and points there. A reader, who has no dock, keeps the card
+  // as the page's record (jgwill/Miadi#1225, H1 answered 2026-12-08).
+  if (mayWrite && walkable) {
+    const name = seatLabel(seats[0] ?? "mia")
+    return (
+      <div id="companion" style={box}>
+        <div style={heading}>{`Companion · ${seats.map(seatLabel).join(", ")}`}</div>
+        <button
+          type="button"
+          className={`${ROW_CLASS} miadi-press`}
+          onClick={() => window.dispatchEvent(new CustomEvent(TALK_EVENT, { detail: { episode } }))}
+          title={`Open Talk with ${name} on the drawings: your takes, ${name}'s replies and walks`}
+          aria-label={`Open Talk with ${name} on the drawings`}
+          style={{ ...ROW, width: "100%", cursor: "pointer", font: "inherit", textAlign: "left", color: PALETTE.textDim }}
+        >
+          <Mic size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: 13 }}>
+            The conversation is in <span style={{ color: PALETTE.accent, fontWeight: 600 }}>Talk with {name}</span>, on the drawings
+          </span>
+          <span style={{ flex: "0 0 auto", width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: PALETTE.accent }}>
+            <ArrowDownToLine size={16} strokeWidth={1.9} aria-hidden />
+          </span>
+        </button>
+        <div style={{ marginTop: 12 }}>
+          <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} />
+        </div>
+      </div>
+    )
+  }
   return (
     <div id="companion">
       <CompanionCard
