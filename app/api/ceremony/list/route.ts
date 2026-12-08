@@ -119,8 +119,9 @@ export async function POST(request: NextRequest) {
     if (episodePath !== undefined && !EPISODE_PATH.test(episodePath)) {
       return NextResponse.json({ error: 'Invalid "episode_path"' }, { status: 400 });
     }
-    const workKind = typeof body.work_kind === 'string' ? body.work_kind.trim() : undefined;
-    if (body.work_kind !== undefined && body.work_kind !== null && !(workKind && isWorkKindName(workKind))) {
+    const workKindName = typeof body.work_kind === 'string' ? body.work_kind.trim() : undefined;
+    const workKind = workKindName && isWorkKindName(workKindName) ? workKindName : undefined;
+    if (body.work_kind !== undefined && body.work_kind !== null && !workKind) {
       return NextResponse.json({ error: `Invalid "work_kind". Must be one of: ${WORK_KIND_NAMES.join(', ')}` }, { status: 400 });
     }
 

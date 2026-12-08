@@ -58,8 +58,9 @@ export async function POST(request: Request, context: RouteContext) {
   if (body.land !== undefined && typeof body.land !== "boolean") return NextResponse.json({ error: "land must be true or false" }, { status: 400 });
   const land = body.land !== false;
   // The kind of work the ceremony holds, from the wheel's WORK_KINDS; `type` stays its form (jgwill/medicine-wheel#198).
-  const workKind = typeof body.work_kind === "string" ? body.work_kind.trim() : undefined;
-  if (body.work_kind !== undefined && body.work_kind !== null && !(workKind && isWorkKindName(workKind))) {
+  const workKindName = typeof body.work_kind === "string" ? body.work_kind.trim() : undefined;
+  const workKind = workKindName && isWorkKindName(workKindName) ? workKindName : undefined;
+  if (body.work_kind !== undefined && body.work_kind !== null && !workKind) {
     return NextResponse.json({ error: `work_kind must be one of ${WORK_KIND_NAMES.join(", ")}` }, { status: 400 });
   }
   try {
