@@ -1,0 +1,536 @@
+<title>Orpheus Companion Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one desk of four panes. Music left, companion over diagrams in the centre, story and cinema right.
+   Three splitters resize them; any pane can take the whole desk. Miadi signature: dark ground, one gold accent. */
+:root{
+  color-scheme:dark;
+  --ground:#151515; --panel:#1c1c1c; --card:#242424; --border:#404040; --border-subtle:#2a2a2a;
+  --text:#f9f9f9; --dim:#d0d0d0; --faint:#959595;
+  --gold:#d4a843; --gold-hover:#e8c471; --live:#6cc28a; --warn:#ff7b72; --stc:#3fb6cf;
+  --east:#FFD700; --south:#ff7b72; --west:#9aa8c7; --north:#F7F5F0;
+  --sans:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --left:27%; --right:27%; --top:56%;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:.8rem}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+.top p{margin:2px 0 0;max-width:62ch;color:var(--dim)}
+.status{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);border:1px dashed var(--border);border-radius:99px;padding:2px 10px;margin-bottom:6px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button,.tab,.icon{border:1px solid var(--border);border-radius:8px;padding:5px 11px;color:var(--dim);font-weight:600;font-size:.85rem}
+.presets button:hover,.tab:hover,.icon:hover{background:rgba(212,168,67,.12);color:var(--gold-hover);border-color:var(--gold)}
+.presets button[aria-pressed="true"],.tab[aria-selected="true"]{color:var(--gold);border-color:var(--gold)}
+
+/* the desk */
+.desk{display:grid;height:min(78vh,820px);min-height:560px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--border-subtle);
+  grid-template-columns:var(--left) 7px minmax(0,1fr) 7px var(--right);
+  grid-template-rows:var(--top) 7px minmax(0,1fr);
+  grid-template-areas:"music v1 comp v2 story" "music v1 h v2 story" "music v1 diag v2 story"}
+.pane{background:var(--panel);min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#music{grid-area:music} #comp{grid-area:comp} #diag{grid-area:diag} #story{grid-area:story}
+.split{background:var(--border-subtle);touch-action:none}
+.split:hover,.split.drag,.split:focus-visible{background:var(--gold)}
+#v1{grid-area:v1;cursor:col-resize} #v2{grid-area:v2;cursor:col-resize} #h{grid-area:h;cursor:row-resize}
+.desk[data-focus] .split{display:none}
+.desk[data-focus] .pane{display:none}
+.desk[data-focus]{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"one"}
+.desk[data-focus="music"] #music,.desk[data-focus="comp"] #comp,.desk[data-focus="diag"] #diag,.desk[data-focus="story"] #story{display:flex;grid-area:one}
+
+.bar{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border-subtle);background:var(--ground);flex:none}
+.bar h2{font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.bar .who{font-family:var(--mono);font-size:.7rem;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.icon{padding:3px 7px;line-height:1;font-size:.9rem}
+.tabs{display:flex;gap:5px;padding:7px 10px;overflow-x:auto;flex:none;border-bottom:1px solid var(--border-subtle)}
+.tab{white-space:nowrap;font-size:.78rem;padding:3px 9px}
+.body{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.card{background:var(--card);border:1px solid var(--border-subtle);border-radius:10px;padding:9px 11px;min-width:0}
+.card h3{font-size:.9rem;font-weight:700}
+.card p{margin:3px 0 0;color:var(--dim);font-size:.86rem}
+.row{display:flex;gap:9px;align-items:center;min-width:0}
+.row > .grow{flex:1;min-width:0}
+.tag{font-family:var(--mono);font-size:.68rem;color:var(--faint);border:1px solid var(--border);border-radius:5px;padding:0 5px;white-space:nowrap}
+.go{background:var(--gold);color:#151515;font-weight:800;border-radius:8px;padding:6px 12px;white-space:nowrap}
+.go:hover{background:var(--gold-hover)}
+.menu{display:none;flex-direction:column;gap:2px;padding:6px;border-bottom:1px solid var(--border-subtle);background:var(--ground)}
+.menu.open{display:flex}
+.menu button{text-align:left;padding:5px 9px;border-radius:7px;color:var(--dim);font-size:.86rem}
+.menu button:hover{background:rgba(212,168,67,.12);color:var(--gold-hover)}
+.menu button[aria-current="true"]{color:var(--gold)}
+
+/* drum strip */
+.strip{display:flex;align-items:flex-end;gap:3px;height:54px;padding-top:6px}
+.strip i{flex:1;background:var(--west);border-radius:2px 2px 0 0;min-width:2px}
+.strip i.hit{background:var(--gold)}
+.axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.abc{font-family:var(--mono);font-size:.78rem;color:var(--dim);white-space:pre;overflow-x:auto;margin:4px 0 0}
+
+/* feed */
+.rec{display:flex;gap:9px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--border-subtle);flex:none;flex-wrap:wrap}
+.wave{flex:1;min-width:90px;height:26px;display:flex;align-items:center;gap:2px}
+.wave i{flex:1;background:var(--faint);border-radius:1px}
+.msg{border-left:3px solid var(--border);padding:2px 0 2px 10px}
+.msg.orpheus{border-color:var(--gold)} .msg.mia{border-color:var(--stc)} .msg.person{border-color:var(--north)}
+.msg b{font-size:.78rem;letter-spacing:.04em}
+.msg p{margin:1px 0 0;font-size:.9rem;color:var(--dim)}
+.refs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.ref{font-family:var(--mono);font-size:.7rem;color:var(--gold);border:1px solid var(--border);border-radius:6px;padding:1px 7px}
+.ref:hover{border-color:var(--gold);background:rgba(212,168,67,.12)}
+
+svg text{font-family:var(--mono);font-size:10px;fill:var(--dim)}
+.dg{width:100%;height:auto;max-height:100%;display:block}
+.walk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem;color:var(--dim)}
+
+.beat{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;align-items:baseline}
+.beat .n{font-family:var(--mono);font-size:.7rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.through{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.through div{border:1px solid var(--border-subtle);border-radius:8px;padding:6px 8px;font-size:.8rem;color:var(--dim)}
+.through b{display:block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.timeline{display:flex;gap:3px;height:30px}
+.timeline span{border-radius:4px;background:var(--border);font-family:var(--mono);font-size:.62rem;color:var(--text);padding:2px 4px;overflow:hidden;white-space:nowrap;min-width:0}
+
+/* notes under the desk */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:22px}
+.notes section{background:var(--panel);border:1px solid var(--border-subtle);border-radius:10px;padding:14px 16px;min-width:0}
+.notes h2{font-size:1rem;font-weight:800;margin-bottom:6px}
+.notes ul{margin:0;padding-left:18px;color:var(--dim);font-size:.9rem}
+.notes li{margin:3px 0}
+.notes code{font-family:var(--mono);font-size:.76rem;color:var(--text);overflow-wrap:anywhere}
+
+.tag.ok{color:var(--live);border-color:var(--live)} .tag.est{color:var(--gold);border-color:var(--gold)}
+.lane{height:8px;border-radius:4px;margin-top:7px;background:linear-gradient(90deg,var(--west) var(--w),var(--border-subtle) var(--w))}
+.lane.est{background:repeating-linear-gradient(90deg,var(--gold) 0 6px,transparent 6px 10px)}
+.explain{margin-top:34px;display:flex;flex-direction:column;gap:14px}
+.explain > h2{font-size:1.35rem;font-weight:800}
+.explain .lead{max-width:68ch;color:var(--dim);margin:0}
+.answer{border:1px solid var(--gold);border-radius:10px;padding:12px 16px;background:var(--panel);max-width:76ch}
+.answer b{color:var(--gold)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.two section,.wide{background:var(--panel);border:1px solid var(--border-subtle);border-radius:10px;padding:14px 16px;min-width:0}
+.two h3,.wide h3{font-size:1rem;font-weight:800;margin-bottom:6px}
+.two p,.wide p{margin:6px 0 0;color:var(--dim);font-size:.9rem;max-width:66ch}
+.scroll{overflow-x:auto}
+.chain{min-width:560px;width:100%;height:auto;display:block}
+table.voc{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
+.voc th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:4px 10px 6px 0;border-bottom:1px solid var(--border)}
+.voc td{padding:7px 10px 7px 0;border-bottom:1px solid var(--border-subtle);color:var(--dim);vertical-align:top}
+.voc td:first-child{color:var(--text);font-weight:700;white-space:nowrap}
+.links{display:flex;flex-direction:column;gap:6px}
+.links a{color:var(--gold);font-family:var(--mono);font-size:.8rem;overflow-wrap:anywhere}
+pre.mermaid{background:#f7f5f0;border-radius:8px;padding:10px;margin:0;min-width:640px}
+.switch{display:none}
+@media (max-width:820px){
+  .desk{display:flex;flex-direction:column;height:auto;min-height:0;background:var(--panel)}
+  .split{display:none}
+  .pane{display:none;min-height:70vh}
+  .desk:not([data-focus]) #comp{display:flex}
+  .desk[data-focus] .pane{min-height:70vh}
+  .switch{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
+  .presets,.maxbtn{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.dot.live{animation:p 1.8s ease-in-out infinite}}
+@keyframes p{50%{opacity:.35}}
+</style>
+
+<header class="top">
+  <div>
+    <span class="status">Design proposal · 2026-12-03 · example content</span>
+    <h1>Orpheus Companion Desk</h1>
+    <p>One desk in an episode, four panes. Drag the bars between panes to resize them, or give one pane the whole desk. Every take, score and scene shown here is an example.</p>
+  </div>
+  <div class="presets" role="group" aria-label="Desk layouts">
+    <button data-preset="balanced" aria-pressed="true">Balanced</button>
+    <button data-preset="music" aria-pressed="false">Music wide</button>
+    <button data-preset="talk" aria-pressed="false">Talk and draw</button>
+    <button data-preset="story" aria-pressed="false">Story wide</button>
+  </div>
+</header>
+
+<nav class="switch" aria-label="Pane">
+  <button class="tab" data-show="music">Music</button>
+  <button class="tab" data-show="comp" aria-selected="true">Companion</button>
+  <button class="tab" data-show="diag">Diagrams</button>
+  <button class="tab" data-show="story">Story</button>
+</nav>
+
+<main class="desk" id="desk">
+
+  <!-- LEFT: music studio -->
+  <section class="pane" id="music" aria-label="Music studio">
+    <div class="bar">
+      <button class="icon" id="burger" aria-expanded="false" aria-controls="tools" aria-label="Studio tools">☰</button>
+      <h2>Music studio</h2><span class="who" id="toolname">Movement and drum</span>
+      <button class="icon maxbtn" data-max="music" aria-label="Give this pane the whole desk">⤢</button>
+    </div>
+    <div class="menu" id="tools">
+      <button data-tool="takes">Takes of this episode</button>
+      <button data-tool="songbird">Songbird: a sung phrase becomes notes</button>
+      <button data-tool="score">Score in ABC, played back</button>
+      <button data-tool="drum" aria-current="true">Movement and drum</button>
+      <button data-tool="jamai">JamAI tools: chords, stems, render</button>
+      <button data-tool="album">Album and film cues</button>
+    </div>
+    <div class="body" id="tool-jamai" hidden>
+      <div class="card">
+        <div class="row"><h3 class="grow">Stems of “Boucle de minuit”</h3><span class="tag">example</span></div>
+        <p>One audio file per voice of the score. Each says where it came from.</p>
+      </div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Melody · flute</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:92%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Bass</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:78%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Frame drum</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:64%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag est">separated</span><h3 class="grow">Your voice · from take 14:02</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane est" style="--w:70%"></div><p>Estimated by a model from the recording. Not exact.</p></div>
+      <div class="row"><button class="go">Render stems again</button><span class="faint mono">jamai-strands</span></div>
+      <button class="ref" id="tostems" style="align-self:flex-start">how stems are made ↓</button>
+    </div>
+    <div class="body" id="tool-drum">
+      <div class="card">
+        <div class="row"><h3 class="grow">Drum take 14:02</h3><span class="tag">example</span></div>
+        <p>Phone held on the drum frame. 28 strikes found, 120 to 133 ms apart.</p>
+        <div class="strip" id="strip" aria-label="Strikes found in the movement stream"></div>
+        <div class="axis"><span>0 s</span><span>1</span><span>2</span><span>3</span><span>4 s</span></div>
+      </div>
+      <div class="card">
+        <div class="row"><h3 class="grow">What Orpheus read</h3><span class="tag">measured</span></div>
+        <p>Pulse near 112 per minute, steady. Two stillness cuts. Read within 40 ms of each strike.</p>
+      </div>
+      <div class="card">
+        <div class="row"><h3 class="grow">What Orpheus chose</h3><span class="tag">chosen</span></div>
+        <p>A frame-drum line under your voice. Your register, D3 to A3, is left empty.</p>
+        <pre class="abc">X:1
+M:4/4
+L:1/8
+K:Dm
+%%MIDI channel 10
+|: B,2 z B, B,2 z2 | B,2 z B, B, B, z2 :|</pre>
+      </div>
+      <div class="row"><button class="go">▶ Play with voice</button><span class="faint mono">consent: stays on this host</span></div>
+    </div>
+  </section>
+
+  <div class="split" id="v1" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize music studio"></div>
+
+  <!-- CENTRE TOP: companion -->
+  <section class="pane" id="comp" aria-label="Companion">
+    <div class="bar">
+      <span class="dot live" style="background:var(--live)"></span>
+      <h2>Orpheus</h2><span class="who">bound to Episode 587 · seat born in “create”</span>
+      <button class="icon maxbtn" data-max="comp" aria-label="Give this pane the whole desk">⤢</button>
+    </div>
+    <div class="rec">
+      <button class="go" id="recbtn">● Record a take</button>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <span class="mono faint" id="rectime">voice · drum · movement</span>
+    </div>
+    <div class="body" id="feed">
+      <div class="msg person"><b>YOU · take 14:02</b><p>I played the drum for the opening scene. Tell me what you heard, and where it sits in the film.</p></div>
+      <div class="msg orpheus"><b>ORPHEUS</b><p>I heard a steady pulse and two silences. I kept your voice's register empty and wrote one drum line. The drawing below shows the path your take followed.</p>
+        <div class="refs"><button class="ref" data-open="diag">open the sequence drawing</button><button class="ref" data-open="music">open the take</button><button class="ref" data-open="story">scene 1 in the story</button></div></div>
+      <div class="msg mia"><b>MIA · witness</b><p>Recorded in the episode: one take, one reading, one composition. Nothing left this host.</p></div>
+      <div class="msg orpheus"><b>ORPHEUS · proposes</b><p>The second silence came with a change in your voice. Stay here and talk about it, or go to your hearth and come back to this exact place?</p>
+        <div class="refs"><button class="ref">stay here</button><button class="ref">go to the hearth</button><button class="ref">ask me each time</button></div></div>
+    </div>
+  </section>
+
+  <div class="split" id="h" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Resize companion and diagrams"></div>
+
+  <!-- CENTRE BOTTOM: diagrams -->
+  <section class="pane" id="diag" aria-label="Diagrams">
+    <div class="bar">
+      <h2>Diagrams</h2><span class="who">stateloom canvas · the episode's drawings</span>
+      <button class="icon maxbtn" data-max="diag" aria-label="Give this pane the whole desk">⤢</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Diagram kind">
+      <button class="tab" role="tab" data-dg="sq" aria-selected="true">Sequence</button>
+      <button class="tab" role="tab" data-dg="sm" aria-selected="false">State machine</button>
+      <button class="tab" role="tab" data-dg="er" aria-selected="false">Entities</button>
+      <button class="tab" role="tab" data-dg="more" aria-selected="false">More kinds later</button>
+    </div>
+    <div class="body">
+      <div class="walk"><button class="icon" id="prev" aria-label="Previous step">◀</button><span id="steptxt"></span><button class="icon" id="next" aria-label="Next step">▶</button></div>
+      <div id="canvas" style="flex:1;min-height:120px"></div>
+    </div>
+  </section>
+
+  <div class="split" id="v2" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize story and cinema"></div>
+
+  <!-- RIGHT: story and cinema -->
+  <section class="pane" id="story" aria-label="Story and cinema">
+    <div class="bar">
+      <h2>Story and cinema</h2><span class="who">fiction beside the day's facts</span>
+      <button class="icon maxbtn" data-max="story" aria-label="Give this pane the whole desk">⤢</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Story view">
+      <button class="tab" role="tab" data-st="ncp" aria-selected="true">Story</button>
+      <button class="tab" role="tab" data-st="film" aria-selected="false">Editing room</button>
+      <button class="tab" role="tab" data-st="day" aria-selected="false">The day's film</button>
+      <button class="tab" role="tab" data-st="books" aria-selected="false">Books</button>
+    </div>
+    <div class="body" id="stbody"></div>
+  </section>
+</main>
+
+<div class="notes">
+  <section><h2>What each pane stands on</h2><ul>
+    <li><b>Music studio.</b> <code>jgwill/eury apps/studio</code>, <code>@miadi/songbird-ui</code>, <code>capture-ui</code>, <code>ava8-measure</code>, <code>movement-conductor</code>, JamAI's 11 tools.</li>
+    <li><b>Companion.</b> The Mia episode companion: recorder, feed, replies that open a drawing or a reference (<code>claude/mia-episode-companion</code>, <code>@miadi/companion-ui</code>).</li>
+    <li><b>Diagrams.</b> The stateloom canvas from <code>jgwill/smcraft bridge-canvas</code>. Three kinds today; a fourth is proposed.</li>
+    <li><b>Story and cinema.</b> The NCP studio (<code>app/ncp</code>, <code>ncp-story-studio</code>), the film plugin (<code>claude/miadi-film</code>), screenwalks, books.</li>
+  </ul></section>
+  <section><h2>What is new in this proposal</h2><ul>
+    <li>One shell holds the four. No specification of such a shell exists yet in any repository.</li>
+    <li>The agent in the story pane is the same Orpheus as in the centre. Today the NCP studio's chat is a separate agent.</li>
+    <li>“The day's film” has no package or specification yet. Its scenes are the day's pull requests and issues.</li>
+    <li>A reply can open any other pane at the place it speaks about.</li>
+  </ul></section>
+  <section><h2>Open for William and Jerry</h2><ul>
+    <li>Is the drum a movement read live, or a sound heard?</li>
+    <li>Does the music pane reach JamAI through Jerry's door, and under which sign-in (his D1)?</li>
+    <li>Which ceremony type is this desk's session born in?</li>
+    <li>Are the panes “views”, “windows” or another word?</li>
+  </ul></section>
+</div>
+
+<section class="explain" id="stems" aria-labelledby="stems-h">
+  <h2 id="stems-h">Stems and rendering</h2>
+  <p class="lead">Added 2026-12-03 for William and Jerry. It answers one question from the code of jamai-core 0.5.0 and gives the words to use with the agent.</p>
+  <div class="answer"><b>Does jamai-core make stems?</b> It makes separated stems. It does not make rendered stems yet. Separating takes a finished recording and estimates the parts. Rendering plays each voice of a score alone, and is exact. The word “generate” hid that difference, so this page no longer uses it.</div>
+
+  <div class="two">
+    <section><h3>Today: one pass, one file</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 50"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="150" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="253.0" y="29" text-anchor="middle">one synth pass · GM bank</text><line x1="328" y1="25" x2="344" y2="25" stroke="#959595"/><path d="M350 25 l-7 -4 v8z" fill="#959595"/><rect x="350" y="10" width="80" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="390.0" y="29" text-anchor="middle">one WAV</text><line x1="430" y1="25" x2="446" y2="25" stroke="#959595"/><path d="M452 25 l-7 -4 v8z" fill="#959595"/><rect x="452" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="482.0" y="29" text-anchor="middle">MP3</text></svg></div>
+      <p>All voices are played together into one audio file. No stems come out. The sound comes from the bank, a General MIDI file. MIDI itself is silent: it only says which note, when, and how hard.</p></section>
+    <section><h3>Already there: separation</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 50"><rect x="4" y="10" width="110" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="59.0" y="29" text-anchor="middle">finished recording</text><line x1="114" y1="25" x2="134" y2="25" stroke="#959595"/><path d="M140 25 l-7 -4 v8z" fill="#959595"/><rect x="140" y="10" width="130" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="205.0" y="29" text-anchor="middle">Demucs (a model)</text><line x1="270" y1="25" x2="290" y2="25" stroke="#959595"/><path d="M296 25 l-7 -4 v8z" fill="#959595"/><rect x="296" y="10" width="220" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="406.0" y="29" text-anchor="middle">voice + accompaniment, estimated</text></svg></div>
+      <p>The tool <code class="mono">jamai_separate</code> arrived in 0.5.0. Two or four files. On eight processor cores it took 6 min 47 s for a song of 140 s.</p></section>
+  </div>
+  <div class="wide"><h3>Proposed: render voice by voice</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 122"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="96" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="226.0" y="29" text-anchor="middle">split by voice</text><line x1="274" y1="25" x2="300" y2="19" stroke="#959595"/><rect x="300" y="4" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="23" text-anchor="middle">stem · melody</text><line x1="428" y1="19" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="60" stroke="#959595"/><rect x="300" y="45" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="64" text-anchor="middle">stem · bass</text><line x1="428" y1="60" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="101" stroke="#959595"/><rect x="300" y="86" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="105" text-anchor="middle">stem · drum</text><line x1="428" y1="101" x2="456" y2="60" stroke="#959595"/><rect x="456" y="45" width="56" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="484.0" y="64" text-anchor="middle">mix</text><line x1="512" y1="60" x2="524" y2="60" stroke="#959595"/><path d="M530 60 l-7 -4 v8z" fill="#959595"/><rect x="530" y="45" width="44" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="552.0" y="64" text-anchor="middle">MP3</text></svg></div>
+    <p>This is the recipe Jerry wrote in August in his report on Virtual Playing Orchestra, given one name: <code class="mono">jamai-render --stems</code>. Each voice goes through the synth alone, so each stem is exact. Then each voice can take a better instrument than the General MIDI bank offers. Jerry measured that changing one General MIDI bank for another changes nothing: the format is the limit.</p></div>
+
+  <div class="wide"><h3>Words to use with the agent</h3><div class="scroll"><table class="voc">
+    <tr><th>Word</th><th>What it is</th><th>It is not</th></tr>
+    <tr><td>Voice</td><td>One line of the score: melody, bass, drum.</td><td>A recorded singer. Say “vocal take”.</td></tr>
+    <tr><td>MIDI</td><td>Instructions: which note, when, how long, how hard.</td><td>Sound.</td></tr>
+    <tr><td>Sound bank</td><td>Recordings of real instruments, note by note. SF2 or SFZ.</td><td>A synth.</td></tr>
+    <tr><td>Synth</td><td>The program that reads MIDI and plays the bank. FluidSynth, sfizz.</td><td>The bank.</td></tr>
+    <tr><td>Render</td><td>MIDI and a bank, through a synth, written as audio.</td><td>Publishing.</td></tr>
+    <tr><td>Stem</td><td>The audio of one voice alone, as long as the song.</td><td>A MIDI track.</td></tr>
+    <tr><td>Separation</td><td>A model estimates stems from a finished mix.</td><td>Rendering.</td></tr>
+    <tr><td>Compose with a model (Suno)</td><td>A model writes new audio from a prompt. Nobody chose the notes.</td><td>Rendering a score you wrote.</td></tr>
+  </table></div>
+  <p>A request the agent can act on: “Render the stems of this score, one per voice, and tell me which bank each used.” Or: “Separate this take into voice and accompaniment.”</p></div>
+
+  <div class="wide" id="two-commands" style="border-color:var(--gold)"><h3>Two words, two commands <span class="tag" style="border-color:var(--live);color:var(--live)">built 3 December</span></h3>
+    <p>The word “stem” is used for neither. A <b>strand</b> is one voice rendered from the score. A <b>cutout</b> is one part separated from a recording by a model.</p>
+    <div class="scroll"><table class="voc">
+    <tr><th>Command</th><th>Takes</th><th>Writes</th><th>Exact?</th></tr>
+    <tr><td><code class="mono">jamai-strands &lt;file.abc&gt;</code></td><td>a score</td><td>one audio file per voice, and the mix</td><td>yes</td></tr>
+    <tr><td><code class="mono">jamai-cutouts &lt;recording&gt;</code></td><td>a take, a song, a Suno creation</td><td>one audio file per part</td><td>estimated</td></tr>
+    <tr><td><code class="mono">jamai-cutouts only guitar &lt;recording&gt;</code></td><td>the same</td><td>the guitar, and the rest in a second file</td><td>estimated</td></tr>
+    </table></div>
+    <p>Both commands are in the pull request, with their tools for the agent, <code class="mono">jamai_strands</code> and <code class="mono">jamai_cutouts</code>. The package’s own checks pass: 152 passed, 0 failed.</p>
+    <p><b>Measured.</b> The strands added together equal the whole render of the same score, to within rounding (a difference of -63 dB). The guitar cutout was tried on a score of flute, guitar and bass, where the true guitar is known: it holds 60 % of the guitar, 2 % of the flute and 9 % of the bass. It was not tried on a real recording.</p>
+    <p>The sections below were written before these words were chosen and still say “rendered stem” and “separated stem”.</p></div>
+
+  <div class="wide" id="one-word"><h3>One word, two acts</h3>
+    <p>“Stem” names two different things, and so does “generate”. The word names the result, a file of one part, and hides the act that made it. A library or an agent that does not tell them apart does the wrong act and reports success.</p>
+    <div class="scroll"><table class="voc">
+    <tr><th>The word</th><th>Meaning 1</th><th>Meaning 2</th></tr>
+    <tr><td>stem</td><td>One voice played alone from a score. Exact.</td><td>One part estimated by a model from a finished mix. Other parts leak in.</td></tr>
+    <tr><td>generate</td><td>A model writes a new song from a prompt.</td><td>Produce files from something that exists.</td></tr>
+    <tr><td>MIDI track</td><td>Written from the score. Exact.</td><td>Transcribed from audio by a model. An estimate of the notes.</td></tr>
+    </table></div></div>
+
+  <div class="wide"><h3>Four acts, four verbs</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Verb</th><th>From</th><th>To</th><th>Exact?</th><th>On your own machine today</th></tr>
+    <tr><td>render</td><td>a score</td><td>audio</td><td>yes</td><td><code class="mono">jamai_render</code>, all voices in one file. Voice by voice is the proposal.</td></tr>
+    <tr><td>separate</td><td>finished audio</td><td>audio of each part</td><td>estimated</td><td><code class="mono">jamai_separate</code>. This is what Jerry reports Suno Pro does.</td></tr>
+    <tr><td>transcribe</td><td>audio</td><td>notes</td><td>estimated</td><td><code class="mono">jamai_melody</code> for one line, <code class="mono">jamai_chords_audio</code> for chords. A whole song into several tracks, as Jerry reports of Suno Premier, is not there yet.</td></tr>
+    <tr><td>compose with a model</td><td>a prompt</td><td>finished audio</td><td>does not apply</td><td>No. This is Suno.</td></tr>
+    </table></div>
+    <p>The aim William stated: to no longer depend on those subscriptions, and to do better. Both subscription features work on finished audio. Rendering is the one act a subscription cannot offer, because Suno has no score.</p></div>
+
+  <div class="wide"><h3>Three ways to name the two kinds of stem</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Option</th><th>From the score</th><th>From a recording</th><th>Notes from audio</th><th>Weakness</th></tr>
+    <tr><td>O1 · keep the noun, state the origin <span class="tag" style="border-color:var(--gold);color:var(--gold)">recommended</span></td><td>rendered stem</td><td>separated stem</td><td>transcribed track</td><td>A person may drop the adjective when speaking.</td></tr>
+    <tr><td>O2 · two nouns</td><td>part</td><td>stem</td><td>transcription</td><td>Changes what “stem” means against studio use.</td></tr>
+    <tr><td>O3 · studio verbs as nouns</td><td>bounce</td><td>split</td><td>lift</td><td>Slang. Translates badly into French.</td></tr>
+    </table></div>
+    <p>O1 asks nobody to unlearn a word. Every file records <code class="mono">origin: rendered | separated | transcribed | composed-by-model</code>. In French: stem rendu, stem séparé, piste écrite, piste transcrite.</p>
+    <p>Rules the agents follow: a tool is named by its verb. No tool or document uses “generate” for any of the four acts. When a person says “stems” with no origin, the agent asks one question first: “From the score, or from a recording?” An estimate is never reported as exact.</p></div>
+
+  <div class="wide" id="peintres" lang="fr"><h3>Les deux peintres</h3>
+    <p>Une analogie à écouter, demandée par William. Elle aide à comprendre les quatre mots. Elle ne remplace pas les définitions.</p>
+    <div class="row" style="margin:8px 0"><button class="go" id="lire">Écouter</button><button class="go" id="stoplire">Arrêter</button><span class="faint mono" id="lire-etat">voix du navigateur</span></div>
+    <div id="peintres-texte"><p>Imagine deux peintres.</p>
+    <p>Le premier peint à l'acrylique, sur une toile. Il pose le ciel, puis les arbres, puis un personnage. La peinture sèche. À la fin, il n'y a plus qu'une seule chose : la toile. Le ciel et les arbres sont fondus ensemble.</p>
+    <p>Le deuxième peint à l'ordinateur, avec des calques. Un calque pour le ciel. Un calque pour les arbres. Un calque pour le personnage. À la fin, il a une image, mais il garde aussi son fichier, avec tous ses calques.</p>
+    <p>Maintenant, on demande aux deux la même chose : « Donne-moi le ciel tout seul. »</p>
+    <p>Le peintre à l'ordinateur cache les autres calques et il exporte. C'est le vrai ciel, entier, sans rien d'autre. En musique, ça s'appelle <b>rendre</b>. Le fichier avec les calques, c'est la partition. Chaque calque, c'est une voix. Et le ciel exporté tout seul, c'est un <b>stem rendu</b>. Il est exact.</p>
+    <p>Le peintre à l'acrylique ne peut pas faire ça. Alors on photographie sa toile, et on demande à un programme de deviner où est le ciel. Le programme découpe. Ça marche assez bien. Mais derrière les arbres, il invente, et il reste un peu de vert au bord du ciel. En musique, ça s'appelle <b>séparer</b>. Le résultat, c'est un <b>stem séparé</b>. Il est estimé.</p>
+    <p>Les deux fichiers sont des images de ciel. Rien ne les distingue quand on les regarde. La seule différence, c'est d'où ils viennent. C'est pour ça qu'on écrit l'origine au dos.</p>
+    <p>Troisième geste. Quelqu'un regarde la toile acrylique et la redessine à l'ordinateur, au trait, calque par calque. Il obtient un fichier qu'il peut modifier. Mais c'est une copie faite à l'œil, avec des erreurs. En musique, ça s'appelle <b>transcrire</b>. C'est ce que fait Suno quand il donne du MIDI.</p>
+    <p>Et le MIDI, justement, c'est le dessin au trait, sans couleur. Il dit où va chaque chose. Il ne montre rien encore. La couleur vient des tubes de peinture. En musique, les tubes, c'est la banque de sons. De meilleurs tubes, un meilleur tableau, avec le même dessin.</p>
+    <p>Quatrième geste. On commande un tableau à un peintre : « Fais-moi un paysage d'automne. » Il livre une toile finie, déjà sèche. C'est Suno. En musique, on dit <b>composer avec un modèle</b>. Même si c'est toi qui as passé la commande, tu reçois une toile, pas des calques.</p>
+    <p>Alors, qu'est-ce qu'on peut modifier ?</p>
+    <p>Avec les calques, tout. On déplace le personnage, on change la couleur du ciel, on exporte de nouveau.</p>
+    <p>Avec la toile, on peut recadrer, éclaircir, repeindre par-dessus. On ne peut pas déplacer le personnage sans abîmer ce qui était derrière.</p>
+    <p>Et si on veut vraiment déplacer le personnage d'une toile, on la redessine d'abord à l'ordinateur, on corrige le dessin, et là, on a des calques.</p>
+    <p>Quatre gestes, quatre mots : rendre, séparer, transcrire, composer avec un modèle. Et quand quelqu'un dit « donne-moi les stems », l'agent pose une seule question : « À partir des calques, ou à partir de la toile ? »</p></div></div>
+
+  <div class="wide" id="suno-compared"><h3>What “stems” means in mcp-suno</h3>
+    <p>The package <code class="mono">mcp-suno</code> was installed in an isolated environment and its 48 tools were listed. No tool was called: that needs a paid token. It is published by AceDataCloud and talks to their service. It is not Suno’s own server, the one <code class="mono">jamai-suno</code> uses.</p>
+    <div class="scroll"><table class="voc">
+    <tr><th>Its tool</th><th>The act</th><th>Result</th><th>JamAI on your own machine</th></tr>
+    <tr><td>suno_stems_music</td><td>separate</td><td>2 audio files</td><td><code class="mono">jamai_separate</code></td></tr>
+    <tr><td>suno_all_stems_music</td><td>separate</td><td>up to 12 audio files</td><td><code class="mono">jamai_separate</code>, 4 parts</td></tr>
+    <tr><td>suno_extract_stem</td><td>separate</td><td>one part and the rest</td><td><code class="mono">jamai_separate</code>, keep one file</td></tr>
+    <tr><td>suno_get_midi</td><td>transcribe</td><td>MIDI</td><td><code class="mono">jamai_melody</code>, one line only</td></tr>
+    <tr><td>suno_add_stem</td><td>compose with a model</td><td>a new audio part</td><td>write the voice in the score, then render</td></tr>
+    <tr><td>none</td><td>render</td><td>one exact audio file per voice</td><td><code class="mono">jamai-render --stems</code>, proposed</td></tr>
+    </table></div>
+    <p>Suno’s stems are audio. A rendered stem is audio too. MIDI is the result of another act. The file type does not tell the two kinds of stem apart, so no JamAI command is named “stems” alone, and every stem is listed with its origin.</p></div>
+
+  <div class="wide"><h3>Four ways of working</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Way</th><th>Chain</th></tr>
+    <tr><td>W1 · score first</td><td>Write the score, render the stems, mix.</td></tr>
+    <tr><td>W2 · prompt first</td><td>Compose with Suno, separate, transcribe to a score, then W1. Only the first step uses a subscription.</td></tr>
+    <tr><td>W3 · recording first</td><td>Record a take, separate or transcribe, edit the score, then W1.</td></tr>
+    <tr><td>W4 · mixed</td><td>Rendered stems beside a separated stem from a take or a Suno song, each marked with its origin.</td></tr>
+    </table></div></div>
+
+  <div class="wide"><h3>The entities, from a composition to a file you can hear</h3><div class="scroll"><pre class="mermaid">
+erDiagram
+    COMPOSITION ||--|{ ABC_SCORE : "written as"
+    ABC_SCORE ||--|{ VOICE : "has"
+    ABC_SCORE ||--|| MIDI_FILE : "abc2midi writes"
+    MIDI_FILE ||--|{ MIDI_TRACK : "has"
+    MIDI_TRACK ||--|| VOICE : "comes from"
+    VOICE }o--|| INSTRUMENT_CHOICE : "asks for"
+    INSTRUMENT_CHOICE }o--|| SOUND_BANK : "found in"
+    SYNTH ||--|| SOUND_BANK : "plays through"
+    MIDI_TRACK ||--o| STEM : "rendered alone"
+    MIDI_FILE ||--o| MIX : "rendered whole (today)"
+    STEM }|--o| MIX : "summed"
+    RECORDING ||--o{ STEM : "separated by a model"
+  </pre></div>
+  <p>A stem has two possible origins: rendered from a track, or separated from a recording. The proposal asks every stem to say which.</p></div>
+
+  <div class="two">
+    <section><h3>Reported, not verified here</h3><p>What Suno’s subscriptions do is as Jerry reported it on 3 December. This session has no Suno account. <code class="mono">jamai-suno</code> has no stems command in the code on the fork or upstream. Jerry can list what Suno’s server offers with <code class="mono">jamai-suno tools --json</code>.</p></section>
+    <section><h3>Where this is written</h3><div class="links">
+      <a href="https://github.com/miadisabelle/jamai-core/pull/1">miadisabelle/jamai-core#1 · the specification and upstream 0.5.0</a>
+      <a href="https://github.com/jgwill/Miadi/pull/1136">jgwill/Miadi#1136 · live movement interpretation</a>
+      <a href="https://github.com/jgwill/Miadi/tree/claude/orpheus-companion-drumming-sweecl/.pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28">jgwill/Miadi · the room this page is kept in</a>
+    </div></section>
+  </div>
+</section>
+
+<script>
+const desk=document.getElementById('desk'),root=document.documentElement;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const set=(k,v)=>root.style.setProperty(k,v);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* splitters: pointer and arrow keys */
+const cfg={v1:['--left','x',1],v2:['--right','x',-1],h:['--top','y',1]};
+const cur={'--left':27,'--right':27,'--top':56};
+function apply(k,v){cur[k]=clamp(v,k==='--top'?18:12,k==='--top'?82:60);set(k,cur[k]+'%');$$('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'))}
+Object.entries(cfg).forEach(([id,[k,ax,dir]])=>{
+  const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);el.classList.add('drag');
+    const r=desk.getBoundingClientRect();
+    const move=ev=>{const p=ax==='x'?(ev.clientX-r.left)/r.width*100:(ev.clientY-r.top)/r.height*100;apply(k,dir===1?p:100-p)};
+    const up=()=>{el.classList.remove('drag');el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up)};
+    el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)});
+  el.addEventListener('keydown',e=>{const d=({ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2})[e.key];if(d){e.preventDefault();apply(k,cur[k]+d*dir)}});
+});
+const presets={balanced:[27,27,56],music:[46,18,56],talk:[16,16,50],story:[18,46,56]};
+$$('.presets button').forEach(b=>b.onclick=()=>{const[l,r,t]=presets[b.dataset.preset];apply('--left',l);apply('--right',r);apply('--top',t);
+  desk.removeAttribute('data-focus');b.setAttribute('aria-pressed','true')});
+
+/* one pane takes the desk */
+function focus(id){if(desk.dataset.focus===id){desk.removeAttribute('data-focus')}else desk.dataset.focus=id;
+  $$('.maxbtn').forEach(b=>b.textContent=desk.dataset.focus===b.dataset.max?'⤡':'⤢');
+  $$('.switch .tab').forEach(t=>t.setAttribute('aria-selected',String((desk.dataset.focus||'comp')===t.dataset.show)))}
+$$('.maxbtn').forEach(b=>b.onclick=()=>focus(b.dataset.max));
+$$('.switch .tab').forEach(t=>t.onclick=()=>{desk.dataset.focus=t.dataset.show;
+  $$('.switch .tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)))});
+$$('[data-open]').forEach(b=>b.onclick=()=>{const p=document.getElementById(b.dataset.open);
+  if(matchMedia('(max-width:820px)').matches){desk.dataset.focus=b.dataset.open;$$('.switch .tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.show===b.dataset.open)))}
+  p.style.outline='2px solid var(--gold)';setTimeout(()=>p.style.outline='',900)});
+
+/* studio tools menu */
+const burger=$('#burger'),tools=$('#tools');
+burger.onclick=()=>{const o=tools.classList.toggle('open');burger.setAttribute('aria-expanded',String(o))};
+$$('#tools button').forEach(b=>b.onclick=()=>{$$('#tools button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');
+  $('#toolname').textContent=b.textContent.split(':')[0];tools.classList.remove('open');burger.setAttribute('aria-expanded','false');
+  const j=b.dataset.tool==='jamai';$('#tool-jamai').hidden=!j;$('#tool-drum').hidden=j});
+$('#tostems').onclick=()=>document.getElementById('stems').scrollIntoView({behavior:'smooth'});
+
+/* drum strip and recorder wave: fixed example values */
+const hits=[3,7,11,15,19,24,28,32,36,40,47,51,55,59];
+$('#strip').innerHTML=Array.from({length:62},(_,i)=>{const h=hits.includes(i);return `<i class="${h?'hit':''}" style="height:${h?70+(i*7%30):8+(i*13%18)}%"></i>`}).join('');
+$('#wave').innerHTML=Array.from({length:36},(_,i)=>`<i style="height:${20+(i*37%70)}%"></i>`).join('');
+let rec=false;$('#recbtn').onclick=()=>{rec=!rec;$('#recbtn').textContent=rec?'■ Stop and send':'● Record a take';$('#rectime').textContent=rec?'recording (example, no microphone is used)':'voice · drum · movement'};
+
+/* diagrams */
+const G='stroke="#959595" fill="none"',B='fill="#242424" stroke="#404040" rx="6"';
+const dg={
+ sq:{steps:['The phone sends the take to the episode.','Orpheus measures strikes and voice.','JamAI renders the drum line.','The reply arrives in the feed.'],
+  svg:s=>{const L=['Phone','Episode','Orpheus','JamAI'];const A=[[0,1,'take'],[1,2,'wake'],[2,3,'render ABC'],[2,1,'reply']];
+   return `<svg class="dg" viewBox="0 0 480 190">${L.map((l,i)=>`<rect x="${20+i*118}" y="8" width="88" height="24" ${B}/><text x="${64+i*118}" y="24" text-anchor="middle">${l}</text><line x1="${64+i*118}" y1="32" x2="${64+i*118}" y2="184" ${G} stroke-dasharray="3 4"/>`).join('')}
+   ${A.map(([a,b,t],i)=>{const x1=64+a*118,x2=64+b*118,y=58+i*34,on=i===s;return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${on?'#d4a843':'#959595'}" stroke-width="${on?2.4:1.2}"/><path d="M${x2} ${y} l${x2>x1?-7:7} -4 v8z" fill="${on?'#d4a843':'#959595'}"/><text x="${(x1+x2)/2}" y="${y-6}" text-anchor="middle" style="fill:${on?'#f9f9f9':'#959595'}">${t}</text>`}).join('')}</svg>`}},
+ sm:{steps:['A take is heard.','It is measured.','It is answered in the episode.','The person consents to what may travel.','It is published, or it stays.'],
+  svg:s=>{const S=['heard','measured','answered','consented','published'];
+   return `<svg class="dg" viewBox="0 0 480 110">${S.map((l,i)=>`<rect x="${6+i*96}" y="38" width="80" height="30" rx="15" fill="#242424" stroke="${i===s?'#d4a843':'#404040'}" stroke-width="${i===s?2.4:1}"/><text x="${46+i*96}" y="57" text-anchor="middle" style="fill:${i===s?'#f9f9f9':'#d0d0d0'}">${l}</text>${i<4?`<line x1="${86+i*96}" y1="53" x2="${102+i*96}" y2="53" ${G}/>`:''}`).join('')}</svg>`}},
+ er:{steps:['A Person records a Take on a Device.','A Take has one VoiceReading and may have a MovementReading.','A Composition names the band it left empty.','A ConsentEntry says what may travel.','The Episode holds them all by relation.'],
+  svg:s=>{const E=[['Person',20,14],['Take',196,14],['VoiceReading',372,14],['Composition',196,84],['ConsentEntry',20,84],['Episode',372,84]];const hi=[[0,1],[1,2],[3],[4],[5]][s];
+   return `<svg class="dg" viewBox="0 0 480 130"><path d="M108 28H196M284 28H372M240 42V84M108 98H196M284 98H372" ${G}/>${E.map(([l,x,y],i)=>`<rect x="${x}" y="${y}" width="88" height="28" rx="6" fill="#242424" stroke="${hi.includes(i)?'#d4a843':'#404040'}" stroke-width="${hi.includes(i)?2.4:1}"/><text x="${x+44}" y="${y+18}" text-anchor="middle">${l}</text>`).join('')}</svg>`}},
+ more:{steps:['Today the canvas draws three kinds. A fourth is proposed in jgwill/smcraft. A score, a timeline and a story lattice could be drawn here later.'],svg:()=>''}
+};
+let kind='sq',step=0;
+function draw(){const d=dg[kind];$('#canvas').innerHTML=d.svg(step);$('#steptxt').textContent=(d.steps.length>1?`Step ${step+1} of ${d.steps.length}. `:'')+d.steps[step]}
+$$('[data-dg]').forEach(t=>t.onclick=()=>{kind=t.dataset.dg;step=0;$$('[data-dg]').forEach(x=>x.setAttribute('aria-selected',String(x===t)));draw()});
+$('#next').onclick=()=>{step=(step+1)%dg[kind].steps.length;draw()};
+$('#prev').onclick=()=>{step=(step-1+dg[kind].steps.length)%dg[kind].steps.length;draw()};
+draw();
+
+/* story and cinema views */
+const st={
+ ncp:`<div class="card"><div class="row"><h3 class="grow">The Threshold in Practice</h3><span class="tag">example story</span></div><p>The day told as fiction. Four throughlines, as the Narrative Context Protocol names them.</p></div>
+  <div class="through"><div><b>Objective story</b>A workshop learns to open one guarded door.</div><div><b>Main character</b>A maker who plays before he explains.</div><div><b>Influence</b>A brother who asks who knocks.</div><div><b>Relationship</b>Two houses, one key.</div></div>
+  <div class="card"><h3>Storybeats</h3><div class="beat" style="margin-top:5px"><span class="n">01</span><span class="dim">The drum is played before any word.</span><span class="n">02</span><span class="dim">A page of decisions arrives from the other house.</span><span class="n">03</span><span class="dim">The companion offers the hearth, and waits.</span></div></div>
+  <div class="row"><button class="go">Ask Orpheus about beat 02</button></div>`,
+ film:`<div class="card"><div class="row"><h3 class="grow">Scenes to timeline</h3><span class="tag">example</span></div><p>The film plugin prepares the editing room on the desktop: Kdenlive for picture, Ardour for sound.</p>
+  <div class="timeline" style="margin-top:8px"><span style="flex:3;background:#5b4a1c">drum</span><span style="flex:5">scene 1 · the door</span><span style="flex:2;background:#5b4a1c">cue A</span><span style="flex:4">scene 2 · the key</span></div>
+  <div class="axis"><span>00:00</span><span>00:40</span><span>01:20</span></div></div>
+  <div class="card"><h3>Cue sheet</h3><p>Cue A · frame drum, 112 per minute · from take 14:02 · consent: this host only.</p></div>
+  <div class="row"><button class="go">Prepare the editing room</button></div>`,
+ day:`<div class="card"><div class="row"><h3 class="grow">The day's film · 3 December</h3><span class="tag">proposed view</span></div><p>Each scene is something the factory did today. Open a scene to stand inside it.</p></div>
+  ${[['Scene 1','The model is validated','jgwill/Miadi#1184'],['Scene 2','Movement is heard live','jgwill/Miadi#1136'],['Scene 3','The atelier waits to be merged','jgwill/miadi-orchestration-kit#44'],['Scene 4','The myth keeps its records','jgwill/orpheus#874']].map(([n,t,r])=>`<div class="card"><div class="row"><span class="tag">${n}</span><h3 class="grow">${t}</h3></div><p class="mono">${r}</p></div>`).join('')}`,
+ books:`<div class="card"><div class="row"><h3 class="grow">Chronicle books</h3><span class="tag">example</span></div><p>Episodes promoted into interactive Twine stories. This episode is not promoted yet.</p></div>
+  <div class="card"><h3>Screenwalks of this episode</h3><p>None registered yet.</p></div>`
+};
+function story(k){$('#stbody').innerHTML=st[k];$$('[data-st]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.st===k)))}
+$$('[data-st]').forEach(t=>t.onclick=()=>story(t.dataset.st));story('ncp');
+</script>
+<script>
+(function(){const b=document.getElementById('lire'),s=document.getElementById('stoplire'),e=document.getElementById('lire-etat');
+if(!b)return; if(!('speechSynthesis' in window)){b.disabled=true;s.disabled=true;e.textContent='la lecture à voix haute n’est pas disponible dans ce navigateur';return;}
+b.addEventListener('click',()=>{speechSynthesis.cancel();const ps=[...document.querySelectorAll('#peintres-texte p')];let n=0;
+ ps.forEach(p=>{const u=new SpeechSynthesisUtterance(p.textContent);u.lang='fr-CA';u.rate=.95;u.onend=()=>{n++;e.textContent=n<ps.length?'lecture… '+n+' / '+ps.length:'terminé';};u.onerror=()=>{e.textContent='la lecture a été interrompue';};speechSynthesis.speak(u);});
+ e.textContent='lecture… 0 / '+ps.length;});
+s.addEventListener('click',()=>{speechSynthesis.cancel();e.textContent='arrêté';});})();
+</script>
