@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionRequestDenied } from "@/lib/identity-session-request";
 import { audit, identityOf, withIdentityCookie, withoutIdentityCookie, wheelFailure } from "@/lib/identity";
 
 export const runtime = "nodejs";
@@ -8,6 +9,8 @@ export const runtime = "nodejs";
  * token is never echoed back. DELETE signs out.
  */
 export async function POST(request: Request) {
+  const denied = sessionRequestDenied(request);
+  if (denied) return denied;
   let token: unknown;
   try {
     token = ((await request.json()) as { token?: unknown })?.token;
@@ -30,6 +33,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const denied = sessionRequestDenied(request);
+  if (denied) return denied;
   const identity = await identityOf(request).catch(() => null);
   if (identity) await audit(identity, "session.signed_out", { type: "person", id: identity.person.id }, undefined, request);
   return withoutIdentityCookie(NextResponse.json({ signed_out: true }));
