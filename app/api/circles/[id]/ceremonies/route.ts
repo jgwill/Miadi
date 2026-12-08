@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { CeremonyType, DirectionName } from "@medicine-wheel/ontology-core";
+import { WORK_KIND_NAMES, isWorkKindName } from "@medicine-wheel/ontology-core";
 import { landEpisode } from "@miadi/inquiry-weave";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, may, requireIdentity, wheelFailure } from "@/lib/identity";
@@ -32,7 +33,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const me = gate.identity.person;
-  let body: { type?: unknown; direction?: unknown; intention?: unknown; intentions?: unknown; medicines_used?: unknown; episode_path?: unknown; subject_id?: unknown; land?: unknown } = {};
+  let body: { type?: unknown; direction?: unknown; intention?: unknown; intentions?: unknown; medicines_used?: unknown; episode_path?: unknown; subject_id?: unknown; land?: unknown; work_kind?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -56,6 +57,12 @@ export async function POST(request: Request, context: RouteContext) {
   if (body.subject_id !== undefined && body.subject_id !== null && !subjectId) return NextResponse.json({ error: "subject_id must be a node id" }, { status: 400 });
   if (body.land !== undefined && typeof body.land !== "boolean") return NextResponse.json({ error: "land must be true or false" }, { status: 400 });
   const land = body.land !== false;
+  // The kind of work the ceremony holds, from the wheel's WORK_KINDS; `type` stays its form (jgwill/medicine-wheel#198).
+  const workKindName = typeof body.work_kind === "string" ? body.work_kind.trim() : undefined;
+  const workKind = workKindName && isWorkKindName(workKindName) ? workKindName : undefined;
+  if (body.work_kind !== undefined && body.work_kind !== null && !workKind) {
+    return NextResponse.json({ error: `work_kind must be one of ${WORK_KIND_NAMES.join(", ")}` }, { status: 400 });
+  }
   try {
     const circle = circleFromNode(await wheel().nodes.get(id));
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
@@ -76,6 +83,7 @@ export async function POST(request: Request, context: RouteContext) {
       source: `miadi:/api/circles/${id}/ceremonies`,
       ...(episodePath ? { episode_path: episodePath } : {}),
       ...(subjectId ? { subject_id: subjectId } : {}),
+      ...(workKind ? { work_kind: workKind } : {}),
       relations_honored: [me.id],
     });
     const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me.name, circle: circle.name }) : null;
