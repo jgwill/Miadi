@@ -1,0 +1,90 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "miadi.tide",
+      "name": "PaneAgentRestore",
+      "asynchronous": false
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "RuleFound",
+            "description": "RESUME_RULES has the agent's kind"
+          },
+          {
+            "id": "NoRule",
+            "description": "No rule for the kind"
+          },
+          {
+            "id": "NotASession",
+            "description": "The rule's resume returns None: no program word, or a first positional word that is not a session (codex exec, hermes gateway)"
+          },
+          {
+            "id": "ResumeRunning",
+            "description": "A resume command exists and the agent was running at the cut"
+          },
+          {
+            "id": "ResumeStopped",
+            "description": "A resume command exists and the agent had exited or was lost"
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Recorded",
+          "kind": "normal",
+          "description": "The snapshot from before the tmux server started holds the pane's agent: kind (claude, codex, hermes, pi), state (running, exited, lost), session id, argv. Read by PaneAgentResolver from the pane's process tree, its last binding line, or a command line that names its session.",
+          "transitions": [
+            {
+              "event": "RuleFound",
+              "nextState": "RuleChosen"
+            },
+            {
+              "event": "NoRule",
+              "nextState": "Skipped"
+            }
+          ]
+        },
+        {
+          "name": "RuleChosen",
+          "kind": "normal",
+          "description": "RESUME_RULES holds a rule for the kind: codex, hermes or pi (claude resumes through its launch alias). The rule finds the program's word in argv (by name, by `-m <module>`, or by a `-c` script importing its entry module), or argv is empty and the rule resumes bare (codex).",
+          "transitions": [
+            {
+              "event": "NotASession",
+              "nextState": "Skipped"
+            },
+            {
+              "event": "ResumeRunning",
+              "nextState": "Relaunched"
+            },
+            {
+              "event": "ResumeStopped",
+              "nextState": "Noted"
+            }
+          ]
+        },
+        {
+          "name": "Relaunched",
+          "kind": "final",
+          "description": "The agent was running at the cut: its resume command is sent in its pane (`codex resume <kept> <id>`, `hermes <kept> --resume <id>`, `pi <kept> --session <id>`), oldest activity last, paced."
+        },
+        {
+          "name": "Noted",
+          "kind": "final",
+          "description": "The agent had exited or was lost: nothing starts. The command waits as the pane's @miadi-resume note; `tide agents list` shows it and `tide agents resume` brings it back when a person chooses."
+        },
+        {
+          "name": "Skipped",
+          "kind": "final",
+          "description": "No rule for the kind (gemini, copilot), or the command line is not a session the rule resumes: `codex exec` and the other codex subcommands, `hermes gateway run`. The restore log gives the reason."
+        }
+      ]
+    }
+  }
+}
