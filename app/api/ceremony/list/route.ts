@@ -10,6 +10,7 @@ import { requireApiAccess } from "@/lib/api-access"
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { DirectionName, CeremonyType } from '@medicine-wheel/ontology-core';
+import { WORK_KIND_NAMES, isWorkKindName } from '@medicine-wheel/ontology-core';
 import { episodeOf, closingOf } from '@medicine-wheel/client';
 import { wheel } from '@/lib/wheel';
 import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
@@ -94,7 +95,8 @@ export async function GET(request: NextRequest) {
 
 // ── POST /api/ceremony/list ─────────────────────────────────────────────────
 // Body: { type, direction, participants?, medicines_used?, intentions?,
-//         research_context?, relations_honored?, episode_path?, circle_id? }
+//         research_context?, relations_honored?, episode_path?, circle_id?,
+//         work_kind? }   work_kind: a name from the wheel's WORK_KINDS (0.28.0)
 // The wheel mints the id; a body carrying `id` is accepted and ignored
 // (`id_ignored`). When the caller is a signed-in person, they are recorded
 // among the participants and as the relation honoured.
@@ -117,6 +119,11 @@ export async function POST(request: NextRequest) {
     if (episodePath !== undefined && !EPISODE_PATH.test(episodePath)) {
       return NextResponse.json({ error: 'Invalid "episode_path"' }, { status: 400 });
     }
+    const workKindName = typeof body.work_kind === 'string' ? body.work_kind.trim() : undefined;
+    const workKind = workKindName && isWorkKindName(workKindName) ? workKindName : undefined;
+    if (body.work_kind !== undefined && body.work_kind !== null && !workKind) {
+      return NextResponse.json({ error: `Invalid "work_kind". Must be one of: ${WORK_KIND_NAMES.join(', ')}` }, { status: 400 });
+    }
 
     const who = await identityOf(request).catch(() => null);
     const me = who && !who.system ? who.person : null;
@@ -135,6 +142,7 @@ export async function POST(request: NextRequest) {
       relations_honored: Array.from(new Set([...list(body.relations_honored), ...(me ? [me.id] : [])])),
       ...(episodePath ? { episode_path: episodePath } : {}),
       ...(typeof body.circle_id === 'string' && body.circle_id ? { circle_id: body.circle_id } : {}),
+      ...(workKind ? { work_kind: workKind } : {}),
       source: 'miadi:/api/ceremony/list',
     });
 
