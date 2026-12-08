@@ -43,7 +43,6 @@ import {
   EntityRelationshipCanvas,
   MarkComposer,
   MarkIcon,
-  MarksIcon,
   MarkThread,
   SequenceCanvas,
   StageCaption,
@@ -82,7 +81,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
-import { CircleSlash, Maximize2, Minimize2 } from "lucide-react"
+import { CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
@@ -865,11 +864,12 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     return () => clearTimeout(t)
   }, [missing])
 
-  // Opened from the conversation page to walk one reply: shown paused, since a phone plays
-  // a voice only after a tap. ▶ on the caption walks it.
+  // Opened from a companion card to walk one reply (`?walk=`): it plays from step 1 at once. A browser
+  // that refuses sound before a tap on this page (iOS Safari after the card's navigation) stops at
+  // step 1 and the caption says "Press Play to hear this step."; one tap on ▶ walks it (jgwill/Miadi#1224).
   useEffect(() => {
     if (!walk?.steps?.length) return
-    void present(replyTour(episode, walk), { voice: herVoice, origin: "Mia", autoplay: false })
+    void present(replyTour(episode, walk), { voice: herVoice, origin: "Mia" })
   }, [walk, episode, present, herVoice])
 
   // Fit what the step lights above the caption and, on narrow boards, below the controls.
@@ -1404,6 +1404,9 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               {marking && <span style={{ fontSize: 11 }}>marking</span>}
             </button>
           )}
+          {/* The marks on this drawing, as pins: shown once there is one, so nothing on the board opens an
+              empty list. The conversation with Mia is the dock at the bottom right (jgwill/Miadi#1225). */}
+          {(marks.length > 0 || panel) && (
           <button
             type="button"
             className="miadi-chrome"
@@ -1417,11 +1420,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               }
               setPanel((p) => !p)
             }}
-            title={`Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
-            aria-label={`Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
+            title={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
+            aria-label={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
             style={{ ...chrome, position: "relative" }}
           >
-            <MarksIcon />
+            <MapPin size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
             {forYou && <span style={{ fontSize: 12, fontWeight: 700, color: PALETTE.text }}>{forYou}</span>}
             {counts.forMia > 0 && (
               <span style={{ fontSize: 11, color: PALETTE.muted }}>
@@ -1431,6 +1434,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             )}
             {newHere.length > 0 && <span className="miadi-new-dot" aria-hidden />}
           </button>
+          )}
           <button
             ref={fullControl}
             type="button"
@@ -1626,6 +1630,16 @@ const ROOM_CSS = `
 .miadi-diagrams .miadi-pin-new {
   position: absolute; width: 9px; height: 9px; border-radius: 50%; background: ${NEW_TONE};
   border: 1.5px solid ${PALETTE.canvas}; transform: translate(calc(-50% - 9px), calc(-50% - 13px));
+}
+/* Ink on the gold of the main acts (play a walk, record a take): white on #d4a843 is 2.2:1, ground ink 8:1. */
+.miadi-diagrams .slc-stage-btn--main,
+.miadi-diagrams .slc-talk-record:not(.slc-talk-record--live):not(.slc-talk-record--retry) { color: ${PALETTE.bg}; }
+/* The dock, closed, says what it holds: the conversation with Mia (takes, replies, walks). */
+.miadi-diagrams .miadi-dock .slc-talk-fab:not(.slc-talk-fab--live):not(.slc-talk-fab--speaking) {
+  width: auto; border-radius: 26px; padding: 0 18px 0 15px; gap: 8px;
+}
+.miadi-diagrams .miadi-dock .slc-talk-fab:not(.slc-talk-fab--live):not(.slc-talk-fab--speaking)::after {
+  content: "Talk with Mia"; font: 600 14px/1 system-ui, sans-serif; color: ${PALETTE.text}; white-space: nowrap;
 }
 .miadi-diagrams .miadi-dock--sheet .slc-talk-panel {
   width: auto; max-height: calc(var(--miadi-board-h, 540px) * 0.72); border-radius: 12px 12px 0 0;
