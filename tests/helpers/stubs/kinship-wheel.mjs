@@ -48,6 +48,9 @@ export function wheel() {
         s().nodes.set(id, merged)
         return merged
       },
+      remove: async (id) => {
+        s().nodes.delete(id)
+      },
     },
     edges: {
       list: async () => ({ items: s().edges }),
@@ -101,6 +104,11 @@ export function wheel() {
     ceremonies: {
       get: async (id) => s().ceremonies.find((c) => c.id === id) ?? null,
       list: async ({ circle_id, closes } = {}) => ({ items: s().ceremonies.filter((c) => (!circle_id || c.circle_id === circle_id) && (closes === undefined || c.closes === closes)), truncated: false }),
+      create: async (input) => {
+        const ceremony = { id: `ceremony-${s().ceremonies.length + 1}`, timestamp: new Date().toISOString(), ...input }
+        s().ceremonies.push(ceremony)
+        return ceremony
+      },
     },
     beats: {
       list: async ({ ceremony } = {}) => ({ items: s().beats.filter((b) => !ceremony || b.ceremonies?.includes(ceremony)) }),
