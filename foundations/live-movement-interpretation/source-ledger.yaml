@@ -1,0 +1,52 @@
+---
+# Source ledger — Live Movement Interpretation (stub)
+meta:
+  packet: live-movement-interpretation
+  generated: 2026-11-29
+  method: deep-research-foundations (stub: intent and decomposition; lanes LMI1-LMI5 not run)
+  verification_status: mixed
+  repo: jgwill/Miadi
+  branch: claude/orpheus-companion-specs-g7tg4b
+  sibling_packet: ../movement-capture-and-networked-musical-expression/
+
+checked_this_session:
+  - id: rapidlib-npm
+    title: rapidlib on npm
+    url: https://npmjs.com/package/rapidlib
+    verified: search-result
+    supports: RapidLib exists on npm, version 1.2.0, BSD, Wekinator-inspired
+  - id: rapidlib-github
+    title: mzed/RapidLib
+    url: https://github.com/mzed/RapidLib
+    verified: search-result
+    supports: kNN classification, MLP regression, DTW series classification; written with Fiebrink for RAPID-MIX
+  - id: tfjs-node-guide
+    title: TensorFlow.js in Node.js
+    url: https://www.tensorflow.org/js/guide/nodejs
+    verified: search-result
+    supports: a pure-JavaScript CPU version exists; native bindings at least an order of magnitude faster
+  - id: tfjs-platform
+    title: TensorFlow.js platform and environment
+    url: https://www.tensorflow.org/js/guide/platform_environment
+    verified: search-result
+    supports: the WASM backend runs in node without compiling native libraries
+  - id: onnxruntime-install
+    title: Install ONNX Runtime
+    url: https://onnxruntime.ai/docs/install/
+    verified: search-result
+    supports: Android packages are Java/C++ AARs; no Termux build documented
+
+carried_from_sibling:
+  - fiebrink-2009-nime
+  - fails-olsen-2003
+  - amershi-2014
+  - hunt-wanderley-paradis-2002
+  - francoise-bevilacqua-2018-tiis
+  - gillian-paradiso-2014-jmlr
+  - bernardo-2020-frontiers
+  - martin-2026-arxiv
+  - wekinator-github
+
+not_yet_verified:
+  - whether scikit-learn, River or onnxruntime install in Termux on the eury phones
+  - perceptual latency thresholds for action-to-sound (LMI3)

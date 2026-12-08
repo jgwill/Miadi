@@ -54,6 +54,19 @@ export { Conductor } from "./conductor.js"
 export type { ConductorOptions } from "./conductor.js"
 export { MovementCaptureDriver } from "./driver.js"
 export type { MovementCaptureDriverOptions } from "./driver.js"
+export {
+  WEK_OUTPUTS_ADDRESS,
+  WEKINATOR_OUTPUT_PORT,
+  HeldValueGate,
+  WekinatorOutputListener,
+  LiveInterpreter,
+} from "./interpret.js"
+export type {
+  ModelOutput,
+  WekinatorOutputListenerOptions,
+  Interpretation,
+  LiveInterpreterOptions,
+} from "./interpret.js"
 export { MovementStudio, movementTakeTlid } from "./studio.js"
 export type {
   ListedTake,
