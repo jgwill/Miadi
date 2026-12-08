@@ -91,6 +91,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (parsed.data.episode_role === "main" && before.episode_role !== "main") {
       return NextResponse.json({ error: "An episode's Root Circle opens through POST /api/chronicle/episodes/<ref>/circle" }, { status: 409 });
     }
+    // A person's own circle opens through the person's own door, not by a patch (miadisabelle/mightyeagle#48).
+    if (parsed.data.person_role === "main" && before.person_role !== "main") {
+      return NextResponse.json({ error: "A person's own circle opens through POST /api/identity/people/<id>/circle" }, { status: 409 });
+    }
+    if (typeof parsed.data.person_id === "string" && parsed.data.person_id !== before.person_id && parsed.data.person_id !== me.id && me.role !== "admin") {
+      return NextResponse.json({ error: "A circle is given to another person by an admin" }, { status: 403 });
+    }
     const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
     const mayManage = me.role === "admin" || before.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
     if (!mayManage) return NextResponse.json({ error: "Only the facilitator or an admin edits the circle" }, { status: 403 });

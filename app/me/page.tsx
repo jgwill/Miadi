@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { SessionReachCard } from "@/components/community/session-reach";
 import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
-import { ArrowLeft, ArrowUpRight, Bot, CircleCheck, Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bot, CircleCheck, Compass, House, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
 import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
@@ -38,6 +38,10 @@ export default function MePage() {
   // The agents related to this person, and whether they may define one (Episode 580, phase 2); null until read.
   const [agents, setAgents] = useState<{ agents: PersonAgent[]; can: { define: boolean } } | null>(null);
 
+  // A person's own circle opens on their first arrival here (miadisabelle/mightyeagle#48, Q2): asked once per visit.
+  const ownCircleAsked = useRef(false);
+  const [openingOwn, setOpeningOwn] = useState(false);
+
   useEffect(() => { setNext(returnPathFrom(window.location.search)); }, []);
 
   const load = useCallback(async () => {
@@ -49,6 +53,18 @@ export default function MePage() {
       if (t.ok) setTokens(t.data.tokens);
       void api<{ count: number }>("/api/research/shared").then((s) => setShared(s.ok ? s.data.count : null));
       void api<{ agents: PersonAgent[]; can: { define: boolean } }>("/api/identity/agents").then((a) => setAgents(a.ok ? a.data : null));
+    }
+    if (!r.data.system && r.data.person.being !== "agent" && !r.data.circles_unavailable && !r.data.circles.some((c) => c.own) && !ownCircleAsked.current) {
+      ownCircleAsked.current = true;
+      setOpeningOwn(true);
+      const opened = await api<{ state: string; circle: { name: string } }>(`/api/identity/people/${encodeURIComponent(r.data.person.id)}/circle`, { method: "POST" });
+      if (!opened.ok) toast.error(opened.data.error ?? "Your own circle could not be opened");
+      else {
+        if (opened.data.state === "opened") toast.success(`${opened.data.circle.name} is open`);
+        const again = await whoAmI();
+        if (again.ok) r.data.circles = again.data.circles;
+      }
+      setOpeningOwn(false);
     }
     setMe(r.data);
     setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "", output_language: r.data.person.output_language ?? "" });
@@ -122,7 +138,7 @@ export default function MePage() {
     setTokens((ts) => ts.map((t) => (t.id === id ? { ...t, revoked_at: new Date().toISOString() } : t)));
   }
 
-  if (status === "loading") return <PageShell title="Me"><Loading /></PageShell>;
+  if (status === "loading") return <PageShell title="Me"><div aria-live="polite">{openingOwn ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle size={16} strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" style={{ flex: "0 0 auto" }} />Opening your own circle…</p> : <Loading />}</div></PageShell>;
   if (status === "error") return <PageShell title="Me"><ErrorNote message={error ?? "unknown"} /></PageShell>;
 
   if (status === "anonymous") {
@@ -192,10 +208,14 @@ export default function MePage() {
             ) : (
               <ul className="divide-y text-sm">
                 {/* Leaving a circle is the factory's act: one press, and only its facilitator seats you again (Episode 567, U28). */}
-                {m.circles.map((c) => (
+                {[...m.circles].sort((a, b) => Number(Boolean(b.own)) - Number(Boolean(a.own))).map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
-                    <OutsideLink href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</OutsideLink>
-                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && !onWritingHost && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {/* The person's own circle: its state is a glyph, the slot kept on every row while one is own, so the names line up. */}
+                      {m.circles.some((x) => x.own) && <span className="flex w-4 justify-center" style={{ flex: "0 0 auto" }}>{c.own && <House size={16} strokeWidth={1.9} role="img" aria-label="Your own circle"><title>Your own circle</title></House>}</span>}
+                      <OutsideLink href={`/circles/${encodeURIComponent(c.circle_id)}`} className="min-w-0 font-medium underline-offset-4 hover:underline">{c.name}</OutsideLink>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge><span className="flex w-16 justify-end">{c.role !== "facilitator" && !onWritingHost && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span></span>
                   </li>
                 ))}
               </ul>

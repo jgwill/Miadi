@@ -33,7 +33,9 @@ export async function GET(request: Request) {
     const circles = await Promise.all(
       memberships.map(async (m) => {
         const circle = circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null));
-        return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "" };
+        // `own`: the person's own circle (person_role 'main'), which /me opens on first arrival (miadisabelle/mightyeagle#48).
+        const own = circle?.person_id === person.id && circle?.person_role === "main";
+        return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "", ...(own ? { own: true } : {}) };
       }),
     );
     // An agent also reads its relations: whom it comes from, who answers for it, whom it serves and

@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { circleFromNode, isRole, normalizeGithubHandle, normalizeLocalAccount, permissionsFor, personFromNode, ROLE_LABELS, sameLocalAccount, type Person, type Role } from "@medicine-wheel/community-identity";
+import { circleFromNode, isRole, localAccountAddress, normalizeGithubHandle, normalizeLocalAccount, permissionsFor, personByLocalAccount, ROLE_LABELS, type LocalAccountHolder, type Role } from "@medicine-wheel/community-identity";
 import { communityConfig, identityDir, personByEmail, personByGithubHandle, seatHolderNodes } from "@/lib/identity";
 import { isEmailAddress } from "@/lib/mail";
 import type { MailResult } from "@/lib/mail";
@@ -106,13 +106,29 @@ export function thisHost(): string {
   return hostname().trim().toLowerCase();
 }
 
-/** The person a local account already acts for, or null. */
-export async function personByLocalAccount(account: { host: string; user: string }, exceptId?: string): Promise<Person | null> {
-  for (const node of await seatHolderNodes()) {
-    const person = personFromNode(node);
-    if (person && person.id !== exceptId && person.local_accounts?.some((a) => sameLocalAccount(a, account))) return person;
+/**
+ * Who holds a local account, as the wheel answers it (`personByLocalAccount`, jgwill/medicine-wheel#190):
+ * `person`, `none`, `several` or `not_an_account`, each that names nobody with its reason. `exceptId`
+ * leaves one person out, for "does anyone else hold it?" before writing it (miadisabelle/mightyeagle#48).
+ */
+export async function localAccountHolder(account: { host: string; user: string }, exceptId?: string): Promise<LocalAccountHolder> {
+  return personByLocalAccount(await seatHolderNodes(), account, exceptId ? { exceptId } : {});
+}
+
+/**
+ * Why an account cannot be given to a person, or null when nobody else holds it. `several` is refused,
+ * never settled: the wheel names the holders and an admin chooses among them.
+ */
+export function localAccountRefusal(holder: LocalAccountHolder): string | null {
+  switch (holder.found) {
+    case "none":
+      return null;
+    case "person":
+      return `${localAccountAddress(holder.account)} already acts for ${holder.person.name}`;
+    case "several":
+    case "not_an_account":
+      return holder.message;
   }
-  return null;
 }
 
 /** The Unix user on this host, from the passwd database, or null. */
@@ -181,8 +197,8 @@ export async function checkProposal(p: Pick<AccountProposal, "email" | "github_h
       else if (unix) checks.push({ what: "Local account", result: "ok", detail: `${account.user} exists on ${account.host} (uid ${unix.uid}, home ${unix.home})${p.local_account.create ? "; nothing to create" : ""}` });
       else if (p.local_account.create) checks.push({ what: "Local account", result: "ok", detail: `${account.user} does not exist on ${account.host}; approval creates it with ${LOCAL_ACCOUNT_HELPER}` });
       else checks.push({ what: "Local account", result: "problem", detail: `${account.user} does not exist on ${account.host} and the proposal does not ask to create it` });
-      const holder = await personByLocalAccount(account);
-      if (holder) checks.push({ what: "Local account", result: "problem", detail: `${account.user}@${account.host} already acts for ${holder.name}` });
+      const refusal = localAccountRefusal(await localAccountHolder(account));
+      if (refusal) checks.push({ what: "Local account", result: "problem", detail: refusal });
       if (unix) checks.push({ what: "Local account", result: "not_checked", detail: `Who uses ${account.user} today and what its home holds. At approval its shell receives this person's token, and its sessions name this person.` });
     }
   } else checks.push({ what: "Local account", result: "not_checked", detail: "No local account proposed" });
