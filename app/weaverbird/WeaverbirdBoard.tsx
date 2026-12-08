@@ -172,15 +172,34 @@ export function WeaverbirdBoard({ kind, definition, name }: { kind: WeaverbirdKi
       }
       const whole_ = whole || fitted.scale >= legible
       const s = whole_ ? fitted.scale : legible
-      // Wider than the board: it starts at the labels' left edge when the shapes still begin in the
-      // board's left part, and at the shapes otherwise, so a phone never opens on an empty corner.
-      const shapes = unionBox(targets.slice(0, targets.length - labelBoxes.length)) ?? all
-      const left = (shapes.x - all.x) * s < rect.width * 0.5 ? all.x : shapes.x
+      // Wider than the board: it opens on the stretch of its top that holds the most shapes, from the
+      // labels' left edge when that stretch is as full, and a scenario opens where its first message
+      // starts, so a layout whose top row begins far to the right never opens on an empty corner
+      // (critic, shared-drawing phase 2, U1).
+      const edge = phone ? 12 : pad
+      const viewW = (rect.width - 2 * edge) / s
+      const viewH = (rect.height - (phone ? 16 : 24)) / s
+      const band = targets.slice(0, targets.length - labelBoxes.length).filter((b) => b.y < all.y + viewH)
+      const holds = (x0: number) => band.filter((b) => b.x >= x0 && b.x + b.width <= x0 + viewW).length
+      let left = all.x
+      let most = holds(all.x)
+      for (const b of band) {
+        const n = holds(b.x)
+        if (n > most) {
+          most = n
+          left = b.x
+        }
+      }
+      const first = kind === "sequence" ? boxes.filter((b) => b.focus.startsWith("message:")).sort((a, b) => a.box.y - b.box.y)[0] : undefined
+      if (first) {
+        const heads = boxes.filter((b) => b.focus.startsWith("participant:") && b.box.x <= first.box.x).map((b) => b.box.x)
+        left = heads.length ? Math.max(...heads) : first.box.x
+      }
       // Narrower than the board at that scale: centred.
-      const x = all.width * s < rect.width ? (rect.width - all.width * s) / 2 - all.x * s : (phone ? 12 : pad) - left * s
+      const x = all.width * s < rect.width ? (rect.width - all.width * s) / 2 - all.x * s : edge - left * s
       setViewport({ scale: s, x, y: whole_ ? fitted.y : (phone ? 16 : 24) - all.y * s })
     },
-    [boxes, labelBoxes],
+    [boxes, labelBoxes, kind],
   )
   useLayoutEffect(() => fit(false), [fit])
 
