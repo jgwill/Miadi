@@ -28,7 +28,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export type PersonStatus = "active" | "deactivated";
 /** `being`: what holds the seat, a person (`human`) or an agent (`agent`), jgwill/medicine-wheel#152. */
 export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; output_language?: string; local_accounts?: { host: string; user: string }[]; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
-export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[]; /** For an agent: whom it comes from, who answers for it, whom it serves. */ relations?: AgentRelations }
+export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string; /** The person's own circle. */ own?: boolean }[]; /** The wheel could not be reached for circles. */ circles_unavailable?: boolean; /** For an agent: whom it comes from, who answers for it, whom it serves. */ relations?: AgentRelations }
 /**
  * A person and their agents (lib/agent-kinship.ts, Episode 580 phase 2). A relation is read back with the words of
  * the one who said it. `sees_circles`: what an agent sees of the circles of the person it serves.

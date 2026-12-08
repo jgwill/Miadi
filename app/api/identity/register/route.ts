@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
-import { localAccountHelper, personByLocalAccount, proposalByActivationCode, thisHost } from "@/lib/account-proposals";
+import { localAccountHelper, localAccountHolder, proposalByActivationCode, thisHost } from "@/lib/account-proposals";
 import { audit, communityConfig, credentials, invitations, personByEmail, personByGithubHandle, withIdentityCookie, wheelFailure } from "@/lib/identity";
 import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
 import { wheel } from "@/lib/wheel";
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     // local account and the role it was proposed with (jgwill/Miadi#887). Each is
     // taken only while no other person holds it.
     const handle = invitation?.intended_github_handle && !(await personByGithubHandle(invitation.intended_github_handle)) ? invitation.intended_github_handle : undefined;
-    const account = invitation?.intended_local_account && !(await personByLocalAccount(invitation.intended_local_account)) ? invitation.intended_local_account : undefined;
+    const account = invitation?.intended_local_account && (await localAccountHolder(invitation.intended_local_account)).found === "none" ? invitation.intended_local_account : undefined;
     const node = personNode({
       name,
       role: invitation?.person_role ?? config.default_role,

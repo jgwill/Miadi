@@ -72,6 +72,13 @@ export async function POST(request: Request) {
   if (parsed.data.episode_role === "main") {
     return NextResponse.json({ error: "An episode's Root Circle opens through POST /api/chronicle/episodes/<ref>/circle" }, { status: 409 });
   }
+  // A person's own circle opens through the person's own door, one per person (miadisabelle/mightyeagle#48).
+  if (parsed.data.person_role === "main") {
+    return NextResponse.json({ error: "A person's own circle opens through POST /api/identity/people/<id>/circle" }, { status: 409 });
+  }
+  if (parsed.data.person_id !== undefined && parsed.data.person_id !== facilitatorId && me.role !== "admin") {
+    return NextResponse.json({ error: "A circle is given to another person by an admin" }, { status: 403 });
+  }
   if (parsed.data.episode_path !== undefined && !EPISODE_PATH.test(parsed.data.episode_path)) {
     return NextResponse.json({ error: "Invalid episode_path", message: "episode_path names an episode folder, e.g. 2026-09-17-episode-349-…" }, { status: 400 });
   }

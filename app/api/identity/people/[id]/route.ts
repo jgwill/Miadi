@@ -3,7 +3,7 @@ import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, githubHandl
 import { profileLanguageOf } from "@/lib/memory-language";
 import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
 import { audit, auditLog, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
-import { personByLocalAccount } from "@/lib/account-proposals";
+import { localAccountHolder, localAccountRefusal } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
 import { agentsAnsweredFor } from "@/lib/agent-kinship";
 
@@ -94,8 +94,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
     if (github !== undefined) metadata = githubHandlePatch(github, metadata);
     for (const a of accounts ?? []) {
-      const holder = await personByLocalAccount(a!, id);
-      if (holder) return NextResponse.json({ error: `${a!.user}@${a!.host} already acts for ${holder.name}` }, { status: 409 });
+      const refusal = localAccountRefusal(await localAccountHolder(a!, id));
+      if (refusal) return NextResponse.json({ error: refusal }, { status: 409 });
     }
     if (accounts !== undefined) metadata = localAccountsPatch(accounts as { host: string; user: string }[], metadata);
     if (language.value !== undefined) metadata = outputLanguagePatch(language.value, metadata);
