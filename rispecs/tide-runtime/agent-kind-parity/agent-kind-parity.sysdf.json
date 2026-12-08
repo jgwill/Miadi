@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "namespace": "miadi.tide",
+    "name": "AgentKindParity",
+    "description": "tide's restore resumes codex, hermes and pi sessions in their tmux panes: the restore of one pane's agent (machine) and the reboot scenario for a Codex pane (sequence). Spec: agent-kind-parity.spec.md, miadisabelle/mightyeagle#46.",
+    "notes": "Started by William on 2026-12-08 in ceremony 07a125b4 of Episode 019 (miadi-chronicle://019): tide must restore codex, hermes-agent and pi sessions. Decided in this branch (miadisabelle/mightyeagle#46): a codex rule resuming with `codex resume <kept> <id>`, bare when the line has no argv, refusing exec and the other subcommands; hermes recognised through its entry module hermes_cli.main (launcher stub of 2026-12). Open: the interrupted-work briefing reads Claude transcripts only, so a codex, hermes or pi session comes back without being told what it was doing; the codex binding writer omits argv and pid on resume and end lines (kit side). Who decides shipping to a host: the miadi-tide delivery, after jgwill/Miadi receives this."
+  },
+  "members": [
+    {
+      "path": "pane-agent-restore.smdf.json"
+    },
+    {
+      "path": "restore-a-codex-pane.sqdf.json"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Person",
+      "kind": "person",
+      "description": "Whoever works in the panes of the host (William on eury, Guillaume on gaia)"
+    },
+    {
+      "name": "Tide",
+      "kind": "service",
+      "description": "ironsilk `tide agents restore`, run by the tmux post-restore hook"
+    },
+    {
+      "name": "Codex",
+      "kind": "agent",
+      "description": "OpenAI Codex CLI with the kit's miadi-session-observability plugin, which writes the pane's binding line"
+    }
+  ]
+}

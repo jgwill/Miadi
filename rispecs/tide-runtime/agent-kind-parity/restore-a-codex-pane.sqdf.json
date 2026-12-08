@@ -1,0 +1,84 @@
+{
+  "settings": {
+    "namespace": "miadi.tide",
+    "name": "RestoreACodexPane",
+    "description": "A host reboots while a Codex conversation runs in a tmux pane. tmux restores the pane and tide brings the same conversation back in it. The Creative Advancement Scenario of agent-kind-parity.spec.md."
+  },
+  "participants": [
+    {
+      "name": "Person",
+      "actor": "Person"
+    },
+    {
+      "name": "tmux",
+      "service": "tmux-resurrect and its post-restore hook"
+    },
+    {
+      "name": "Tide",
+      "actor": "Tide"
+    },
+    {
+      "name": "Ledger",
+      "service": "<sessiondata>/data/terminal_bindings.jsonl and tide's snapshots"
+    },
+    {
+      "name": "CodexRule",
+      "service": "RESUME_RULES[\"codex\"] in launchers.py"
+    },
+    {
+      "name": "Codex",
+      "actor": "Codex"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Codex",
+      "to": "Ledger",
+      "label": "binding line: agent codex, session id, tmux pane, pid, argv",
+      "description": "Written by the codex miadi-session-observability plugin at session start, rename and end. A resume or an end line may carry no argv and no pid."
+    },
+    {
+      "from": "tmux",
+      "to": "Tide",
+      "label": "after the reboot, the pane is restored; the hook runs tide agents restore"
+    },
+    {
+      "from": "Tide",
+      "to": "Ledger",
+      "label": "the newest snapshot before the server started: the pane's agent"
+    },
+    {
+      "from": "Ledger",
+      "to": "Tide",
+      "label": "kind codex, state running, session 01a25062…, argv",
+      "reply": true
+    },
+    {
+      "from": "Tide",
+      "to": "CodexRule",
+      "label": "resume(argv, session id)",
+      "event": "RuleFound",
+      "machine": "PaneAgentRestore",
+      "state": "RuleChosen"
+    },
+    {
+      "from": "CodexRule",
+      "to": "Tide",
+      "label": "codex resume -m gpt-5.5 01a25062… (prompt, --worktree, -i dropped)",
+      "reply": true
+    },
+    {
+      "from": "Tide",
+      "to": "Codex",
+      "label": "types the resume command in the pane and presses Enter",
+      "event": "ResumeRunning",
+      "machine": "PaneAgentRestore",
+      "state": "Relaunched"
+    },
+    {
+      "from": "Codex",
+      "to": "Person",
+      "label": "the same conversation, in the same pane and folder"
+    }
+  ]
+}

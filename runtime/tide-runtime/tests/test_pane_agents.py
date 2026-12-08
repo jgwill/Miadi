@@ -181,6 +181,31 @@ def test_a_program_counts_by_its_name_or_as_the_script_an_interpreter_runs(tmp_p
     assert in_pane(11, 1, process_children(proc)) and not in_pane(1, 11, process_children(proc))
 
 
+def test_hermes_counts_through_its_launcher_stub_and_codex_by_its_native_name(tmp_path: Path) -> None:
+    script = "import sys\nfrom hermes_cli.main import main\nsys.exit(main())\n"
+    proc = _fake_proc(tmp_path / "proc", {
+        20: (1, "python3", ["/h/bin/python3", "-I", "-c", script, "chat"], {}),
+        21: (1, "python3", ["/h/bin/python3", "-I", "-c", script, "gateway", "run"], {}),
+        22: (1, "python3", ["/h/bin/python3", "-I", "-c", "print('hermes')", "chat"], {}),
+        23: (1, "codex", ["/home/gmusic/.codex/packages/standalone/current/bin/codex"], {}),
+    })
+    assert runs_program(20, "hermes", proc)
+    assert not runs_program(21, "hermes", proc)  # the gateway service, not a conversation
+    assert not runs_program(22, "hermes", proc)
+    assert runs_program(23, "codex", proc)
+
+
+def test_a_resumed_codex_is_seen_running_from_its_command_line(tmp_path: Path) -> None:
+    sid = "01a25062-7872-76c2-8f33-23e39faf4067"
+    proc = _fake_proc(tmp_path / "proc", {
+        100: (1, "bash", ["bash"], {}),
+        200: (100, "codex", ["/home/gmusic/.local/bin/codex", "-m", "gpt-5.5", "resume", sid], {}),
+    })
+    agent = agent_from_command_line(100, process_children(proc), proc)
+    assert agent is not None
+    assert (agent["kind"], agent["state"], agent["session_id"], agent["pid"]) == ("codex", "running", sid, 200)
+
+
 def test_a_resumed_hermes_runs_before_its_first_turn_writes_a_line(tmp_path: Path) -> None:
     proc = _fake_proc(tmp_path / "proc", {
         100: (1, "bash", ["bash"], {}),

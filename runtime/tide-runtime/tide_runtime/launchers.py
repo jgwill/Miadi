@@ -10,8 +10,8 @@ The alias comes from ``MIADI_LAUNCH_ALIAS`` when the launcher exported it. Other
 inferred: each alias and simple function is expanded to the argv it produces, and the one
 that brackets the agent's argv most specifically wins. With no match, argv itself is used.
 
-Other agents resume through a rule of their kind (``RESUME_RULES``). A kind with no rule
-resumes with nothing, and the restore skips it.
+Other agents resume through a rule of their kind (``RESUME_RULES``): codex, hermes and pi. A kind
+with no rule resumes with nothing, and the restore skips it.
 """
 
 from __future__ import annotations
@@ -259,25 +259,47 @@ class ResumeRule:
     conversation or run a single prompt are dropped, and so are positional words, because a
     restore must not send an old prompt again. Only the commands in ``commands`` are kept as
     positional words: when ``commands`` is set, a process whose first word is another command
-    (``hermes gateway run``) is not a session this rule resumes.
+    (``hermes gateway run``) is not a session this rule resumes. A first positional word in
+    ``not_sessions`` (``codex exec``) is not one either.
+
+    The resume is ``program *kept session_flag id``, or ``program subcommand *kept id`` when the
+    agent opens a session with a subcommand (``codex resume <id>``).
     """
 
     program: str  # what a person types
-    session_flag: str  # the flag that names the session to open
+    session_flag: str = ""  # the flag that names the session to open
     values: frozenset[str] = frozenset()  # kept, with the value that follows
     drop: frozenset[str] = frozenset()  # dropped, alone
     drop_values: frozenset[str] = frozenset()  # dropped, with the value that follows
     optional_values: frozenset[str] = frozenset()  # dropped, with a value when one follows
     commands: frozenset[str] | None = None
     opens: frozenset[str] = frozenset()  # flags whose value is the session a running process holds
+    subcommand: str = ""  # the subcommand that opens a session named by the positional after it
+    not_sessions: frozenset[str] = frozenset()  # first positional words of runs that are not sessions
+    # Python modules that run the program: ``python -m <module>``, or ``python -c <script>`` whose
+    # text imports one (hermes-agent's launcher stub of 2026-12 has no word ``hermes``).
+    entry_modules: frozenset[str] = frozenset()
+    bare: bool = False  # a binding line with no command line still resumes, with the program alone
 
-    def resume(self, argv: list[str], session_id: str) -> list[str] | None:
-        """The command that opens ``session_id`` again, or None when ``argv`` is not one."""
-        # The program is argv[0] or, under an interpreter, a later word (python3 .../bin/hermes).
-        start = next((i for i, arg in enumerate(argv) if Path(arg).name == self.program), None)
-        if start is None or not session_id:
-            return None
-        args, kept, index, command_seen = argv[start + 1:], [], 0, False
+    def program_start(self, argv: list[str]) -> int | None:
+        """The index of the word that stands for the program, or None."""
+        for index, arg in enumerate(argv):
+            if Path(arg).name == self.program:
+                return index
+            if index and self.entry_modules:
+                before = argv[index - 1]
+                if before == "-m" and arg in self.entry_modules:
+                    return index
+                if before == "-c" and any(f"{module} import" in arg for module in self.entry_modules):
+                    return index
+        return None
+
+    def _parse(self, args: list[str]) -> tuple[list[str], list[str]] | None:
+        """The flags kept, in order with the command ``commands`` admits, and every positional
+        word; None when the words say this is not a session the rule resumes."""
+        kept: list[str] = []
+        positionals: list[str] = []
+        index = 0
         while index < len(args):
             arg = args[index]
             if arg == "--":  # the rest are messages
@@ -297,22 +319,50 @@ class ResumeRule:
                 kept.append(arg)
                 index += 1
             else:
-                if self.commands is not None and not command_seen:
-                    if arg not in self.commands:
+                if not positionals:
+                    if arg in self.not_sessions:
                         return None
-                    kept.append(arg)
-                    command_seen = True
+                    if self.commands is not None:
+                        if arg not in self.commands:
+                            return None
+                        kept.append(arg)
+                positionals.append(arg)
                 index += 1
+        return kept, positionals
+
+    def resume(self, argv: list[str], session_id: str) -> list[str] | None:
+        """The command that opens ``session_id`` again, or None when ``argv`` is not one."""
+        if not session_id:
+            return None
+        if not argv and self.bare:
+            kept: list[str] = []
+        else:
+            # The program is argv[0] or, under an interpreter, a later word (python3 .../bin/hermes).
+            start = self.program_start(argv)
+            if start is None:
+                return None
+            parsed = self._parse(argv[start + 1:])
+            if parsed is None:
+                return None
+            kept = parsed[0]
+        if self.subcommand:
+            return [self.program, self.subcommand, *kept, session_id]
         return [self.program, *kept, self.session_flag, session_id]
 
     def session_of(self, argv: list[str]) -> str:
         """The session a running command line holds when it names one, such as
-        ``hermes --resume <id>``, else ``""``. A resumed hermes writes no binding line until
-        its first turn, so this is how it is seen running before then."""
-        if self.resume(argv, "-") is None:
+        ``hermes --resume <id>`` or ``codex resume <id>``, else ``""``. A resumed hermes writes no
+        binding line until its first turn, so this is how it is seen running before then."""
+        start = self.program_start(argv)
+        if start is None:
             return ""
-        start = next(i for i, arg in enumerate(argv) if Path(arg).name == self.program)
         args = argv[start + 1:]
+        parsed = self._parse(args)
+        if parsed is None:
+            return ""
+        positionals = parsed[1]
+        if self.subcommand and len(positionals) > 1 and positionals[0] == self.subcommand:
+            return positionals[1]
         for index, arg in enumerate(args):
             name, equals, value = arg.partition("=")
             if name not in self.opens:
@@ -324,8 +374,26 @@ class ResumeRule:
         return ""
 
 
-# Read from each agent's --help on gaia, 2026-09-28: hermes (hermes-agent d6269da7f), pi 0.87.1.
+# Read from each agent's --help on gaia, 2026-09-28: hermes (hermes-agent d6269da7f), pi 0.87.1;
+# codex from `codex --help` and `codex resume --help` 0.174.0 on eury, 2026-12-08.
 RESUME_RULES: dict[str, ResumeRule] = {
+    "codex": ResumeRule(
+        program="codex",
+        subcommand="resume",
+        values=frozenset({"-c", "--config", "--enable", "--disable", "--remote", "--remote-auth-token-env",
+                          "-m", "--model", "--local-provider", "-p", "--profile", "-s", "--sandbox",
+                          "-C", "--cd", "--add-dir", "-a", "--ask-for-approval"}),
+        # --worktree starts in a new worktree, --cloud and --env start a thread on Codex Cloud.
+        drop=frozenset({"--last", "--all", "--include-non-interactive", "--worktree", "--cloud"}),
+        drop_values=frozenset({"-i", "--image", "--env"}),
+        not_sessions=frozenset({"exec", "e", "review", "login", "logout", "mcp", "plugin", "app-server",
+                                "remote-control", "completion", "update", "doctor", "sandbox", "debug",
+                                "apply", "a", "queue", "archive", "delete", "migrate-rollouts",
+                                "migrate-nfs-db", "unarchive", "cloud", "exec-server", "features", "help",
+                                "agents", "mcp-server"}),
+        # The codex plugin writes no command line on the lines of a resume or an end.
+        bare=True,
+    ),
     "hermes": ResumeRule(
         program="hermes",
         session_flag="--resume",
@@ -336,6 +404,7 @@ RESUME_RULES: dict[str, ResumeRule] = {
         optional_values=frozenset({"-c", "--continue"}),
         commands=frozenset({"chat"}),
         opens=frozenset({"-r", "--resume"}),
+        entry_modules=frozenset({"hermes_cli.main"}),
     ),
     "pi": ResumeRule(
         program="pi",

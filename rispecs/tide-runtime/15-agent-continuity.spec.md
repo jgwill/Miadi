@@ -67,6 +67,8 @@ Recovers the command a person typed, so a resume keeps the same tools and MCP co
   `--session <id>`. Each rule lists the flags it keeps with their values, the flags it drops,
   and, for `pi`, drops `--api-key` (redacted in the binding line) and `--name` (a later `/name`
   must survive). The rules were read from each agent's `--help` on gaia on 2026-09-28.
+  `codex` takes `codex resume <id>`, and hermes started through its launcher stub is found by its
+  entry module, since 2026-12-08: `agent-kind-parity/agent-kind-parity.spec.md`.
 - **Output:** an argv, or an empty argv with the reason tide cannot resume this agent.
 
 ### AgentRestore (`tide agents restore`)
