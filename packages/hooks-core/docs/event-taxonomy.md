@@ -73,6 +73,8 @@ The producer announces what happened; each subscriber decides what to do with it
 | `review.transcript.held` | `miadi-connector` | the review's source is registered as withheld; nothing is read or stored | review, job, attempt |
 | `review.transcript.failed` | `miadi-connector` | no transcript could be stored; the payload names the remedy and its owner | review, job, failure, attempt |
 | `mail.received` | `factory-mail` | an email arrived in a mailbox the factory reads; the payload holds the sender, the subject, the message and thread ids and the attachment names, never the body | mailbox, the mailbox's number for the message, its Message-ID |
+| `mentorship.opened`, `mentee.said`, `mentee.turn_ended`, `mentor.supplied`, `mentor.steer_sent`, `mentee.feedback_written`, `mentor.landed`, `mentor.message_sent`, `mentorship.step_reached`, `mentorship.lesson_recorded` | `miadi-mentorship` | a mentor seat took one step beside another user's session; the payload is the seat's CloudEvent, whole | the CloudEvent's `source` and `id` |
+| `composition.delivered` | `composition-delivery` | a composer's platform delivered a piece to an episode: the episode, the purpose in the composer's words, and each file by name, size and sha256; the files are kept by the receiver, `stored` says where | the CloudEvent's `source` and `id` |
 
 The review service's webhook body is its native event. Miadi's ingress
 (`/api/factory/review-events`) checks its signature and freshness, normalizes it with
@@ -87,6 +89,14 @@ stays in the mailbox: a subscriber that was prepared to copy it reads it there b
 line is not authenticated (jgwill/Miadi#1015), so no subscriber starts an agent on this fact.
 Every event about one conversation shares `trace_id: mail-thread:<the mailbox's thread id>`, or
 `mail-message:<digest of the thread's first Message-ID>` when the mailbox names no thread.
+
+The mentorship events come from a mentor seat (`claude/miadi-mentorship` in
+jgwill/miadi-orchestration-kit), one CloudEvents 1.0 envelope per step, POSTed to Miadi's
+`/api/mentorship/events` with a bearer token and normalized with `normalizeMentorshipEvent`. The
+CloudEvent stays whole in the payload. A late event is accepted, because a seat resends what its
+webhook did not take, and the key makes the resend a duplicate. Every event about one mentee session
+shares `trace_id: mentorship:session:<id>`. A mentee's words are in the payload only when the seat ran
+`mentee-watch --with-text`, after the mentee agreed.
 
 ## Hermes Outliers
 

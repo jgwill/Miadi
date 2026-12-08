@@ -412,3 +412,269 @@ export function mailReceivedOf(envelope: HookEventEnvelope): MailReceivedPayload
   if (!p.thread || !Array.isArray(p.thread.references) || !Array.isArray(p.attachments)) return null;
   return p;
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Mentorship events: a mentor seat (claude/miadi-mentorship in jgwill/miadi-orchestration-kit) watches
+// another user's session on the same host and emits one CloudEvents 1.0 envelope at each step. The seat
+// POSTs it to the webhook its maintainer names; Miadi's /api/mentorship/events receives it here.
+//
+// The CloudEvent stays whole in the payload, bounded to the attributes the seat writes. CloudEvents makes
+// `source` and `id` unique together, so they are the fact's subject: a seat that resends an event it could
+// not deliver produces a duplicate, never a second fact. Every event about one mentee session shares
+// `trace_id` `mentorship:session:<id>`; an event that names no session is traced to its seat.
+//
+// A mentee's words reach the payload only when the seat ran `mentee-watch --with-text`, which it does only
+// after the mentee agreed that the webhook's owner receives them.
+
+export const MENTORSHIP_SERVICE = "miadi-mentorship";
+/** The vocabulary of claude/miadi-mentorship 0.2.0 (`mentor-event.mjs types`). */
+export const MENTORSHIP_EVENTS = [
+  "mentorship.opened",
+  "mentee.said",
+  "mentee.turn_ended",
+  "mentor.supplied",
+  "mentor.steer_sent",
+  "mentee.feedback_written",
+  "mentor.landed",
+  "mentor.message_sent",
+  "mentorship.step_reached",
+  "mentorship.lesson_recorded"
+] as const;
+export type MentorshipEvent = (typeof MENTORSHIP_EVENTS)[number];
+/** How far ahead of the receiving clock an event's `time` may be. A late event is accepted. */
+export const MENTORSHIP_FUTURE_SKEW_SECONDS = 5 * 60;
+
+/** The CloudEvent a mentorship fact carries as its payload. */
+export type MentorshipCloudEvent = {
+  specversion: "1.0";
+  id: string;
+  type: `miadi.${MentorshipEvent}`;
+  source: string;
+  subject?: string;
+  time: string;
+  datacontenttype: "application/json";
+  data: Record<string, unknown>;
+};
+
+const CE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+// `<host>/<user>/<mentor session id>`, as mentor-event.mjs writes it.
+const CE_SOURCE = /^[A-Za-z0-9._:/@+-]{1,256}$/;
+const SESSION_SUBJECT = /^session:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export function mentorshipTraceId(parts: { session?: string; source: string }): string {
+  return parts.session ? `mentorship:session:${parts.session.toLowerCase()}` : `mentorship:${parts.source}`;
+}
+
+/**
+ * A mentor seat's structured-mode CloudEvent, normalized into the canonical envelope, or the reason it is
+ * refused. Attributes the seat does not write are dropped.
+ */
+export function normalizeMentorshipEvent(
+  native: unknown,
+  ctx: { received_at: string; captured_by?: string; now?: number },
+): { envelope: HookEventEnvelope } | { error: string } {
+  const r = native as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return { error: "the event must be a JSON object" };
+  if (r.specversion !== "1.0") return { error: "specversion must be 1.0 (a CloudEvents structured-mode body)" };
+  if (typeof r.type !== "string" || !r.type.startsWith("miadi.")) return { error: "type must start with miadi." };
+  const name = r.type.slice("miadi.".length);
+  const event = MENTORSHIP_EVENTS.find((e) => e === name);
+  if (!event) return { error: `type must be miadi. and one of: ${MENTORSHIP_EVENTS.join(", ")}` };
+  if (typeof r.id !== "string" || !CE_ID.test(r.id)) return { error: "id must be 1 to 128 letters, digits or . _ : -" };
+  if (typeof r.source !== "string" || !CE_SOURCE.test(r.source)) return { error: "source must name the mentor seat, <host>/<user>/<session id>" };
+  if (r.subject !== undefined && (typeof r.subject !== "string" || r.subject.length > 256)) {
+    return { error: "subject must be a string of at most 256 characters" };
+  }
+  const time = isoDate(r.time);
+  if (!time) return { error: "time must be the moment the event happened" };
+  const now = ctx.now ?? Date.parse(ctx.received_at);
+  if (Date.parse(time) - now > MENTORSHIP_FUTURE_SKEW_SECONDS * 1000) return { error: "time is ahead of this clock by more than five minutes" };
+  if (r.datacontenttype !== undefined && r.datacontenttype !== "application/json") return { error: "datacontenttype must be application/json" };
+  if (r.data !== undefined && (r.data === null || typeof r.data !== "object" || Array.isArray(r.data))) return { error: "data must be a JSON object" };
+
+  const subject = typeof r.subject === "string" ? r.subject : undefined;
+  const session = subject ? SESSION_SUBJECT.exec(subject)?.[1]?.toLowerCase() : undefined;
+  const payload: MentorshipCloudEvent = {
+    specversion: "1.0",
+    id: r.id,
+    type: `miadi.${event}`,
+    source: r.source,
+    ...(subject ? { subject } : {}),
+    time,
+    datacontenttype: "application/json",
+    data: (r.data ?? {}) as Record<string, unknown>
+  };
+  return {
+    envelope: {
+      id: randomUUID(),
+      schema_version: SCHEMA_VERSION,
+      source: { kind: "service", service: MENTORSHIP_SERVICE },
+      native_event: payload.type,
+      canonical_event: event,
+      ...(session ? { session_id: session } : {}),
+      trace_id: mentorshipTraceId({ session, source: r.source }),
+      captured_at: ctx.received_at,
+      captured_by: ctx.captured_by ?? "miadi-factory-ingress",
+      payload,
+      idempotency_key: deriveServiceIdempotencyKey({ service: MENTORSHIP_SERVICE, event, subject: `${r.source}\n${r.id}` })
+    }
+  };
+}
+
+/** The CloudEvent of a recorded mentorship fact, or null when the envelope is not one. */
+export function mentorshipEventOf(envelope: HookEventEnvelope): MentorshipCloudEvent | null {
+  if (envelope.source.kind !== "service" || envelope.source.service !== MENTORSHIP_SERVICE) return null;
+  if (!MENTORSHIP_EVENTS.some((e) => e === envelope.canonical_event)) return null;
+  const p = envelope.payload as MentorshipCloudEvent | null;
+  if (!p || p.specversion !== "1.0" || typeof p.id !== "string" || typeof p.source !== "string") return null;
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Composition deliveries: a composer's platform hands a finished piece to an episode of another platform.
+//
+// The composer chooses the episode, the purpose in their own words, and the few files that deliver the
+// piece (for op-021 on 2026-11-16: a README and the score video, for Episode 44's film). Their platform
+// sends one CloudEvent `miadi.composition.delivered` whose data names each file by name, size and sha256,
+// and the files beside it in the same multipart request. The receiving platform keeps the files only when
+// every one matches what the event declares, then records this fact. The files are not in the envelope:
+// `stored` says where the receiver put them.
+//
+// The fact's subject is the CloudEvent's `source` and `id`, so a delivery resent after a failure is the same
+// fact. Every delivery for one episode shares `trace_id` `miadi-chronicle:<number>`.
+
+export const COMPOSITION_DELIVERY_SERVICE = "composition-delivery";
+export const COMPOSITION_DELIVERED_EVENT = "composition.delivered" as const;
+/** At most this many files in one delivery: a delivery is the few files that carry the piece, not a folder. */
+export const COMPOSITION_DELIVERY_MAX_FILES = 12;
+/** The roles a delivered file can play; `other` is anything the composer chose that is none of these. */
+export const COMPOSITION_FILE_ROLES = ["readme", "audio", "video", "score", "midi", "chords", "image", "other"] as const;
+export type CompositionFileRole = (typeof COMPOSITION_FILE_ROLES)[number];
+
+export type DeliveredFile = { name: string; bytes: number; sha256: string; media_type: string; role: CompositionFileRole };
+export type CompositionDeliveryData = {
+  /** The episode it is delivered to, by number. */
+  episode: number;
+  /** What the receiving episode wants it for, in the composer's words. */
+  purpose: string;
+  /** The composer's own words about the piece, kept verbatim and bounded. */
+  words?: string;
+  composition: { slug: string; title?: string; label?: string; composer?: string; person?: string };
+  files: DeliveredFile[];
+};
+export type CompositionDeliveredPayload = {
+  cloudevent: {
+    specversion: "1.0";
+    id: string;
+    type: "miadi.composition.delivered";
+    source: string;
+    time: string;
+    datacontenttype: "application/json";
+    data: CompositionDeliveryData;
+  };
+  /** Where the receiving platform keeps the files, filled by the receiver. */
+  stored?: string;
+};
+
+const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+const MEDIA_TYPE = /^[a-z]+\/[a-z0-9.+-]{1,80}$/;
+const COMPOSITION_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const EPISODE_REF = /^(?:miadi-chronicle:(?:\/\/)?)?(?:ep)?0*([1-9][0-9]{0,3})$/;
+
+/** `44`, `"044"`, `"ep44"` or `"miadi-chronicle://44"` → 44. */
+export function episodeNumberOf(value: unknown): number | null {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0 && value < 10000 ? value : null;
+  if (typeof value !== "string") return null;
+  const m = EPISODE_REF.exec(value.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/** A delivery's data, checked and bounded, or the reason it is refused. */
+export function compositionDeliveryDataOf(value: unknown): { data: CompositionDeliveryData } | { error: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "data must be a JSON object" };
+  const d = value as Record<string, unknown>;
+  const episode = episodeNumberOf(d.episode);
+  if (!episode) return { error: "data.episode must name an episode: 44, ep44 or miadi-chronicle://44" };
+  const purpose = typeof d.purpose === "string" ? d.purpose.trim() : "";
+  if (!purpose || purpose.length > 2000) return { error: "data.purpose must say what the episode wants it for, at most 2000 characters" };
+  if (d.words !== undefined && (typeof d.words !== "string" || d.words.length > 20000)) return { error: "data.words must be text of at most 20000 characters" };
+  const c = (d.composition ?? {}) as Record<string, unknown>;
+  if (typeof c.slug !== "string" || !COMPOSITION_SLUG.test(c.slug)) return { error: "data.composition.slug must be lowercase letters, digits and dashes" };
+  const plain = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? oneLine(v, max) : undefined);
+  const composition = {
+    slug: c.slug,
+    ...(plain(c.title, 200) ? { title: plain(c.title, 200) } : {}),
+    ...(plain(c.label, 80) ? { label: plain(c.label, 80) } : {}),
+    ...(plain(c.composer, 80) ? { composer: plain(c.composer, 80) } : {}),
+    ...(plain(c.person, 80) ? { person: plain(c.person, 80) } : {})
+  };
+  if (!Array.isArray(d.files) || d.files.length === 0) return { error: "data.files must name at least one file" };
+  if (d.files.length > COMPOSITION_DELIVERY_MAX_FILES) return { error: `data.files names at most ${COMPOSITION_DELIVERY_MAX_FILES} files` };
+  const files: DeliveredFile[] = [];
+  for (const raw of d.files) {
+    const f = (raw ?? {}) as Record<string, unknown>;
+    if (typeof f.name !== "string" || !FILE_NAME.test(f.name)) return { error: "each file needs a plain name: letters, digits, . _ -, no folder" };
+    if (files.some((x) => x.name === f.name)) return { error: `the file ${f.name} is named twice` };
+    if (typeof f.bytes !== "number" || !Number.isSafeInteger(f.bytes) || f.bytes < 0) return { error: `${f.name}: bytes must be its size` };
+    if (typeof f.sha256 !== "string" || !SHA256.test(f.sha256)) return { error: `${f.name}: sha256 must be its lowercase hex digest` };
+    const media = typeof f.media_type === "string" ? f.media_type.toLowerCase() : "application/octet-stream";
+    if (!MEDIA_TYPE.test(media)) return { error: `${f.name}: media_type must be a media type` };
+    const role = COMPOSITION_FILE_ROLES.find((r) => r === f.role) ?? "other";
+    files.push({ name: f.name, bytes: f.bytes, sha256: f.sha256, media_type: media, role });
+  }
+  return {
+    data: {
+      episode,
+      purpose,
+      ...(typeof d.words === "string" && d.words.trim() ? { words: d.words } : {}),
+      composition,
+      files
+    }
+  };
+}
+
+/** A composer platform's `miadi.composition.delivered` CloudEvent, normalized, or the reason it is refused. */
+export function normalizeCompositionDelivery(
+  native: unknown,
+  ctx: { received_at: string; captured_by?: string; now?: number; stored?: string }
+): { envelope: HookEventEnvelope } | { error: string } {
+  const r = native as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return { error: "the event must be a JSON object" };
+  if (r.specversion !== "1.0") return { error: "specversion must be 1.0 (a CloudEvents structured-mode body)" };
+  if (r.type !== "miadi.composition.delivered") return { error: "type must be miadi.composition.delivered" };
+  if (typeof r.id !== "string" || !CE_ID.test(r.id)) return { error: "id must be 1 to 128 letters, digits or . _ : -" };
+  if (typeof r.source !== "string" || !CE_SOURCE.test(r.source)) return { error: "source must name the composer's platform, <host>/<user>/<agent>" };
+  const time = isoDate(r.time);
+  if (!time) return { error: "time must be the moment the delivery was made" };
+  const now = ctx.now ?? Date.parse(ctx.received_at);
+  if (Date.parse(time) - now > MENTORSHIP_FUTURE_SKEW_SECONDS * 1000) return { error: "time is ahead of this clock by more than five minutes" };
+  const checked = compositionDeliveryDataOf(r.data);
+  if ("error" in checked) return checked;
+  const payload: CompositionDeliveredPayload = {
+    cloudevent: { specversion: "1.0", id: r.id, type: "miadi.composition.delivered", source: r.source, time, datacontenttype: "application/json", data: checked.data },
+    ...(ctx.stored ? { stored: ctx.stored } : {})
+  };
+  return {
+    envelope: {
+      id: randomUUID(),
+      schema_version: SCHEMA_VERSION,
+      source: { kind: "service", service: COMPOSITION_DELIVERY_SERVICE },
+      native_event: "miadi.composition.delivered",
+      canonical_event: COMPOSITION_DELIVERED_EVENT,
+      trace_id: `miadi-chronicle:${checked.data.episode}`,
+      captured_at: ctx.received_at,
+      captured_by: ctx.captured_by ?? "miadi-factory-ingress",
+      payload,
+      idempotency_key: deriveServiceIdempotencyKey({ service: COMPOSITION_DELIVERY_SERVICE, event: COMPOSITION_DELIVERED_EVENT, subject: `${r.source}\n${r.id}` })
+    }
+  };
+}
+
+/** The payload of a recorded delivery, or null when the envelope is not one. */
+export function compositionDeliveredOf(envelope: HookEventEnvelope): CompositionDeliveredPayload | null {
+  if (envelope.canonical_event !== COMPOSITION_DELIVERED_EVENT) return null;
+  if (envelope.source.kind !== "service" || envelope.source.service !== COMPOSITION_DELIVERY_SERVICE) return null;
+  const p = envelope.payload as CompositionDeliveredPayload | null;
+  return p && p.cloudevent?.type === "miadi.composition.delivered" && Array.isArray(p.cloudevent.data?.files) ? p : null;
+}
