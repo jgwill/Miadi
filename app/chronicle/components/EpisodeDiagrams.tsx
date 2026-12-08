@@ -1420,8 +1420,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               }
               setPanel((p) => !p)
             }}
-            title={`Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
-            aria-label={`Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
+            title={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
+            aria-label={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
             style={{ ...chrome, position: "relative" }}
           >
             <MapPin size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
@@ -1631,6 +1631,9 @@ const ROOM_CSS = `
   position: absolute; width: 9px; height: 9px; border-radius: 50%; background: ${NEW_TONE};
   border: 1.5px solid ${PALETTE.canvas}; transform: translate(calc(-50% - 9px), calc(-50% - 13px));
 }
+/* Ink on the gold of the main acts (play a walk, record a take): white on #d4a843 is 2.2:1, ground ink 8:1. */
+.miadi-diagrams .slc-stage-btn--main,
+.miadi-diagrams .slc-talk-record:not(.slc-talk-record--live):not(.slc-talk-record--retry) { color: ${PALETTE.bg}; }
 /* The dock, closed, says what it holds: the conversation with Mia (takes, replies, walks). */
 .miadi-diagrams .miadi-dock .slc-talk-fab:not(.slc-talk-fab--live):not(.slc-talk-fab--speaking) {
   width: auto; border-radius: 26px; padding: 0 18px 0 15px; gap: 8px;
