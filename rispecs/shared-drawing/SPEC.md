@@ -52,7 +52,7 @@ An agent with its own Miadi token names a drawing by its address and sends steps
 
 - **H1 (Guillaume)** Where marks on a repository drawing live. A file at a commit has no sidecar to write to.
 - **H2 (Iggy)** The voice her steps are spoken in.
-- **H3 (Guillaume)** Whether Mia's seat moves onto the same door, so that phone-capture's host-only path is no longer the only way to speak.
+- **H3, answered 2026-12-07** (Mia, Episode 587's seat; Guillaume may overrule): Mia's seat moves onto the same door, so any surface can carry her pointing and speaking, as a later phase after episode drawings land. phone-capture's path stays until then.
 
 ## The surface to build (SpecLang)
 
@@ -73,7 +73,7 @@ An agent with its own Miadi token names a drawing by its address and sends steps
 - A presentation waiting: its agent's name, its number of steps, and a play icon.
 - Playing: each step opens, lights its shapes, plays its voice. Pause, previous and next are icons.
 ### The episode room
-- The same stage, read from the factory for an episode drawing (phase 2), not from the hub.
+- The same stage, read from the factory for an episode drawing (phase 4), not from the hub.
 ```
 
 ## Phases
@@ -91,12 +91,12 @@ An agent with its own Miadi token names a drawing by its address and sends steps
 | piece | exists |
 |---|---|
 | Opening a repository drawing by address with a token (Weaverbird) | yes, live behind sign-in |
-| Opening an episode drawing by address | no (phase 2) |
+| Opening an episode drawing by address, with its marks to read | yes, behind sign-in (phase 2) |
 | Steps, tours, the stage protocol, marks files (smcraft Spec 83) | yes, on the hub |
 | A voice per step, played while lit (Spec 84) | yes, for Mia's replies through phone-capture |
 | An agent other than Mia's seat presenting with a voice | no (phases 3 and 4) |
 | A browser off the tailnet receiving the stage | no (phase 4) |
-| Full screen on an episode drawing | being built (jgwill/Miadi#1213) |
+| Full screen on an episode drawing | yes, in the room (jgwill/Miadi#1221) |
 | Full screen in Weaverbird | no (phase 5) |
 | A decision model drawn on a board | no (jgwill/smcraft upstream) |
 
