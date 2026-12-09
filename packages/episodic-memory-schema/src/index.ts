@@ -393,6 +393,42 @@ export type {
 } from "./screenwalk-portal.js"
 
 /**
+ * Iggy's Portal, its event feed (jgwill/Miadi#1244): the registration, its follow-ups and its discoveries as one
+ * stream of typed events with stable ids, read with an opaque cursor, and rendered as Atom from the same events.
+ */
+export {
+  PORTAL_FEED_SCHEMA,
+  PORTAL_FEED_EVENT_SCHEMA,
+  FEED_EVENT_TYPES,
+  FEED_TYPES_WAITING,
+  FEED_DEFAULT_LIMIT,
+  FEED_MAX_LIMIT,
+  FeedError,
+  encodeFeedCursor,
+  decodeFeedCursor,
+  feedLimit,
+  feedTypes,
+  walkEvents,
+  walkState,
+  portalFeed,
+  portalAtom,
+  xmlEscape,
+} from "./screenwalk-feed.js"
+export type {
+  FeedEventType,
+  FeedActor,
+  FeedCapacity,
+  FeedRegistration,
+  FeedLogEvent,
+  FeedWalk,
+  FeedSubjectKind,
+  PortalFeedEvent,
+  FeedWalkState,
+  PortalFeed,
+  AtomFeedHead,
+} from "./screenwalk-feed.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */
