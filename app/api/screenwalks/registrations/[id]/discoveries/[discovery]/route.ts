@@ -7,11 +7,22 @@
 //      resolve  { link, note? }
 //      wont-fix { reason }
 //
+// Resolving a discovery unblocks the follow-ups it blocks: an `unblocked` event on each of them and one on the
+// discovery (jgwill/Miadi#1241).
+//
 // A needs-decision item names the six-trigger gate's trigger it meets (deletion, credential, name, money,
 // someone-elses-repository, outside-audience) or none. The trigger is recorded; the decision is not ruled here.
 // jgwill/Miadi#1242.
 import { actContext, appendLog, bodyOf, landPortal, portalAccess, portalErrorResponse, portalFile, portalJson, readLog } from "@/lib/screenwalk-portal"
-import { SCREENWALK_DISCOVERY_FILE, discoveriesOf, discoveryAct, type DiscoveryEvent } from "@/packages/episodic-memory-schema/src/screenwalk-portal"
+import {
+  SCREENWALK_DISCOVERY_FILE,
+  SCREENWALK_FOLLOWUP_FILE,
+  discoveriesOf,
+  discoveryAct,
+  unblockOnResolve,
+  type DiscoveryEvent,
+  type FollowUpEvent,
+} from "@/packages/episodic-memory-schema/src/screenwalk-portal"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -41,15 +52,22 @@ export async function POST(request: Request, { params }: Context) {
   if (!body) return portalJson({ error: "bad_request", message: "Send a JSON object: { act, ... }." }, 400)
   const file = portalFile(found, SCREENWALK_DISCOVERY_FILE)
   const did = decodeURIComponent(discovery)
+  const ffile = portalFile(found, SCREENWALK_FOLLOWUP_FILE)
   let event: DiscoveryEvent
+  let unblocked: FollowUpEvent[] = []
   try {
     const events = readLog<DiscoveryEvent>(file)
-    event = discoveryAct(events, did, body, actContext(identity, body))
-    appendLog(file, [event])
+    const ctx = actContext(identity, body)
+    event = discoveryAct(events, did, body, ctx)
+    const cascade = event.event === "resolved" ? unblockOnResolve(readLog<FollowUpEvent>(ffile), [...events, event], did, ctx) : { events: [], discoveryEvents: [] }
+    appendLog(file, [event, ...cascade.discoveryEvents])
+    appendLog(ffile, cascade.events)
+    unblocked = cascade.events
   } catch (error) {
     return portalErrorResponse(error)
   }
   const one = discoveriesOf(readLog<DiscoveryEvent>(file), found.record.screenwalk).find((d) => d.id === did)
-  const landing = await landPortal([file], `screenwalk ${found.record.screenwalk}: discovery ${did} ${event.event} by ${event.by.name}`, 1242)
-  return portalJson({ discovery: one, event, landing })
+  const subject = `screenwalk ${found.record.screenwalk}: discovery ${did} ${event.event} by ${event.by.name}${unblocked.length ? `, unblocking ${unblocked.map((e) => e.followup).join(", ")}` : ""}`
+  const landing = await landPortal(unblocked.length ? [file, ffile] : [file], subject, unblocked.length ? 1241 : 1242)
+  return portalJson({ discovery: one, event, unblocked: unblocked.map((e) => e.followup), landing })
 }

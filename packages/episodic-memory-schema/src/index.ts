@@ -323,7 +323,8 @@ export type {
 
 /**
  * Iggy's Portal over the screenwalk registry: the Discovery log (what the registering agent wanted to do and could
- * not, jgwill/Miadi#1242), kept as an append-only event log beside the registration.
+ * not, jgwill/Miadi#1242) and the FollowUp lifecycle (states, claiming, evidence of completion, jgwill/Miadi#1241),
+ * each kept as an append-only event log beside the registration.
  */
 export {
   SCREENWALK_DISCOVERY_FILE,
@@ -343,6 +344,22 @@ export {
   captureDiscovery,
   discoveryAct,
   discoveryAggregate,
+  SCREENWALK_FOLLOWUP_FILE,
+  FOLLOWUP_EVENT_SCHEMA,
+  FOLLOWUP_STATES,
+  FOLLOWUP_KINDS,
+  FOLLOWUP_SOURCE_KINDS,
+  EVIDENCE_KINDS,
+  VERIFICATION_METHODS,
+  FOLLOWUP_EVENTS,
+  FOLLOWUP_STALE,
+  FOLLOWUP_GROUPS,
+  followUpsOf,
+  bornFollowUp,
+  seedFollowUps,
+  followUpAct,
+  unblockOnResolve,
+  groupFollowUps,
 } from "./screenwalk-portal.js"
 export type {
   PortalActor,
@@ -360,6 +377,19 @@ export type {
   Discovery,
   DiscoveryCapture,
   DiscoveryAct,
+  FollowUpState,
+  FollowUpKind,
+  FollowUpSourceKind,
+  EvidenceKind,
+  VerificationMethod,
+  FollowUpEventKind,
+  FollowUpSource,
+  Evidence,
+  FollowUpEvent,
+  FollowUp,
+  CitableRegistration,
+  FollowUpBirth,
+  FollowUpActName,
 } from "./screenwalk-portal.js"
 
 /**

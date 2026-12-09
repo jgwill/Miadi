@@ -150,7 +150,8 @@ export type Severity = (typeof SEVERITIES)[number]
 export const SIX_TRIGGERS = ["deletion", "credential", "name", "money", "someone-elses-repository", "outside-audience"] as const
 export type SixTrigger = (typeof SIX_TRIGGERS)[number]
 
-export const DISCOVERY_EVENTS = ["captured", "triaged", "routed", "noted", "resolved", "wont-fix"] as const
+/** `linked` and `unblocked` are the FollowUp side of the link (jgwill/Miadi#1241): a follow-up blocked by it, and the follow-ups its resolution unblocked. */
+export const DISCOVERY_EVENTS = ["captured", "triaged", "routed", "noted", "resolved", "wont-fix", "linked", "unblocked"] as const
 export type DiscoveryEventKind = (typeof DISCOVERY_EVENTS)[number]
 
 export interface DiscoveryEvent {
@@ -198,6 +199,9 @@ export interface Discovery {
   notes: { text: string; at: string; by: PortalActor }[]
   resolution: { link: string; note?: string; at: string; by: PortalActor } | null
   wont_fix: { reason: string; at: string; by: PortalActor } | null
+  /** The follow-ups it was named as blocking (jgwill/Miadi#1241), and those its resolution unblocked. */
+  blocks: string[]
+  unblocked: string[]
   last_event_at: string
   /** Its events, in order: the history, append-only. */
   history: DiscoveryEvent[]
@@ -229,6 +233,8 @@ export function discoveriesOf(events: DiscoveryEvent[], screenwalk = ""): Discov
         notes: [],
         resolution: null,
         wont_fix: null,
+        blocks: [],
+        unblocked: [],
         last_event_at: e.at,
         history: [e],
       })
@@ -250,6 +256,10 @@ export function discoveriesOf(events: DiscoveryEvent[], screenwalk = ""): Discov
     } else if (e.event === "wont-fix") {
       x.state = "wont-fix"
       x.wont_fix = { reason: d.reason as string, at: e.at, by: e.by }
+    } else if (e.event === "linked") {
+      if (!x.blocks.includes(d.followup as string)) x.blocks.push(d.followup as string)
+    } else if (e.event === "unblocked") {
+      for (const f of (d.followups as string[]) ?? []) if (!x.unblocked.includes(f)) x.unblocked.push(f)
     }
   }
   return [...byId.values()]
@@ -356,4 +366,509 @@ export function discoveryAggregate(walks: { screenwalk: string; discoveries: Dis
   for (const k of DISCOVERY_KINDS) by_kind[k] = 0
   for (const d of items) by_kind[d.kind] += 1
   return { state: wanted, total: items.length, by_kind, walks: new Set(items.map((d) => d.screenwalk)).size, items }
+}
+
+// ── the FollowUp lifecycle (jgwill/Miadi#1241) ───────────────────────────────────────────────────────────────────
+
+export const SCREENWALK_FOLLOWUP_FILE = "followups.jsonl"
+export const FOLLOWUP_EVENT_SCHEMA = "miadi.screenwalk-followup-event/1"
+
+/**
+ * candidate → open → claimed → in_progress → blocked → contributed → verified → done; plus declined, superseded,
+ * reopened. `contributed` is not completion: evidence exists and waits for a named verifier (Episode 590's semantics).
+ */
+export const FOLLOWUP_STATES = ["candidate", "open", "claimed", "in_progress", "blocked", "contributed", "verified", "done", "declined", "superseded", "reopened"] as const
+export type FollowUpState = (typeof FOLLOWUP_STATES)[number]
+
+/** The Cosmo report template's FollowUp kinds (screenwalk-report-template-261126), and `action` for work a walk names. */
+export const FOLLOWUP_KINDS = ["research-question", "starter-prompt", "session-to-trigger", "note", "action"] as const
+export type FollowUpKind = (typeof FOLLOWUP_KINDS)[number]
+
+/** No citation, not a FollowUp: a purpose segment, a knowledge question, a validation-pass step, a Discovery, or a person's named addition. */
+export const FOLLOWUP_SOURCE_KINDS = ["segment", "question", "validation", "discovery", "addition"] as const
+export type FollowUpSourceKind = (typeof FOLLOWUP_SOURCE_KINDS)[number]
+
+export const EVIDENCE_KINDS = ["registry-revision", "media", "youtube", "goal", "issue", "pr", "ceremony-turn", "file", "commit"] as const
+export type EvidenceKind = (typeof EVIDENCE_KINDS)[number]
+
+export const VERIFICATION_METHODS = ["registry-read-back", "watch-page", "listening", "file-check"] as const
+export type VerificationMethod = (typeof VERIFICATION_METHODS)[number]
+
+export const FOLLOWUP_EVENTS = ["born", "confirmed", "claimed", "released", "started", "noted", "routed", "blocked", "unblocked", "evidence-added", "contributed", "verified", "done", "declined", "superseded", "reopened"] as const
+export type FollowUpEventKind = (typeof FOLLOWUP_EVENTS)[number]
+
+/**
+ * The stale flag (open, unclaimed, no event for N days) is HELD: 14 days is proposed in jgwill/Miadi#1241 and is
+ * Guillaume's to confirm, his answer recorded in Episode 592's circle. The flag reads its interval from one setting
+ * and is not shown until that setting holds his number.
+ */
+export const FOLLOWUP_STALE = {
+  state: "held",
+  proposed_days: 14,
+  setting: "MIADI_FOLLOWUP_STALE_DAYS",
+  lifted_by: "Guillaume",
+  recorded_in: "Episode 592's circle",
+} as const
+
+export interface FollowUpSource {
+  kind: FollowUpSourceKind
+  /** The registration revision the citation was read from. */
+  revision: number
+  /** segment: the purpose list's id and the segment's id. */
+  purpose?: string
+  segment?: string
+  start?: string
+  end?: string
+  /** question: its position in `knowledge.questions`, from 1. */
+  question?: number
+  /** validation: the step cited; discovery: its id, `d-<n>`. */
+  ref?: string
+  /** addition: the person who asked for it, and where they said it. */
+  said_by?: string
+  where?: string
+  /** The cited words as they read at birth. */
+  cited?: string
+}
+
+export interface Evidence {
+  kind: EvidenceKind
+  ref: string
+  note?: string
+  /** youtube: when and how the URL was read back. */
+  read_back?: string
+  at: string
+  by: PortalActor
+}
+
+export interface FollowUpEvent {
+  schema: typeof FOLLOWUP_EVENT_SCHEMA
+  seq: number
+  followup: string
+  event: FollowUpEventKind
+  at: string
+  by: PortalActor
+  capacity: CapacityLabel
+  data: Record<string, unknown>
+}
+
+export interface FollowUp {
+  id: string
+  screenwalk: string
+  text: string
+  kind: FollowUpKind
+  source: FollowUpSource
+  /** Who the walk names for it: a historical fact, never a commitment. */
+  named_in_walk: { name: string } | null
+  state: FollowUpState
+  born: { at: string; by: PortalActor; capacity: CapacityLabel }
+  confirmed: { at: string; by: PortalActor } | null
+  /** The Portal act of taking it on: timestamped, releasable. */
+  claimed_by: { actor: PortalActor; at: string; capacity: CapacityLabel } | null
+  routed_to: (PortalRoute & { at: string; by: PortalActor })[]
+  evidence: Evidence[]
+  /** The discoveries blocking it now. */
+  blocked_by: string[]
+  contributed: { by: PortalActor; at: string } | null
+  verification: { verifier: PortalActor; method: VerificationMethod; note?: string; same_as_contributor: boolean; at: string } | null
+  done: { by: PortalActor; at: string; evidence: Evidence[] } | null
+  declined: { reason: string; decider: PortalActor; at: string } | null
+  superseded: { link: string; by: PortalActor; at: string } | null
+  reopened: number
+  notes: { text: string; at: string; by: PortalActor }[]
+  last_event_at: string
+  history: FollowUpEvent[]
+}
+
+/** The least of a registration a FollowUp's citation is checked against. */
+export interface CitableRegistration {
+  screenwalk: string
+  revision: number
+  purposes: { id: string; purpose: string; label?: string; segments: { id: string; label: string; start?: string; end?: string; owner?: { name: string } }[] }[]
+  knowledge: { questions: { text: string }[] }
+}
+
+const CLOSED: FollowUpState[] = ["done", "declined", "superseded"]
+
+function sameActor(a: PortalActor | undefined | null, b: PortalActor | undefined | null): boolean {
+  if (!a || !b) return false
+  if (a.id && b.id) return a.id === b.id
+  return a.kind === b.kind && a.name.toLowerCase() === b.name.toLowerCase()
+}
+
+/** The FollowUps a log holds, each with its state read from its events, in the order they were born. */
+export function followUpsOf(events: FollowUpEvent[], screenwalk = ""): FollowUp[] {
+  const byId = new Map<string, FollowUp & { before_block?: FollowUpState }>()
+  for (const e of events) {
+    const d = e.data ?? {}
+    if (e.event === "born") {
+      byId.set(e.followup, {
+        id: e.followup,
+        screenwalk: (d.screenwalk as string) || screenwalk,
+        text: d.text as string,
+        kind: d.kind as FollowUpKind,
+        source: d.source as FollowUpSource,
+        named_in_walk: (d.named_in_walk as FollowUp["named_in_walk"]) ?? null,
+        state: d.state as FollowUpState,
+        born: { at: e.at, by: e.by, capacity: e.capacity },
+        confirmed: null,
+        claimed_by: null,
+        routed_to: [],
+        evidence: [],
+        blocked_by: [],
+        contributed: null,
+        verification: null,
+        done: null,
+        declined: null,
+        superseded: null,
+        reopened: 0,
+        notes: [],
+        last_event_at: e.at,
+        history: [e],
+      })
+      continue
+    }
+    const x = byId.get(e.followup)
+    if (!x) continue
+    x.history.push(e)
+    x.last_event_at = e.at
+    const addEvidence = () => {
+      for (const ev of (d.evidence as Omit<Evidence, "at" | "by">[]) ?? []) x.evidence.push({ ...ev, at: e.at, by: e.by })
+    }
+    switch (e.event) {
+      case "confirmed":
+        x.state = "open"
+        x.confirmed = { at: e.at, by: e.by }
+        break
+      case "claimed":
+        x.state = "claimed"
+        x.claimed_by = { actor: e.by, at: e.at, capacity: e.capacity }
+        break
+      case "released":
+        x.state = "open"
+        x.claimed_by = null
+        break
+      case "started":
+        x.state = "in_progress"
+        break
+      case "noted":
+        x.notes.push({ text: d.text as string, at: e.at, by: e.by })
+        break
+      case "routed":
+        x.routed_to.push({ ...(d.route as PortalRoute), at: e.at, by: e.by })
+        break
+      case "blocked":
+        if (x.state !== "blocked") x.before_block = x.state
+        x.state = "blocked"
+        for (const id of (d.discoveries as string[]) ?? []) if (!x.blocked_by.includes(id)) x.blocked_by.push(id)
+        break
+      case "unblocked":
+        x.blocked_by = x.blocked_by.filter((id) => id !== d.discovery)
+        if (!x.blocked_by.length) {
+          x.state = (d.state as FollowUpState) ?? x.before_block ?? "open"
+          x.before_block = undefined
+        }
+        break
+      case "evidence-added":
+        addEvidence()
+        break
+      case "contributed":
+        addEvidence()
+        x.state = "contributed"
+        x.contributed = { by: e.by, at: e.at }
+        break
+      case "verified":
+        x.state = "verified"
+        x.verification = {
+          verifier: e.by,
+          method: d.method as VerificationMethod,
+          ...(d.note ? { note: d.note as string } : {}),
+          same_as_contributor: d.same_as_contributor === true,
+          at: e.at,
+        }
+        break
+      case "done":
+        addEvidence()
+        x.state = "done"
+        x.done = { by: e.by, at: e.at, evidence: [...x.evidence] }
+        break
+      case "declined":
+        x.state = "declined"
+        x.declined = { reason: d.reason as string, decider: e.by, at: e.at }
+        break
+      case "superseded":
+        x.state = "superseded"
+        x.superseded = { link: d.link as string, by: e.by, at: e.at }
+        break
+      case "reopened":
+        x.state = "reopened"
+        x.reopened += 1
+        x.claimed_by = null
+        x.contributed = null
+        x.verification = null
+        x.done = null
+        x.declined = null
+        x.superseded = null
+        break
+    }
+  }
+  return [...byId.values()].map(({ before_block, ...f }) => f)
+}
+
+function evidenceOf(input: unknown, required: boolean): Omit<Evidence, "at" | "by">[] {
+  const list = input === undefined || input === null ? [] : Array.isArray(input) ? input : [input]
+  const out = list.map((raw, i) => {
+    const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+    const ev: Omit<Evidence, "at" | "by"> = { kind: oneOf(r.kind, EVIDENCE_KINDS, `evidence[${i}].kind`), ref: required_(r.ref, `evidence[${i}].ref`) }
+    const note = text(r.note, 1000)
+    if (note) ev.note = note
+    if (ev.kind === "youtube") ev.read_back = required_(r.read_back, `evidence[${i}].read_back (a YouTube URL counts once it was read back: when, and what it showed)`)
+    return ev
+  })
+  if (required && !out.length) throw new PortalError("invalid", "evidence is required: { kind, ref }, kind one of " + EVIDENCE_KINDS.join(", ") + ".")
+  return out
+}
+const required_ = (v: unknown, what: string) => required(v, what, 600)
+
+export interface FollowUpBirth {
+  source?: unknown
+  text?: unknown
+  kind?: unknown
+  /** Start a citation that would be open as a candidate instead: an inference waiting for a named confirmation. */
+  candidate?: unknown
+}
+
+/**
+ * A FollowUp born from a cited source. A segment of a `follow-up` purpose list is explicit in the record and is
+ * born open; so is a person's named addition. Every other source is an inference and is born a candidate, waiting
+ * for a named confirmation: an inference is never promoted into a commitment in someone's name. The walk's owner
+ * name is kept as `named_in_walk`, a historical fact: nobody is claimed by being named.
+ */
+export function bornFollowUp(events: FollowUpEvent[], registration: CitableRegistration, input: FollowUpBirth, ctx: ActContext, discoveries: Discovery[] = []): FollowUpEvent {
+  checkSeq(events, ctx.expected_seq)
+  const existing = followUpsOf(events)
+  const src = (input.source && typeof input.source === "object" ? input.source : {}) as Record<string, unknown>
+  const sourceKind = oneOf(src.kind, FOLLOWUP_SOURCE_KINDS, "source.kind")
+  const source: FollowUpSource = { kind: sourceKind, revision: registration.revision }
+  let id: string
+  let words: string | undefined = text(input.text)
+  let named: { name: string } | null = null
+  let explicit = false
+  if (sourceKind === "segment") {
+    const purposeId = required(src.purpose, "source.purpose (the purpose list's id)", 120)
+    const segmentId = required(src.segment, "source.segment (the segment's id)", 120)
+    const list = registration.purposes.find((p) => p.id === purposeId)
+    const seg = list?.segments.find((x) => x.id === segmentId)
+    if (!list || !seg) throw new PortalError("invalid", `No segment ${segmentId} in purpose list ${purposeId} at revision ${registration.revision}: no citation, not a FollowUp.`)
+    Object.assign(source, { purpose: purposeId, segment: segmentId, ...(seg.start ? { start: seg.start } : {}), ...(seg.end ? { end: seg.end } : {}), cited: seg.label })
+    id = segmentId
+    words = words ?? seg.label
+    named = seg.owner?.name ? { name: seg.owner.name } : null
+    explicit = list.purpose === "follow-up"
+  } else {
+    id = `f-${existing.filter((f) => /^f-\d+$/.test(f.id)).length + 1}`
+    if (sourceKind === "question") {
+      const n = Number(src.question)
+      const q = Number.isInteger(n) && n >= 1 ? registration.knowledge.questions[n - 1] : undefined
+      if (!q) throw new PortalError("invalid", `source.question is a knowledge question's position, 1 to ${registration.knowledge.questions.length}.`)
+      Object.assign(source, { question: n, cited: q.text })
+      words = words ?? q.text
+    } else if (sourceKind === "validation") {
+      Object.assign(source, { ref: required(src.ref, "source.ref (the validation-pass step cited)", 600) })
+    } else if (sourceKind === "discovery") {
+      const ref = required(src.ref, "source.ref (the discovery, d-<n>)", 40)
+      const disc = discoveries.find((x) => x.id === ref)
+      if (!disc) throw new PortalError("invalid", `No discovery ${ref} in this walk's log: no citation, not a FollowUp.`)
+      Object.assign(source, { ref, cited: disc.wanted_action })
+      words = words ?? disc.wanted_action
+    } else {
+      Object.assign(source, { said_by: required(src.said_by, "source.said_by (the person who asked for it)", 120), where: required(src.where, "source.where (where they said it)", 600) })
+      explicit = true
+    }
+  }
+  if (!words) throw new PortalError("invalid", "text is required: what the follow-up is.")
+  if (existing.some((f) => f.id === id)) throw new PortalError("conflict", `Follow-up ${id} is already born in this walk.`)
+  const kind = input.kind === undefined || input.kind === null || input.kind === "" ? (sourceKind === "question" ? "research-question" : "action") : oneOf(input.kind, FOLLOWUP_KINDS, "kind")
+  const state: FollowUpState = explicit && input.candidate !== true ? "open" : "candidate"
+  return {
+    schema: FOLLOWUP_EVENT_SCHEMA,
+    seq: nextSeq(events),
+    followup: id,
+    event: "born",
+    at: ctx.at,
+    by: ctx.by,
+    capacity: ctx.capacity,
+    data: { screenwalk: registration.screenwalk, text: words, kind, source, named_in_walk: named, state },
+  }
+}
+
+/** One FollowUp per segment of a purpose list not yet born, in the list's order. */
+export function seedFollowUps(events: FollowUpEvent[], registration: CitableRegistration, purposeId: string, ctx: ActContext): FollowUpEvent[] {
+  checkSeq(events, ctx.expected_seq)
+  const list = registration.purposes.find((p) => p.id === purposeId)
+  if (!list) throw new PortalError("invalid", `No purpose list ${purposeId} in this registration (lists: ${registration.purposes.map((p) => p.id).join(", ") || "none"}).`)
+  const out: FollowUpEvent[] = []
+  const born = new Set(followUpsOf(events).map((f) => f.id))
+  for (const seg of list.segments) {
+    if (born.has(seg.id)) continue
+    const event = bornFollowUp([...events, ...out], registration, { source: { kind: "segment", purpose: purposeId, segment: seg.id } }, { ...ctx, expected_seq: undefined })
+    out.push(event)
+  }
+  return out
+}
+
+const FOLLOWUP_ACTS = ["confirm", "claim", "release", "start", "note", "route", "block", "unblock", "evidence", "contribute", "verify", "done", "decline", "supersede", "reopen"] as const
+export type FollowUpActName = (typeof FOLLOWUP_ACTS)[number]
+
+/**
+ * One act on a FollowUp, checked against its state. Returns the events to append: the FollowUp's, and for `block`
+ * the `linked` events of the discoveries named (`discoveryEvents`), so the link reads from both histories.
+ * `steward` lets a steward act on a claim that is not theirs (release, start, contribute).
+ */
+export function followUpAct(
+  events: FollowUpEvent[],
+  id: string,
+  input: Record<string, unknown>,
+  ctx: ActContext,
+  options: { discoveries?: DiscoveryEvent[]; steward?: boolean } = {},
+): { events: FollowUpEvent[]; discoveryEvents: DiscoveryEvent[] } {
+  checkSeq(events, ctx.expected_seq)
+  const f = followUpsOf(events).find((x) => x.id === id)
+  if (!f) throw new PortalError("not_found", `No follow-up ${id} in this walk's log.`)
+  const act = oneOf(input.act, FOLLOWUP_ACTS, "act")
+  const base = { schema: FOLLOWUP_EVENT_SCHEMA, seq: nextSeq(events), followup: id, at: ctx.at, by: ctx.by, capacity: ctx.capacity } as const
+  const one = (event: FollowUpEventKind, data: Record<string, unknown> = {}) => ({ events: [{ ...base, event, data }], discoveryEvents: [] as DiscoveryEvent[] })
+  const refuse = (allowed: FollowUpState[]) => {
+    if (!allowed.includes(f.state)) throw new PortalError("conflict", `Follow-up ${id} is ${f.state}: ${act} takes ${allowed.join(" or ")}.`)
+  }
+  const holder = () => {
+    if (!options.steward && !sameActor(f.claimed_by?.actor, ctx.by)) throw new PortalError("conflict", `Follow-up ${id} is claimed by ${f.claimed_by?.actor.name ?? "nobody"}: ${act} is theirs, or a steward's.`)
+  }
+  switch (act) {
+    case "confirm":
+      refuse(["candidate"])
+      return one("confirmed", text(input.note) ? { note: text(input.note) } : {})
+    case "claim":
+      refuse(["open", "reopened"])
+      return one("claimed", text(input.note) ? { note: text(input.note) } : {})
+    case "release":
+      refuse(["claimed", "in_progress"])
+      holder()
+      return one("released", text(input.reason) ? { reason: text(input.reason) } : {})
+    case "start":
+      refuse(["claimed"])
+      holder()
+      return one("started")
+    case "note":
+      return one("noted", { text: required(input.text, "text") })
+    case "route":
+      if (CLOSED.includes(f.state)) throw new PortalError("conflict", `Follow-up ${id} is ${f.state}: it is not routed any more.`)
+      return one("routed", { route: routeOf(input.route) })
+    case "block": {
+      refuse(["open", "claimed", "in_progress", "reopened", "blocked"])
+      const named = (Array.isArray(input.discoveries) ? input.discoveries : input.discovery !== undefined ? [input.discovery] : []).map((x) => String(x).trim()).filter(Boolean)
+      if (!named.length) throw new PortalError("invalid", "A block links the Discovery that blocks it: discoveries: [\"d-<n>\"].")
+      const log = options.discoveries ?? []
+      const known = discoveriesOf(log)
+      for (const did of named) {
+        const disc = known.find((x) => x.id === did)
+        if (!disc) throw new PortalError("invalid", `No discovery ${did} in this walk's log: capture it first (POST …/discoveries).`)
+        if (disc.state === "resolved" || disc.state === "wont-fix") throw new PortalError("conflict", `Discovery ${did} is ${disc.state}: it blocks nothing now.`)
+      }
+      const fresh = named.filter((did) => !f.blocked_by.includes(did))
+      if (!fresh.length) throw new PortalError("conflict", `Follow-up ${id} is already blocked by ${named.join(", ")}.`)
+      let seq = log.length ? log[log.length - 1].seq : 0
+      const linked: DiscoveryEvent[] = fresh.map((did) => ({ schema: DISCOVERY_EVENT_SCHEMA, seq: ++seq, discovery: did, event: "linked", at: ctx.at, by: ctx.by, capacity: ctx.capacity, data: { followup: id, relation: "blocks" } }))
+      return { events: [{ ...base, event: "blocked", data: { discoveries: fresh, ...(text(input.note) ? { note: text(input.note) } : {}) } }], discoveryEvents: linked }
+    }
+    case "unblock": {
+      refuse(["blocked"])
+      const did = required(input.discovery, "discovery (the one no longer blocking it)", 40)
+      if (!f.blocked_by.includes(did)) throw new PortalError("invalid", `Follow-up ${id} is not blocked by ${did} (blocked by ${f.blocked_by.join(", ")}).`)
+      return one("unblocked", { discovery: did, reason: required(input.reason, "reason (why it no longer blocks; resolving the discovery unblocks it by itself)") })
+    }
+    case "evidence":
+      if (f.state === "candidate" || CLOSED.includes(f.state)) throw new PortalError("conflict", `Follow-up ${id} is ${f.state}: evidence is added to a follow-up being worked.`)
+      return one("evidence-added", { evidence: evidenceOf(input.evidence, true) })
+    case "contribute": {
+      refuse(["claimed", "in_progress"])
+      holder()
+      const added = evidenceOf(input.evidence, false)
+      if (!added.length && !f.evidence.length) throw new PortalError("invalid", "A contribution rests on evidence: give evidence: [{ kind, ref }].")
+      return one("contributed", { evidence: added, ...(text(input.note) ? { note: text(input.note) } : {}) })
+    }
+    case "verify": {
+      refuse(["contributed"])
+      const method = oneOf(input.method, VERIFICATION_METHODS, "method")
+      const same = sameActor(f.contributed?.by, ctx.by)
+      if (same && input.same_as_contributor !== true) {
+        throw new PortalError("conflict", `${ctx.by.name} contributed ${id}: a verifier is someone else, or says so with same_as_contributor: true.`)
+      }
+      const note = text(input.note, 2000)
+      return one("verified", { method, same_as_contributor: same, ...(note ? { note } : {}) })
+    }
+    case "done": {
+      refuse(["verified"])
+      const added = evidenceOf(input.evidence, false)
+      if (!added.length && !f.evidence.length) throw new PortalError("invalid", "Done rests on an evidence link: give evidence: [{ kind, ref }].")
+      return one("done", { evidence: added })
+    }
+    case "decline":
+      refuse(["candidate", "open", "claimed", "in_progress", "blocked", "reopened"])
+      return one("declined", { reason: required(input.reason, "reason (a decline is never silent)") })
+    case "supersede":
+      if (CLOSED.includes(f.state)) throw new PortalError("conflict", `Follow-up ${id} is ${f.state}.`)
+      return one("superseded", { link: required(input.link, "link (what supersedes it)", 400) })
+    case "reopen":
+      refuse(["contributed", "verified", "done", "declined", "superseded"])
+      return one("reopened", { reason: required(input.reason, "reason") })
+  }
+  throw new PortalError("invalid", `Unknown act ${String(act)}.`)
+}
+
+/**
+ * When a discovery is resolved, the follow-ups it blocks are unblocked: one `unblocked` event on each follow-up and
+ * one on the discovery naming them, so the unblock reads from both histories.
+ */
+export function unblockOnResolve(followupEvents: FollowUpEvent[], discoveryEvents: DiscoveryEvent[], discoveryId: string, ctx: Omit<ActContext, "expected_seq">): { events: FollowUpEvent[]; discoveryEvents: DiscoveryEvent[] } {
+  const blocked = followUpsOf(followupEvents).filter((f) => f.state === "blocked" && f.blocked_by.includes(discoveryId))
+  if (!blocked.length) return { events: [], discoveryEvents: [] }
+  let seq = followupEvents.length ? followupEvents[followupEvents.length - 1].seq : 0
+  const events: FollowUpEvent[] = blocked.map((f) => ({
+    schema: FOLLOWUP_EVENT_SCHEMA,
+    seq: ++seq,
+    followup: f.id,
+    event: "unblocked",
+    at: ctx.at,
+    by: ctx.by,
+    capacity: ctx.capacity,
+    data: { discovery: discoveryId, reason: `discovery ${discoveryId} resolved` },
+  }))
+  const dseq = discoveryEvents.length ? discoveryEvents[discoveryEvents.length - 1].seq : 0
+  return {
+    events,
+    discoveryEvents: [{ schema: DISCOVERY_EVENT_SCHEMA, seq: dseq + 1, discovery: discoveryId, event: "unblocked", at: ctx.at, by: ctx.by, capacity: ctx.capacity, data: { followups: blocked.map((f) => f.id) } }],
+  }
+}
+
+export const FOLLOWUP_GROUPS = [
+  { key: "needs-attention", label: "Needs attention", states: ["candidate", "open", "reopened"] },
+  { key: "in-hand", label: "In hand", states: ["claimed", "in_progress", "contributed", "verified"] },
+  { key: "blocked", label: "Blocked", states: ["blocked"] },
+  { key: "done", label: "Done (with evidence)", states: ["done"] },
+  { key: "closed", label: "Declined or superseded", states: ["declined", "superseded"] },
+] as const satisfies readonly { key: string; label: string; states: readonly FollowUpState[] }[]
+
+/**
+ * The follow-ups grouped by state, as the Portal presents them. `staleDays` is the confirmed interval, or null while
+ * it is held: then no follow-up carries a stale flag and the answer says what holds it.
+ */
+export function groupFollowUps(list: FollowUp[], options: { now: string; staleDays: number | null }) {
+  const days = options.staleDays && options.staleDays > 0 ? options.staleDays : null
+  const now = Date.parse(options.now)
+  const stale = (f: FollowUp) => (f.state === "open" || f.state === "reopened") && !f.claimed_by && now - Date.parse(f.last_event_at) > days! * 86_400_000
+  const items = days === null ? list : list.map((f) => ({ ...f, stale: stale(f) }))
+  return {
+    stale: days === null ? { ...FOLLOWUP_STALE } : { state: "in-effect", days, setting: FOLLOWUP_STALE.setting },
+    groups: FOLLOWUP_GROUPS.map((g) => ({ key: g.key, label: g.label, items: items.filter((f) => (g.states as readonly string[]).includes(f.state)) })),
+  }
 }
