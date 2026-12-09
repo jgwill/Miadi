@@ -1,7 +1,7 @@
 # SPEC — Registering a Short in the factory
 
 **Surface:** Shorts registration — an extension of the existing screenwalk registry and its registration entry door, in jgwill/Miadi.
-**Status:** Full draft, 2026-12-07, assembled from the three specialist designs of 2026-12-05 (data model, workflow, factory survey) and the assembled plan. Companion diagram: `files/shorts-registration.erdf.json` (entities Screenwalk, Short, TranscriptionSlice, ScriptProposal, Episode, ShortAssembly) — the drawing travels with this specification.
+**Status:** Full draft, 2026-12-07, assembled from the three specialist designs of 2026-12-05 (data model, workflow, factory survey) and the assembled plan. Companion diagram: `shorts-registration.erdf.json`, beside this file (entities Screenwalk, Short, TranscriptionSlice, ScriptProposal, Episode, ShortAssembly) — the drawing travels with this specification.
 **Held decisions:** H1–H3 (§4) are Guillaume's and are **not** settled by this document. Everything else is written so the build can proceed the moment they are ruled.
 
 ---
@@ -122,7 +122,7 @@ If any check fails, the Short stays at *registered* and the failing check is the
 Ordering: decisions before specification, specification before code, the write door before the relation surface, the relation before navigation, the four real Shorts as the pilot that proves every phase. Each build phase gets a **new factory session/handle** (standing rule, 2026-11-22) — a design session for Phase 1, a build session for Phases 2–3, the connector in the same build session if the specification lands it in the same lane, else a third new handle. Every session's report goes out from the factory's own email (miadi@sanctuaireagentique.com).
 
 - **Phase 0 — Rulings.** H1–H3 (§4) ruled by Guillaume and recorded. Everything after is factory work.
-- **Phase 1 — Specification in the factory.** This SPEC (with the companion ERDF) lands as a rispec in jgwill/Miadi beside the registry spec (`rispecs/shorts-registration/`), carried by an issue, reconciled with the unmerged #1112 spec per D6. Guillaume's word on the specification before any building.
+- **Phase 1 — Specification in the factory.** This SPEC (with the companion ERDF) lands as a rispec in jgwill/Miadi beside the registry spec (`rispecs/shorts-registration/`), carried by an issue, reconciled with the unmerged #1112 spec per D6 (§9). Guillaume's word on the specification before any building.
 - **Phase 2 — The entry door.** §5.3 built and proven in the walk door's own proof form (see acceptance A1).
 - **Phase 3 — The relation, both directions.** §5.2 wired: on create, the Short carries its origin-walk relation; the walk's record/brief renders its Shorts list; registering against an existing walk links to that record, never duplicates it.
 - **Phase 4 — Connector surface.** A new @miadi/connector version past 0.1.44 exposing Short lookup (by origin walk, by Short YouTube ID). The pending #1180 joint retest T1–T7 runs before or alongside this phase. No auto-trigger (D8).
@@ -149,8 +149,36 @@ Each check passes only on evidence read at the source, not on a report that it w
 - **A1 — Door proof (Phase 2).** In the walk door's proof form: create a test Short record → read it back exact → amend it with `expected_revision` → remove it; and the existing walk registrations are hash-proved unchanged by the exercise.
 - **A2 — One extracted Short registered in Iggy's name.** One of S1–S3 is registered through the door by Iggy; the record is read back from the registry and **every field** matches the verified facts of §7 (segment, title, duration, visibility, audience values, AI label).
 - **A3 — One generated Short registered in Iggy's name.** S4 is registered by Iggy; read back at the source, its record carries `kind: generated`, `segment_basis: voice`, `generation_style: Cinematic`, the generated-visual description, and `ai_label.present: true` with the label's text as published.
-- **A4 — Field-by-field read-back of all four.** After the pilot, each of the four records is read back and compared field by field against `files/shorts-created-261205.md`; any mismatch is named, and the record is corrected by revision, not silently.
+- **A4 — Field-by-field read-back of all four.** After the pilot, each of the four records is read back and compared field by field against Iggy's day record of 2026-12-05 (`shorts-created-261205.md`, held on her side, not in this repository); any mismatch is named, and the record is corrected by revision, not silently.
 - **A5 — Relations resolve both directions.** From each registered Short, its origin-walk record resolves in one hop (with the segment deep link); from walk 2612040600's record, all four Shorts are listed, ordered by segment start; a duplicate create for an already-registered video ID is refused, naming the existing record.
 - **A6 — The index reconciles.** The day index for 2026-12-05 is generated from the registry records; its header counts match the records at every state, with any gap naming the specific Shorts; extracted and generated are distinguishable in the index, and S4's AI disclosure appears in it.
 - **A7 — The Episode 257 rule holds at the artifact.** Attempting to register a Short with a direct relation to Episode 257 is **refused by the door**; and no registered Short record anywhere carries a Short → 257 relation. A walk-level SharedSpark possibility may cite a Short as evidence in its text — that is the only permitted path, and it lives on the walk's record.
 - **A8 — Transcription gate holds.** No record reaches `registered` with `transcription.text` pending: each of the four pilot records carries its segment's words with source and walk-span pointer (D3), verified against the published Short's audio.
+
+## 9. Relation to the registry refactoring (jgwill/Miadi#1112), per D6
+
+The refactoring specification `rispecs/screenwalk-registry/` (branch `docs/screenwalk-registry-root-261127`, commit f55b5e28) is unmerged on 2026-12-08, and its questions Q1 to Q4 are Guillaume's. This section states what the Short build takes from the registry as it runs today and what changes if that work lands. Written 2026-12-08 as Phase 1 of jgwill/Miadi#1222.
+
+### 9.1 The registry as it runs today
+
+- A walk record is `miadi-chronicle/<keeper episode>/captures/screenwalk-<id>/registration.json`, schema `miadi.screenwalk-registration/2`, with a required `episode` naming the episode that keeps it (`lib/screenwalk-registry.ts`, `packages/episodic-memory-schema/src/screenwalk-registration.ts`).
+- Review rights come from that keeper: a facilitator of a circle of the keeper episode reviews the walk (`rightsFor`), beside the global `screenwalk_steward` and `screenwalk_review`.
+- The pilot walk 2612040600 is kept by Episode 257 (`2026-11-14-episode-257-…/captures/screenwalk-2612040600/`, revision 1, registered by Iggy on 2026-12-04) and carries three `correlates` relations to `miadi-chronicle://257`, each a SharedSpark possibility.
+
+### 9.2 What the Short build does about it
+
+1. **A Short has no keeper episode.** The walk record's keeper form cannot carry a Short: the pilot walk's keeper is Episode 257, so a Short stored beside its walk would be stored inside Episode 257, which the hard rule of §5.2 forbids in substance, and it would repeat its walk's episode ties, which §5.2 also forbids. The Short schema has no `episode` field.
+2. **Where a Short record lives depends on H1.** If H1 is ruled R1a, each Short is kept in a home of its own outside the episode tree, one folder per canonical id: `$MIADI_SHORTS_DIR/<youtubeVideoId>/registration.json` (proposed variable and name, default `/srv/miadi/episodes/miadi-shorts/`), in the same git repository as the chronicle, landed under the same lock and backed up with it. This is the form #1112 recommends for walks (O2), applied to the Short from its first record. If H1 is ruled R1b, there is no Short home: the Shorts are a list in the walk record, kept wherever the walk is kept, and items 1, 3 and 4 still hold for that list.
+3. **Relations name addresses, never paths.** `origin_walk` targets `miadi-screenwalk:<stamp>` and is resolved through the registry module by id. `has-short` is written from `miadi-chronicle://120`.
+4. **An episode shows a Short only through `has-short`.** No episode lists a Short because the Short's walk is kept by that episode or related to it. For the pilot this keeps the four Shorts out of Episode 257's room and out of its gathering ("Related here by its walks"), although their walk is kept by 257 and correlates with it. The "by episode" check of §5.5 reads `has-short` and never the walk's keeper. The door refuses a `has-short` written from Episode 257, as it refuses a Short → 257 relation: the hard rule holds in both directions.
+5. **Rights are global, not inherited from a keeper.** Registering and amending take `screenwalk_steward` (or being the record's registrant, to amend), and review takes `screenwalk_review` (D7). No facilitator of an episode's circle reviews a Short through a keeper.
+6. **The Short schema is a module of its own.** `miadi.short-registration/1` sits beside the walk schema in `@miadi/episodic-memory-schema` and neither reads nor changes the walk's `episode` field.
+
+### 9.3 What changes if #1112 lands
+
+- **Walk records move and drop `episode` (schema `/3`).** A Short record does not change: its `origin_walk` names the walk by address, and the registry module finds the walk wherever it is kept. `/screenwalks/<id>` keeps its URL, so the walk → Shorts back-link and the Short → walk deep link keep theirs.
+- **The walk's relations become its only episode ties.** Item 4 already reads no keeper, so every episode surface shows the same Shorts before and after the migration.
+- **Q2 (the home) and Q4 (its name).** If the walk home settles on a form other than O2, or on another name than `miadi-screenwalks`, the Short home follows the same form and naming in one commit, as #1112's M4 moves walks. Canonical ids and addresses do not change.
+- **Q3 (rights).** If review rights come from a circle opened for the walk itself, a Short's reviewers may include its origin walk's facilitators. Until then, item 5 holds.
+- **The wheel's projection (#1112, `06-medicine-wheel.spec.md`).** A Short could later be projected the same way, as an index entry with its origin-walk edge. Not in v1.
+- **The migration (#1112, `07-migration.md`).** It moves walk records only. No Short record is part of it, and no Short relation names a path it would break.

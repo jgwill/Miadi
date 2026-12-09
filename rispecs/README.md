@@ -102,6 +102,15 @@ A registering agent or person carries a walk's record through register, relate a
 - **Status**: `STATUS.md`
 - **Kin**: `screenwalk-entry-door.kin.md`
 
+### 🎞️ [shorts-registration/](./shorts-registration/)
+**Shorts registration** — 📐 specified 2026-12-07, building, jgwill/Miadi#1222
+
+A Short (a short video cut or generated from a walk and published on YouTube) is registered as a record tied to exactly one origin walk, through a door that extends the walk entry door: its segment, kind, verified publication and audience facts, its transcription as a slice of the walk's, its states, and a day index whose counts reconcile. No Short is ever related to Episode 257. Held for Guillaume: H1 record shape, H2 audience field, H3 scope of v1.
+
+- **Master Spec**: `SPEC.md` (§9: the relation to jgwill/Miadi#1112)
+- **Status**: `STATUS.md`
+- **Kin**: `shorts-registration.kin.md`
+
 ---
 
 ## Specifications that sat at the root
@@ -298,6 +307,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`screenwalk-entry-door/`](./screenwalk-entry-door/) | Screenwalk entry door: correct a registered walk through the door it was registered by, the YouTube title check, an episode's gathering of what its walks relate to it |
 | [`session-hooks-interpretation/`](./session-hooks-interpretation/) | `miadi-hooks-interpret` names each session's account, its relations to other sessions and its episodes, from any of its names; with a system, an ERD, a machine and a scenario (proposed, jgwill/Miadi#1085) |
 | [`shared-spark-hunting/`](./shared-spark-hunting/) | A game for two people and their agents: agents notice what in the two houses answers each other, a player offers it, the other recognizes it, the pair makes one thing from it. A system of four drawings (proposed, miadisabelle/mightyeagle#33; working name) |
+| [`shorts-registration/`](./shorts-registration/) | Shorts registration: a Short as a record tied to its origin walk, its door, states and day index (jgwill/Miadi#1222; H1–H3 held) |
 | [`spec-system-binding/`](./spec-system-binding/) | A topic's specification and its stateloom system of drawings are one model: the system names its spec, each drawing has a role, the prose cites drawn elements, a check reports where they differ (proposed, jgwill/llms-txt#48, jgwill/smcraft#35) |
 | [`stateloom-stage-embed/`](./stateloom-stage-embed/) | The stateloom stage in Miadi: a diagram an agent presents and a person marks, inside the episode (plan; marks counted on the card) |
 | [`stc-bot-monitoring/`](./stc-bot-monitoring/) | STC bot monitoring |

@@ -45,3 +45,9 @@
 - **The job now exists as issue #1222** — « Build: register a Short — the entry door, the record, and the index (specification in PR #1195) » — created 2026-12-07. The issue is the job; this PR is its payload.
 - **Pilot preparation:** the four segment transcriptions are being cut from YouTube Studio's transcript of walk 2612040600 (no saved transcript existed; the video carries no captions track). Until they land, the four pilot records correctly sit at *verified*, transcription pending.
 - What remains before a factory seat can be told to do the job: Guillaume's word to Mia (as with #1203), and his rulings H1–H3 only if a phase blocks on one.
+
+## Update — 2026-12-08 (Phase 1 of jgwill/Miadi#1222)
+
+- **Reconciled with #1112 per D6.** `SPEC.md` §9 states the registry as it runs today (walk records kept by an episode; the pilot walk kept by Episode 257), what the Short build does about it (no keeper episode; a home of its own if H1 is ruled R1a; an episode shows a Short only through `has-short`; global rights), and what changes if #1112 lands.
+- **Merged to main** as the specification of jgwill/Miadi#1222, on Guillaume's turn of 2026-12-08 19:30Z in Episode 592's circle (ceremony 277e93ef-ad01-4622-b36a-40107505bdd8): "the specification is PR #1195, and it is complete."
+- **H1–H3 stay held.** They are put to Guillaume in the same circle with Iggy's recommendations. The build proceeds on what no ruling changes.

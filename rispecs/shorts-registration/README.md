@@ -10,7 +10,8 @@ walk → its Shorts, and Shorts can be assembled on demand.
 
 | File | Phase | What it holds |
 |---|---|---|
-| `SPEC.md` | 3 S (stub) | The stub specification: intention, stub sections S1–S8, held decisions H1–H3 |
+| `SPEC.md` | 3 S | The specification: desired outcome, current reality, decisions D1–D9, held decisions H1–H3, the record, relations, door, states and index, phases, pilot, acceptance A1–A8, and the relation to #1112 (§9) |
+| `shorts-registration.erdf.json` | 3 S | The entity diagram of the Short record and its relations, held under H1–H3 |
 | `shorts-registration.kin.md` | 2 I | Relatives, and what each relationship asks of us |
 | `STATUS.md` | ↺ | What is decided, what is held, what happens next |
 
@@ -22,5 +23,6 @@ writes its own parts beside `SPEC.md`.
 
 ## Status
 
-Stub, opened 2026-12-05. Nothing is designed in full and nothing is
-implemented. See `STATUS.md`.
+Specification complete (2026-12-07), reconciled with #1112 and merged on
+2026-12-08 as Phase 1 of jgwill/Miadi#1222. H1–H3 stay held for Guillaume.
+See `STATUS.md`.
