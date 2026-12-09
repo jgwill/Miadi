@@ -322,6 +322,77 @@ export type {
 } from "./screenwalk-registration.js"
 
 /**
+ * Iggy's Portal over the screenwalk registry: the Discovery log (what the registering agent wanted to do and could
+ * not, jgwill/Miadi#1242) and the FollowUp lifecycle (states, claiming, evidence of completion, jgwill/Miadi#1241),
+ * each kept as an append-only event log beside the registration.
+ */
+export {
+  SCREENWALK_DISCOVERY_FILE,
+  DISCOVERY_EVENT_SCHEMA,
+  PortalError,
+  PORTAL_ROUTE_KINDS,
+  capacityOf,
+  routeOf,
+  parseEventLog,
+  DISCOVERY_KINDS,
+  DISCOVERY_STATES,
+  TRIAGE_OUTCOMES,
+  SEVERITIES,
+  SIX_TRIGGERS,
+  DISCOVERY_EVENTS,
+  discoveriesOf,
+  captureDiscovery,
+  discoveryAct,
+  discoveryAggregate,
+  SCREENWALK_FOLLOWUP_FILE,
+  FOLLOWUP_EVENT_SCHEMA,
+  FOLLOWUP_STATES,
+  FOLLOWUP_KINDS,
+  FOLLOWUP_SOURCE_KINDS,
+  EVIDENCE_KINDS,
+  VERIFICATION_METHODS,
+  FOLLOWUP_EVENTS,
+  FOLLOWUP_STALE,
+  FOLLOWUP_GROUPS,
+  followUpsOf,
+  bornFollowUp,
+  seedFollowUps,
+  followUpAct,
+  unblockOnResolve,
+  groupFollowUps,
+} from "./screenwalk-portal.js"
+export type {
+  PortalActor,
+  CapacityLabel,
+  PortalRouteKind,
+  PortalRoute,
+  ActContext,
+  DiscoveryKind,
+  DiscoveryState,
+  TriageOutcome,
+  Severity,
+  SixTrigger,
+  DiscoveryEventKind,
+  DiscoveryEvent,
+  Discovery,
+  DiscoveryCapture,
+  DiscoveryAct,
+  FollowUpState,
+  FollowUpKind,
+  FollowUpSourceKind,
+  EvidenceKind,
+  VerificationMethod,
+  FollowUpEventKind,
+  FollowUpSource,
+  Evidence,
+  FollowUpEvent,
+  FollowUp,
+  CitableRegistration,
+  FollowUpBirth,
+  FollowUpActName,
+} from "./screenwalk-portal.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */

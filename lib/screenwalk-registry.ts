@@ -265,7 +265,7 @@ export function readTranscriptText(found: Pick<FoundRegistration, "episodeDir" |
 export type Landing = { state: "landed" | "committed"; sha?: string } | { state: "written"; observed: string } | { state: "owed"; observed: string }
 
 /** Commit (and push, by default) the files a change wrote, by path. Never throws: a landing that failed is owed. */
-export async function landRegistration(files: string[], subject: string): Promise<Landing> {
+export async function landRegistration(files: string[], subject: string, body?: string): Promise<Landing> {
   const mode = (process.env.MIADI_SCREENWALK_LANDING || "push").trim().toLowerCase()
   if (mode === "off") return { state: "written", observed: "MIADI_SCREENWALK_LANDING=off: written, not committed" }
   try {
@@ -277,7 +277,7 @@ export async function landRegistration(files: string[], subject: string): Promis
         gitRoot,
         paths: files.map((f) => path.relative(gitRoot, f)),
         subject,
-        body: "A screenwalk registration: the names proposed for an uploaded screenwalk, a person's decision on them, and what the video holds (jgwill/Miadi#1016).",
+        body: body ?? "A screenwalk registration: the names proposed for an uploaded screenwalk, a person's decision on them, and what the video holds (jgwill/Miadi#1016).",
         push: mode !== "commit",
       })
       if (result.commit.state === "committed" && (mode === "commit" || result.push.state === "pushed")) {
