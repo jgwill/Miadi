@@ -274,7 +274,7 @@ export const WITNESS_EXCLUDED = [
   "follow-up working state: claims, routes, notes, blocks, history",
   "candidate follow-ups: inferences waiting for a named confirmation",
   "where a purpose segment was routed (its references): its routing state is shown",
-  "file paths and digests of testimonies and transcripts: listening goes through the asset manifest (jgwill/Miadi#1240)",
+  "file paths of testimonies and transcripts, and their digests outside the manifest's miadi-media: addresses",
   "wheel ids, sessions and seats of makers: they appear by name in provenance",
   "parts the record keeps for later steps (extensions) and its schema history",
 ] as const
@@ -285,8 +285,8 @@ export interface ManifestPart {
   assets?: unknown[]
 }
 
-/** Until jgwill/Miadi#1240 merges, the manifest part of Type B is held, and says so. */
-export const MANIFEST_HELD: ManifestPart = { state: "held", note: "The asset manifest (jgwill/Miadi#1240) is not merged yet: Type B adds it when it is." }
+/** The manifest part of Type B when no manifest is given: held, and it says so. */
+export const MANIFEST_HELD: ManifestPart = { state: "held", note: "No asset manifest (jgwill/Miadi#1240) was read for this view." }
 
 function walkPart(r: ScreenwalkRegistration): Rec {
   return {
@@ -393,7 +393,19 @@ export function witnessManifest(manifest: { screenwalk?: string; revision?: numb
     const consent = (a.consent ?? {}) as Rec
     const custody = (a.custody ?? {}) as Rec
     const reuse = (a.reuse ?? {}) as Rec
-    const audiences = new Set<string>(records(consent.agreements).flatMap((g) => (Array.isArray(g.audiences) ? (g.audiences as string[]) : [])))
+    const agreements = records(consent.agreements)
+    // Cleared for a type when every contributor's recorded agreement includes it (the manifest's own rule for reuse),
+    // nobody withdrew, and no takedown was honoured.
+    const nameOf = (v: unknown) => String(((v ?? {}) as Rec).name ?? "").trim().toLowerCase()
+    const contributors = records(a.contributors)
+    const people = contributors.length ? contributors.map(nameOf) : [...new Set(agreements.map((g) => nameOf(g.agreed_by)))]
+    const withdrawn = contributors.some((c) => c.agreement === "withdrawn")
+    const takenDown = records(consent.requests).some((q) => q.kind === "takedown" && q.state === "honoured")
+    const clears = (t: string) =>
+      people.length > 0 &&
+      !withdrawn &&
+      !takenDown &&
+      people.every((p) => agreements.some((g) => nameOf(g.agreed_by) === p && Array.isArray(g.audiences) && (g.audiences as string[]).includes(t)))
     return {
       ...pick(a, ["id", "kind", "kind_label", "label", "origin", "address", "digest_state", "seconds"]),
       source: pick((a.source ?? {}) as Rec, ["screenwalk", "revision", "start", "end", "at", "parent", "cited"]),
@@ -401,10 +413,10 @@ export function witnessManifest(manifest: { screenwalk?: string; revision?: numb
       contributors: records(a.contributors).map((c) => pick(c, ["name", "kind", "capacity", "agreement"])),
       consent: {
         state: consent.state === "recorded" ? "recorded" : "not-recorded",
-        agreements: records(consent.agreements).map((g) => ({ agreed_by: prov(g.agreed_by), ...pick(g, ["scopes", "audiences", "at"]) })),
+        agreements: agreements.map((g) => ({ agreed_by: prov(g.agreed_by), ...pick(g, ["scopes", "audiences", "at"]) })),
         requests: records(consent.requests).map((q) => pick(q, ["id", "kind", "state", "at"])),
       },
-      cleared_for: { B: audiences.has("B"), C: audiences.has("C") },
+      cleared_for: { B: clears("B"), C: clears("C") },
       ...(a.words ? { words: pick(a.words as Rec, ["verification", "verified", "total"]) } : {}),
       custody: {
         ...pick(custody, ["state", "label", "count", "last_custody", "reason"]),

@@ -22,6 +22,7 @@ import {
   unsettledNamesIn,
   witnessManifest,
   witnessView,
+  assetManifest,
 } from "../dist/index.js"
 
 const WALK = "2612040600"
@@ -303,4 +304,31 @@ test("the manifest as a witness reads it: custody, consent, clearance and reques
   const record = { screenwalk: "w", knowledge: {}, purposes: [] }
   assert.equal(witnessView(record, { manifest: part }).manifest.state, "present")
   assert.equal(witnessView(record).manifest.state, "held")
+})
+
+test("an asset is cleared for a type only when every contributor's agreement includes it, nobody withdrew and no takedown was honoured", () => {
+  const asset = (contributors, agreements, requests = []) => ({ id: "a", kind: "video", contributors, consent: { state: agreements.length ? "recorded" : "not-recorded", agreements, requests }, custody: {}, reuse: {} })
+  const g = (name, audiences) => ({ agreed_by: { name }, scopes: ["portal-listening"], audiences, at: "t" })
+  const two = [{ name: "Ana", agreement: "recorded" }, { name: "Ben", agreement: "recorded" }]
+  assert.equal(witnessManifest({ assets: [asset(two, [g("Ana", ["B"]), g("Ben", ["B", "C"])])] }).assets[0].cleared_for.B, true)
+  assert.equal(witnessManifest({ assets: [asset(two, [g("Ana", ["B"]), g("Ben", ["B", "C"])])] }).assets[0].cleared_for.C, false)
+  assert.equal(witnessManifest({ assets: [asset(two, [g("Ana", ["B"])])] }).assets[0].cleared_for.B, false, "Ben has no agreement")
+  assert.equal(witnessManifest({ assets: [asset([{ name: "Ana", agreement: "withdrawn" }], [g("Ana", ["B"])])] }).assets[0].cleared_for.B, false)
+  assert.equal(witnessManifest({ assets: [asset([{ name: "Ana", agreement: "recorded" }], [g("Ana", ["B"])], [{ id: "r", kind: "takedown", state: "honoured", at: "t" }])] }).assets[0].cleared_for.B, false)
+  assert.equal(witnessManifest({ assets: [asset([], [])] }).assets[0].cleared_for.B, false)
+})
+
+test("Type B of 2612040600 with its asset manifest: custody and clearance shown, holder paths, seats and doors not", onHost, () => {
+  const manifest = assetManifest(pilot.record, [], { host: "test", now: "2026-12-09T00:00:00Z", files: {} })
+  const part = witnessManifest(manifest)
+  assert.equal(part.state, "present")
+  assert.equal(part.assets.length, manifest.assets.length)
+  for (const a of part.assets) {
+    assert.ok(["verified-retrievable", "asserted", "missing"].includes(a.custody.state), a.id)
+    assert.equal(a.cleared_for.B, false, "no agreement is recorded on the pilot yet: nothing is cleared")
+  }
+  const view = witnessView(pilot.record, { followups: followUpsOf(pilot.followupEvents, WALK), manifest: part })
+  const keys = keysDeep(view.manifest)
+  for (const k of ["seat", "holder", "door", "retrieval", "notes", "declared", "evidence", "recorded_by", "digest"]) assert.ok(!keys.has(k), "key " + k)
+  assert.ok(!/node:(human|agent):/.test(json(view.manifest)), "a wheel id")
 })

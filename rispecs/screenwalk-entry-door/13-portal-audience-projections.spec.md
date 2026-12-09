@@ -1,6 +1,6 @@
-# 11 — Audience projections of a walk (Iggy's Portal)
+# 13 — Audience projections of a walk (Iggy's Portal)
 
-Builds jgwill/Miadi#1243 on the read side. Parent jgwill/Miadi#1239. Rules: `packages/episodic-memory-schema/src/screenwalk-audience.ts`. Door: `app/api/screenwalks/registrations/[id]/audience/`. Reads the registration and the FollowUp log of `10-portal-followup-lifecycle.spec.md`.
+Builds jgwill/Miadi#1243 on the read side. Parent jgwill/Miadi#1239. Rules: `packages/episodic-memory-schema/src/screenwalk-audience.ts`. Door: `app/api/screenwalks/registrations/[id]/audience/`. Reads the registration, the FollowUp log of `10-portal-followup-lifecycle.spec.md` and the asset manifest of `12-portal-asset-manifest.spec.md`.
 
 ## What exists
 
@@ -19,7 +19,7 @@ The keys A, B and C are stable. Their labels are configurable (`MIADI_PORTAL_AUD
 | purposes | each list and its segments with their verification and a routing state (routed, held, awaiting) |
 | topics, notices, relations, resupply, editing, amendments | as recorded |
 | followups | each follow-up's outcome: `waiting` (open, claimed, in_progress, blocked, reopened), `unverified` (contributed), `verified`, `done`, `declined`, `superseded`, with its evidence, verifier and method. Counts per outcome. |
-| manifest | held until jgwill/Miadi#1240 merges. Then `witnessManifest`: each asset's identity, kind, source, version, contributors and whether their agreement is recorded, the audiences and scopes it is cleared for (`cleared_for.B`, `cleared_for.C`), its takedown or re-cut requests (kind, state, when), the verification of the words it carries, its custody state and why, and whether reuse is offered. Never a maker's seat, a custody holder's path, the retrieval door, a request's reason or the asset's working notes. |
+| manifest | `witnessManifest` over the manifest door's reading (jgwill/Miadi#1240): each asset's identity, kind, source, version, contributors and whether their agreement is recorded, the audiences it is cleared for (`cleared_for.B`, `cleared_for.C`: every contributor's recorded agreement includes the type, nobody withdrew, no takedown was honoured), its takedown or re-cut requests (kind, state, when), the verification of the words it carries, its custody state and why, and whether reuse is offered. Never a maker's seat, a custody holder's path, the retrieval door, a request's reason or the asset's working notes. |
 | excluded | the list below, by name |
 
 Type B never shows: discoveries; a follow-up's claims, routes, notes, blocks or history; a candidate follow-up (an inference waiting for a named confirmation); where a purpose segment was routed; file paths and digests; makers' wheel ids, sessions and seats; `extensions` and `schema_history`. A follow-up born from a discovery shows neither the discovery's id nor its words.

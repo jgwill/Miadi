@@ -4,15 +4,17 @@
 //     &confirmed=preview                                       the walk-by-walk confirmation, previewed (none is recorded yet)
 // Type A has no route: a public Portal rendering is Guillaume's decision per walk, and A-HOLD stands (jgwill/Miadi#1243).
 //
-// Iggy's Portal, audience projections. Each answer is a view built by allow-list over the walk's registration and its
-// follow-up log (packages/episodic-memory-schema/src/screenwalk-audience.ts), never the record or the log itself.
+// Iggy's Portal, audience projections. Each answer is a view built by allow-list over the walk's registration, its
+// follow-up log and its asset manifest (packages/episodic-memory-schema/src/screenwalk-audience.ts), never the record,
+// a log or the manifest itself.
 // No record names a Type B reader or confirms a Type C contributor yet (HELD, listed in the answer's `held`): the walk's
 // makers (a steward, a reviewer, the registrant) read the projections as a preview, marked so. Anyone else signed in
 // gets 404, as the registry answers; no token gets 401. Type labels come from MIADI_PORTAL_AUDIENCE_LABELS (JSON,
 // keys A, B, C), the issue's words when unset. jgwill/Miadi#1243, parent jgwill/Miadi#1239.
+import { manifestOf } from "@/lib/screenwalk-assets"
 import { portalAccess, portalErrorResponse, portalFile, portalJson, readLog } from "@/lib/screenwalk-portal"
 import { SCREENWALK_FOLLOWUP_FILE, followUpsOf, type FollowUpEvent } from "@/packages/episodic-memory-schema/src/screenwalk-portal"
-import { AUDIENCE_HELD, audienceLabels, contributorView, witnessView } from "@/packages/episodic-memory-schema/src/screenwalk-audience"
+import { AUDIENCE_HELD, audienceLabels, contributorView, witnessManifest, witnessView, type ManifestPart } from "@/packages/episodic-memory-schema/src/screenwalk-audience"
 import type { ScreenwalkRegistration } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 
 export const dynamic = "force-dynamic"
@@ -40,15 +42,23 @@ export async function GET(request: Request, { params }: Context) {
   try {
     const followups = followUpsOf(readLog<FollowUpEvent>(portalFile(found, SCREENWALK_FOLLOWUP_FILE)), found.record.screenwalk)
     const labels = audienceLabels(process.env.MIADI_PORTAL_AUDIENCE_LABELS)
+    // The asset manifest as the manifest door reads it (jgwill/Miadi#1240). A manifest that cannot be read is said so.
+    let manifest: ManifestPart
+    try {
+      manifest = witnessManifest(manifestOf(found))
+    } catch (error) {
+      manifest = { state: "held", note: `The asset manifest could not be read: ${(error as Error).message}` }
+    }
     const record = found.record as ScreenwalkRegistration
     const contributorName = query.get("contributor")?.trim()
     const contributorId = query.get("contributor_id")?.trim()
     const projection =
       type === "B"
-        ? witnessView(record, { followups, labels })
+        ? witnessView(record, { followups, labels, manifest })
         : contributorView(record, {
             followups,
             labels,
+            manifest,
             contributor: contributorName ? { name: contributorName.slice(0, 120), ...(contributorId ? { id: contributorId.slice(0, 120) } : {}) } : null,
             confirmed: query.get("confirmed") === "preview" ? { by: "preview: no confirmation is recorded", at: new Date().toISOString() } : null,
           })
