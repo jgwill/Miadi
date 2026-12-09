@@ -27,7 +27,7 @@ async function seatIn(identity: Identity, id: string) {
   const node = await wheel().nodes.get(id);
   const circle = circleFromNode(node);
   if (!node || !circle) return null;
-  const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+  const members = membersOf(id, (await wheel().edges.list({ to: id, limit: "all" })).items);
   const me = identity.person;
   const admin = me.role === "admin";
   const named = circle.facilitator_id === me.id;
