@@ -25,7 +25,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const circle = circleFromNode(await wheel().nodes.get(id));
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
-    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(id, (await wheel().edges.list({ to: id, limit: "all" })).items);
     if (members.some((m) => m.person_id === me.id)) return NextResponse.json({ joined: id, already: true });
     if (circle.capacity !== undefined && members.length >= circle.capacity) {
       return NextResponse.json({ error: "The circle is full" }, { status: 409 });

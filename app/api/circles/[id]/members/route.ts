@@ -13,7 +13,7 @@ async function seat(request: Request, id: string) {
   const node = await wheel().nodes.get(id);
   const circle = circleFromNode(node);
   if (!circle) return { response: NextResponse.json({ error: `No circle ${id}` }, { status: 404 }) };
-  const edges = (await wheel().edges.list({ limit: "all" })).items;
+  const edges = (await wheel().edges.list({ to: id, limit: "all" })).items;
   const members = membersOf(id, edges);
   const me = gate.identity.person;
   const facilitator = circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");

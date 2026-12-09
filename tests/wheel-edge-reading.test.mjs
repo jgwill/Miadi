@@ -152,7 +152,8 @@ test("a listing answers from the last reading while the wheel is read again; an 
     const actStarted = realNow()
     await reach.viewerRelations("node:human:1", { fresh: true })
     assert.ok(realNow() - actStarted >= 600, "an act waited for the wheel")
-    assert.equal(fake.reads.length, 2, "the newer reading was asked of the wheel once")
+    // The person's own relations are asked for by name since 0.30.1 (jgwill/medicine-wheel#194).
+    assert.deepEqual(fake.reads, Array(3).fill("?from=node%3Ahuman%3A1&kinship_type=reaches-sessions-of&limit=all"))
   } finally {
     Date.now = realNow
     fake.slowBody = 0

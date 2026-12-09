@@ -21,7 +21,7 @@ export async function GET(request: Request, context: RouteContext) {
     const node = await wheel().nodes.get(id);
     const circle = circleFromNode(node);
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
-    const [edges, ceremonies] = await Promise.all([wheel().edges.list({ limit: "all" }), wheel().ceremonies.list({ circle_id: id, limit: "all" })]);
+    const [edges, ceremonies] = await Promise.all([wheel().edges.list({ to: id, limit: "all" }), wheel().ceremonies.list({ circle_id: id, limit: "all" })]);
     const memberships = membersOf(id, edges.items);
     const me = gate.identity.person.id;
     const mine = memberships.find((m) => m.person_id === me);
@@ -98,7 +98,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (typeof parsed.data.person_id === "string" && parsed.data.person_id !== before.person_id && parsed.data.person_id !== me.id && me.role !== "admin") {
       return NextResponse.json({ error: "A circle is given to another person by an admin" }, { status: 403 });
     }
-    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(id, (await wheel().edges.list({ to: id, limit: "all" })).items);
     const mayManage = me.role === "admin" || before.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
     if (!mayManage) return NextResponse.json({ error: "Only the facilitator or an admin edits the circle" }, { status: 403 });
     if (parsed.data.facilitator_id && !members.some((m) => m.person_id === parsed.data.facilitator_id)) {
@@ -139,7 +139,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
     const held = await wheel().ceremonies.list({ circle_id: id, limit: 1 });
     if (held.items.length) return NextResponse.json({ error: "A circle that held ceremony is not deleted; deactivate it" }, { status: 409 });
-    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(id, (await wheel().edges.list({ to: id, limit: "all" })).items);
     for (const m of members) await wheel().edges.remove(m.person_id, id);
     const res = await fetch(`${wheel().baseUrl}/api/nodes/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok && res.status !== 404) return NextResponse.json({ error: `The wheel refused the deletion (${res.status})` }, { status: 502 });

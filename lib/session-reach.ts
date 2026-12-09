@@ -31,10 +31,11 @@ import { factoryAccount } from "@/lib/cockpit-accounts"
 import { wheel } from "@/lib/wheel"
 
 /**
- * Every edge the wheel holds. Its listing reads `limit` alone and answers every edge whatever
- * `from` or `to` is sent (measured 2026-12-02 on the chronicle wheel at 0.27.22: 1344 edges for
- * each of the three). So no filter is sent, and the two ends are matched here: a relation
- * resolves for the person who holds it and for nobody else.
+ * Every edge the wheel holds, for the reads that need more than one person's relations (what an
+ * agent inherits, the plan of a new relation). Until 0.30.1 the wheel answered every edge whatever
+ * `from` or `to` was sent (measured 2026-12-02 at 0.27.22, jgwill/medicine-wheel#194), so every
+ * reader here still matches both ends itself: a relation resolves for the person who holds it and
+ * for nobody else, on any wheel.
  */
 async function everyEdge(): Promise<KinshipEdge[]> {
   return (await wheel().edges.list({ limit: "all" })).items as KinshipEdge[]
@@ -42,12 +43,15 @@ async function everyEdge(): Promise<KinshipEdge[]> {
 
 /** Whose sessions the person reaches: every relation they hold, in any state. */
 export async function reachesOf(personId: string): Promise<SessionReach[]> {
-  return sessionReachOf(await everyEdge(), personId).reaches
+  // The wheel answers only these relations since 0.30.1 (jgwill/medicine-wheel#194); sessionReachOf still matches both ends.
+  const edges = (await wheel().edges.list({ from: personId, kinship_type: SESSION_REACH_EDGE, limit: "all" })).items as KinshipEdge[]
+  return sessionReachOf(edges, personId).reaches
 }
 
 /** Who reaches the person's sessions: every relation toward them, in any state. A witness is always listed to the person witnessed. */
 export async function reachedBy(personId: string): Promise<SessionReach[]> {
-  return sessionReachOf(await everyEdge(), personId).reached_by
+  const edges = (await wheel().edges.list({ to: personId, kinship_type: SESSION_REACH_EDGE, limit: "all" })).items as KinshipEdge[]
+  return sessionReachOf(edges, personId).reached_by
 }
 
 /**

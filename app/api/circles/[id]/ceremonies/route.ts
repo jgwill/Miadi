@@ -66,7 +66,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const circle = circleFromNode(await wheel().nodes.get(id));
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
-    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(id, (await wheel().edges.list({ to: id, limit: "all" })).items);
     // The circle's facilitator and an admin open ceremonies by their seat; another member needs `facilitate_ceremony`.
     const facilitator = circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator") || me.role === "admin";
     const member = members.some((m) => m.person_id === me.id);

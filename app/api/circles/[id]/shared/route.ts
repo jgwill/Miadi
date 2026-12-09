@@ -25,7 +25,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   try {
     const circle = circleFromNode(await wheel().nodes.get(circleId).catch(() => null))
     if (!circle) return NextResponse.json({ error: "not_found", message: `No circle ${circleId}.` }, { status: 404, headers: noStore })
-    const member = membersOf(circle.id, (await wheel().edges.list({ limit: "all" })).items).some((m) => m.person_id === me)
+    const member = membersOf(circle.id, (await wheel().edges.list({ to: circle.id, limit: "all" })).items).some((m) => m.person_id === me)
     if (!member && access.tier !== "write") return NextResponse.json({ error: "forbidden", message: `What is shared with ${circle.name} is read by its members.` }, { status: 403, headers: noStore })
     const items = await sharedWithCircle(circle.id)
     return NextResponse.json({ circle: { id: circle.id, name: circle.name }, count: items.length, items, read_with: "/research#shared" }, { headers: noStore })
