@@ -10,6 +10,7 @@
 import { circleFromNode, circlesOf, membersOf, personFromNode } from "@medicine-wheel/community-identity"
 import { sendMail } from "@/lib/mail"
 import { wheel } from "@/lib/wheel"
+import { episodeNumberOfPath } from "@/lib/research-shared-filter"
 
 /** The talking circles this person sits in now. */
 export async function readerCircles(personId: string): Promise<string[]> {
@@ -20,6 +21,11 @@ export async function readerCircles(personId: string): Promise<string[]> {
 /** A talking circle's name on the wheel, or undefined when it cannot be read. */
 export async function circleNameOf(circleId: string): Promise<string | undefined> {
   return circleFromNode(await wheel().nodes.get(circleId).catch(() => null))?.name ?? undefined
+}
+
+/** The episode a talking circle was opened for (its `episode_path`), or undefined. For the Shared tab's filter (jgwill/Miadi#1237). */
+export async function circleEpisodeOf(circleId: string): Promise<number | undefined> {
+  return episodeNumberOfPath(circleFromNode(await wheel().nodes.get(circleId).catch(() => null))?.episode_path)
 }
 
 export type ShareTargetCheck =
