@@ -429,6 +429,73 @@ export type {
 } from "./screenwalk-feed.js"
 
 /**
+ * Iggy's Portal, a walk's asset manifest (jgwill/Miadi#1240): every medium a screenwalk holds or owes, each with its
+ * miadi-media: address when its digest is known, source and version, consent, and custody state (verified
+ * retrievable, asserted, missing); only the first may be offered for reuse.
+ */
+export {
+  SCREENWALK_ASSET_FILE,
+  ASSET_EVENT_SCHEMA,
+  ASSET_MANIFEST_SCHEMA,
+  AssetError,
+  ASSET_KINDS,
+  ASSET_KIND_LABEL,
+  CUSTODY_STATES,
+  CUSTODY_STATE_LABEL,
+  CUSTODY_PROVIDERS,
+  HOLD_STATES,
+  CONSENT_SCOPES,
+  AUDIENCE_TYPES,
+  REQUEST_KINDS,
+  REQUEST_OUTCOMES,
+  PUBLICATION_SURFACES,
+  ASSET_EVENTS,
+  ASSET_ACTS,
+  ASSET_HELD,
+  digestOf,
+  mediaAddress,
+  namesEpisode257,
+  youtubeIdOf,
+  assetManifest,
+  assetOf,
+  declareAsset,
+  assetAct,
+  custodyChecked,
+  assetsAcross,
+} from "./screenwalk-assets.js"
+export type {
+  AssetKind,
+  CustodyState,
+  CustodyProvider,
+  HoldState,
+  ConsentScope,
+  AudienceType,
+  RequestKind,
+  RequestOutcome,
+  PublicationSurface,
+  AssetEventKind,
+  AssetActName,
+  AssetEvent,
+  ManifestRegistration,
+  HostCheck,
+  AssetSource,
+  AssetVersion,
+  Contributor,
+  Agreement,
+  AssetRequest,
+  CustodyHold,
+  AssetCustody,
+  AssetRetrieval,
+  AssetPublication,
+  AssetReuse,
+  ManifestAsset,
+  HeldMatter,
+  AssetManifest,
+  AssetDeclaration,
+  CustodyCheck,
+} from "./screenwalk-assets.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */

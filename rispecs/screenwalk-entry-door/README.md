@@ -13,6 +13,7 @@ Desired outcome, in a sentence: a registering agent or person carries a walk's r
 | `04-youtube-title-check.spec.md` | 3 S | The title is the YouTube title (100 at most); the creative title has its own field |
 | `05-episode-gathering.spec.md` | 3 S | An episode gathers what its walks relate to it, at read time |
 | `08-walk-transcript-and-review.spec.md` | 3 S | A walk's transcript, from its related review or from the factory's own acquisition; the registration as the review of a walk; the intention for the next major version |
+| `12-portal-asset-manifest.spec.md` | 3 S | Iggy's Portal: a walk's asset manifest, its custody states, consent and reuse |
 | `screenwalk-entry-door.kin.md` | 2 I | Relatives, and what each relationship asks of us |
 | `06-export.md` | 4 E | Where it landed and how the factory proves it |
 | `07-source-ledger.md` | — | The sources every phase drew on, with confidence |
