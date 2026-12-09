@@ -71,7 +71,33 @@ export function relationsFrom(reaches: readonly SessionReach[], holderId?: strin
 }
 
 const FRESH_MS = 10_000
-const held = new Map<string, { at: number; reaches: Promise<SessionReach[]> }>()
+
+/** A reading of the wheel for one person, and the last answer it gave. */
+type Held<T> = { at: number; read: Promise<T>; last?: T }
+const held = new Map<string, Held<SessionReach[]>>()
+
+/**
+ * One person's reading: the wheel is read again once FRESH_MS have passed. A listing answers from
+ * the last answer while the newer reading is out, so the cockpit does not wait on a wheel that takes
+ * tens of seconds through the ilex tunnel (jgwill/Miadi#1254). An act (`fresh`) waits for the wheel.
+ */
+async function heldRead<T>(map: Map<string, Held<T>>, key: string, read: () => Promise<T>, fresh: boolean): Promise<T> {
+  let entry = map.get(key)
+  if (fresh || !entry || Date.now() - entry.at >= FRESH_MS) {
+    const next: Held<T> = { at: Date.now(), read: read(), last: entry?.last }
+    map.set(key, next)
+    next.read.then(
+      (value) => { next.last = value },
+      (err) => {
+        if (map.get(key) === next && next.last === undefined) map.delete(key)
+        if (next.last !== undefined) console.error(`[session-reach] the wheel did not answer, the last reading for ${key} stays: ${err instanceof Error ? err.message : String(err)}`)
+      },
+    )
+    entry = next
+  }
+  if (!fresh && entry.last !== undefined) return entry.last
+  return entry.read
+}
 
 /** Drops what was read for these persons, so the next listing and the next act read the wheel again. */
 export function forgetRelations(...personIds: string[]): void {
@@ -92,7 +118,7 @@ export function servedFrom(edges: readonly KinshipEdge[], agentId: string): Serv
     .map((grant) => ({ person_id: grant.person_id, start: grant.start, reach: grant.reach, relations: relationsFrom(sessionReachOf(edges, grant.person_id).reaches, grant.person_id) }))
 }
 
-const served = new Map<string, { at: number; served: Promise<ServedPerson[]> }>()
+const served = new Map<string, Held<ServedPerson[]>>()
 
 /**
  * What the viewer inherits as an agent of the persons it serves, read like `viewerRelations`: at
@@ -100,15 +126,8 @@ const served = new Map<string, { at: number; served: Promise<ServedPerson[]> }>(
  * viewer who serves nobody answers an empty list, and a wheel that does not answer gives nothing.
  */
 export async function viewerServed(viewerId: string, options: { fresh?: boolean } = {}): Promise<ServedPerson[] | null> {
-  let entry = served.get(viewerId)
-  if (options.fresh || !entry || Date.now() - entry.at >= FRESH_MS) {
-    const read = everyEdge().then((edges) => servedFrom(edges, viewerId))
-    entry = { at: Date.now(), served: read }
-    served.set(viewerId, entry)
-    read.catch(() => served.delete(viewerId))
-  }
   try {
-    return await entry.served
+    return await heldRead(served, viewerId, () => everyEdge().then((edges) => servedFrom(edges, viewerId)), options.fresh === true)
   } catch (err) {
     console.error(`[session-reach] the wheel did not answer, nothing is inherited by ${viewerId}: ${err instanceof Error ? err.message : String(err)}`)
     return null
@@ -122,15 +141,8 @@ export async function viewerServed(viewerId: string, options: { fresh?: boolean 
  * next read too. A wheel that does not answer gives nothing: the own seat alone resolves.
  */
 export async function viewerRelations(viewerId: string, options: { fresh?: boolean } = {}): Promise<ViewerRelations | null> {
-  let entry = held.get(viewerId)
-  if (options.fresh || !entry || Date.now() - entry.at >= FRESH_MS) {
-    const reaches = reachesOf(viewerId)
-    entry = { at: Date.now(), reaches }
-    held.set(viewerId, entry)
-    reaches.catch(() => held.delete(viewerId))
-  }
   try {
-    return relationsFrom(await entry.reaches, viewerId)
+    return relationsFrom(await heldRead(held, viewerId, () => reachesOf(viewerId), options.fresh === true), viewerId)
   } catch (err) {
     console.error(`[session-reach] the wheel did not answer, no relation is resolved for ${viewerId}: ${err instanceof Error ? err.message : String(err)}`)
     return null

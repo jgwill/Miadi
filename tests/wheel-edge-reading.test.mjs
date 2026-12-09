@@ -130,3 +130,31 @@ test("a wait cut in the middle of the body answers 504 with words, not a bare 50
     delete process.env.MIADI_CHRONICLE_MW_TIMEOUT_MS
   }
 })
+
+test("a listing answers from the last reading while the wheel is read again; an act waits for it", async () => {
+  reset()
+  const reach = await importRoute("lib/session-reach.ts")
+  await wheelMod.wheel().edges.create({ from_id: "x", to_id: "y", relationship_type: "knows" })
+  fake.reads = []
+  await reach.viewerRelations("node:human:1")
+  assert.equal(fake.reads.length, 1)
+  // The clock moves past the reading's freshness only for the moment the listing looks at it:
+  // undici keeps its own timers on Date.now.
+  const realNow = Date.now
+  fake.slowBody = 800
+  try {
+    const started = realNow()
+    Date.now = () => realNow() + 25_000
+    const listing = reach.viewerRelations("node:human:1")
+    Date.now = realNow
+    assert.notEqual(await listing, null)
+    assert.ok(realNow() - started < 400, "the listing did not wait for the slow wheel")
+    const actStarted = realNow()
+    await reach.viewerRelations("node:human:1", { fresh: true })
+    assert.ok(realNow() - actStarted >= 600, "an act waited for the wheel")
+    assert.equal(fake.reads.length, 2, "the newer reading was asked of the wheel once")
+  } finally {
+    Date.now = realNow
+    fake.slowBody = 0
+  }
+})
