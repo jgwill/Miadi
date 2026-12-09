@@ -1,0 +1,190 @@
+// Iggy's Portal, the FollowUp lifecycle (jgwill/Miadi#1241): a FollowUp is born from a cited source; an inference is a
+// candidate until a named confirmation; claiming is a timestamped, releasable act distinct from the name in the walk;
+// contributed is not completion; verified names a verifier distinct from the contributor (or says it is the same) and a
+// method; done rests on an evidence link; a block links a Discovery and resolving it unblocks, on both histories;
+// declined needs a reason, superseded a link, reopened keeps the history; the stale flag is held until its interval is
+// confirmed.
+import assert from "node:assert/strict"
+import test from "node:test"
+import {
+  FOLLOWUP_STALE,
+  bornFollowUp,
+  capacityOf,
+  captureDiscovery,
+  discoveriesOf,
+  discoveryAct,
+  followUpAct,
+  followUpsOf,
+  groupFollowUps,
+  seedFollowUps,
+  unblockOnResolve,
+} from "../dist/index.js"
+
+const mia = { kind: "agent", name: "Mia", id: "node:human:mia" }
+const iggy = { kind: "agent", name: "Iggy", id: "node:human:iggy" }
+const guillaume = { kind: "person", name: "Guillaume", id: "node:human:g" }
+const ctx = (by, at, extra = {}) => ({ at, by, capacity: capacityOf({ capacity: "Factory-mandated: #1241 build" }), ...extra })
+
+const registration = {
+  screenwalk: "2612040600",
+  revision: 1,
+  purposes: [
+    {
+      id: "follow-ups",
+      purpose: "follow-up",
+      segments: [
+        { id: "fu-1", start: "0:44:26", end: "0:46:54", label: "Write the document defining the interlocutrice", owner: { name: "Mia" } },
+        { id: "fu-2", start: "0:31:32", end: "0:39:14", label: "Define the 'antelutric' role further", owner: { name: "JGWill" } },
+      ],
+    },
+    { id: "unfinished", purpose: "unfinished", segments: [{ id: "un-1", start: "0:00:46", end: "0:31:31", label: "The potential applications of the interlocutrice" }] },
+  ],
+  knowledge: { questions: [{ text: "What is the role of an interlocutrice?" }] },
+}
+
+const apply = (log, step) => [...log, ...(Array.isArray(step) ? step : step.events ?? [step])]
+
+test("seeding a follow-up purpose list: each segment born open, its owner kept as named in the walk, nobody claimed", () => {
+  const born = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.deepEqual(born.map((e) => e.followup), ["fu-1", "fu-2"])
+  assert.deepEqual(born.map((e) => e.seq), [1, 2])
+  const [f1] = followUpsOf(born, "2612040600")
+  assert.equal(f1.state, "open")
+  assert.deepEqual(f1.named_in_walk, { name: "Mia" })
+  assert.equal(f1.claimed_by, null)
+  assert.deepEqual(f1.source, { kind: "segment", revision: 1, purpose: "follow-ups", segment: "fu-1", start: "0:44:26", end: "0:46:54", cited: "Write the document defining the interlocutrice" })
+  assert.equal(f1.kind, "action")
+  assert.equal(seedFollowUps(born, registration, "follow-ups", ctx(mia, "2026-12-08T23:01:00Z")).length, 0, "a second seed adds nothing")
+  assert.throws(() => seedFollowUps([], registration, "nope", ctx(mia, "2026-12-08T23:00:00Z")), /No purpose list nope/)
+})
+
+test("no citation, not a FollowUp; an inference is a candidate until a named confirmation; a person's named addition is open", () => {
+  assert.throws(() => bornFollowUp([], registration, { source: { kind: "segment", purpose: "follow-ups", segment: "fu-9" } }, ctx(mia, "2026-12-08T23:00:00Z")), /no citation/)
+  assert.throws(() => bornFollowUp([], registration, { text: "something" }, ctx(mia, "2026-12-08T23:00:00Z")), /source.kind/)
+  const un = bornFollowUp([], registration, { source: { kind: "segment", purpose: "unfinished", segment: "un-1" } }, ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.equal(un.data.state, "candidate")
+  const q = bornFollowUp([un], registration, { source: { kind: "question", question: 1 } }, ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.equal(q.followup, "f-1")
+  assert.equal(q.data.state, "candidate")
+  assert.equal(q.data.kind, "research-question")
+  assert.throws(() => followUpAct([un, q], "un-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z")), (e) => e.code === "conflict")
+  const confirmed = followUpAct([un, q], "un-1", { act: "confirm" }, ctx(guillaume, "2026-12-08T23:02:00Z"))
+  const after = followUpsOf(apply([un, q], confirmed)).find((f) => f.id === "un-1")
+  assert.equal(after.state, "open")
+  assert.equal(after.confirmed.by.name, "Guillaume")
+  assert.throws(() => bornFollowUp([], registration, { source: { kind: "addition", said_by: "Guillaume" }, text: "x" }, ctx(mia, "2026-12-08T23:00:00Z")), /where/)
+  const add = bornFollowUp([], registration, { source: { kind: "addition", said_by: "Guillaume", where: "Episode 592's circle, 2026-12-08" }, text: "Mark fu-1 done when the document exists" }, ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.equal(add.data.state, "open")
+  assert.throws(() => bornFollowUp(seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z")), registration, { source: { kind: "segment", purpose: "follow-ups", segment: "fu-1" } }, ctx(mia, "2026-12-08T23:00:00Z")), (e) => e.code === "conflict")
+})
+
+test("claim, start, contribute with evidence: contributed is not completion; verify names a method and a verifier distinct from the contributor; done rests on evidence", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(iggy, "2026-12-08T23:00:00Z"))
+  log = apply(log, followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z")))
+  assert.throws(() => followUpAct(log, "fu-1", { act: "start" }, ctx(iggy, "2026-12-08T23:02:00Z")), /claimed by Mia/)
+  log = apply(log, followUpAct(log, "fu-1", { act: "start" }, ctx(mia, "2026-12-08T23:02:00Z")))
+  assert.throws(() => followUpAct(log, "fu-1", { act: "contribute" }, ctx(mia, "2026-12-08T23:03:00Z")), /evidence/)
+  assert.throws(() => followUpAct(log, "fu-1", { act: "contribute", evidence: [{ kind: "youtube", ref: "https://youtu.be/x" }] }, ctx(mia, "2026-12-08T23:03:00Z")), /read_back/)
+  log = apply(log, followUpAct(log, "fu-1", { act: "contribute", evidence: [{ kind: "file", ref: "workspace/interlocutrice-definition.md" }] }, ctx(mia, "2026-12-08T23:03:00Z")))
+  let f = followUpsOf(log).find((x) => x.id === "fu-1")
+  assert.equal(f.state, "contributed")
+  assert.equal(f.done, null)
+  assert.throws(() => followUpAct(log, "fu-1", { act: "done" }, ctx(iggy, "2026-12-08T23:04:00Z")), /verified/)
+  assert.throws(() => followUpAct(log, "fu-1", { act: "verify", method: "file-check" }, ctx(mia, "2026-12-08T23:04:00Z")), /same_as_contributor/)
+  assert.throws(() => followUpAct(log, "fu-1", { act: "verify", method: "vibes" }, ctx(iggy, "2026-12-08T23:04:00Z")), /method/)
+  log = apply(log, followUpAct(log, "fu-1", { act: "verify", method: "file-check", note: "read whole" }, ctx(iggy, "2026-12-08T23:04:00Z")))
+  log = apply(log, followUpAct(log, "fu-1", { act: "done" }, ctx(iggy, "2026-12-08T23:05:00Z")))
+  f = followUpsOf(log).find((x) => x.id === "fu-1")
+  assert.equal(f.state, "done")
+  assert.equal(f.verification.verifier.name, "Iggy")
+  assert.equal(f.verification.same_as_contributor, false)
+  assert.equal(f.done.by.name, "Iggy")
+  assert.equal(f.done.at, "2026-12-08T23:05:00Z")
+  assert.equal(f.done.evidence[0].ref, "workspace/interlocutrice-definition.md")
+  assert.deepEqual(f.history.map((e) => e.event), ["born", "claimed", "started", "contributed", "verified", "done"])
+})
+
+test("a verifier who is the contributor says so", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  log = apply(log, followUpAct(log, "fu-2", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z")))
+  log = apply(log, followUpAct(log, "fu-2", { act: "contribute", evidence: { kind: "issue", ref: "jgwill/Miadi#1241" } }, ctx(mia, "2026-12-08T23:02:00Z")))
+  log = apply(log, followUpAct(log, "fu-2", { act: "verify", method: "registry-read-back", same_as_contributor: true }, ctx(mia, "2026-12-08T23:03:00Z")))
+  assert.equal(followUpsOf(log).find((x) => x.id === "fu-2").verification.same_as_contributor, true)
+})
+
+test("release returns the claim; another agent cannot release it, a steward can", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  log = apply(log, followUpAct(log, "fu-2", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z")))
+  assert.throws(() => followUpAct(log, "fu-2", { act: "claim" }, ctx(iggy, "2026-12-08T23:02:00Z")), (e) => e.code === "conflict")
+  assert.throws(() => followUpAct(log, "fu-2", { act: "release" }, ctx(iggy, "2026-12-08T23:02:00Z")), /claimed by Mia/)
+  log = apply(log, followUpAct(log, "fu-2", { act: "release", reason: "handing over" }, ctx(iggy, "2026-12-08T23:02:00Z"), { steward: true }))
+  const f = followUpsOf(log).find((x) => x.id === "fu-2")
+  assert.equal(f.state, "open")
+  assert.equal(f.claimed_by, null)
+})
+
+test("blocked links a Discovery, on both histories; resolving the discovery unblocks it back to where it was", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  log = apply(log, followUpAct(log, "fu-2", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z")))
+  let dlog = [captureDiscovery([], registration, { kind: "name-unsettled", wanted_action: "settle 'antelutric'", tried: "the transcript", answered: "heard, not settled" }, ctx(iggy, "2026-12-04T16:10:00Z"))]
+  assert.throws(() => followUpAct(log, "fu-2", { act: "block" }, ctx(mia, "2026-12-08T23:02:00Z"), { discoveries: dlog }), /links the Discovery/)
+  assert.throws(() => followUpAct(log, "fu-2", { act: "block", discoveries: ["d-7"] }, ctx(mia, "2026-12-08T23:02:00Z"), { discoveries: dlog }), /No discovery d-7/)
+  const blocked = followUpAct(log, "fu-2", { act: "block", discoveries: ["d-1"] }, ctx(mia, "2026-12-08T23:02:00Z"), { discoveries: dlog })
+  log = apply(log, blocked.events)
+  dlog = [...dlog, ...blocked.discoveryEvents]
+  assert.equal(followUpsOf(log).find((x) => x.id === "fu-2").state, "blocked")
+  assert.deepEqual(followUpsOf(log).find((x) => x.id === "fu-2").blocked_by, ["d-1"])
+  assert.deepEqual(discoveriesOf(dlog)[0].blocks, ["fu-2"])
+
+  const resolved = discoveryAct(dlog, "d-1", { act: "resolve", link: "Guillaume named it in Episode 592's circle" }, ctx(guillaume, "2026-12-09T10:00:00Z"))
+  dlog = [...dlog, resolved]
+  const cascade = unblockOnResolve(log, dlog, "d-1", ctx(guillaume, "2026-12-09T10:00:00Z"))
+  log = apply(log, cascade.events)
+  dlog = [...dlog, ...cascade.discoveryEvents]
+  const f = followUpsOf(log).find((x) => x.id === "fu-2")
+  assert.equal(f.state, "claimed", "back to where it was before the block")
+  assert.deepEqual(f.blocked_by, [])
+  assert.equal(f.history.at(-1).event, "unblocked")
+  assert.deepEqual(discoveriesOf(dlog)[0].unblocked, ["fu-2"])
+  assert.equal(discoveriesOf(dlog)[0].history.at(-1).event, "unblocked")
+  assert.throws(() => followUpAct(log, "fu-2", { act: "block", discoveries: ["d-1"] }, ctx(mia, "2026-12-09T10:01:00Z"), { discoveries: dlog }), /resolved/)
+})
+
+test("declined needs a reason and a decider, superseded a link, reopened keeps the history", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.throws(() => followUpAct(log, "fu-1", { act: "decline" }, ctx(guillaume, "2026-12-08T23:01:00Z")), /reason/)
+  log = apply(log, followUpAct(log, "fu-1", { act: "decline", reason: "covered by the spec update" }, ctx(guillaume, "2026-12-08T23:01:00Z")))
+  assert.equal(followUpsOf(log)[0].declined.decider.name, "Guillaume")
+  assert.throws(() => followUpAct(log, "fu-2", { act: "supersede" }, ctx(guillaume, "2026-12-08T23:02:00Z")), /link/)
+  log = apply(log, followUpAct(log, "fu-2", { act: "supersede", link: "fu-1" }, ctx(guillaume, "2026-12-08T23:02:00Z")))
+  log = apply(log, followUpAct(log, "fu-1", { act: "reopen", reason: "the spec update did not cover it" }, ctx(guillaume, "2026-12-08T23:03:00Z")))
+  const f = followUpsOf(log)[0]
+  assert.equal(f.state, "reopened")
+  assert.equal(f.reopened, 1)
+  assert.equal(f.declined, null)
+  assert.deepEqual(f.history.map((e) => e.event), ["born", "declined", "reopened"])
+  log = apply(log, followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:04:00Z")))
+  assert.equal(followUpsOf(log)[0].state, "claimed")
+})
+
+test("grouped as the Portal presents them; the stale flag is held until its interval is confirmed", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-11-01T00:00:00Z"))
+  log = apply(log, followUpAct(log, "fu-2", { act: "claim" }, ctx(mia, "2026-11-01T00:01:00Z")))
+  const list = followUpsOf(log)
+  const held = groupFollowUps(list, { now: "2026-12-08T00:00:00Z", staleDays: null })
+  assert.deepEqual(held.stale, { ...FOLLOWUP_STALE })
+  assert.equal(held.stale.state, "held")
+  assert.equal(held.stale.proposed_days, 14)
+  assert.deepEqual(held.groups.map((g) => [g.key, g.items.map((f) => f.id)]), [["needs-attention", ["fu-1"]], ["in-hand", ["fu-2"]], ["blocked", []], ["done", []], ["closed", []]])
+  assert.equal("stale" in held.groups[0].items[0], false, "no flag shown while held")
+  const confirmed = groupFollowUps(list, { now: "2026-12-08T00:00:00Z", staleDays: 14 })
+  assert.equal(confirmed.stale.state, "in-effect")
+  assert.equal(confirmed.groups[0].items[0].stale, true)
+  assert.equal(confirmed.groups[1].items[0].stale, false, "a claimed follow-up is never stale")
+})
+
+test("an act on a log that moved since it was read is a conflict", () => {
+  const log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
+  assert.throws(() => followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z", { expected_seq: 1 })), (e) => e.code === "conflict")
+  assert.equal(followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z", { expected_seq: 2 })).events[0].seq, 3)
+})

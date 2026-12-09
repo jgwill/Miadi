@@ -138,6 +138,15 @@ export function landPortal(files: string[], subject: string, issue: number): Pro
   return landRegistration(files, subject, `Iggy's Portal over the screenwalk registry: an act on a walk's portal records, appended to its event log (jgwill/Miadi#${issue}).`)
 }
 
+/**
+ * The confirmed stale interval for follow-ups, in days, from `MIADI_FOLLOWUP_STALE_DAYS`; null while it is held
+ * (jgwill/Miadi#1241: 14 days proposed, Guillaume's to confirm, his answer recorded in Episode 592's circle).
+ */
+export function staleDays(): number | null {
+  const n = Number(process.env.MIADI_FOLLOWUP_STALE_DAYS)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
 /** A refusal in the portal's words: a bad input 400, an act the state refuses 409, an unknown id 404. */
 export function portalErrorResponse(error: unknown) {
   if (error instanceof PortalError) {
