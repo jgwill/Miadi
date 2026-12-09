@@ -9,7 +9,7 @@
 import { NextResponse } from "next/server"
 import { personAccess } from "@/lib/api-access"
 import { readResearch } from "@/lib/research"
-import { circleNameOf, readerCircles } from "@/lib/research-shares"
+import { circleEpisodeOf, circleNameOf, readerCircles } from "@/lib/research-shares"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   }
   const { id, name } = access.identity.person
   try {
-    const reading = await readResearch({ id, name }, { mayApprove: access.tier === "write", circles: () => readerCircles(id), circleName: circleNameOf })
+    const reading = await readResearch({ id, name }, { mayApprove: access.tier === "write", circles: () => readerCircles(id), circleName: circleNameOf, circleEpisode: circleEpisodeOf })
     return NextResponse.json(reading, { headers: { "cache-control": "no-store" } })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { "cache-control": "no-store" } })

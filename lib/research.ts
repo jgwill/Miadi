@@ -168,6 +168,8 @@ export interface ResearchReading {
   notes: string[]
   /** Records other people shared with this person or with a circle they sit in, newest first. */
   shared_records: SharedRecord[]
+  /** The episode each talking circle in `shared` and `shared_records` was opened for, by circle id: the Shared tab filters by it (jgwill/Miadi#1237). */
+  circle_episodes?: Record<string, number>
   /** The connector's page of any record, `<base>/<id>`: read there by its author, the people and circles it is shared with, and the read tier (jgwill/Miadi#1005). */
   record_page_base: string
   read_at: string
@@ -378,6 +380,19 @@ export async function sharedWithPerson(
   return { shared, notes }
 }
 
+/**
+ * The episode each of these talking circles was opened for, by circle id. Each circle is read once; one opened for
+ * no episode, or that cannot be read, is left out, and what reaches the reader through it still lists.
+ */
+export async function circleEpisodesOf(ids: Iterable<string>, circleEpisode: (id: string) => Promise<number | undefined>): Promise<Record<string, number>> {
+  const out: Record<string, number> = {}
+  for (const id of new Set(ids)) {
+    const n = await circleEpisode(id).catch(() => undefined)
+    if (typeof n === "number") out[id] = n
+  }
+  return out
+}
+
 /** One report shared with a circle, as the circle's page lists it to its members. */
 export interface CircleShare {
   artefact: string
@@ -488,6 +503,8 @@ export async function readResearch(
     circles?: () => Promise<Iterable<string>>
     /** A circle's name, for a record shared through it. */
     circleName?: (id: string) => Promise<string | undefined>
+    /** The episode a circle was opened for, for the Shared tab's filter by episode (jgwill/Miadi#1237). */
+    circleEpisode?: (id: string) => Promise<number | undefined>
   },
 ): Promise<ResearchReading> {
   const notes: string[] = []
@@ -580,5 +597,7 @@ export async function readResearch(
     : []
 
   const shared_records = await recordsSharedWith(person, ledger, options.circles, notes, options.circleName)
-  return { person, shelf: shelfEntries, shared, threads, decisions, may_approve: options.mayApprove, unowned, notes, shared_records, record_page_base: `${approvalBase}/records`, read_at: new Date().toISOString() }
+  const throughCircles = [...shared.flatMap((s) => s.access?.routes ?? []), ...shared_records.flatMap((r) => r.routes)].flatMap((r) => (r.via === "circle" && r.circle ? [r.circle] : []))
+  const circle_episodes = options.circleEpisode && throughCircles.length ? await circleEpisodesOf(throughCircles, options.circleEpisode) : undefined
+  return { person, shelf: shelfEntries, shared, threads, decisions, may_approve: options.mayApprove, unowned, notes, shared_records, ...(circle_episodes ? { circle_episodes } : {}), record_page_base: `${approvalBase}/records`, read_at: new Date().toISOString() }
 }
