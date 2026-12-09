@@ -34,8 +34,8 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test && npm run build"
   },
   "dependencies": {
-    "@medicine-wheel/capabilities": "^0.27.23",
-    "@medicine-wheel/developer-repository-mapping": "^0.27.23",
+    "@medicine-wheel/capabilities": "^0.27.24",
+    "@medicine-wheel/developer-repository-mapping": "^0.27.24",
     "@miadi/hooks-interpreter": "workspace:^",
     "zod": "^3.23.0"
   },

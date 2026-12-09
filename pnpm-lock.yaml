@@ -219,11 +219,11 @@ importers:
         specifier: workspace:*
         version: link:packages/squares-ui
       '@miadi/stateloom-canvas':
-        specifier: ^0.1.10
-        version: 0.1.10(react@19.2.8)
+        specifier: ^0.1.11
+        version: 0.1.11(react@19.2.8)
       '@miadi/stateloom-protocol':
-        specifier: ^0.1.16
-        version: 0.1.16
+        specifier: ^0.1.18
+        version: 0.1.18
       '@miadi/stateloom-react':
         specifier: ^0.1.11
         version: 0.1.11(react@19.2.8)(supports-color@8.1.1)
@@ -1363,8 +1363,8 @@ importers:
   packages/pde-core:
     dependencies:
       '@medicine-wheel/ontology-core':
-        specifier: ^0.27.20
-        version: 0.27.20
+        specifier: ^0.27.24
+        version: 0.27.24
     devDependencies:
       typescript:
         specifier: ^5.4.0
@@ -1438,11 +1438,11 @@ importers:
   packages/relational-git-repository-mapper:
     dependencies:
       '@medicine-wheel/capabilities':
-        specifier: ^0.27.23
-        version: 0.27.23
+        specifier: ^0.27.24
+        version: 0.27.24
       '@medicine-wheel/developer-repository-mapping':
-        specifier: ^0.27.23
-        version: 0.27.23
+        specifier: ^0.27.24
+        version: 0.27.24
       '@miadi/hooks-interpreter':
         specifier: workspace:^
         version: link:../hooks-interpreter
@@ -3244,8 +3244,8 @@ packages:
   '@medicine-wheel/brainstorming@0.5.4':
     resolution: {integrity: sha512-vUY1f0/Yxg9uugOK5O6sAs+iUxCmRqVxpPJ50QJ452i5KF8FE7iX6ijOB5z/zA8Uxs5Vabb5XDAeJp0qJ08HRw==}
 
-  '@medicine-wheel/capabilities@0.27.23':
-    resolution: {integrity: sha512-YU9gfBkNYFYjXMBUoktYvyVCEnjiM6hiA8NvglUIoGb8DxHWUKplzm9Go1YTctGSN8Xm6O9lYWUIaSOphViaqg==}
+  '@medicine-wheel/capabilities@0.27.24':
+    resolution: {integrity: sha512-7TDZ8Ds5+hn3BI4ReAh5MRS2a7jBgxZItv7gd67UTcMHkfBidky0UJ6VE/idUoZdJaPUiELYMSulEQ4GZebM+w==}
 
   '@medicine-wheel/ceremonial-diary@0.30.0':
     resolution: {integrity: sha512-s8dI3qSWTYUDhdnldxWX1APqfM9WAxiSqUEdHKDhK70gwVNME8UGsjczhyVfz8Zu/N+/1HMJIGrFddUPSwFNIw==}
@@ -3283,8 +3283,8 @@ packages:
   '@medicine-wheel/data-store@0.30.0':
     resolution: {integrity: sha512-sFJYYyJYHN1XSCsA2fs4MjoSxR0Qox9AhyWkJXg2jwRROnmJJEKvkby/UEAujrklRVQbMjp2xJK7uV1Q79ilFw==}
 
-  '@medicine-wheel/developer-repository-mapping@0.27.23':
-    resolution: {integrity: sha512-xGxA3UefMKZDql/l82J374b1OkXoi6UX/FHHjATGuBxqoapodcb6BuIvt3hGhYVktqZvgPQ47R6U+WWNwkGPEA==}
+  '@medicine-wheel/developer-repository-mapping@0.27.24':
+    resolution: {integrity: sha512-OmoC2uornFe4U3565BqCoBwA3ga+9X8NtVwovuavWVybmI5OZOObWVOd+oUiMcqENKTsCt37hqm81qP6h4zpEg==}
     engines: {node: '>=19'}
     hasBin: true
 
@@ -3350,8 +3350,8 @@ packages:
   '@medicine-wheel/importance-unit@0.30.0':
     resolution: {integrity: sha512-+eEVf6Vs8qWln1l2i8Qm0cQDFFvOPEMcnKxf7zG/f6vSXXYoyFK9cZMj+W8gZ1xmwe+oAF93apcPIF1IWJ9s2w==}
 
-  '@medicine-wheel/infra@0.27.23':
-    resolution: {integrity: sha512-mp7GD0rPMK1KixtyNmvAOW8aK10+CF9+iH63dPCPdulQqzgvqXUKJlCy4xlPrD+QunSyfAIhSkB4vdwqF36Pfg==}
+  '@medicine-wheel/infra@0.27.24':
+    resolution: {integrity: sha512-dXWNRV4kVKi1tV/JON47cgQs8T4C+mQFLkDJbjbLWh01qDbwJ7yqd5w5chOeli0/wc31q8jxQp8D7DO6sFO6GQ==}
 
   '@medicine-wheel/infra@0.30.0':
     resolution: {integrity: sha512-qBQXSbWIYQtfuJBDK+BJoSTGi1KfWqNjanAzVCKMqjv5E/iSFU5gPIRzXiY2r3O3dl6N+AoQE3+2GNH7DOX/1A==}
@@ -3368,9 +3368,6 @@ packages:
 
   '@medicine-wheel/narrative-engine@0.30.0':
     resolution: {integrity: sha512-EpJ+h5xmD1HzL9ZaEaoGEfV/6cXiDAGGO8oO0Rb2jwoEs/ItBLm6bCF7qmPPr54rEnQ2bOoKIeE8hMkYju7C1A==}
-
-  '@medicine-wheel/ontology-core@0.27.20':
-    resolution: {integrity: sha512-JgSsrSwNorZlcKbEagSxPRh9v6NczN4quhNoJ3uCNwBwyuaJDarg6gmNs2WvsCWqORtD+i/dWWGvG8+F291vYw==}
 
   '@medicine-wheel/ontology-core@0.27.24':
     resolution: {integrity: sha512-yXwQnxf2KBplKE/cgPHaVos+L7gcuJYeLZl4m+R5vmORajJ8L9fFZlYY/HMtVrbTsAFim/Stmn4h9wBqF34JZQ==}
@@ -3454,20 +3451,16 @@ packages:
       react-dom:
         optional: true
 
-  '@miadi/episodic-memory-schema@0.16.2':
-    resolution: {integrity: sha512-ZZlMtL0kCRw6/JtWvRMpVvclNe+KtfyeLDU80tDeL/Z7RqqwuwmtbT2MuRePqzNNNUqLZE3nYD3oB46xsFL0qA==}
+  '@miadi/episodic-memory-schema@0.20.0':
+    resolution: {integrity: sha512-zC6XJ4gHg/dsdn4IRdrd/4rYozFYG2QBaw1gHgamiCPJNoLvhX6LAjT4P0KcCBN/xihvAjMDWuGIhv5sScEo5g==}
     engines: {node: '>=18.17'}
 
-  '@miadi/episodic-memory-schema@0.17.1':
-    resolution: {integrity: sha512-PxvqpifNSj/+8QodqG+Nydbkav+dCFIOQiuMgEDAHDubj5iIBDI0hysZd+bdtz2Zx7FbNxtKts7mb92qkDpPvA==}
-    engines: {node: '>=18.17'}
-
-  '@miadi/inquiry-weave@0.18.14':
-    resolution: {integrity: sha512-W4BMv23m0dta9JFOxTexzZuOIFXC3APLAFUQscag1YhHXpjIzXjMjo0RQCuuIXaeqfPZJWO7nEdowrFtVvcE1Q==}
+  '@miadi/inquiry-weave@0.20.2':
+    resolution: {integrity: sha512-8BZ1SDIs3a/x68CF0WsJdNRpgvwzBoAk+VURY8Xiz8Qsx9RARg7LZAt7/0S66mXdtVQo5V0YUT+DkoflwoTOjA==}
     hasBin: true
 
-  '@miadi/musical-composition-to-episode@0.3.11':
-    resolution: {integrity: sha512-zFo1iCPxuu6J9LhEPFCrYtdwSkpgtO52HahT3/b/mSP3pJ6dD+ci/kT3/sVYzCtL1N1XL/O2o7QczbtCRCSYYA==}
+  '@miadi/musical-composition-to-episode@0.3.14':
+    resolution: {integrity: sha512-zrvtgdoU78U6MwlUCVHjvymY5n1LAFPRuw76yAFv8BVfr7M+Kk6ww/bciVxYvLIPZmyYhmZHR3+AsCKQOp8miw==}
     hasBin: true
 
   '@miadi/ncp-story-studio@0.8.1':
@@ -3489,8 +3482,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/stateloom-canvas@0.1.10':
-    resolution: {integrity: sha512-c0mfaiguiIGIutzR5eHDpssKmgR4fWJdoipdMlI2g9JELRnvTzIU64wqS7yaOdUX2AndYNc5SyE1VXntRwK0Lg==}
+  '@miadi/stateloom-canvas@0.1.11':
+    resolution: {integrity: sha512-beCBolBeTLT1srvFOpU/F/o/DihVHJa+ovTNdiTvNPBOfFDouM0lb6LjQc2DVDoPskKTCVPS6DVTUlYmMbvrEg==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19
@@ -3499,8 +3492,8 @@ packages:
     resolution: {integrity: sha512-YdCpPrybqYzXEvs7iBDM3jk+BSEK8HoeXGJy8ziBJdABY+U1GOHNfg8TNEDGavD7ekzBP3zurN05wIQGSyjsWA==}
     engines: {node: '>=20'}
 
-  '@miadi/stateloom-protocol@0.1.16':
-    resolution: {integrity: sha512-2NGJJEmwGI1Du4yg6748sK14+6NW2WsDSHW4vYUaqjni1iUahlNhul6POnlGI9HDYXmAOwa6chx12L8D8JXB7w==}
+  '@miadi/stateloom-protocol@0.1.18':
+    resolution: {integrity: sha512-yJpZ/Q1czKyGYlT0KQuVyLLLs/hW9+YgVzNJWF1DNXgEPi51NeY+7IMJKSKTp5bKslNTWiG0iRAYLKi6xKnAPA==}
     engines: {node: '>=20'}
 
   '@miadi/stateloom-react@0.1.11':
@@ -3512,8 +3505,8 @@ packages:
   '@miadi/tide-contract@0.3.9':
     resolution: {integrity: sha512-XNRknXFdlw3GuzAshulx53H7uIETxffZ8dt1mmLTuyyol+rujAvuVOR2uXLoplYuj/2wdR/XLk7La18iSoKlMQ==}
 
-  '@miadi/transcription@0.3.6':
-    resolution: {integrity: sha512-uX0Dv5XGY7xp2AFGB+BtWuwOg+q0JosLfY7LNqEhi+t3So38JFIuL+eSB3OObgng+NTHpSsci6YSkngnmYlrBQ==}
+  '@miadi/transcription@0.3.7':
+    resolution: {integrity: sha512-MvGV6vnxG8gWDutPl+lbZLL3zL+Rm66WpJokLdkjTlLQhuz4G69rEbZTuP1Uwbg4EQ9nEQAgvKOeGY3nXoToaw==}
     engines: {node: '>=18.17'}
     hasBin: true
 
@@ -3923,15 +3916,6 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-compose-refs@1.1.6':
-    resolution: {integrity: sha512-FtYCMA62EkojLYUyZ8NbSNbnsCrcv5S65KAFSLEcl+5Np+dOgeaDzd3IeYPpl4VOEy88sLLj+uOi6gJnYBsp1Q==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   '@radix-ui/react-compose-refs@1.1.7':
     resolution: {integrity: sha512-e6g9aoeXgkZmhXjQAgEYEfZp9Pn7xu/RquJI2SkR+QvAZy6rMP2zUcZJOXcmzAL2/arwQrx69L+3KfkJsqNG7Q==}
     peerDependencies:
@@ -4044,15 +4028,6 @@ packages:
       '@types/react':
         optional: true
       '@types/react-dom':
-        optional: true
-
-  '@radix-ui/react-id@1.1.5':
-    resolution: {integrity: sha512-BJKoH8TUAViemawpe7/YHAuG2fNXRnrBje/NX+wKkr91KA7sellVSF4YFAdHvbVimVlAlTqgC+x84tXhXzx+BA==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
         optional: true
 
   '@radix-ui/react-id@1.1.6':
@@ -4168,19 +4143,6 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-primitive@2.2.2':
-    resolution: {integrity: sha512-cSlHfZXwJXqhY1PuZaJ6zWr9jHKyPhJS4BFSa8NCb4DIQ2pYnRE/WZvJs2ujPadvo+wX64GjxoabkV3OCktsbg==}
-    peerDependencies:
-      '@types/react': '*'
-      '@types/react-dom': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-
   '@radix-ui/react-primitive@2.2.3':
     resolution: {integrity: sha512-ZjzQ6DzzYzcdRDYq9IuA5sjee7PN+a0/WvFzfTuhrWk8KVSZzheX+9FKi5gytinF0WDf72LLP5xlyDg6dlduIg==}
     peerDependencies:
@@ -4283,15 +4245,6 @@ packages:
       '@types/react':
         optional: true
       '@types/react-dom':
-        optional: true
-
-  '@radix-ui/react-slot@1.5.2':
-    resolution: {integrity: sha512-gBL7E+q9hMP/LxZSvBmyqrMhH+vc+GlDoRBfXLtUp2epYm3Tg55GKiYdEMlMzlVYJuw9KZIf0ywhyHXGg3h5/w==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
         optional: true
 
   '@radix-ui/react-slot@1.5.3':
@@ -4417,15 +4370,6 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-use-layout-effect@1.1.5':
-    resolution: {integrity: sha512-pcceu8i4sVNC6Ajc2b6WEAIFmKtD00oDiwqIuUyA0q3veVUMDUJs1UzPUkBklaK1ecR8Nbnb6QJNEPZFDjMJFA==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   '@radix-ui/react-use-layout-effect@1.1.6':
     resolution: {integrity: sha512-mnR6QNdzRgmbQdGUqsX87EfKC+4xYwrOJcRNAJB8P4GrNOPBovLC+0RNqYCsKY9wVy2UklIL+dnqR9g3WBEMDQ==}
     peerDependencies:
@@ -4464,23 +4408,6 @@ packages:
       '@types/react':
         optional: true
       '@types/react-dom':
-        optional: true
-
-  '@radix-ui/utils@0.0.4':
-    resolution: {integrity: sha512-7HQ7oiaZAZqdJ5BHBNDW2Zv2lT7HA92I09Eb1bEgMEuQznLJYj8uSZobs+QLDzibFSQBfa9qN2/wFHUPq95HxQ==}
-    peerDependencies:
-      '@types/react': '*'
-      '@types/react-dom': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-      react:
-        optional: true
-      react-dom:
         optional: true
 
   '@radix-ui/utils@0.0.5':
@@ -11461,9 +11388,9 @@ snapshots:
     dependencies:
       '@medicine-wheel/creative-orientation': 0.5.10
 
-  '@medicine-wheel/capabilities@0.27.23':
+  '@medicine-wheel/capabilities@0.27.24':
     dependencies:
-      '@medicine-wheel/infra': 0.27.23
+      '@medicine-wheel/infra': 0.27.24
       '@medicine-wheel/ontology-core': 0.27.24
       zod: 3.25.76
 
@@ -11523,9 +11450,9 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.30.0
       redis: 4.7.1
 
-  '@medicine-wheel/developer-repository-mapping@0.27.23':
+  '@medicine-wheel/developer-repository-mapping@0.27.24':
     dependencies:
-      '@medicine-wheel/capabilities': 0.27.23
+      '@medicine-wheel/capabilities': 0.27.24
       '@medicine-wheel/ontology-core': 0.27.24
       zod: 3.25.76
 
@@ -11603,7 +11530,7 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.30.0
       zod: 3.25.76
 
-  '@medicine-wheel/infra@0.27.23':
+  '@medicine-wheel/infra@0.27.24':
     dependencies:
       '@medicine-wheel/ontology-core': 0.27.24
       zod: 3.25.76
@@ -11654,10 +11581,6 @@ snapshots:
   '@medicine-wheel/narrative-engine@0.30.0':
     dependencies:
       '@medicine-wheel/ontology-core': 0.30.0
-
-  '@medicine-wheel/ontology-core@0.27.20':
-    dependencies:
-      zod: 3.25.76
 
   '@medicine-wheel/ontology-core@0.27.24':
     dependencies:
@@ -11756,19 +11679,17 @@ snapshots:
       - '@noble/hashes'
       - canvas
 
-  '@miadi/episodic-memory-schema@0.16.2': {}
+  '@miadi/episodic-memory-schema@0.20.0': {}
 
-  '@miadi/episodic-memory-schema@0.17.1': {}
-
-  '@miadi/inquiry-weave@0.18.14':
+  '@miadi/inquiry-weave@0.20.2':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.17.1
+      '@miadi/episodic-memory-schema': 0.20.0
       yaml: 2.9.0
 
-  '@miadi/musical-composition-to-episode@0.3.11':
+  '@miadi/musical-composition-to-episode@0.3.14':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.17.1
-      '@miadi/inquiry-weave': 0.18.14
+      '@miadi/episodic-memory-schema': 0.20.0
+      '@miadi/inquiry-weave': 0.20.2
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -11781,26 +11702,26 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
 
-  '@miadi/stateloom-canvas@0.1.10(react@19.2.8)':
+  '@miadi/stateloom-canvas@0.1.11(react@19.2.8)':
     dependencies:
-      '@miadi/stateloom-protocol': 0.1.16
+      '@miadi/stateloom-protocol': 0.1.18
       react: 19.2.8
 
   '@miadi/stateloom-client@0.1.4(supports-color@8.1.1)':
     dependencies:
-      '@miadi/stateloom-protocol': 0.1.16
+      '@miadi/stateloom-protocol': 0.1.18
       socket.io-client: 4.8.4(supports-color@8.1.1)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  '@miadi/stateloom-protocol@0.1.16': {}
+  '@miadi/stateloom-protocol@0.1.18': {}
 
   '@miadi/stateloom-react@0.1.11(react@19.2.8)(supports-color@8.1.1)':
     dependencies:
       '@miadi/stateloom-client': 0.1.4(supports-color@8.1.1)
-      '@miadi/stateloom-protocol': 0.1.16
+      '@miadi/stateloom-protocol': 0.1.18
       react: 19.2.8
     transitivePeerDependencies:
       - bufferutil
@@ -11809,9 +11730,9 @@ snapshots:
 
   '@miadi/tide-contract@0.3.9': {}
 
-  '@miadi/transcription@0.3.6':
+  '@miadi/transcription@0.3.7':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.2
+      '@miadi/episodic-memory-schema': 0.20.0
 
   '@miadi/wampum-narrative-engine@0.1.1': {}
 
@@ -12238,12 +12159,6 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-compose-refs@1.1.6(@types/react@19.2.17)(react@19.2.8)':
-    dependencies:
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
-
   '@radix-ui/react-compose-refs@1.1.7(@types/react@19.2.17)(react@19.2.8)':
     dependencies:
       react: 19.2.8
@@ -12359,13 +12274,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
-  '@radix-ui/react-id@1.1.5(@types/react@19.2.17)(react@19.2.8)':
-    dependencies:
-      '@radix-ui/react-use-layout-effect': 1.1.5(@types/react@19.2.17)(react@19.2.8)
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
 
   '@radix-ui/react-id@1.1.6(@types/react@19.2.17)(react@19.2.8)':
     dependencies:
@@ -12508,15 +12416,6 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-primitive@2.2.2(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      '@radix-ui/react-slot': 1.5.2(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
-    optionalDependencies:
-      '@types/react': 19.2.17
-      '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
   '@radix-ui/react-primitive@2.2.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/react-slot': 1.5.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12642,17 +12541,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
-  '@radix-ui/react-slot@1.5.2(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      '@radix-ui/react-compose-refs': 1.1.6(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/utils': 0.0.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
-    transitivePeerDependencies:
-      - '@types/react-dom'
-      - react-dom
 
   '@radix-ui/react-slot@1.5.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
@@ -12795,12 +12683,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-use-layout-effect@1.1.5(@types/react@19.2.17)(react@19.2.8)':
-    dependencies:
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
-
   '@radix-ui/react-use-layout-effect@1.1.6(@types/react@19.2.17)(react@19.2.8)':
     dependencies:
       react: 19.2.8
@@ -12828,13 +12710,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
-  '@radix-ui/utils@0.0.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    optionalDependencies:
-      '@types/react': 19.2.17
-      '@types/react-dom': 19.2.3(@types/react@19.2.17)
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
 
   '@radix-ui/utils@0.0.5(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     optionalDependencies:
@@ -14418,10 +14293,10 @@ snapshots:
 
   cmdk@1.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
-      '@radix-ui/react-compose-refs': 1.1.6(@types/react@19.2.17)(react@19.2.8)
+      '@radix-ui/react-compose-refs': 1.1.7(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-dialog': 1.3.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-id': 1.1.5(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-primitive': 2.2.2(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-id': 1.1.6(@types/react@19.2.17)(react@19.2.8)
+      '@radix-ui/react-primitive': 2.2.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     transitivePeerDependencies:
@@ -16815,8 +16690,8 @@ snapshots:
 
   mia-co@0.23.0(@cfworker/json-schema@4.1.8)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
-      '@miadi/musical-composition-to-episode': 0.3.11
-      '@miadi/transcription': 0.3.6
+      '@miadi/musical-composition-to-episode': 0.3.14
+      '@miadi/transcription': 0.3.7
       chalk: 5.6.2
       coaiajs: 0.9.2(@cfworker/json-schema@4.1.8)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       commander: 12.1.0
