@@ -59,6 +59,7 @@ const reviewCalls = [];
 let mintRefusals = 0;
 // Who sits in which talking circle, as the fake Miadi answers /api/circles for each token (jgwill/Miadi#1005).
 const circleSeats = new Map();
+const circleEpisodes = new Map();
 let circlesDown = false;
 
 // The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
@@ -271,7 +272,7 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/circles") {
       if (circlesDown) return json(503, { error: "wheel unavailable" });
       const id = PEOPLE[String(init.headers?.authorization ?? "").replace(/^Bearer /, "")]?.id;
-      return json(200, { circles: [...circleSeats.entries()].map(([circle, seats]) => ({ id: circle, name: circle, member: seats.has(id) })) });
+      return json(200, { circles: [...circleSeats.entries()].map(([circle, seats]) => ({ id: circle, name: circle, member: seats.has(id), ...(circleEpisodes.has(circle) ? { episode_path: circleEpisodes.get(circle) } : {}) })) });
     }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname === "/api/session/search") {
@@ -3469,6 +3470,41 @@ test("1005: an inquiry's author shares it with a person and a circle, withdraws 
   } finally {
     circlesDown = false;
     circleSeats.delete(ATELIER);
+  }
+});
+
+// Guillaume's principle (jgwill/Miadi#1211): a person seated in a talking circle of an episode reads the
+// records linked to that episode, here a record whose refs name it.
+test("1211: a person seated in a circle of an episode a record names reads it, and a circle of another episode admits nothing", async () => {
+  const readPage = async (token, id) => {
+    const response = await fetch(`${base}/records/${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ person_token: token }) });
+    return { status: response.status, text: await response.text() };
+  };
+  const made = await call(READER, "append_observation", { text: "the coordination packet of an episode", claim_category: "observed", refs: ["miadi-chronicle://0590"], idempotency_key: "1211-episode-590" });
+  assert.equal(made.isError, false);
+  const id = made.data.id;
+  assert.equal((await readPage(PARTICIPANT, id)).status, 403, "no seat, no share, no tier");
+  const OTHER = "circle:1796556941942:root591";
+  const ROOT = "circle:1796556941941:root590";
+  circleSeats.set(OTHER, new Set([PEOPLE[PARTICIPANT].id]));
+  circleEpisodes.set(OTHER, "2026-12-07-episode-591-another-episode");
+  try {
+    assert.equal((await readPage(PARTICIPANT, id)).status, 403, "a circle of another episode admits nothing");
+    circleSeats.set(ROOT, new Set([PEOPLE[PARTICIPANT].id]));
+    circleEpisodes.set(ROOT, "2026-12-06-episode-590-the-review-skills-live-in-dotagents");
+    const seated = await readPage(PARTICIPANT, id);
+    assert.equal(seated.status, 200, "seated in a circle of Episode 590, the record naming it is read");
+    assert.match(seated.text, new RegExp(`You sit in ${ROOT}, a talking circle of Episode 590, which this record names`));
+    assert.match(seated.text, /the coordination packet of an episode/);
+    circleSeats.set(ROOT, new Set());
+    const left = await readPage(PARTICIPANT, id);
+    assert.equal(left.status, 403, "a member who left reads it no more");
+    assert.match(left.text, /seated in a talking circle of an episode it names/);
+  } finally {
+    for (const c of [OTHER, ROOT]) {
+      circleSeats.delete(c);
+      circleEpisodes.delete(c);
+    }
   }
 });
 

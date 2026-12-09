@@ -151,8 +151,53 @@ def test_pi_opens_its_session_again_with_its_flags_and_without_old_messages() ->
 
 
 def test_a_kind_without_a_rule_resumes_with_nothing() -> None:
-    command, how = resume_argv({"kind": "codex", "session_id": "s", "argv": ["codex", "resume", "s"]}, [])
-    assert command == [] and how == "no resume rule for codex"
+    command, how = resume_argv({"kind": "gemini", "session_id": "s", "argv": ["gemini", "--resume", "s"]}, [])
+    assert command == [] and how == "no resume rule for gemini"
+
+
+# Command lines as the codex plugin wrote them on eury (terminal_bindings.jsonl, 2026-11 and 12).
+CODEX = ["/home/gmusic/.local/bin/codex"]
+CODEX_ID = "01a25062-7872-76c2-8f33-23e39faf4067"
+
+
+def test_codex_resumes_with_its_subcommand_keeping_model_and_config_and_dropping_the_prompt() -> None:
+    agent = {"kind": "codex", "session_id": CODEX_ID,
+             "argv": [*CODEX, "-m", "gpt-5.5", "--search", "-c", 'model_reasoning_effort="high"',
+                      "--worktree", "--cloud", "--env", "e1", "-i", "shot.png", "fix the bug"]}
+    argv, how = resume_argv(agent, _launchers())
+    assert argv == ["codex", "resume", "-m", "gpt-5.5", "--search", "-c", 'model_reasoning_effort="high"', CODEX_ID]
+    assert how == "codex rule"
+    agent["argv"] = [*CODEX, "resume", "--all", "01a1e7b0-ffcb-7f21-acbf-e5b740563efb"]
+    assert resume_argv(agent, [])[0] == ["codex", "resume", CODEX_ID]
+    agent["argv"] = ["/home/mia/.nvm/versions/node/v24.22.2/bin/codex", "--dangerously-bypass-approvals-and-sandbox"]
+    assert resume_argv(agent, [])[0] == ["codex", "resume", "--dangerously-bypass-approvals-and-sandbox", CODEX_ID]
+
+
+def test_a_codex_line_without_a_command_line_still_resumes_its_session() -> None:
+    # The lines of a resume and of an end carry no argv: the session id is enough for `codex resume`.
+    argv, how = resume_argv({"kind": "codex", "session_id": CODEX_ID, "argv": []}, [])
+    assert argv == ["codex", "resume", CODEX_ID] and how == "codex rule"
+
+
+def test_a_codex_exec_run_or_another_subcommand_is_not_a_session_to_resume() -> None:
+    for argv in ([*CODEX, "exec", "--skip-git-repo-check", "Dis seulement le mot bonjour."],
+                 [*CODEX, "e", "--json", "ok"], [*CODEX, "app-server"], [*CODEX, "mcp", "list"],
+                 [*CODEX, "-m", "gpt-5.5", "review"]):
+        command, how = resume_argv({"kind": "codex", "session_id": "s", "argv": argv}, [])
+        assert command == [] and how == "not a codex session the codex rule resumes", argv
+
+
+def test_hermes_started_through_its_launcher_stub_resumes_like_hermes() -> None:
+    # hermes-agent's launcher stub of 2026-12: no word of the command line is `hermes`.
+    stub = ["/home/mia/.hermes/tools/python-3.14.9+20261021-linux-x64/bin/python3", "-I", "-c",
+            "import os, re, sys\nsys._hermes_pin_default_home = True\nfrom hermes_cli.main import main\nsys.exit(main())\n"]
+    agent = {"kind": "hermes", "session_id": "20261203_222434_07c1ea", "argv": [*stub, "chat", "-m", "gpt-6-astra"]}
+    argv, how = resume_argv(agent, [])
+    assert argv == ["hermes", "chat", "-m", "gpt-6-astra", "--resume", "20261203_222434_07c1ea"]
+    assert how == "hermes rule"
+    gateway = resume_argv({"kind": "hermes", "session_id": "20260818_174323_411820", "argv": [*stub, "gateway", "run"]}, [])
+    assert gateway == ([], "not a hermes session the hermes rule resumes")
+    assert RESUME_RULES["hermes"].session_of([*stub, "--resume", "20261005_4"]) == "20261005_4"
 
 
 def test_a_running_command_line_names_the_session_it_holds() -> None:
@@ -163,6 +208,12 @@ def test_a_running_command_line_names_the_session_it_holds() -> None:
     assert hermes.session_of([*HERMES, "chat"]) == ""
     assert hermes.session_of([*HERMES, "gateway", "run", "--resume", "x"]) == ""
     assert pi.session_of([*PI, "--session-dir", "/s", "--session", "01a0"]) == "01a0"
+    codex = RESUME_RULES["codex"]
+    assert codex.session_of([*CODEX, "resume", CODEX_ID]) == CODEX_ID
+    assert codex.session_of([*CODEX, "-m", "gpt-5.5", "resume", "--all", CODEX_ID]) == CODEX_ID
+    assert codex.session_of([*CODEX, "resume", "--last"]) == ""
+    assert codex.session_of([*CODEX, "exec", "resume", CODEX_ID]) == ""
+    assert codex.session_of([*CODEX, "fix the bug"]) == ""
 
 
 def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:

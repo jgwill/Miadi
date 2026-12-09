@@ -8,7 +8,7 @@
 import { personAccess } from "@/lib/api-access"
 import { factoryAccount, otherAccounts, type ListingSources } from "@/lib/cockpit-accounts"
 import { seatHolderNodes, type Identity } from "@/lib/identity"
-import { viewerRelations } from "@/lib/session-reach"
+import { viewerRelations, viewerServed } from "@/lib/session-reach"
 
 type SeatHolders = Awaited<ReturnType<typeof seatHolderNodes>>
 
@@ -50,7 +50,7 @@ export function listingSourcesFor(identity: Identity | null, options: { fresh?: 
   return {
     viewer,
     nodes: seatHolders,
-    ...(viewer ? { relations: () => viewerRelations(viewer.id, options) } : {}),
+    ...(viewer ? { relations: () => viewerRelations(viewer.id, options), served: () => viewerServed(viewer.id, options) } : {}),
     factory: factoryAccount(),
     reader: otherAccounts,
   }

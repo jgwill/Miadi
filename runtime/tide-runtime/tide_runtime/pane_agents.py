@@ -111,22 +111,29 @@ def in_pane(pid: int, pane_pid: int, children: dict[int, list[int]]) -> bool:
 
 
 def runs_program(pid: int, program: str, proc: Path = Path("/proc")) -> bool:
-    """Whether ``pid`` runs ``program``: by its process name, or as the program an interpreter
-    runs (``python3 .../bin/hermes``). A pid reused by another program does not."""
+    """Whether ``pid`` runs ``program``: by its process name, as the program an interpreter
+    runs (``python3 .../bin/hermes``), or through the entry module its resume rule names
+    (``python3 -I -c <script importing hermes_cli.main>``). A pid reused by another program does not."""
     try:
         stat = (proc / str(pid) / "stat").read_text()
     except OSError:
         return False
     if stat[stat.find("(") + 1:stat.rfind(")")] == program:
         return True
-    for index, arg in enumerate(_cmdline(pid, proc)[:4]):
+    full = _cmdline(pid, proc)
+    for index, arg in enumerate(full[:4]):
         if index and arg.startswith("-"):
             continue
         if Path(arg).name == program:
             return True
         if index:
             break
-    return False
+    rule = next((rule for rule in RESUME_RULES.values() if rule.program == program), None)
+    if rule is None or not rule.entry_modules or rule.program_start(full[:4]) is None:
+        return False
+    # Through an entry module only a session its rule resumes counts: ``python -m hermes_cli.main
+    # gateway`` is the gateway service, not a conversation in a pane.
+    return rule.resume(full, "-") is not None
 
 
 def _read_json(path: Path) -> dict | None:

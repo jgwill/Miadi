@@ -1,0 +1,783 @@
+{
+  "settings": {
+    "namespace": "miadi.media",
+    "name": "media-provider",
+    "description": "PROPOSED DRAFT — entity-relationship model of the factory's media provider: one interface that holds media by content digest and serves it to people and agents by share link, embed, download and cache, with Cloudflare R2 and Dropbox as two optional providers behind it. Companion to rispecs/media-provider/media-provider.spec.md in jgwill/Miadi (issue jgwill/Miadi#1218) and to Episode 591 (miadi-chronicle://591), born from Guillaume's take 261207140456 in Episode 587. Drawn to be opened on Weaverbird, pointed at and corrected together; not the settled model.",
+    "notes": "Format: ERDF (jgwill/smcraft Spec 80, .erdf.json). Namespace 'miadi.media' is PROPOSED. Identity: a media object IS its SHA-256 digest (miadisabelle/gmtermux rispecs/composition-recorder/composition-media-custody.spec.md, 'content identity'); size is never identity (Gerico1007/gmtermux#222). Provider object keys derive from the digest (sha256/<first two hex>/<digest>), so two devices can never overwrite each other's object. EXTERNAL ENTITIES, drawn only where this model touches them: PERSON (factory identity, /api/identity/me), EPISODE (Chronicle vessel by directory name), CAPTURE_RECORD (the Chronicle wheel's /api/captures record; this model adds its digest), MEDIA_ASSET (jgwill/Miadi#1206, rispecs/factory-skill-management; its storage_ref resolves to a MEDIA_OBJECT, which is this model's answer to that specification's open question 9). FROM JERRY'S R2 WORK (Gerico1007/gmtermux#141, PR Gerico1007/gmtermux#221, #143, #146, #151; nyro-assembly/gbravo#5): kept are the S3 API, media out of git with metadata in it, the pending upload queue, and the cache with TTL, pinning and LRU (CACHE_ENTRY); changed are the public r2.dev URL stored in metadata (replaced by the media address and short-lived signed reads through the factory) and the <slug>/<filename> key (replaced by the digest key). NOT MODELLED, recorded because a non-relation is not a relationship: provider credentials (PROVIDER.credential_ref names where a credential lives and never holds it); public bucket access (R2 public buckets, r2.dev and Dropbox public shared links are never switched on by the factory, so no entity carries them); the upload queue's own states (a later state machine, CUSTODY.state names only its outcomes); billing. No account, bucket, key or token exists for this model as of 2026-12-07. REVISED 2026-12-07 from Iggy's reply (factory mail uid 365, recorded in Episode 587 lanes/media-provider/iggy-replies.md): MEDIA_SET and MEDIA_SET_MEMBER (a production as an ordered whole of objects), COMPANION (transcript, captions, segment map, each itself a media object), MEDIA_OBJECT.put_by and put_via (an agent puts with its own token), and the 'listen' role of EPISODE_MEDIA. Answered the same day by Mia, Episode 587's seat, Guillaume may overrule: Dropbox is the first remote provider, a share lives at most 30 days and renews, the scheme is miadi-media:."
+  },
+  "entities": [
+    {
+      "name": "PERSON",
+      "description": "EXTERNAL — a factory member as the identity door answers it (GET /api/identity/me): a person or an agent with its own identity. Owns media, grants and shares, opens share links when signed in.",
+      "attributes": [
+        {
+          "name": "person_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "being",
+          "type": "enum:person|agent",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "EPISODE",
+      "description": "EXTERNAL — a Chronicle episode, addressed by its directory name (miadi-chronicle://<number>).",
+      "attributes": [
+        {
+          "name": "episode_path",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "number",
+          "type": "integer",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "CAPTURE_RECORD",
+      "description": "EXTERNAL — a capture record on the Chronicle wheel (/api/captures, 862 records on 2026-12-07). Its uri names the capture service on the recording host. This model adds digest, so a capture can be read from any custodian once its bytes are in custody.",
+      "attributes": [
+        {
+          "name": "capture_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false,
+          "description": "capture:<episode_path>:<filename>"
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "uri",
+          "type": "string",
+          "nullable": false,
+          "description": "host-local today"
+        },
+        {
+          "name": "episode_path",
+          "type": "string",
+          "references": "EPISODE.episode_path",
+          "nullable": true
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": true,
+          "description": "ADDED by this model; null until the take is put in custody"
+        }
+      ]
+    },
+    {
+      "name": "MEDIA_ASSET",
+      "description": "EXTERNAL — the production asset of jgwill/Miadi#1206 (rispecs/factory-skill-management), held by reference beside prompts in a production folder. Its storage_ref becomes the media address of the MEDIA_OBJECT it names.",
+      "attributes": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "key": "uk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "storage_ref",
+          "type": "string",
+          "nullable": false,
+          "description": "the media address, miadi-media:<digest>"
+        }
+      ]
+    },
+    {
+      "name": "MEDIA_OBJECT",
+      "description": "The media itself, as one identity: the SHA-256 of its bytes. Declared a take (raw capture, written once) or a rendering (authored output made to be received), never inferred from size. Private to its owner from the moment it is put; every other reader comes through an ACCESS_GRANT or a SHARE_LINK.",
+      "attributes": [
+        {
+          "name": "digest",
+          "type": "string",
+          "key": "pk",
+          "nullable": false,
+          "description": "SHA-256 hex of the bytes, computed once when put"
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "key": "uk",
+          "nullable": false,
+          "description": "miadi-media:<digest>"
+        },
+        {
+          "name": "byte_size",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "mime_type",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "nature",
+          "type": "enum:take|rendering",
+          "nullable": false,
+          "description": "declared; a take becomes a rendering only by an explicit promotion"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "duration_seconds",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "owner_id",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "put_by",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false,
+          "description": "who put it: a person, or an agent with its own token (Iggy puts for Guillaume); may differ from the owner"
+        },
+        {
+          "name": "put_via",
+          "type": "enum:factory-page|agent-api|capture",
+          "nullable": false
+        },
+        {
+          "name": "first_host",
+          "type": "string",
+          "nullable": false,
+          "description": "the host where it was put"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "EPISODE_MEDIA",
+      "description": "An episode holds a media object in a role: 'listen' for a narration heard on its own, 'video', 'segment'. Removing this row unbinds the media from the episode; it deletes no bytes.",
+      "attributes": [
+        {
+          "name": "episode_path",
+          "type": "string",
+          "key": "pk",
+          "references": "EPISODE.episode_path",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "added_by",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "added_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "PROVIDER",
+      "description": "A place that can return bytes for a digest: Cloudflare R2, Dropbox, or a factory host's own disk. Both remote kinds are optional; a factory with none configured keeps working from host disks as today. A provider belongs to the factory or to one person (their own Dropbox).",
+      "attributes": [
+        {
+          "name": "provider_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "enum:r2|dropbox|host",
+          "nullable": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "scope",
+          "type": "enum:factory|person",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": true,
+          "description": "set when scope is person"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "credential_ref",
+          "type": "string",
+          "nullable": true,
+          "description": "the NAME of the variable or secret entry holding the credential; never its value"
+        },
+        {
+          "name": "signed_read_seconds",
+          "type": "integer",
+          "nullable": true,
+          "description": "lifetime of a provider read URL the factory hands to a browser: chosen by the factory for R2 (provider cap 604800), fixed at 14400 by Dropbox temporary links"
+        },
+        {
+          "name": "provider_hash",
+          "type": "enum:none|dropbox-content-hash|etag",
+          "nullable": false,
+          "description": "the provider's own integrity value, checked beside the SHA-256"
+        }
+      ]
+    },
+    {
+      "name": "CUSTODY",
+      "description": "One provider holds one media object's bytes under a key derived from the digest. States follow composition-media-custody: pending (queued), present, verified (bytes re-read and matched), lost (no longer answers). The last custody of a media object is never dropped by a cleanup.",
+      "attributes": [
+        {
+          "name": "custody_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "references": "PROVIDER.provider_id",
+          "nullable": false
+        },
+        {
+          "name": "object_key",
+          "type": "string",
+          "nullable": false,
+          "description": "sha256/<first two hex>/<digest> on R2; a path under the factory folder on Dropbox; a file path on a host"
+        },
+        {
+          "name": "state",
+          "type": "enum:pending|present|verified|lost",
+          "nullable": false
+        },
+        {
+          "name": "provider_hash",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "verified_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "checked_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "ACCESS_GRANT",
+      "description": "A signed-in reader's right on one media object: view, download or share. Granted to a person, a circle, or the readers of an episode. Revocable.",
+      "attributes": [
+        {
+          "name": "grant_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "grantee_kind",
+          "type": "enum:person|circle|episode-readers",
+          "nullable": false
+        },
+        {
+          "name": "grantee_ref",
+          "type": "string",
+          "nullable": false,
+          "description": "person id, miadi-circle address, or episode path"
+        },
+        {
+          "name": "right",
+          "type": "enum:view|download|share",
+          "nullable": false
+        },
+        {
+          "name": "granted_by",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "granted_at",
+          "type": "datetime",
+          "nullable": false
+        },
+        {
+          "name": "revoked_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "SHARE_LINK",
+      "description": "An explicit act by a signed-in person holding the share right: one media object, one purpose, one audience, an expiry that is always set, revocable. Its URL is the factory's (/m/<share_id>), never a provider's. Only the audience anyone-with-link reaches a reader who is not signed in.",
+      "attributes": [
+        {
+          "name": "share_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false,
+          "description": "unguessable"
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "audience",
+          "type": "enum:signed-in|named-people|anyone-with-link",
+          "nullable": false
+        },
+        {
+          "name": "named_people",
+          "type": "string[]",
+          "nullable": true
+        },
+        {
+          "name": "purpose",
+          "type": "enum:stream|embed|download",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "datetime",
+          "nullable": false
+        },
+        {
+          "name": "revoked_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "SHARE_OPEN",
+      "description": "One opening of a share link: when, for what purpose, and by whom when the reader is signed in. Lets the owner see who received a production.",
+      "attributes": [
+        {
+          "name": "open_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "share_id",
+          "type": "string",
+          "references": "SHARE_LINK.share_id",
+          "nullable": false
+        },
+        {
+          "name": "reader_id",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": true,
+          "description": "null for an anyone-with-link reader"
+        },
+        {
+          "name": "purpose",
+          "type": "enum:stream|embed|download",
+          "nullable": false
+        },
+        {
+          "name": "opened_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "CACHE_ENTRY",
+      "description": "A copy of a media object kept on one host so it plays without a provider round trip: TTL, pinning and LRU eviction as Jerry specified (Gerico1007/gmtermux#143, #146). Filled from a custody and verified against the digest before it is served. Dropping it never touches a custody.",
+      "attributes": [
+        {
+          "name": "host",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "byte_size",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "datetime",
+          "nullable": true,
+          "description": "null when pinned"
+        },
+        {
+          "name": "last_used_at",
+          "type": "datetime",
+          "nullable": false
+        },
+        {
+          "name": "filled_from",
+          "type": "string",
+          "references": "PROVIDER.provider_id",
+          "nullable": true
+        },
+        {
+          "name": "verified",
+          "type": "boolean",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "MEDIA_SET",
+      "description": "A production held as one ordered whole: the Eva Eight Symphony, its Part 1 and Part 2, Part 2's seventeen segments. A set may contain sets. Requested in Iggy's reply of 2026-12-07 (factory mail uid 365).",
+      "attributes": [
+        {
+          "name": "set_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "parent_set_id",
+          "type": "string",
+          "references": "MEDIA_SET.set_id",
+          "nullable": true,
+          "description": "the set this one is a part of"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": true,
+          "description": "its place among the parts of its parent"
+        },
+        {
+          "name": "owner_id",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "MEDIA_SET_MEMBER",
+      "description": "One media object at one position in a set, in a role (segment, narration, video). The order of p2-01 to p2-17 lives here, not in file names.",
+      "attributes": [
+        {
+          "name": "set_id",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_SET.set_id",
+          "nullable": false
+        },
+        {
+          "name": "digest",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "COMPANION",
+      "description": "A media object held with another as its companion: a transcript, a caption track, a segment map (which persona speaks, at what offset, for how long). The companion is itself a media object, so it has a digest, custody, grants and shares like any other. Requested in Iggy's reply of 2026-12-07.",
+      "attributes": [
+        {
+          "name": "subject_digest",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "companion_digest",
+          "type": "string",
+          "key": "pk",
+          "references": "MEDIA_OBJECT.digest",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "enum:transcript|captions|segment-map|other",
+          "nullable": false
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "nullable": true
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "PERSON",
+      "to": "MEDIA_OBJECT",
+      "cardinality": "1:N",
+      "label": "owns (every media object has exactly one owner, who may grant and share it)"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "MEDIA_OBJECT",
+      "cardinality": "N:M",
+      "label": "is rendered from (a rendering names the takes and renderings it was made from: the Eva Eight combined narration from its 17 segments, the video from the narration)"
+    },
+    {
+      "from": "EPISODE",
+      "to": "EPISODE_MEDIA",
+      "cardinality": "1:N",
+      "label": "holds media in a role"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "EPISODE_MEDIA",
+      "cardinality": "1:N",
+      "label": "is held by episodes (one media object can belong to several episodes without a copy)"
+    },
+    {
+      "from": "PERSON",
+      "to": "EPISODE_MEDIA",
+      "cardinality": "1:N",
+      "label": "adds media to an episode"
+    },
+    {
+      "from": "CAPTURE_RECORD",
+      "to": "MEDIA_OBJECT",
+      "cardinality": "N:1",
+      "label": "its bytes are (optional until the take is put in custody)"
+    },
+    {
+      "from": "MEDIA_ASSET",
+      "to": "MEDIA_OBJECT",
+      "cardinality": "N:1",
+      "label": "its storage_ref resolves to (answers jgwill/Miadi#1206 open question 9)"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "CUSTODY",
+      "cardinality": "1:N",
+      "label": "is kept in custody (at least one custody once put; the last one is never dropped)"
+    },
+    {
+      "from": "PROVIDER",
+      "to": "CUSTODY",
+      "cardinality": "1:N",
+      "label": "keeps bytes under digest keys"
+    },
+    {
+      "from": "PERSON",
+      "to": "PROVIDER",
+      "cardinality": "1:N",
+      "label": "configures a provider of their own (scope person; a factory provider has no owner)"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "ACCESS_GRANT",
+      "cardinality": "1:N",
+      "label": "is readable by signed-in grantees through"
+    },
+    {
+      "from": "PERSON",
+      "to": "ACCESS_GRANT",
+      "cardinality": "1:N",
+      "label": "grants"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "SHARE_LINK",
+      "cardinality": "1:N",
+      "label": "is shared through"
+    },
+    {
+      "from": "PERSON",
+      "to": "SHARE_LINK",
+      "cardinality": "1:N",
+      "label": "creates (requires the share right)"
+    },
+    {
+      "from": "SHARE_LINK",
+      "to": "SHARE_OPEN",
+      "cardinality": "1:N",
+      "label": "is opened as"
+    },
+    {
+      "from": "PERSON",
+      "to": "SHARE_OPEN",
+      "cardinality": "1:N",
+      "label": "opens (signed-in readers only)"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "CACHE_ENTRY",
+      "cardinality": "1:N",
+      "label": "is cached on hosts as"
+    },
+    {
+      "from": "PROVIDER",
+      "to": "CACHE_ENTRY",
+      "cardinality": "1:N",
+      "label": "fills"
+    },
+    {
+      "from": "PERSON",
+      "to": "MEDIA_OBJECT",
+      "cardinality": "1:N",
+      "label": "puts (a person on a factory page, or an agent through the factory API with its own token)"
+    },
+    {
+      "from": "PERSON",
+      "to": "MEDIA_SET",
+      "cardinality": "1:N",
+      "label": "owns"
+    },
+    {
+      "from": "MEDIA_SET",
+      "to": "MEDIA_SET",
+      "cardinality": "1:N",
+      "label": "contains as parts (Eva Eight holds Part 1 and Part 2)"
+    },
+    {
+      "from": "MEDIA_SET",
+      "to": "MEDIA_SET_MEMBER",
+      "cardinality": "1:N",
+      "label": "orders its members"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "MEDIA_SET_MEMBER",
+      "cardinality": "1:N",
+      "label": "is a member of sets as"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "COMPANION",
+      "cardinality": "1:N",
+      "label": "has companions (as subject)"
+    },
+    {
+      "from": "MEDIA_OBJECT",
+      "to": "COMPANION",
+      "cardinality": "1:N",
+      "label": "is the companion (transcript, captions, segment map) in"
+    }
+  ]
+}

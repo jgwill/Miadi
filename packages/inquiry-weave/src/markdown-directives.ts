@@ -27,6 +27,7 @@ import { MIADI_FOUNDATION_SCHEME, parseFoundationUri } from "./foundation-dsl.js
 import { canonicalArtefactRef, parseArtefactUri } from "./artefact-dsl.js"
 import { canonicalRiseRef, parseRiseUri } from "./rise-dsl.js"
 import { canonicalCapabilityRef, parseCapabilityUri } from "./capability-dsl.js"
+import { canonicalFeatureRef, parseFeatureUri } from "./feature-dsl.js"
 import { canonicalTmuxRef, parseTmuxUri } from "./tmux-dsl.js"
 import { canonicalPersonRef, parsePersonUri } from "./person-dsl.js"
 
@@ -53,8 +54,8 @@ const WHEEL_DIRECTIVE_RE =
 // short form of `{{ miadi-foundation:<slug> }}` (SPEC §10).
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // [1]=an artefact, capability or spec address [2]=opts: `{{ miadi-pde:<uuid> }}`, `{{ miadi-tracing:… }}`,
-// `{{ miadi-capability:… }}`, `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|tmux|person)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+// `{{ miadi-capability:… }}`, `{{ miadi-feature:… }}` (jgwill/medicine-wheel#195), `{{ rise://… }}` (jgwill/Miadi#778).
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|feature|tmux|person)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 export interface DirectiveMatch {
   /** The whole `{{ … }}` source text. */
@@ -154,6 +155,11 @@ function rewriteArtefactDirective(raw: string, uri: string, optsGroup?: string):
   if (capability) {
     const fragmentPart = capability.fragment ? `#${capability.fragment}` : ""
     return `[${safeLabelOf(options.label || capability.name)}](${canonicalCapabilityRef(capability)}${optionQuery(capability.query, { ...capability.options, ...options })}${fragmentPart})`
+  }
+  const feature = parseFeatureUri(uri)
+  if (feature) {
+    const fragmentPart = feature.fragment ? `#${feature.fragment}` : ""
+    return `[${safeLabelOf(options.label || feature.slug)}](${canonicalFeatureRef(feature)}${optionQuery(feature.query, { ...feature.options, ...options })}${fragmentPart})`
   }
   const tmux = parseTmuxUri(uri)
   if (tmux) {

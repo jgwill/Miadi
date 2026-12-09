@@ -30,7 +30,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
 const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
-  canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
+  canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf, draftWordsReaderOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftHostSession, draftsBySession,
   draftsByStartedSession, draftsSentFromSession, cockpitSessionHref, BECAME_KEEP_MS, paneListBehind,
 } = await import(
@@ -437,6 +437,19 @@ test("the pane list is behind while a draft launches, or a session it just becam
   assert.equal(paneListBehind(parked, ["t8-x"], new Set()), true)
   assert.equal(paneListBehind(parked, ["t8-x"], new Set(["t8-x"])), false, "listed: nothing to wait for")
   assert.equal(paneListBehind(parked, [], new Set()), false, "an older start, closed since, does not keep the cockpit reading")
+})
+
+test("H2 (#1203): the author's agent with full reach reads the words; a witness, a start grant or another person's agent does not", () => {
+  const author = "node:human:1789710464906:v02y5m"
+  const agent = "node:agent:1795577684933:rl99h5"
+  assert.deepEqual(draftWordsReaderOf({ author, personId: author }), { as: "author" })
+  assert.deepEqual(draftWordsReaderOf({ author, personId: agent, served: [{ person_id: author, reach: "session_full" }] }), { as: "agent of", person_id: author })
+  assert.equal(draftWordsReaderOf({ author, personId: agent, served: [{ person_id: author, reach: "session_witness" }] }), null, "a witness reads the drafts without their words")
+  assert.equal(draftWordsReaderOf({ author, personId: agent, served: [{ person_id: author, reach: null }] }), null, "a grant to start alone reads no words")
+  assert.equal(draftWordsReaderOf({ author, personId: agent, served: [{ person_id: "node:human:1789710466321:95nnhl", reach: "session_full" }] }), null, "full reach on another person's sessions is not the author's choice")
+  assert.equal(draftWordsReaderOf({ author, personId: agent, served: null }), null, "a wheel that does not answer gives nothing")
+  assert.equal(draftWordsReaderOf({ author: null, personId: author }), null)
+  assert.equal(draftWordsReaderOf({ author, personId: null }), null, "a request naming nobody reads no words")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

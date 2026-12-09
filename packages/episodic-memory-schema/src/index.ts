@@ -500,6 +500,21 @@ export {
   readEpisodeCapabilities,
 } from "./episode-capability.js"
 export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
+export {
+  FEATURE_REFERENCE_PREFIX,
+  FEATURE_NODE_KIND,
+  FEATURE_RELATIONS,
+  DEFAULT_FEATURE_RELATION,
+  FEATURE_ENTRY_KEYS,
+  isFeatureRelation,
+  featureReference,
+  featureNodeId,
+  parseFeatureRef,
+  toEpisodeFeatureEntry,
+  readEpisodeFeatures,
+  featuresDevelopedBy,
+} from "./episode-feature.js"
+export type { FeatureRef, FeatureRelation, EpisodeFeatureEntry } from "./episode-feature.js"
 
 /**
  * What an episode holds, every kind in one list: a host offers, gates or

@@ -1,0 +1,754 @@
+{
+ "entities": [
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "user_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "email",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "A factory member (a person). Owns exactly one personal scope per agent; may hold permission grants in the commons domain. Proposed model — not a settled factory record.",
+   "name": "USER"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "agent_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "user_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "A user's named agent (e.g. Guillaume's agent Iggy). Belongs to exactly one user. Acts inside its user's personal scope through the factory; may hold commons permission grants in its own right.",
+   "name": "AGENT"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "scope_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "root_path",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "short_path",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "user_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "agent_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "The user/agent namespace (spec §3): the personal prompt repository, rooted in the pattern User -> their name -> their agent's name -> free organisation below (e.g. guillaume/iggy/skills/...). In the factory's implementation routes the same scope is written in short form /u/<username>/... (Guillaume, 2026-12-06), e.g. /u/guillaume/iggy/skills/... — the segments after /u/<username>/ carry the agent name and the free organisation below it. Private by construction: no cross-user read, list, or inference. Rooted in exactly one user and one agent; the factory's access layer resolves every read and write inside the caller's own scope.",
+   "name": "PERSONAL_SCOPE"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "prompt_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "key": "uk",
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "version",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "labels",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "digest",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "scope_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "provider_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "A versioned text artefact living in a scope: name (full path, e.g. guillaume/iggy/skills/<name>), version, labels (production, latest), and the SHA-256 digest recorded at publication, stored by a provider. Identity prompts, pointer prompts, and workshop archives are all prompts. A mobile label is not an identifier; the digest and version are.",
+   "name": "PROMPT"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "entry_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "skill_name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "full_text",
+     "nullable": false,
+     "type": "text"
+    },
+    {
+     "name": "source_file",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "incident_ref",
+     "nullable": true,
+     "type": "string"
+    },
+    {
+     "name": "prompt_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "scope_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "A skill in its workshop state (spec §2.1): the full-text archived form of a SKILL.md, held in a personal scope, traceable to the loop or incident that created it. Its archived form is a PROMPT; its author source is a local file. Proposed state — workshop entries exist today as full-text prompts under guillaume/iggy/skills/ (step 7 archive).",
+   "name": "SKILL_WORKSHOP_ENTRY"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "package_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "key": "uk",
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "steward_user_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "canonical_version",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "partial",
+     "nullable": false,
+     "type": "boolean"
+    }
+   ],
+   "description": "A commons artefact (spec §2.3): SKILL.md plus supporting files in Agent Skills format, loadable by other agents and members without the author's private context. Canonical after graduation. The partial flag marks a ceremony skill whose form graduated while its seat stayed private. Proposed — only space-creation and tutorial-space-creation exist as packages in the registry's Skills section today.",
+   "name": "SKILL_PACKAGE"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "version_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "package_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "version",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "digest",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "enum:draft-proposal|published"
+    },
+    {
+     "name": "proposer_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "provenance",
+     "nullable": false,
+     "type": "text"
+    }
+   ],
+   "description": "One immutable version of a commons skill package. A contributed revision starts as draft-proposal, attributed to its proposer; only a skills_publish holder (the steward) turns it into published. Provenance — origin, incident, consent — is carried on the version.",
+   "name": "SKILL_VERSION"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "graduation_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "entry_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "package_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "graduated_on",
+     "nullable": false,
+     "type": "date"
+    },
+    {
+     "name": "approver_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "lived_in_real_use",
+     "nullable": false,
+     "type": "boolean"
+    },
+    {
+     "name": "decontextualised",
+     "nullable": false,
+     "type": "boolean"
+    },
+    {
+     "name": "actual_requester",
+     "nullable": false,
+     "type": "boolean"
+    },
+    {
+     "name": "requester",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "provenance_attached",
+     "nullable": false,
+     "type": "boolean"
+    },
+    {
+     "name": "provenance",
+     "nullable": false,
+     "type": "text"
+    },
+    {
+     "name": "partial",
+     "nullable": false,
+     "type": "boolean"
+    }
+   ],
+   "description": "The event that moves a workshop entry into the commons (spec §2.2): the four gate criteria recorded as checked booleans, the approver (a holder of skills_publish), the requester who asked for the skill, the date, and the provenance carried across. One graduation creates exactly one package. Proposed act — no graduation has yet taken place under this model; whether a workshop entry may graduate more than once (re-graduation after major revision) is an open modelling question.",
+   "name": "GRADUATION"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "grant_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "holder_type",
+     "nullable": false,
+     "type": "enum:user|agent"
+    },
+    {
+     "name": "holder_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "domain",
+     "nullable": false,
+     "type": "enum:personal|commons"
+    },
+    {
+     "name": "permission",
+     "nullable": false,
+     "type": "enum:skills_read|skills_contribute|skills_publish|skills_admin"
+    },
+    {
+     "name": "package_id",
+     "nullable": true,
+     "type": "string"
+    }
+   ],
+   "description": "Who holds what, in which domain (spec §4). The domain attribute separates the private personal domain from the commons; the commons permission family is skills_read / skills_contribute / skills_publish / skills_admin. A null package_id means the grant covers the whole commons domain; a set one scopes it to a single package (e.g. stewardship). The permission names are proposals, not settled (spec open question 1).",
+   "name": "PERMISSION_GRANT"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "provider_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "nullable": false,
+     "type": "enum:langfuse|langsmith"
+    },
+    {
+     "name": "project_ref",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "The registry behind the factory's provider-abstraction layer (spec §5): Langfuse today, LangSmith possible later. Factory users never see provider identifiers; the provider stores prompts and packages but owns no permissions. Proposed abstraction — today the registry is Langfuse, project Ceremony.",
+   "name": "PROVIDER"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "reference_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "artefact_name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "resolved_version",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "digest",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "artefact_kind",
+     "nullable": false,
+     "type": "enum:prompt|skill_package|media_asset"
+    },
+    {
+     "name": "artefact_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "How the factory API resolves an artefact (spec §5.1): name + resolved version + SHA-256 digest, with provenance recorded. Labels alone never identify — a mobile label such as production is not a persistent identifier; the digest proves 'unmodified', the resolved version proves 'most recent'. Trace records anchor productions through references to the exact prompt versions used (spec §8), and media assets are held by reference the same way.",
+   "name": "REFERENCE"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "folder_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "scope_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "purpose",
+     "nullable": true,
+     "type": "text"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "datetime"
+    }
+   ],
+   "description": "A bounded production context inside a personal scope (spec §8, Eva Eight test case): a named folder that groups the prompts, media assets, segment maps and trace records of a line of productions — e.g. eva8/ at /u/guillaume/iggy/eva8/, holding the prompt layers and productions of the Eva Eight Symphony multi-voice work. The personal scope (§3) is a namespace; a production folder is a grouping object inside it. Proposed — production folders exist today as working folders (the Eva Eight production folder, 2026-12-07), not yet as registry objects.",
+   "name": "PRODUCTION_FOLDER"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "asset_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "nullable": false,
+     "type": "enum:audio|text|other"
+    },
+    {
+     "key": "uk",
+     "name": "digest",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "duration_seconds",
+     "nullable": true,
+     "type": "integer"
+    },
+    {
+     "name": "storage_ref",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "folder_id",
+     "nullable": true,
+     "type": "string"
+    }
+   ],
+   "description": "A binary or source artefact of a production, held BY REFERENCE beside the prompts — never inside a prompt (spec §8): name, kind, the SHA-256 digest recorded when it was produced, its duration where it has one, and a storage reference saying where the bytes live. The registry model names and digests assets; it does not store their content. In the Eva Eight case: the combined MP3 (7 min 12 s), the 17 segment MP3s, and the source text. Proposed — where assets live is open question 9.",
+   "name": "MEDIA_ASSET"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "map_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "production_ref",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "segment_count",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "folder_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "The structured production data of one segmented production (spec §8): which production it maps, and how many segments it has. Neither a prompt nor an asset — the map is data about a production's shape, and its segments are SEGMENT rows. In the Eva Eight case: the map of Part 2, 17 segments p2-01...p2-17 joined with 0.8 s silences. Proposed.",
+   "name": "SEGMENT_MAP"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "segment_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "label",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "ordinal",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "duration_seconds",
+     "nullable": false,
+     "type": "integer"
+    },
+    {
+     "name": "persona",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "asset_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "map_id",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "One individually addressable segment of a segmented production (spec §8): its production-local identifier in the p2-01 style, its ordinal position, its duration, the persona who speaks it, and the media asset it is realised as — so a segment can be cited, re-made, or assembled without touching the combined production file. In the Eva Eight case each segment is under 50 seconds of speech. Proposed.",
+   "name": "SEGMENT"
+  },
+  {
+   "attributes": [
+    {
+     "key": "pk",
+     "name": "trace_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "folder_id",
+     "nullable": false,
+     "type": "string"
+    },
+    {
+     "name": "scenario",
+     "nullable": false,
+     "type": "enum:1|2|3"
+    },
+    {
+     "name": "verdict",
+     "nullable": false,
+     "type": "text"
+    },
+    {
+     "name": "recorded_at",
+     "nullable": false,
+     "type": "datetime"
+    },
+    {
+     "name": "recorded_by",
+     "nullable": false,
+     "type": "string"
+    }
+   ],
+   "description": "A data instance recorded for one production (spec §8) — not a prompt: the folder's trace-record prompt layer holds the INSTRUCTIONS for recording one; this entity is the record itself. It carries the scenario class (1 = something great we want to reproduce; 2 = works, but slow; 3 = errors), the human verdict (in the Eva Eight case, Guillaume's: production-ready as-is), when it was recorded and by whom. Its trust rests on its ANCHOR relationship to REFERENCE rows: the exact prompt versions used, resolved by name + version + digest — without the anchor, reproduction is guesswork. Proposed — who may write one is open question 10.",
+   "name": "TRACE_RECORD"
+  }
+ ],
+ "relationships": [
+  {
+   "cardinality": "1:N",
+   "from": "USER",
+   "label": "has (a user may have more than one named agent; every agent belongs to exactly one user, mandatory)",
+   "to": "AGENT"
+  },
+  {
+   "cardinality": "1:1",
+   "from": "USER",
+   "label": "owns (exactly one personal scope per user-agent pairing; the scope is the user's personal prompt repository, private by construction)",
+   "to": "PERSONAL_SCOPE"
+  },
+  {
+   "cardinality": "1:1",
+   "from": "AGENT",
+   "label": "is rooted in (the scope's root is this agent's name under its user's name; exactly one scope per agent)",
+   "to": "PERSONAL_SCOPE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PERSONAL_SCOPE",
+   "label": "contains (every prompt in the scope lives under the scope root; free organisation below the root)",
+   "to": "PROMPT"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PERSONAL_SCOPE",
+   "label": "holds (workshop entries exist only inside a personal scope — never in the commons, never in another user's scope)",
+   "to": "SKILL_WORKSHOP_ENTRY"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PROMPT",
+   "label": "is the archived form of (each workshop entry is archived as exactly one full-text prompt in its personal scope — the step 7 archive; the prompt freezes as birth record and pointer if the entry graduates)",
+   "to": "SKILL_WORKSHOP_ENTRY"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "SKILL_WORKSHOP_ENTRY",
+   "label": "undergoes (a workshop entry moves to the commons only through a graduation event; in this model an entry is graduated at most once — re-graduation after major revision is an open modelling question)",
+   "to": "GRADUATION"
+  },
+  {
+   "cardinality": "1:1",
+   "from": "GRADUATION",
+   "label": "creates (one graduation creates exactly one commons package; the package does not exist before the gate is passed)",
+   "to": "SKILL_PACKAGE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "USER",
+   "label": "approved by (the approver is a user holding skills_publish — in the first instance the skill's steward; approval is an explicit act, never automatic)",
+   "to": "GRADUATION"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "SKILL_PACKAGE",
+   "label": "has (every package has one or more immutable versions; exactly one published version is canonical at a time)",
+   "to": "SKILL_VERSION"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "USER",
+   "label": "stewarded by (each commons package has exactly one steward — normally its author — who reviews proposed revisions and approves graduations; stewardship transfer by skills_admin is recorded in provenance)",
+   "to": "SKILL_PACKAGE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PROVIDER",
+   "label": "stores (the provider holds the prompt artefact behind the factory's abstraction; provider identity and project structure are invisible to factory users)",
+   "to": "PROMPT"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PROVIDER",
+   "label": "stores (the provider holds the commons package in its Skills section; the same package must be storable by a different provider adapter without changing factory routes or permissions)",
+   "to": "SKILL_PACKAGE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PROMPT",
+   "label": "resolved by (the factory API resolves a prompt by a reference carrying its name, resolved version and digest — never by label alone)",
+   "to": "REFERENCE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "SKILL_VERSION",
+   "label": "resolved by (a commons skill is shared and cited by reference to a resolved version, never by a regenerated copy)",
+   "to": "REFERENCE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "USER",
+   "label": "holds (a user may hold grants in either domain; a personal-domain grant reaches only that user's own scope, a commons grant reaches only the commons)",
+   "to": "PERMISSION_GRANT"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "AGENT",
+   "label": "holds (an agent may hold grants in its own right, acting inside its user's personal scope and, in the commons, under the same contribute/publish rules as a user)",
+   "to": "PERMISSION_GRANT"
+  },
+  {
+   "cardinality": "N:M",
+   "from": "PERMISSION_GRANT",
+   "label": "applies to (a grant with no package named covers the whole commons domain; a grant naming a package scopes it to that package, e.g. stewardship)",
+   "to": "SKILL_PACKAGE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PERSONAL_SCOPE",
+   "label": "contains (production folders live inside exactly one personal scope, under its free organisation — e.g. eva8/ under /u/guillaume/iggy/; a production folder never spans scopes)",
+   "to": "PRODUCTION_FOLDER"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PRODUCTION_FOLDER",
+   "label": "groups (the folder groups its prompt layers as one production context — in the Eva Eight case the 8 layers under guillaume/iggy/eva8/; grouping is not containment in the scope sense, the prompts also live in the scope)",
+   "to": "PROMPT"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PRODUCTION_FOLDER",
+   "label": "holds by reference (the folder's media assets — combined file, segment files, source text — are held by name + digest + storage reference beside the prompts, never inside them)",
+   "to": "MEDIA_ASSET"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PRODUCTION_FOLDER",
+   "label": "carries (a production folder may hold one segment map per segmented production it contains)",
+   "to": "SEGMENT_MAP"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "SEGMENT_MAP",
+   "label": "has (the map's segments in ordinal order; every segment belongs to exactly one map, mandatory)",
+   "to": "SEGMENT"
+  },
+  {
+   "cardinality": "1:1",
+   "from": "SEGMENT",
+   "label": "is realised as (each segment is exactly one individually addressable media asset, citable and re-makeable apart from the combined production file)",
+   "to": "MEDIA_ASSET"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "PRODUCTION_FOLDER",
+   "label": "is documented by (each production in the folder may carry trace records — one per production run or per assessed attempt; the record is data, written at or after the production)",
+   "to": "TRACE_RECORD"
+  },
+  {
+   "cardinality": "N:M",
+   "from": "TRACE_RECORD",
+   "label": "is anchored by (THE ANCHOR: the trace record links its production to the exact prompt versions and skill versions used, each resolved as a REFERENCE carrying name + resolved version + SHA-256 digest; a trace without anchor references does not support reproduction)",
+   "to": "REFERENCE"
+  },
+  {
+   "cardinality": "1:N",
+   "from": "MEDIA_ASSET",
+   "label": "is held by reference (an asset is cited by a reference carrying its name and SHA-256 digest; the digest proves the asset is the one the production used, the storage reference says where its bytes live)",
+   "to": "REFERENCE"
+  }
+ ],
+ "settings": {
+  "description": "PROPOSED DRAFT — entity-relationship model for user-scoped prompt repositories and skill management in packages/llmops, drawn by Iggy 2026-12-06 for discussion; companion to issue jgwill/Miadi #1206 and to the draft specification of the same date (factory-skill-management-spec-draft-261206.md); to sit inside the specification PR for #1206 so it can be opened in the loom (Loomino / Stateloom designer, ?doc=<path>.erdf.json) and previewed on the coming Weaverbird canvas subdomain, pointed at and corrected together — not the settled model.",
+  "name": "factory-skill-management",
+  "namespace": "miadi.llmops",
+  "notes": "Format: ERDF (jgwill/smcraft Spec 80, .erdf.json). Namespace 'miadi.llmops' is PROPOSED — it names the home package (packages/llmops in jgwill/Miadi, verified 2026-12-06: address, keys, labels, vocabulary, rehydrate, screenwalk-questions, episode-video, missions, decisions, cli — no skills module yet); it is not a settled namespace. Personal scope: the pattern is User -> their name -> their agent's name -> free organisation below (today's guillaume/iggy/... convention in Langfuse, project Ceremony); in the factory's implementation routes the same scope is written in short form /u/<username>/... (Guillaume, 2026-12-06), e.g. /u/guillaume/iggy/skills/... . NOT MODELLED, recorded here because a non-relation is not a relationship: the factory's institutional scope is NOT an entity in this drawing. It is a third scope, distinct from the personal scope and the commons, and its naming is the factory's older open question Q1 — miadi-factory/... versus miadi/<area>/..., undecided since 2026-11-14 — carried as open question 8 in the companion specification, not drawn here. Likewise no cross-user relation to a PERSONAL_SCOPE exists, ever: another member cannot read, list, or infer the contents of someone else's personal scope, and sharing happens only by a GRADUATION moving an artefact into the commons, never by opening a personal scope wider. MEMORY.md is not an artefact in this model at all: it is excluded from the registry entirely (Guillaume's decision, 2026-12-04; the registry prompt that once held it was deleted and verified absent). The companion Markdown file factory-skill-management-erd-draft-261206.md is superseded as a diagram by this ERDF and remains only as reading notes. EVA EIGHT TEST CASE (2026-12-07, spec §8): the model was revised against a real production folder — the Eva Eight Symphony Part 2 multi-voice production (8 prompt layers under guillaume/iggy/eva8/, a combined MP3 of 7 min 12 s plus 17 segment MP3s p2-01...p2-17, a source text, and Guillaume's verdict: production-ready as-is; trace scenario 1 — something great we want to reproduce). Five entities were added by that revision, one or two lines of rationale each: PRODUCTION_FOLDER — the spec's scope is a namespace, but a production is a bounded grouping of prompts + assets + map + traces and needs an object of its own. MEDIA_ASSET — the model held text only; a production's MP3s and source text are binary assets held by reference (name + digest + storage reference), never inside a prompt. SEGMENT_MAP and SEGMENT — the segment list (identifiers, order, durations, persona, voice) is structured production data, neither prompt nor asset. TRACE_RECORD — a trace is a data instance per production (scenario class, human verdict), not the prompt that instructs recording one; its ANCHOR relationship to REFERENCE rows is what makes a production reproducible."
+ }
+}

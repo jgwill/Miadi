@@ -126,11 +126,15 @@ def test_snapshot_before_skips_the_empty_snapshots_taken_while_tmux_was_down(tmp
 def test_plan_resumes_other_kinds_by_their_rule_and_skips_a_kind_without_one() -> None:
     pi = _terminal("pi", 0, 0, "running", "p1")
     pi["agent"].update(kind="pi", argv=["node", "/bin/pi", "--session-dir", "/s", "hello"])
-    codex = _terminal("gone", 0, 0, "running", "c1")
-    codex["agent"].update(kind="codex", argv=["codex"])
-    steps = {s.session_id: s for s in plan({"terminals": [pi, codex]}, {("pi", 0, 0): _pane("pi", 0, 0)}, LAUNCHERS)}
+    codex = _terminal("codex", 0, 0, "running", "c1")
+    codex["agent"].update(kind="codex", argv=["codex", "-m", "gpt-5.5", "fix the bug"])
+    gemini = _terminal("gone", 0, 0, "running", "g1")
+    gemini["agent"].update(kind="gemini", argv=["gemini"])
+    panes = {("pi", 0, 0): _pane("pi", 0, 0), ("codex", 0, 0): _pane("codex", 0, 0)}
+    steps = {s.session_id: s for s in plan({"terminals": [pi, codex, gemini]}, panes, LAUNCHERS)}
     assert (steps["p1"].action, steps["p1"].command) == ("relaunch", "pi --session-dir /s --session p1")
-    assert (steps["c1"].action, steps["c1"].reason, steps["c1"].create) == ("skip", "no resume rule for codex", "")
+    assert (steps["c1"].action, steps["c1"].command, steps["c1"].how) == ("relaunch", "codex resume -m gpt-5.5 c1", "codex rule")
+    assert (steps["g1"].action, steps["g1"].reason, steps["g1"].create) == ("skip", "no resume rule for gemini", "")
 
 
 def test_a_missing_window_is_created_through_the_session_id_because_a_name_may_hold_colons() -> None:

@@ -9,6 +9,10 @@ export async function sessionGate() {
 export async function factorySeatDenied() {
   return null
 }
+export async function startGate() {
+  const { ok, viewer, account, other } = open()
+  return { ok, viewer, account, other }
+}
 export function gateDecision() {
   return "allow"
 }

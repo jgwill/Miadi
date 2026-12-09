@@ -16,13 +16,14 @@ import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audien
 import { mayWrite } from "@/lib/api-access"
 import { riseLocalPath } from "@miadi/inquiry-weave"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parsePersonUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFeatureUri, parseFoundationUri, parseMiadiChronicleUri, parsePersonUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { personInfoOf } from "@/lib/person-info"
 import { tmuxInfoOf } from "@/lib/tmux-info"
 import { shownAccounts } from "@/lib/cockpit-accounts"
 import { listingSourcesFor } from "@/lib/cockpit-viewer"
 import { identityOf } from "@/lib/identity"
 import { capabilityInfoOf } from "@/lib/capability-info"
+import { featureInfoOf } from "@/lib/feature-info"
 import { requireApiAccess } from "@/lib/api-access"
 import { artefactInfoOf, reviewHolderCount, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
 import { foundationInfoOf } from "@/lib/foundations"
@@ -43,7 +44,7 @@ import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 export const dynamic = "force-dynamic"
 
 const USAGE = {
-  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing:, miadi-capability:, miadi-tmux:, miadi-person: or rise:// URI>",
+  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing:, miadi-capability:, miadi-feature:, miadi-tmux:, miadi-person: or rise:// URI>",
   example:
     "/api/chronicle/resolve?uri=" +
     encodeURIComponent("miadi-chronicle://092/126?mood=soft#scene=river"),
@@ -108,6 +109,15 @@ export async function GET(request: NextRequest) {
     const detail = (await requireApiAccess(request, { readOnly: true })) === null
     const info = capabilityInfoOf(capability, { detail })
     return NextResponse.json({ ok: info.exists, uri: capability.uri, canonical: capability.canonical, artefact: info })
+  }
+
+  // A feature (jgwill/medicine-wheel#195): whether the owner hub holds its row and its page, for any reader;
+  // what the row says and its stage only for a reader the registry's read tier admits.
+  const feature = parseFeatureUri(uri)
+  if (feature) {
+    const detail = (await requireApiAccess(request, { readOnly: true })) === null
+    const info = await featureInfoOf(feature, { detail })
+    return NextResponse.json({ ok: info.exists, uri: feature.uri, canonical: feature.canonical, artefact: info })
   }
 
   // An artefact (notebook, prototype, decomposition, review, tracing resource) or a spec (jgwill/Miadi#769):

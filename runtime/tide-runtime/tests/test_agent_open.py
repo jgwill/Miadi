@@ -125,8 +125,8 @@ def test_a_session_whose_folder_is_gone_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_kind_no_rule_resumes_is_refused_with_the_reason(tmp_path: Path) -> None:
-    plan = plan_for(bindings(tmp_path, start(agent="codex", argv=["codex"])))
-    assert plan.state == REFUSED and plan.reason == "no resume rule for codex"
+    plan = plan_for(bindings(tmp_path, start(agent="gemini", argv=["gemini"])))
+    assert plan.state == REFUSED and plan.reason == "no resume rule for gemini"
 
 
 def test_a_name_without_tmux_comes_from_the_session_name_made_safe(tmp_path: Path) -> None:

@@ -116,6 +116,16 @@ alias vcnarrative_stcmastery_MiadiEDAWebhook_list="cnarrative list --memory-path
 alias cdmc="cd $MIADI_CHRONICLE_ROOT && ls -ltra"
 alias cdmcs="cd $MIADI_CHRONICLE_ROOT/_staging_for_new_episodes && ls -ltra"
 alias cdmiao="cd $MIADI_ORCHESTRATION_KIT_ROOT && ls -ltra"
+#cd to the jgwill/medicine-wheel repo clone so that we are capable to get there as well as managing a fork
+# if not defined MW_REPO_OWNER
+if [ -z "$MW_REPO_OWNER" ];then
+	export MW_REPO_OWNER="jgwill"
+fi
+#if not defined MW_REPO_NAME
+if [ -z "$MW_REPO_NAME" ];then
+	export MW_REPO_NAME="medicine-wheel"
+fi
+alias cdmwr="cd $MIADI_REPOS_ROOT/$MW_REPO_OWNER/$MW_REPO_NAME && ls -ltra"
 
 alias cdmiadeb="cd $MIADI_ORCHESTRATION_KIT_ROOT/packages/miadi/deb && tree && echo 'Debian Miadi Installation Part of the Infrastructre Project' && echo '  Ref: jgwill/miadi-orchestration-kit#55'"
 
@@ -181,7 +191,7 @@ alias claudemietteinsight='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudemiette
 alias cdminoceremonydir="cd $MIADI_MINO_UUID_CEREMONIES_DIR || echo 'Failed to cd to $MIADI_MINO_UUID_CEREMONIES_DIR, are you on gaia... contribute to addressing the question on relating this machine ($HOSTNAME) and gaia by filling an issue in jgwill/gaia knowing that it will steer Mino-Bimaadizi-Daa for triage of your issue and potentially delegate that work to another agent for the work to advance so make sure to supply adequate means to reach you....'"
 
 #
-alias miadi-review-download-all="python /a/src/Miadi-18/packages/review-service/skills/miadi-review/scripts/miadi_review.py download-all"
+alias miadi-review-download-all='python "${MIADI_DOTAGENTS_ROOT:-$HOME/.agents}/skills/miadi-review/scripts/miadi_review.py" download-all'
 
 alias csmiadi="cdmiadi" #alias so my mistake does what I want ;)
 
