@@ -496,6 +496,43 @@ export type {
 } from "./screenwalk-assets.js"
 
 /**
+ * Iggy's Portal, its audience projections (jgwill/Miadi#1243): Type A public (a function only), Type B witness and
+ * Type C contributor, each a view built by allow-list over one registration record and its follow-ups. Its type codes
+ * (A, B, C) are not re-exported here: the asset manifest (jgwill/Miadi#1240) declares the same three and exports them.
+ */
+export {
+  DEFAULT_AUDIENCE_LABELS,
+  AUDIENCE_HELD,
+  WITNESS_OUTCOMES,
+  OUTCOME_OF,
+  WITNESS_EXCLUDED,
+  CONTRIBUTOR_EXCLUDED,
+  MANIFEST_HELD,
+  audienceLabels,
+  nameForms,
+  unsettledNames,
+  unsettledNamesIn,
+  followUpOutcome,
+  followUpWorking,
+  witnessView,
+  contributorView,
+  publicView,
+} from "./screenwalk-audience.js"
+export type {
+  WitnessOutcome,
+  ProvenanceName,
+  ManifestPart,
+  WitnessInput,
+  ContributorRef,
+  ContributorInput,
+  AudienceAssignment,
+  PublicRenderingDecision,
+  AHold,
+  PublicShortInput,
+  PublicInput,
+} from "./screenwalk-audience.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */
