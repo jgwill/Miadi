@@ -339,6 +339,12 @@ export function wheelFailure(err: unknown, where: string): NextResponse {
     console.error(`[${where}] ${err.message}`);
     return NextResponse.json({ error: err.message, store: "chronicle-wheel" }, { status: err.status });
   }
+  // The client's wait also covers the body: a long answer cut in the middle arrives here as the
+  // runtime's own TimeoutError, not as the client's error (jgwill/Miadi#1254).
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    console.error(`[${where}] the wheel did not finish its answer: ${err.message}`);
+    return NextResponse.json({ error: "The wheel did not finish its answer in time", store: "chronicle-wheel" }, { status: 504 });
+  }
   console.error(`[${where}] error:`, err);
   return NextResponse.json({ error: `Failed: ${where}` }, { status: 500 });
 }

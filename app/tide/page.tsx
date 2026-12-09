@@ -69,6 +69,13 @@ const TIDE_PAGE_CSS = `
 .tide-fault-reread { flex: 0 0 auto; width: 34px !important; height: 34px !important; margin-left: auto; }
 .tide-head__spin { animation: tide-head-spin 1s linear infinite; }
 @keyframes tide-head-spin { to { transform: rotate(360deg) } }
+/* One line while the cockpit reads: the list below stays in view (jgwill/Miadi#1254). */
+.tide-reach { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin: 8px 0; border: 1px solid #2a2418; border-radius: 8px; background: #14120d; color: #c9bfa8; font-family: monospace; font-size: 12px; }
+.tide-reach__dial { flex: 0 0 auto; }
+.tide-reach__needle { transform-origin: 12px 12px; animation: tide-head-spin 1.6s linear infinite; }
+.tide-reach__blip { animation: tide-reach-blip 1.6s ease-in-out infinite; }
+@keyframes tide-reach-blip { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+.tide-reach__secs { margin-left: auto; color: #8a8270; font-variant-numeric: tabular-nums; }
 .tide-head__glyphs { display: inline-flex; align-items: center; }
 .tide-head__break { display: none; }
 
@@ -289,7 +296,7 @@ const TIDE_PAGE_CSS = `
 @keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
 @keyframes tide-fade { from { opacity: 0 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
-  .tide-detail, .tide-scrim, .tide-head__spin { animation: none; }
+  .tide-detail, .tide-scrim, .tide-head__spin, .tide-reach__needle, .tide-reach__blip { animation: none; }
 }
 `
 
@@ -374,6 +381,13 @@ type TideFetchResult<T> =
  * refresh button disabled for good, which reads as an empty cockpit (jgwill/Miadi#1031).
  */
 const TIDE_FETCH_TIMEOUT_MS = 25_000
+/**
+ * How long a cockpit read keeps asking before its fault is shown. A phone drops a request when it
+ * sleeps or changes network ("Load failed"), and the server can take tens of seconds while the
+ * wheel answers who is looking. Both pass: the cockpit asks again quietly, and says the fault only
+ * when this much time has gone by without an answer (jgwill/Miadi#1254).
+ */
+const REACH_PATIENCE_MS = 90_000
 /** The pane list is read again this often while the page is in view (jgwill/Miadi#1031). */
 const LIVE_CONTEXT_MS = 30_000
 /** While the list is behind a draft that launches or just became a session (jgwill/Miadi#1082). */
@@ -436,6 +450,54 @@ async function tideFetch<T>(url: string, init?: RequestInit, timeoutMs = TIDE_FE
     return { ok: false, body, kind: "malformed", status: res.status, message: `${url} did not answer JSON` }
   }
   return { ok: true, data: body as T, headers: res.headers }
+}
+
+/** A fault worth asking again: no answer at all, or a gateway's answer while the server restarts. */
+function passing(f: TideFault): boolean {
+  return f.kind === "network" || (f.kind === "server" && f.status !== null && f.status in GATEWAY_STATUS)
+}
+
+/**
+ * A GET that asks again after a passing fault until it is answered or REACH_PATIENCE_MS has gone
+ * by since `since`. One try may use all the time left: a slow answer is still an answer. `wanted`
+ * ends the asking when a newer refresh has taken over. A refusal or a server's own error is said
+ * at once; only writes are never asked twice, so this is for reads alone.
+ */
+async function tideRead<T>(url: string, since = Date.now(), wanted: () => boolean = () => true): Promise<TideFetchResult<T>> {
+  const end = since + REACH_PATIENCE_MS
+  let pause = 2_000
+  for (;;) {
+    const r = await tideFetch<T>(url, undefined, Math.max(5_000, end - Date.now()))
+    if (r.ok || !passing(r) || !wanted()) return r
+    if (Date.now() + pause >= end) {
+      return { ...r, message: `${r.message} (asked for ${Math.round((Date.now() - since) / 1000)} s)` }
+    }
+    await new Promise(resolve => setTimeout(resolve, pause))
+    if (!wanted()) return r
+    pause = Math.min(pause * 2, 10_000)
+  }
+}
+
+/** The one line said while the cockpit reads: a small dial, what it is doing, the seconds so far. */
+function Reaching({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1_000)
+    return () => clearInterval(t)
+  }, [])
+  const secs = Math.max(0, Math.floor((now - since) / 1000))
+  return (
+    <div className="tide-reach" role="status" aria-live="polite">
+      <svg className="tide-reach__dial" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" fill="none" stroke="#3a3326" strokeWidth="1.8" />
+        <path d="M12 2.5v2.2M21.5 12h-2.2M12 21.5v-2.2M2.5 12h2.2" stroke="#5a4f3a" strokeWidth="1.6" strokeLinecap="round" />
+        <path className="tide-reach__needle" d="M12 12V5" stroke="#d4a843" strokeWidth="2" strokeLinecap="round" />
+        <circle className="tide-reach__blip" cx="12" cy="12" r="2" fill="#d4a843" />
+      </svg>
+      <span>{secs < 10 ? "Reading the cockpit" : "Still reading the cockpit: the server or the phone's connection is slow"}</span>
+      <span className="tide-reach__secs">{secs} s</span>
+    </div>
+  )
 }
 
 /**
@@ -862,14 +924,16 @@ export default function TideLivePage() {
   const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
   const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
+  // When the read the person is waiting on began; null when none is out.
+  const [readingSince, setReadingSince] = useState<number | null>(null)
   // Whether the first inventory read has happened: only it may honour the link's `fresh=1`.
   const freshSpent = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
   // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
   const [teams, setTeams] = useState<TeamsAnswer | null>(null)
-  const loadTeams = useCallback(() => {
-    tideFetch<TeamsAnswer>("/api/tide/teams").then(r => {
+  const loadTeams = useCallback((since?: number, wanted?: () => boolean) => {
+    tideRead<TeamsAnswer>("/api/tide/teams", since, wanted).then(r => {
       if (r.ok && r.data && typeof r.data.sessions === "object") setTeams(r.data)
     })
   }, [])
@@ -1223,10 +1287,11 @@ export default function TideLivePage() {
   }, [])
 
   // Health, herdr, the live terminal inventory and the teams: read beside the pane list, never awaited.
-  const loadRest = useCallback(() => {
+  const loadRest = useCallback((since: number, wanted: () => boolean) => {
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
-    tideFetch<HealthData>("/api/tide/health").then(r => {
+    tideRead<HealthData>("/api/tide/health", since, wanted).then(r => {
+      if (!wanted()) return
       if (r.ok && isHealthData(r.data)) { setHealth(r.data); setHealthFault(null) }
       else {
         setHealth(null)
@@ -1240,7 +1305,8 @@ export default function TideLivePage() {
     // `available: false`, and that is a fact about the herd worth keeping. A 401
     // carries no such fact and must never be read as one — being refused a look
     // is not the same as looking and finding nothing.
-    tideFetch<HerdrInventoryData>("/api/tide/herdr").then(r => {
+    tideRead<HerdrInventoryData>("/api/tide/herdr", since, wanted).then(r => {
+      if (!wanted()) return
       if (r.ok) { setHerdr(r.data); setHerdrFault(null); return }
       const b = r.body as HerdrInventoryData | null
       if (r.kind !== "auth" && b && typeof b.available === "boolean") {
@@ -1258,7 +1324,8 @@ export default function TideLivePage() {
     // new URL in an insertion effect, after the render and before this effect.
     const fresh = !freshSpent.current && new URLSearchParams(window.location.search).get("fresh") === "1"
     freshSpent.current = true
-    tideFetch<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`).then(r => {
+    tideRead<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`, since, wanted).then(r => {
+      if (!wanted()) return
       if (r.ok && Array.isArray(r.data)) {
         setTerminals(r.data)
         setTerminalsFault(null)
@@ -1271,20 +1338,27 @@ export default function TideLivePage() {
         setTerminalsMeta(null)
       }
     })
-    loadTeams()
+    loadTeams(since, wanted)
   }, [loadTeams])
 
   // One read at a time: the live refresh below skips a turn while a read is still out.
   const contextInFlight = useRef(false)
+  // A refresh pressed while a read is out takes over: the older read stops asking and its answer is dropped.
+  const readGen = useRef(0)
   const loadContext = useCallback(async (quiet = false, panesOnly = false) => {
     if (quiet && contextInFlight.current) return
+    const gen = ++readGen.current
+    const wanted = () => readGen.current === gen
+    const since = Date.now()
     contextInFlight.current = true
     if (!quiet) {
       setLoading(true)
       setError(null)
+      setReadingSince(since)
     }
-    if (!panesOnly) loadRest()
-    const r = await tideFetch<ContextSnapshot>("/api/tide/context")
+    if (!panesOnly) loadRest(since, wanted)
+    const r = await tideRead<ContextSnapshot>("/api/tide/context", since, wanted)
+    if (!wanted()) return
     if (r.ok && isContextSnapshot(r.data)) {
       setSnapshots(prev => ({ current: r.data, previous: prev.current }))
       setError(null)
@@ -1295,6 +1369,7 @@ export default function TideLivePage() {
     }
     contextInFlight.current = false
     setLoading(false)
+    setReadingSince(null)
   }, [loadRest])
 
   useEffect(() => { loadContext() }, [loadContext])
@@ -1516,7 +1591,6 @@ export default function TideLivePage() {
             void loadContext()
             setDraftsReload(n => n + 1)
           }}
-          disabled={loading}
           className="tide-head__refresh miadi-press"
           title="Read the panes and the drafts again"
           aria-label="Read the panes and the drafts again"
@@ -1529,6 +1603,8 @@ export default function TideLivePage() {
 
       {openSeat && <CompanionOpener seat={openSeat} />}
 
+      {loading && readingSince !== null && <Reaching key={readingSince} since={readingSince} />}
+
       {error && snapshot && (
         <div className="tide-banner" role="alert" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ff7b72", display: "flex", gap: 8, alignItems: "flex-start" }}>
           <TriangleAlert size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
@@ -1539,7 +1615,6 @@ export default function TideLivePage() {
           <button
             type="button"
             onClick={() => void loadContext()}
-            disabled={loading}
             className="tide-head__refresh tide-fault-reread miadi-press"
             title="Read the pane list again now"
             aria-label="Read the pane list again now"
@@ -1788,12 +1863,6 @@ export default function TideLivePage() {
             </div>
           )}
 
-          {loading && !snapshot && (
-            <div style={{ textAlign: "center", padding: "60px 0", color: "#959595", fontFamily: "monospace", fontSize: 13 }}>
-              running tide context…
-            </div>
-          )}
-
           {/* No list was ever read: the fault takes the panel, so an empty column is never
               what a failing server looks like (jgwill/Miadi#1031). */}
           {!loading && !snapshot && error && (
@@ -1809,7 +1878,6 @@ export default function TideLivePage() {
               <button
                 type="button"
                 onClick={() => void loadContext()}
-                disabled={loading}
                 className="tide-head__refresh tide-fault-reread miadi-press"
                 title="Read the pane list again now"
                 aria-label="Read the pane list again now"
