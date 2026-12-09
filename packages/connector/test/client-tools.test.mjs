@@ -17,7 +17,7 @@ import { ClientLists, RECORDING_SINCE, TOOL_ADDED, clientKeyOf, emptyClientTools
 const ADMIN = "person-token-admin-0123456789abcdef";
 const PEOPLE = { [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const NEW = ["get_screenwalk", "list_screenwalks", "request_screenwalk_review"];
+const NEW = ["get_screenwalk", "list_screenwalks", "request_screenwalk_review", "share_research_artifact", "withdraw_research_share"];
 /** The tools a list fetched from 0.1.43 holds: the last version before lists were compared. Never edited. */
 const BEFORE_0_1_44 = [
   "get_capabilities", "get_context", "list_circles", "get_circle",
@@ -138,7 +138,7 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
   assert.equal(ct.list_fetched_at_version, "unknown");
   assert.equal(ct.list_fetched_at, null);
   assert.equal(ct.missing_from_your_list, "unknown", "with no list to compare, nothing is said to be missing");
-  assert.deepEqual(ct.added_by_version, { "0.1.44": NEW });
+  assert.deepEqual(ct.added_by_version, { "0.1.44": NEW.slice(0, 3), "0.1.46": NEW.slice(3) });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);
   assert.match(ct.refresh, /^For a person: restart or reconnect the client/);

@@ -146,6 +146,9 @@ export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: str
     },
   },
   list_screenwalks: { since: "0.1.44" },
+  // No older tool shares a shelf report: link_records shares a ledger record, never the document (jgwill/Miadi#1237).
+  share_research_artifact: { since: "0.1.46" },
+  withdraw_research_share: { since: "0.1.46" },
   request_screenwalk_review: {
     since: "0.1.44",
     meanwhile: {

@@ -23,7 +23,7 @@ Call `get_capabilities` first. It names the signed-in person, their Miadi API ti
 | kind | tools |
 |---|---|
 | reads | `get_capabilities` `get_context` `list_circles` `get_circle` `list_sessions` `search_sessions` `get_session` `get_evidence` `list_episode_comments` `read_episode_file` `get_evaluations` `get_narrative_beats` `review_lookup` `review_versions` `review_transcript_status` `get_screenwalk` `list_screenwalks` `handoff_status` `list_records` `get_run_result` `mission_status` `provider_capabilities` `mission_model_preflight` `search` `fetch` `list_research_artifacts` `read_research_artifact` |
-| contributions | `ensure_review_transcript` `append_observation` `comment_on_episode` `open_inquiry` `link_records` `propose_narrative_beat` `record_evaluation` `register_source_intent` `record_handoff` `update_handoff` `prepare_calendar_event` `save_research` |
+| contributions | `ensure_review_transcript` `append_observation` `comment_on_episode` `open_inquiry` `link_records` `propose_narrative_beat` `record_evaluation` `register_source_intent` `record_handoff` `update_handoff` `prepare_calendar_event` `save_research` `share_research_artifact` `withdraw_research_share` |
 | requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_session_steer` `revoke_session_steering` `request_review_operation` `request_screenwalk_review` `request_deep_diver` `link_review_to_episode` `request_inquiry_episode` |
 | decisions in the conversation | `show_decisions` (cards), `decide_request` (called by the card only) |
 
@@ -90,6 +90,24 @@ The Review Service itself stores no source relation, and the registry has no rel
 
 A step that asks for a review when a screenwalk is registered would call `request_screenwalk_review` from Miadi's registry door, after the registration lands, with the registrant's token (`lib/connector-tool.ts` `callConnectorTool`). That step is not built.
 
+
+### Delivering a report to its readers
+
+A report on the inquiry shelf is private to its owner until the owner names who reads it (jgwill/Miadi#1237). Three tools do it, and all three go through Miadi's own share door (`/api/research/reports/{folder}/shares`, jgwill/Miadi#1005) as the signed-in owner, so the app, its API and the connector keep one rule and one record: the folder's `.weave.yaml`, committed and pushed in the shelf's repository. The connector keeps no copy.
+
+- `save_research` takes `audience: { circles, people }`. The report is saved first, then shared with each. Its `refs` are what it cites and never grant access.
+- `share_research_artifact { artefact, circles, people }` shares a report the caller owns. A circle (one the owner sits in) is read by its members for as long as they sit in it, a person until the share is withdrawn. A person is told by email, a circle's members on the circle's page. Sharing again changes nothing and tells no one twice.
+- `withdraw_research_share { artefact, circles, people }` ends a share. It stays in the record, marked withdrawn.
+
+Each answer keeps its states apart: `deliveries` (per circle or person: `shared`, `already_shared`, `withdrawn`, `not_shared`, `refused` or `failed`, the commit's state and the notice), `read_back` (whether Miadi's door holds each share after the call), `state` (`saved_only`, `delivered`, `withdrawn`, `partial`, `not_delivered`) and `participant_access`, which only a reader's own read verifies (`read_research_artifact`, `list_research_artifacts scope shared`, or `/research` in Miadi). One target's refusal does not stop the next, and the answer names each.
+
+An episode, a ceremony or a session is not an audience. Which circles an episode's audience admits is held on jgwill/Miadi#1237, so `miadi-chronicle://590`, `590` or `episode-590` is refused as `held` before anything changes. Name the circle by its id instead (an episode's Root Circle is listed by `list_circles`).
+
+```json
+{ "name": "share_research_artifact", "arguments": { "artefact": "inquiry-artefact:<folder>", "circles": ["circle:<id>"], "people": ["node:human:<id>"] } }
+{ "name": "withdraw_research_share", "arguments": { "artefact": "<folder>", "people": ["node:human:<id>"] } }
+{ "name": "save_research", "arguments": { "title": "…", "markdown": "…", "refs": ["miadi-chronicle://590"], "audience": { "circles": ["circle:<id>"] } } }
+```
 
 ### When a client's tool list is older than the connector
 

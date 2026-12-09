@@ -12,7 +12,8 @@ import { DecisionTokens, DECISION_TOKEN_TTL } from "../dist/decisions.js";
 import { INTERRUPTED_MESSAGE } from "../dist/approve.js";
 import { projectRequest } from "../dist/request-state.js";
 import { digest } from "../dist/store.js";
-import { shareResearchArtefact } from "@miadi/inquiry-weave";
+import { readArtefactWeave, shareResearchArtefact } from "@miadi/inquiry-weave";
+import { shelfAccess } from "../dist/research-shelf.js";
 
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
@@ -25,6 +26,10 @@ const UNREACHABLE = "person-token-miadi-down-0123456789";
 const NARROW = "person-token-narrow-0123456789abcdef"
 // A participant as Miadi on gaia gives the role: no API tier at all, like a research-creator reading what is shared with them (jgwill/Miadi#1005).
 const PARTICIPANT = "person-token-participant-0123456789a";
+const DELIVERY_OWNER = "person-token-1237-owner-0123456789ab";
+const DELIVERY_HUMAN = "person-token-1237-human-0123456789ab";
+const DELIVERY_AGENT = "person-token-1237-agent-0123456789ab";
+const DELIVERY_UNRELATED = "person-token-1237-unrelated-0123456";
 const PEOPLE = {
   [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
   [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
@@ -34,6 +39,12 @@ const PEOPLE = {
   [NARROW]: { id: "person:foundation-reader", name: "A foundation reader", role: "participant", api_tier: null, permissions: ["create_beats", "chronicle_foundations_read"] },
   [PARTICIPANT]: { id: "person:participant", name: "A participant", role: "participant", api_tier: null, permissions: [] },
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
+  // The five identities of research delivery (jgwill/Miadi#1237): an owner who reads the API and no more, a human and an
+  // agent member with no API tier, an unrelated person with no API tier, and the signed-out caller (no token at all).
+  [DELIVERY_OWNER]: { id: "node:human:1237:owner", name: "Synthetic owner", role: "integration_ai", api_tier: "read", permissions: [] },
+  [DELIVERY_HUMAN]: { id: "node:human:1237:member", name: "Synthetic member", role: "participant", api_tier: null, permissions: [] },
+  [DELIVERY_AGENT]: { id: "node:agent:1237:member", name: "Synthetic agent", role: "participant", api_tier: null, permissions: [] },
+  [DELIVERY_UNRELATED]: { id: "node:human:1237:unrelated", name: "Synthetic unrelated", role: "participant", api_tier: null, permissions: [] },
 };
 const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
 // Reviews whose new version the fake review service accepts, and one whose call times out (jgwill/Miadi#889).
@@ -61,6 +72,11 @@ let mintRefusals = 0;
 const circleSeats = new Map();
 const circleEpisodes = new Map();
 let circlesDown = false;
+// Miadi's share door (app/api/research/reports/[artefact]/shares, jgwill/Miadi#1005) as the fake answers it:
+// every call it took, the circles whose share it fails with a 500, and whether it is down altogether (jgwill/Miadi#1237).
+const shareDoorCalls = [];
+const shareDoorFails = new Set();
+let shareDoorDown = false;
 
 // The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
 function makeShelf() {
@@ -255,6 +271,52 @@ function episodeFiles(ref, rest, auth) {
   return json(200, { episode: EP_FOLDER, file, content, contentType: ".md", size: Buffer.byteLength(content), revision: { sha256: sha(content), bytes: Buffer.byteLength(content), modifiedAt: "2026-10-17T03:03:04.317Z" } });
 }
 
+// Miadi's share door, as app/api/research/reports/[artefact]/shares/route.ts answers: 401 signed out, 404 for a folder
+// the caller cannot read, GET for its owner (or the write tier), POST and DELETE for its owner only; a circle that
+// exists and that the owner sits in (an admin shares into any), a person who exists and is not the owner. A new
+// share of a person is told by email, a circle on its page. The write is the real shareResearchArtefact (jgwill/Miadi#1237).
+async function shareDoor(artefact, init, u) {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const method = init.method ?? "GET";
+  const me = PEOPLE[String(init.headers?.authorization ?? "").replace(/^Bearer /, "")];
+  shareDoorCalls.push({ artefact, method, as: me?.id, body: init.body ? JSON.parse(init.body) : undefined, query: u.search });
+  if (shareDoorDown) return json(503, { error: "unavailable", message: "the share door is restarting" });
+  if (!me) return json(401, { error: "sign_in" });
+  if (!/^[\w.-]+$/.test(artefact) || artefact.startsWith(".")) return json(404, { error: "not_found" });
+  const weave = await readArtefactWeave(join(shelf.inquiryRoot, artefact)).catch(() => undefined);
+  const owner = !!weave && weave.owner?.person_id === me.id;
+  const circles = [...circleSeats.entries()].filter(([, seats]) => seats.has(me.id)).map(([c]) => c);
+  if (!weave || (!owner && !shelfAccess(weave, { id: me.id, api_tier: me.api_tier, circles }))) return json(404, { error: "not_found" });
+  if (method === "GET") return owner || me.api_tier === "write" ? json(200, { artefact, owner: weave.owner, shares: weave.shares ?? [] }) : json(403, { error: "forbidden" });
+  if (!owner) return json(403, { error: "forbidden", message: method === "POST" ? "Only the folder's owner shares it." : "Only the folder's owner withdraws a share." });
+  const by = { person_id: me.id, name: me.name };
+  const run = async (target, withdraw) => {
+    if ("circle" in target && shareDoorFails.has(target.circle)) return json(500, { error: "share_failed", message: "the shelf repository refused the commit" });
+    const r = await shareResearchArtefact({ inquiryRoot: shelf.inquiryRoot, artefact, target, by, withdraw });
+    const notice = r.status === "shared" ? ("circle" in target ? { by: "circle_page", href: `/circles/${encodeURIComponent(target.circle)}` } : { by: "email", sent: false, reason: "no email address on their profile" }) : undefined;
+    return json(r.status === "shared" ? 201 : r.status === "not_shared" ? 404 : 200, { ...r, ...(notice ? { notice } : {}) });
+  };
+  if (method === "DELETE") {
+    const circle = u.searchParams.get("circle_id")?.trim().replace(/^miadi-circle:(\/\/)?/, "");
+    const person = u.searchParams.get("person_id")?.trim();
+    if (!!circle === !!person) return json(400, { error: "invalid_input" });
+    return run(circle ? { circle } : { person_id: person }, true);
+  }
+  const body = JSON.parse(init.body ?? "{}");
+  const circle = typeof body.circle_id === "string" ? body.circle_id.trim().replace(/^miadi-circle:(\/\/)?/, "") : "";
+  const person = typeof body.person_id === "string" ? body.person_id.trim() : "";
+  if (!!circle === !!person) return json(400, { error: "invalid_input", message: "Name one circle (circle_id) or one person (person_id)." });
+  if (circle) {
+    if (!circleSeats.has(circle) && !shareDoorFails.has(circle)) return json(404, { error: "not_found", message: `No circle ${circle}.` });
+    if (me.role !== "admin" && !shareDoorFails.has(circle) && !circleSeats.get(circle).has(me.id)) return json(403, { error: "forbidden", message: `You do not sit in ${circle}, so you do not share into it.` });
+    return run({ circle, name: `Circle ${circle.split(":").pop()}` }, false);
+  }
+  if (person === me.id) return json(400, { error: "invalid_input", message: "The folder is already yours." });
+  const them = Object.values(PEOPLE).find((p) => p.id === person);
+  if (!them) return json(404, { error: "not_found", message: `No person ${person}.` });
+  return run({ person_id: them.id, name: them.name }, false);
+}
+
 // Miadi and the review service, as the connector's fetch sees them.
 async function fakeFetch(url, init = {}) {
   const u = new URL(String(url));
@@ -311,6 +373,8 @@ async function fakeFetch(url, init = {}) {
       turnsSaid.push({ id, ceremony: decodeURIComponent(turnsRoute[1]), auth: init.headers?.authorization, ...JSON.parse(init.body) });
       return json(201, { turn: { id, timestamp: "2026-11-24T02:00:00.000Z" }, handoff: null });
     }
+    const sharesRoute = /^\/api\/research\/reports\/([^/]+)\/shares$/.exec(u.pathname);
+    if (sharesRoute) return shareDoor(decodeURIComponent(sharesRoute[1]), init, u);
     const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
     if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
@@ -565,9 +629,11 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "get_screenwalk",
     "list_screenwalks",
     "request_screenwalk_review",
+    "share_research_artifact",
+    "withdraw_research_share",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 57);
+  assert.equal(names.length, 59);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -3678,4 +3744,259 @@ test("a comment by a person seated in the episode's Root Circle is also a turn t
   } finally {
     rootCircle = null;
   }
+});
+
+
+// ── research delivery through the connector (jgwill/Miadi#1237) ───────────────────────────────────
+// Five identities: an owner who reads the API and no more, a human and an agent member of the circle with no API
+// tier, an unrelated person with no API tier, and the signed-out caller. Synthetic reports only.
+const sha = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+const D = { owner: PEOPLE[DELIVERY_OWNER], human: PEOPLE[DELIVERY_HUMAN], agent: PEOPLE[DELIVERY_AGENT], unrelated: PEOPLE[DELIVERY_UNRELATED] };
+const weaveBytes = (name) => readFileSync(join(shelf.inquiryRoot, name, ".weave.yaml"), "utf8");
+const shelfCommits = () => Number(shelf.git(shelf.origin, "rev-list", "--count", "main"));
+const signedOut = async (name, args) => {
+  const res = await fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name, arguments: args } }) });
+  return res.status;
+};
+
+test("1237: the owner shares a saved report with a circle; its human and agent members read the same bytes, the unrelated and the signed-out read nothing", async () => {
+  const ROOT = "circle:1237:episode-root";
+  circleSeats.set(ROOT, new Set([D.owner.id, D.human.id, D.agent.id]));
+  try {
+    const REPORT = "# A synthetic delivery\n\nNo real research: a report made for the identity tests of jgwill/Miadi#1237.\n\n- one\n- two\n";
+    const saved = await call(DELIVERY_OWNER, "save_research", { title: "A synthetic delivery", markdown: REPORT, refs: ["miadi-chronicle://590"] });
+    assert.equal(saved.isError, false, JSON.stringify(saved.data));
+    assert.equal(saved.data.delivery.state, "saved_only", "no audience named: private to its owner");
+    const name = saved.data.body.artefact;
+    assert.equal(saved.data.received.sha256, sha(REPORT));
+    const read = (token) => call(token, "read_research_artifact", { artefact: name });
+    const shared = async (token) => (await call(token, "list_research_artifacts", { scope: "shared" })).data.items.map((i) => i.artefact);
+
+    // Saved only, citing an episode: nobody else reads it. An episode in refs is not an audience.
+    for (const token of [DELIVERY_HUMAN, DELIVERY_AGENT, DELIVERY_UNRELATED]) {
+      assert.equal((await read(token)).data.error, "forbidden");
+      assert.deepEqual(await shared(token), []);
+    }
+    assert.equal(await signedOut("read_research_artifact", { artefact: name }), 401);
+
+    // The ledger record shared with the member does not open the report's bytes.
+    const linked = await call(DELIVERY_OWNER, "link_records", { from: saved.data.id, to: D.human.id, relation: "shared_with" });
+    assert.equal(linked.isError, false, JSON.stringify(linked.data));
+    const page = await fetch(`${base}/records/${encodeURIComponent(saved.data.id)}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ person_token: DELIVERY_HUMAN }) });
+    assert.equal(page.status, 200, "the record is shared with them");
+    assert.equal((await read(DELIVERY_HUMAN)).data.error, "forbidden", "the record's share is not the document's");
+
+    // The owner delivers it to the circle, explicitly.
+    const before = shelfCommits();
+    const out = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: `inquiry-artefact:${name}`, circles: [`miadi-circle://${ROOT}`] });
+    assert.equal(out.isError, false, JSON.stringify(out.data));
+    assert.equal(out.data.state, "delivered");
+    assert.deepEqual(out.data.actor, { person_id: D.owner.id, name: D.owner.name });
+    assert.deepEqual(out.data.report, { ref: `inquiry-artefact:${name}`, artefact: name, file: "report.md", sha256: sha(REPORT), bytes: Buffer.byteLength(REPORT) });
+    assert.deepEqual(out.data.audience, [{ circle: ROOT }]);
+    assert.equal(out.data.deliveries[0].status, "shared");
+    assert.equal(out.data.deliveries[0].persisted.state, "landed");
+    assert.deepEqual(out.data.deliveries[0].notice, { by: "circle_page", href: `/circles/${encodeURIComponent(ROOT)}` });
+    assert.deepEqual(out.data.read_back, [{ target: { circle: ROOT }, share_active: true }]);
+    assert.match(out.data.participant_access, /not verified by this call/);
+    assert.equal(shelfCommits(), before + 1, "one commit holds the share");
+    assert.ok(shareDoorCalls.some((c) => c.artefact === name && c.method === "POST" && c.as === D.owner.id), "through Miadi's share door, as the owner");
+
+    // Both members read it, byte for byte, through the circle; neither is shown whom else it reaches.
+    for (const token of [DELIVERY_HUMAN, DELIVERY_AGENT]) {
+      const r = await read(token);
+      assert.equal(r.isError, false, JSON.stringify(r.data));
+      assert.equal(sha(r.data.text), sha(REPORT));
+      assert.equal(r.data.integrity, "matches_saved_sha256");
+      assert.deepEqual(r.data.access.routes.map((x) => [x.via, x.circle]), [["circle", ROOT]]);
+      assert.equal(r.data.shares, undefined);
+      assert.deepEqual(await shared(token), [name]);
+    }
+    // The unrelated person and the signed-out caller still read nothing, not even the listing.
+    assert.equal((await read(DELIVERY_UNRELATED)).data.error, "forbidden");
+    assert.deepEqual(await shared(DELIVERY_UNRELATED), []);
+    assert.equal(await signedOut("list_research_artifacts", { scope: "shared" }), 401);
+
+    // Sharing again changes nothing and tells no one twice.
+    const again = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: [ROOT] });
+    assert.equal(again.data.state, "delivered");
+    assert.equal(again.data.deliveries[0].status, "already_shared");
+    assert.equal(again.data.deliveries[0].persisted.state, "skipped");
+    assert.equal(again.data.deliveries[0].notice, undefined);
+    assert.equal(shelfCommits(), before + 1);
+
+    // A member and the unrelated person cannot share or withdraw it; nothing changes.
+    const weave = weaveBytes(name);
+    const byMember = await call(DELIVERY_HUMAN, "share_research_artifact", { artefact: name, people: [D.unrelated.id] });
+    assert.equal(byMember.isError, true);
+    assert.equal(byMember.data.error, "forbidden");
+    const byStranger = await call(DELIVERY_UNRELATED, "withdraw_research_share", { artefact: name, circles: [ROOT] });
+    assert.equal(byStranger.data.error, "not_found", "a folder they cannot read is not found, as Miadi answers");
+    assert.equal(await signedOut("share_research_artifact", { artefact: name, circles: [ROOT] }), 401);
+    assert.equal(weaveBytes(name), weave);
+    assert.equal(shelfCommits(), before + 1);
+
+    // Joins and leaves: seated, the unrelated person reads it; unseated, not any more.
+    circleSeats.get(ROOT).add(D.unrelated.id);
+    assert.equal(sha((await read(DELIVERY_UNRELATED)).data.text), sha(REPORT));
+    circleSeats.get(ROOT).delete(D.unrelated.id);
+    assert.equal((await read(DELIVERY_UNRELATED)).data.error, "forbidden");
+
+    // A direct share reaches one person, and its withdrawal ends it.
+    const direct = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, people: [D.unrelated.id] });
+    assert.equal(direct.data.state, "delivered");
+    assert.equal(direct.data.deliveries[0].target.name, D.unrelated.name);
+    assert.deepEqual(direct.data.deliveries[0].notice, { by: "email", sent: false, reason: "no email address on their profile" });
+    assert.deepEqual((await read(DELIVERY_UNRELATED)).data.access.routes.map((x) => x.via), ["person"]);
+    const ended = await call(DELIVERY_OWNER, "withdraw_research_share", { artefact: name, people: [D.unrelated.id] });
+    assert.equal(ended.data.state, "withdrawn");
+    assert.equal(ended.data.deliveries[0].status, "withdrawn");
+    assert.deepEqual(ended.data.read_back, [{ target: { person_id: D.unrelated.id }, share_active: false }]);
+    assert.equal((await read(DELIVERY_UNRELATED)).data.error, "forbidden");
+
+    // The circle's share withdrawn: both members stop; withdrawing again changes nothing.
+    const gone = await call(DELIVERY_OWNER, "withdraw_research_share", { artefact: name, circles: [ROOT] });
+    assert.equal(gone.data.state, "withdrawn");
+    for (const token of [DELIVERY_HUMAN, DELIVERY_AGENT]) assert.equal((await read(token)).data.error, "forbidden");
+    const twice = await call(DELIVERY_OWNER, "withdraw_research_share", { artefact: name, circles: [ROOT] });
+    assert.equal(twice.data.deliveries[0].status, "not_shared");
+    assert.equal(twice.data.state, "withdrawn");
+    // The owner still sees every share, withdrawn ones marked.
+    const mine = await read(DELIVERY_OWNER);
+    assert.equal(mine.data.access.as, "owner");
+    assert.ok(mine.data.shares.every((s) => s.withdrawn));
+  } finally {
+    circleSeats.delete(ROOT);
+  }
+});
+
+test("1237: an episode, a ceremony or nothing is not an audience; a bad target is refused alone and the answer says partial", async () => {
+  const ROOT = "circle:1237:second-root";
+  const OTHER = "circle:1237:not-mine";
+  circleSeats.set(ROOT, new Set([D.owner.id, D.human.id]));
+  circleSeats.set(OTHER, new Set([D.unrelated.id]));
+  try {
+    const saved = await call(DELIVERY_OWNER, "save_research", { title: "Targets", markdown: "# Targets\n\nSynthetic.\n" });
+    const name = saved.data.body.artefact;
+    const weave = weaveBytes(name);
+    const commits = shelfCommits();
+    const calls = shareDoorCalls.length;
+
+    // Held: which circles an episode admits is not decided, so an episode is refused before anything changes.
+    for (const episode of ["miadi-chronicle://590", "590", "episode-590"]) {
+      const held = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: [ROOT, episode] });
+      assert.equal(held.isError, true, episode);
+      assert.equal(held.data.error, "held", episode);
+      assert.match(held.data.message, /jgwill\/Miadi#1237/);
+    }
+    assert.equal((await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, people: ["miadi-chronicle://590"] })).data.error, "held");
+    const ceremony = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: ["miadi-ceremony:8220d21f-764a-475c-a651-67cae5f15737"] });
+    assert.equal(ceremony.data.error, "invalid_input");
+    assert.match(ceremony.data.message, /grants no access/);
+    assert.equal((await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name })).data.error, "invalid_input");
+    assert.equal(shareDoorCalls.length, calls, "nothing reached the share door");
+    assert.equal(weaveBytes(name), weave);
+    assert.equal(shelfCommits(), commits);
+
+    // One call, four targets: the circle and the person are shared, the unknown circle and the circle the owner
+    // does not sit in are refused by the door, each reported alone.
+    const mixed = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: [ROOT, "circle:1237:nowhere", OTHER], people: [D.agent.id] });
+    assert.equal(mixed.isError, false, JSON.stringify(mixed.data));
+    assert.equal(mixed.data.state, "partial");
+    assert.deepEqual(mixed.data.deliveries.map((d) => [d.target.circle ?? d.target.person_id, d.status, d.error?.http_status]), [
+      [ROOT, "shared", undefined],
+      ["circle:1237:nowhere", "refused", 404],
+      [OTHER, "refused", 403],
+      [D.agent.id, "shared", undefined],
+    ]);
+    assert.deepEqual(mixed.data.read_back.map((r) => r.share_active), [true, false, false, true]);
+    assert.deepEqual(mixed.data.shares_now.map((s) => s.circle ?? s.person_id), [ROOT, D.agent.id]);
+    assert.equal((await call(DELIVERY_UNRELATED, "read_research_artifact", { artefact: name })).data.error, "forbidden", "no unrelated circle was reached");
+
+    // A failure at the shelf's commit is reported as failed, and the read-back says the share is not held.
+    shareDoorFails.add("circle:1237:fails");
+    try {
+      const failed = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: ["circle:1237:fails"] });
+      assert.equal(failed.data.state, "not_delivered");
+      assert.equal(failed.data.deliveries[0].status, "failed");
+      assert.equal(failed.data.deliveries[0].error.http_status, 500);
+      assert.deepEqual(failed.data.read_back, [{ target: { circle: "circle:1237:fails" }, share_active: false }]);
+    } finally {
+      shareDoorFails.clear();
+    }
+
+    // The share door down: refused as unavailable before anything changes.
+    shareDoorDown = true;
+    try {
+      const down = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: [ROOT] });
+      assert.equal(down.isError, true);
+      assert.equal(down.data.error, "unavailable");
+    } finally {
+      shareDoorDown = false;
+    }
+
+    // Two episodes' circles in one call, then one withdrawn: the other stands.
+    const THIRD = "circle:1237:third-root";
+    circleSeats.set(THIRD, new Set([D.owner.id, D.unrelated.id]));
+    try {
+      const two = await call(DELIVERY_OWNER, "share_research_artifact", { artefact: name, circles: [ROOT, THIRD] });
+      assert.deepEqual(two.data.deliveries.map((d) => d.status), ["already_shared", "shared"]);
+      assert.equal(two.data.state, "delivered");
+      await call(DELIVERY_OWNER, "withdraw_research_share", { artefact: name, circles: [THIRD] });
+      assert.equal((await call(DELIVERY_UNRELATED, "read_research_artifact", { artefact: name })).data.error, "forbidden");
+      assert.equal((await call(DELIVERY_HUMAN, "read_research_artifact", { artefact: name })).isError, false, "the first circle's share stands");
+    } finally {
+      circleSeats.delete(THIRD);
+    }
+  } finally {
+    circleSeats.delete(ROOT);
+    circleSeats.delete(OTHER);
+  }
+});
+
+test("1237: save_research with an explicit audience saves once and delivers; saved again it makes no second copy; an episode audience saves nothing", async () => {
+  const ROOT = "circle:1237:save-root";
+  circleSeats.set(ROOT, new Set([D.owner.id, D.agent.id]));
+  try {
+    const REPORT = "# Delivered on save\n\nSynthetic, for jgwill/Miadi#1237.\n";
+    const folders = () => readdirSync(shelf.inquiryRoot).length;
+    const count = folders();
+    const held = await call(DELIVERY_OWNER, "save_research", { title: "Held", markdown: "# Held\n", audience: { circles: ["miadi-chronicle://590"] } });
+    assert.equal(held.data.error, "held");
+    assert.equal(folders(), count, "an episode audience saves nothing");
+
+    const first = await call(DELIVERY_OWNER, "save_research", { title: "Delivered on save", markdown: REPORT, audience: { circles: [ROOT], people: [D.human.id] } });
+    assert.equal(first.isError, false, JSON.stringify(first.data));
+    const name = first.data.body.artefact;
+    assert.equal(first.data.delivery.state, "delivered");
+    assert.deepEqual(first.data.delivery.deliveries.map((d) => [d.status, d.persisted.state]), [["shared", "landed"], ["shared", "landed"]]);
+    assert.equal(first.data.delivery.report.sha256, sha(REPORT));
+    for (const token of [DELIVERY_AGENT, DELIVERY_HUMAN]) assert.equal(sha((await call(token, "read_research_artifact", { artefact: first.data.id })).data.text), sha(REPORT));
+    assert.equal((await call(DELIVERY_UNRELATED, "read_research_artifact", { artefact: name })).data.error, "forbidden");
+
+    const second = await call(DELIVERY_OWNER, "save_research", { title: "Delivered on save", markdown: REPORT, audience: { circles: [ROOT], people: [D.human.id] } });
+    assert.equal(second.data.body.artefact, name, "the folder already saved");
+    assert.deepEqual(second.data.delivery.deliveries.map((d) => d.status), ["already_shared", "already_shared"]);
+    assert.equal(folders(), count + 1);
+
+    // The legacy accountable circle still saves, and still admits no one.
+    const legacy = await call(DELIVERY_OWNER, "save_research", { title: "Legacy", markdown: "# Legacy\n", visibility: "circle", circle: "stewardship" });
+    assert.equal(legacy.isError, false, JSON.stringify(legacy.data));
+    assert.equal(legacy.data.delivery.state, "saved_only");
+    assert.equal((await call(DELIVERY_AGENT, "read_research_artifact", { artefact: legacy.data.body.artefact })).data.error, "forbidden");
+  } finally {
+    circleSeats.delete(ROOT);
+  }
+});
+
+test("1237: the capability handshake names the two share tools, and their inputs keep audience apart from citations", async () => {
+  const caps = await call(DELIVERY_OWNER, "get_capabilities");
+  assert.match(caps.data.tools.share_research_artifact, /live, contribute, no API tier needed/);
+  assert.match(caps.data.tools.withdraw_research_share, /live, contribute/);
+  const list = await rpc(DELIVERY_OWNER, "tools/list");
+  const tool = (n) => list.body.result.tools.find((t) => t.name === n);
+  assert.deepEqual(Object.keys(tool("share_research_artifact").inputSchema.properties).sort(), ["artefact", "circles", "people"]);
+  assert.ok(tool("save_research").inputSchema.properties.audience, "save_research takes an audience");
+  assert.ok(tool("save_research").inputSchema.properties.refs, "and its refs stay citations");
+  assert.equal(tool("withdraw_research_share").annotations.readOnlyHint, false);
 });
