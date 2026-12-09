@@ -18,6 +18,8 @@ const ADMIN = "person-token-admin-0123456789abcdef";
 const PEOPLE = { [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NEW = ["get_screenwalk", "list_screenwalks", "request_screenwalk_review", "share_research_artifact", "withdraw_research_share"];
+// What 0.1.47 added: an episode's circles, a circle's ceremonies, reading and contributing to one (jgwill/Miadi#1232).
+const CEREMONY = ["list_episode_circles", "list_circle_ceremonies", "get_ceremony", "read_ceremony", "contribute_to_ceremony"];
 /** The tools a list fetched from 0.1.43 holds: the last version before lists were compared. Never edited. */
 const BEFORE_0_1_44 = [
   "get_capabilities", "get_context", "list_circles", "get_circle",
@@ -138,11 +140,17 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
   assert.equal(ct.list_fetched_at_version, "unknown");
   assert.equal(ct.list_fetched_at, null);
   assert.equal(ct.missing_from_your_list, "unknown", "with no list to compare, nothing is said to be missing");
-  assert.deepEqual(ct.added_by_version, { "0.1.44": NEW.slice(0, 3), "0.1.46": NEW.slice(3) });
+  assert.deepEqual(ct.added_by_version, { "0.1.44": NEW.slice(0, 3), "0.1.46": NEW.slice(3), "0.1.47": CEREMONY });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);
   assert.match(ct.refresh, /^For a person: restart or reconnect the client/);
-  assert.deepEqual(ct.until_refresh.map((x) => [x.instead_of, x.use]), [["get_screenwalk", "get_context"], ["request_screenwalk_review", "review_lookup"]]);
+  assert.deepEqual(ct.until_refresh.map((x) => [x.instead_of, x.use]), [
+    ["get_screenwalk", "get_context"],
+    ["request_screenwalk_review", "review_lookup"],
+    ["list_episode_circles", "list_circles"],
+    ["list_circle_ceremonies", "get_circle"],
+    ["get_ceremony", "get_context"],
+  ]);
   assert.match(ct.until_refresh[0].how, /miadi-screenwalk:<id>/);
   assert.match(ct.until_refresh[0].how, /does not say whether a review exists/);
   assert.match(ct.until_refresh[1].how, /carries screenwalks/);
@@ -286,7 +294,7 @@ test("#1180 C7: every tool is in the list 0.1.43 answered or names the version t
     assert.match(a.since, /^\d+\.\d+\.\d+$/);
     if (a.meanwhile) assert.ok(listed.includes(a.meanwhile.tool), `${n}: what is named for meanwhile is a tool`);
   }
-  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), NEW);
+  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), [...NEW, ...CEREMONY].sort());
 });
 
 test("#1180 C8: a record that cannot be read fails no request, and is started again at the next list", async () => {

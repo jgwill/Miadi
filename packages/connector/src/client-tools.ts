@@ -156,6 +156,20 @@ export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: str
       how: "review_lookup with the video's YouTube URL (get_context gives it) answers the review of that video, or no_review. Each review it answers carries screenwalks: the registrations related to it. It relates nothing and prepares no create request.",
     },
   },
+  list_episode_circles: {
+    since: "0.1.47",
+    meanwhile: { tool: "list_circles", how: "list_circles lists the talking circles your token reaches, without the episode each serves or whether you may hold a ceremony there." },
+  },
+  list_circle_ceremonies: {
+    since: "0.1.47",
+    meanwhile: { tool: "get_circle", how: "get_circle with a talking circle's id answers its members and the ceremonies you may read, as Miadi gives them, closings included." },
+  },
+  get_ceremony: {
+    since: "0.1.47",
+    meanwhile: { tool: "get_context", how: "get_context with miadi-ceremony:<id> resolves the ceremony. It does not return its turns or diary, or what you may do there." },
+  },
+  read_ceremony: { since: "0.1.47" },
+  contribute_to_ceremony: { since: "0.1.47" },
 };
 
 export interface ClientToolsBlock {
