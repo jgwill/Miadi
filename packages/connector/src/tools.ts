@@ -101,6 +101,7 @@ import { AudienceRefusal, MAX_AUDIENCE, deliver, outcome, parseAudience, reportO
 import { isShareRelation, shareTarget } from "./record-shares.js";
 import { cites, parseChronicleAddress, refMatcher } from "./refs.js";
 import { commentOf, commentsOf, formatPosition, isComment, sameMedia, type CircleTurn } from "./comments.js";
+import { registerCeremonyTools } from "./ceremonies.js";
 import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
@@ -2188,6 +2189,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     }),
   );
 
+  // An episode's circles, a circle's ceremonies, a ceremony's turns, replies and diary, and contributing to one (jgwill/Miadi#1232, ./ceremonies.ts).
+  registerCeremonyTools(server, {
+    config,
+    miadi,
+    wrap,
+    who: (extra) => who(extra),
+    requireContribute,
+    refuse: (code, message, detail) => new ToolRefusal(code, message, detail),
+    clientOf: (auth) => {
+      const { client_id, client_name } = actorOf(auth.extra?.person as MiadiPerson, auth);
+      return { client_id, ...(client_name ? { client_name } : {}) };
+    },
+    checkedEpisodeRef,
+    annotations: { read: READ, write: WRITE },
+  });
+
   server.registerTool(
     "open_inquiry",
     {
@@ -4100,6 +4117,11 @@ export const TOOL_STATUS: Record<string, string> = {
   append_observation: "live, contribute",
   list_episode_comments: "live (the comments published on one episode, by media file and position; any written form of the episode's address)",
   comment_on_episode: "live, contribute (publishes a comment in your name on an episode, at a position of a media file when given; when you sit in the episode's Root Circle it is also said there as a turn)",
+  list_episode_circles: "live (an episode's talking circles you may see: Root Circle first, your seat, the ceremonies you read, where you may hold one; paged)",
+  list_circle_ceremonies: "live (a talking circle's ceremonies you may read, newest first, open or closed, with its members; paged; a private circle you do not sit in is refused)",
+  get_ceremony: "live (one ceremony: intentions, circle, episode, what it holds and what you may do there: speak, reply, write its diary)",
+  read_ceremony: "live (a ceremony's turns, replies and diary entries, oldest first, full text and authors; a cursor returns only what came after)",
+  contribute_to_ceremony: "live, contribute (a turn, a reply under a turn or a diary entry in the one ceremony you name, under Miadi's seat rule; read back, attributed to you, your client and the agent you name; one key writes once; a refusal writes nothing anywhere)",
   open_inquiry: "live, contribute",
   link_records: "live, contribute",
   propose_narrative_beat: "live, contribute",
