@@ -514,6 +514,7 @@ export {
   unsettledNamesIn,
   followUpOutcome,
   followUpWorking,
+  witnessManifest,
   witnessView,
   contributorView,
   publicView,

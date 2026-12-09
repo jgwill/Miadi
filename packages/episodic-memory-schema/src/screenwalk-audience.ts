@@ -381,6 +381,42 @@ function namingPart(r: ScreenwalkRegistration): Rec {
   }
 }
 
+/**
+ * The asset manifest (jgwill/Miadi#1240) as Type B reads it: each asset's identity, kind, source and version, who
+ * contributed it and whether their agreement is recorded, the audiences and scopes it is cleared for, its takedown or
+ * re-cut requests, the verification of the words it carries, and its custody state. Never: a maker's seat, the custody
+ * holders' paths, the retrieval door, a digest's declarer, the asset's working notes. Typed by the parts it reads, so it
+ * takes the manifest as the manifest door builds it.
+ */
+export function witnessManifest(manifest: { screenwalk?: string; revision?: number; read_at?: string; counts?: unknown; assets?: unknown[]; held?: unknown[] }): ManifestPart {
+  const assets = records(manifest.assets).map((a) => {
+    const consent = (a.consent ?? {}) as Rec
+    const custody = (a.custody ?? {}) as Rec
+    const reuse = (a.reuse ?? {}) as Rec
+    const audiences = new Set<string>(records(consent.agreements).flatMap((g) => (Array.isArray(g.audiences) ? (g.audiences as string[]) : [])))
+    return {
+      ...pick(a, ["id", "kind", "kind_label", "label", "origin", "address", "digest_state", "seconds"]),
+      source: pick((a.source ?? {}) as Rec, ["screenwalk", "revision", "start", "end", "at", "parent", "cited"]),
+      version: pick((a.version ?? {}) as Rec, ["revision", "derived_from", "supersedes", "superseded_by", "current"]),
+      contributors: records(a.contributors).map((c) => pick(c, ["name", "kind", "capacity", "agreement"])),
+      consent: {
+        state: consent.state === "recorded" ? "recorded" : "not-recorded",
+        agreements: records(consent.agreements).map((g) => ({ agreed_by: prov(g.agreed_by), ...pick(g, ["scopes", "audiences", "at"]) })),
+        requests: records(consent.requests).map((q) => pick(q, ["id", "kind", "state", "at"])),
+      },
+      cleared_for: { B: audiences.has("B"), C: audiences.has("C") },
+      ...(a.words ? { words: pick(a.words as Rec, ["verification", "verified", "total"]) } : {}),
+      custody: {
+        ...pick(custody, ["state", "label", "count", "last_custody", "reason"]),
+        holds: records(custody.holds).map((h) => pick(h, ["provider", "state", "within_record"])),
+      },
+      reuse: pick(reuse, ["offered", "scopes", "audiences", "refused_because"]),
+      ...(a.publication ? { publication: pick(a.publication as Rec, ["surface", "url"]) } : {}),
+    }
+  })
+  return { state: "present", assets, note: "As read by the asset manifest door (jgwill/Miadi#1240); listening and retrieval go through that door's rights, not this view." }
+}
+
 export interface WitnessInput {
   followups?: FollowUp[]
   manifest?: ManifestPart

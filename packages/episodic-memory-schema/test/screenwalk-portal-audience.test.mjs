@@ -20,6 +20,7 @@ import {
   parseEventLog,
   publicView,
   unsettledNamesIn,
+  witnessManifest,
   witnessView,
 } from "../dist/index.js"
 
@@ -270,4 +271,36 @@ test("what waits is named with who lifts it, and nothing names a decision taken"
   const ids = AUDIENCE_HELD.map((h) => h.id)
   for (const id of ["audience-questions", "membership", "public-rendering", "a-hold", "automatic-publishing", "c1-token"]) assert.ok(ids.includes(id), id)
   assert.equal(AUDIENCE_HELD.find((h) => h.id === "a-hold").lifted_by.includes("never the factory"), true)
+})
+
+test("the manifest as a witness reads it: custody, consent, clearance and requests; no seat, holder path, retrieval door or notes", () => {
+  const manifest = {
+    screenwalk: "w",
+    revision: 1,
+    assets: [
+      {
+        id: "video", kind: "video", kind_label: "Video", label: "the walk", origin: "registration", address: null, digest: null, digest_state: "none",
+        source: { screenwalk: "w", revision: 1, cited: "video" }, version: { revision: 1, current: true },
+        contributors: [{ name: "Guillaume", kind: "person", seat: "miadi-tmux://mia@gaia:secret", capacity: "speaker", agreement: "recorded" }],
+        consent: { state: "recorded", agreements: [{ agreed_by: { name: "Guillaume", kind: "person" }, scopes: ["portal-listening"], audiences: ["B"], evidence: "turn x", at: "t", recorded_by: actor("Mia", "node:human:mia") }], requests: [{ id: "r1", kind: "takedown", requested_by: { name: "x" }, reason: "private reason", at: "t", recorded_by: actor("Mia"), state: "requested" }] },
+        custody: { state: "asserted", label: "Asserted, not yet verified", holds: [{ provider: "host", holder: "/srv/secret/path", state: "asserted" }], count: 1, last_custody: true, reason: "r" },
+        retrieval: { via: "factory", door: "/api/secret-door", rights: "x" },
+        reuse: { offered: false, scopes: [], audiences: [], refused_because: ["custody is asserted"], reuses: [] },
+        notes: [{ text: "a working note", at: "t", by: actor("Mia") }],
+        last_seq: 3,
+      },
+    ],
+  }
+  const part = witnessManifest(manifest)
+  assert.equal(part.state, "present")
+  const a = part.assets[0]
+  assert.equal(a.custody.state, "asserted")
+  assert.equal(a.cleared_for.B, true)
+  assert.equal(a.cleared_for.C, false)
+  assert.equal(a.consent.requests[0].state, "requested")
+  const s = json(part)
+  for (const hidden of ["secret", "private reason", "a working note", "node:", "/api/"]) assert.ok(!s.includes(hidden), hidden)
+  const record = { screenwalk: "w", knowledge: {}, purposes: [] }
+  assert.equal(witnessView(record, { manifest: part }).manifest.state, "present")
+  assert.equal(witnessView(record).manifest.state, "held")
 })

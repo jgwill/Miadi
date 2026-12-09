@@ -19,7 +19,7 @@ The keys A, B and C are stable. Their labels are configurable (`MIADI_PORTAL_AUD
 | purposes | each list and its segments with their verification and a routing state (routed, held, awaiting) |
 | topics, notices, relations, resupply, editing, amendments | as recorded |
 | followups | each follow-up's outcome: `waiting` (open, claimed, in_progress, blocked, reopened), `unverified` (contributed), `verified`, `done`, `declined`, `superseded`, with its evidence, verifier and method. Counts per outcome. |
-| manifest | held until jgwill/Miadi#1240 merges, then the asset manifest with custody states |
+| manifest | held until jgwill/Miadi#1240 merges. Then `witnessManifest`: each asset's identity, kind, source, version, contributors and whether their agreement is recorded, the audiences and scopes it is cleared for (`cleared_for.B`, `cleared_for.C`), its takedown or re-cut requests (kind, state, when), the verification of the words it carries, its custody state and why, and whether reuse is offered. Never a maker's seat, a custody holder's path, the retrieval door, a request's reason or the asset's working notes. |
 | excluded | the list below, by name |
 
 Type B never shows: discoveries; a follow-up's claims, routes, notes, blocks or history; a candidate follow-up (an inference waiting for a named confirmation); where a purpose segment was routed; file paths and digests; makers' wheel ids, sessions and seats; `extensions` and `schema_history`. A follow-up born from a discovery shows neither the discovery's id nor its words.
