@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type React from "react"
 import Link from "next/link"
 import {
-  ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, Copy, EyeOff, FilePlus2, FileText, Files, FolderOpen, ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, Lock, Megaphone, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, ShieldCheck, KeyRound, ListPlus, Mail, Share2, TriangleAlert, UserMinus, UserPlus, UserRound, Users, Waypoints, X, type LucideIcon,
+  ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, Copy, EyeOff, FilePlus2, FileText, Files, FolderOpen, ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Layers, LayoutGrid, LibraryBig, Link2, List, ListFilter, ListTree, Rows3, Ruler, Shapes, Lock, Megaphone, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, SearchX, ShieldCheck, KeyRound, ListPlus, Mail, Share2, TriangleAlert, UserMinus, UserPlus, UserRound, Users, Waypoints, X, type LucideIcon,
 } from "lucide-react"
 import type { RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, SharedRecord, ShelfListing } from "@/lib/research"
 import { ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
@@ -28,6 +28,7 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { FAILED, glyph, Glyph, kindOf, when, anchor, dayOnly, dateOnly, numberWord, short, shortIds, plural, smooth, spinner, KindWord, IconAction, WordAction, ConfirmUnfold, RefRow, RequestOutcome, UnfoldRow, confirmStyle, FIELD } from "@/components/research/pieces"
 import { DecisionRow, STARTS_WORK } from "@/components/research/decision-row"
+import { episodesOfShared, filterShared, sharedFacets, underFilter, type SharedFacets, type SharedFilter } from "@/lib/research-shared-filter"
 
 // ── vocabulary (skills/miadi-ui-signature: every action an icon, every state a glyph) ─────────
 
@@ -46,11 +47,22 @@ const visibilityGlyph = (v: string) => glyph(VISIBILITY[v] ?? Lock, PALETTE.fain
  * A record someone else shared with this reader, as an outbound row: its kind, its words in gold (the row is the
  * link to the record's page), how it reached them, and the page's arrow. The record opened by a link is marked.
  */
-function SharedRecordRow({ item, href, focused }: { item: SharedRecord; href: string; focused: boolean }) {
+/** The episodes an item is under, in words and in the order given: "Episode 590", "Episodes 590, 592" (jgwill/Miadi#1237). */
+function episodeWords(numbers: number[]): string {
+  return numbers.length ? `${numbers.length === 1 ? "Episode" : "Episodes"} ${numbers.join(", ")}` : ""
+}
+
+/** The same as one fact that does not wrap, cut at its end only when the row cannot hold it, the whole list in its title. */
+function episodeFact(numbers: number[]): React.ReactNode {
+  const words = episodeWords(numbers)
+  return words ? <span key="episodes" title={words} style={{ minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{words}</span> : null
+}
+
+function SharedRecordRow({ item, href, focused, episodes = [] }: { item: SharedRecord; href: string; focused: boolean; episodes?: number[] }) {
   const reached = item.routes.map((r) => (r.via === "circle" ? `Through ${r.circle_name ?? short((r.circle ?? "").replace(/^circle:/, ""), 13)}` : "Shared with you"))
   return (
     // The mark is a shadow, so the keyboard's :focus-visible outline still shows on the row a link opened.
-    <a id={anchor(item.ref)} href={href} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} title={`${item.ref}: opens on the connector, which asks for your Miadi person token`} aria-label={`${kindOf(item.kind).label} by ${item.by}, ${shortIds(item.title)}, ${reached.join(", ")}: open it on the connector, which asks for your person token, in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none", scrollMarginTop: 72, boxShadow: focused ? `0 0 0 1px ${PALETTE.accent}` : undefined }}>
+    <a id={anchor(item.ref)} href={href} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} title={`${item.ref}: opens on the connector, which asks for your Miadi person token`} aria-label={`${kindOf(item.kind).label} by ${item.by}, ${shortIds(item.title)}, ${reached.join(", ")}${episodes.length ? `, ${episodeWords(episodes)}` : ""}: open it on the connector, which asks for your person token, in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none", scrollMarginTop: 72, boxShadow: focused ? `0 0 0 1px ${PALETTE.accent}` : undefined }}>
       {glyph(kindOf(item.kind).icon, PALETTE.textDim)}
       <span style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", minWidth: 0, padding: "3px 0" }}>
         <span style={{ fontSize: 13.5, color: PALETTE.accent, overflowWrap: "anywhere" }}>{shortIds(item.title)}</span>
@@ -59,6 +71,7 @@ function SharedRecordRow({ item, href, focused }: { item: SharedRecord; href: st
           <span style={{ color: PALETTE.textDim }}>{item.by}</span>
           {reached.map((w) => <span key={w} title={w} style={{ minWidth: 0, maxWidth: "min(26ch, 100%)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w}</span>)}
           <span>{dayOnly(item.at)}</span>
+          {episodeFact(episodes)}
         </span>
       </span>
       <span style={{ width: 34, height: 34, display: "grid", placeItems: "center", flex: "0 0 auto" }}>{glyph(ArrowUpRight, PALETTE.accent)}</span>
@@ -408,7 +421,7 @@ function routeWords(r: ShareRoute): string {
 }
 
 /** What other people shared with this person or with a circle they sit in, each led by how it reached them. */
-function SharedView({ items, opens, onOpened }: { items: ShelfListing[]; opens?: string | null; onOpened?: () => void }) {
+function SharedView({ items, opens, onOpened, episodesOf }: { items: ShelfListing[]; opens?: string | null; onOpened?: () => void; episodesOf?: (item: ShelfListing) => number[] }) {
   const [open, setOpen] = useState<string | null>(null)
   // `?report=<folder>` (the email's link, a circle page's row) opens that report once, when it reaches this reader.
   const opened = useRef(false)
@@ -446,6 +459,8 @@ function SharedView({ items, opens, onOpened }: { items: ShelfListing[]; opens?:
                   {item.words > 0 ? <span>{plural(item.words, "word")}</span> : null}
                   {item.minutes > 0 ? <span>{item.minutes} min</span> : null}
                   {item.at ? <span>saved {dayOnly(item.at)}</span> : null}
+                  {/* Why it is under an episode in the filter: woven into it, citing it, or through its circle (jgwill/Miadi#1237). */}
+                  {episodeFact(episodesOf?.(item) ?? [])}
                 </span>
               </span>
               {circle?.circle && <IconAction icon={ArrowUpRight} label={`Open the circle ${circle.circle_name ?? circle.circle}`} href={`/circles/${encodeURIComponent(circle.circle)}`} />}
@@ -462,6 +477,60 @@ function SharedView({ items, opens, onOpened }: { items: ShelfListing[]; opens?:
         )
       })}
     </ul>
+  )
+}
+
+/**
+ * The Shared tab's filter (jgwill/Miadi#1237): by the talking circle a report reaches the reader through, and by
+ * the episode it is about. A view: it hides what does not match and grants nothing.
+ */
+function SharedFilterBar({ facets, filter, onChange, shown, total }: { facets: SharedFacets; filter: SharedFilter; onChange: (f: SharedFilter) => void; shown: number; total: number }) {
+  const on = Boolean(filter.circle) || filter.episode !== undefined
+  const both = Boolean(filter.circle) && filter.episode !== undefined
+  const group = useRef<HTMLDivElement>(null)
+  // The clear button leaves with the filter: focus goes back to the first choice, not to the page's body.
+  const clear = () => {
+    onChange({})
+    group.current?.querySelector("select")?.focus()
+  }
+  const count = (n: number | string) => <span style={{ fontFamily: FONT_MONO, fontSize: 12.5 }}>{n}</span>
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div ref={group} role="group" aria-label="Filter what is shared with you" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {facets.circles.length > 0 && (
+          <ChoiceField
+            label="Show what reaches you through one talking circle"
+            icon={Users}
+            active={Boolean(filter.circle)}
+            basis="240px"
+            value={filter.circle ?? ""}
+            options={[{ id: "", label: "Every circle" }, ...facets.circles.map((c) => ({ id: c.id, label: c.name }))]}
+            onChange={(v) => onChange({ ...filter, circle: v || undefined })}
+          />
+        )}
+        {facets.episodes.length > 0 && (
+          <ChoiceField
+            label="Show what is about one episode"
+            icon={Waypoints}
+            active={filter.episode !== undefined}
+            basis="240px"
+            value={filter.episode === undefined ? "" : String(filter.episode)}
+            options={[{ id: "", label: "Every episode" }, ...facets.episodes.map((n) => ({ id: String(n), label: `Episode ${n}` }))]}
+            onChange={(v) => onChange({ ...filter, episode: v ? Number(v) : undefined })}
+          />
+        )}
+      </div>
+      {/* Always present, so the list below never moves. Only the count is announced: the clear button sits outside the live region. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34, paddingLeft: 11, minWidth: 0 }}>
+        <span role="status" aria-live="polite" aria-atomic="true" style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <Glyph icon={!on ? List : shown ? ListFilter : SearchX} color={on ? PALETTE.textDim : PALETTE.faint} size={15} />
+          <span style={{ fontSize: 13.5, lineHeight: 1.4, color: on ? PALETTE.textDim : PALETTE.faint, minWidth: 0 }}>
+            {!on ? <>All {count(total)} shown</> : shown ? <>{count(shown)} of {count(total)} shown</> : <>None of the {count(total)} is under {both ? "both choices" : "this choice"}</>}
+          </span>
+        </span>
+        {on && <IconAction icon={X} label="Clear the filter and show everything shared with you" onClick={clear} />}
+      </div>
+    </div>
   )
 }
 
@@ -771,11 +840,14 @@ const SHELF_GROUPS: Array<{ id: ShelfGroup; label: string; icon: LucideIcon }> =
 ]
 
 /** A native choice with its icon: compact at any width, and the keyboard and the screen reader already know it. */
-function ChoiceField<T extends string>({ label, icon, value, options, onChange }: { label: string; icon: LucideIcon; value: T; options: Array<{ id: T; label: string }>; onChange: (v: T) => void }) {
+/** `active`: a choice that narrows what is shown, in gold while it does. `basis`: fields that share a line keep one width whatever they hold. */
+function ChoiceField<T extends string>({ label, icon, value, options, onChange, active, basis }: { label: string; icon: LucideIcon; value: T; options: Array<{ id: T; label: string }>; onChange: (v: T) => void; active?: boolean; basis?: string }) {
+  // The select takes focus, not the label: the whole field wears the keyboard's ring, light so it never reads as the gold of a choice.
+  const [ring, setRing] = useState(false)
   return (
-    <label className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 8px 0 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, flex: "1 1 auto", minWidth: 0 }}>
-      <Glyph icon={icon} color={PALETTE.textDim} size={15} />
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} style={{ flex: "1 1 auto", minWidth: 0, minHeight: 36, background: "transparent", border: "none", color: PALETTE.textDim, fontSize: 13.5, cursor: "pointer" }}>
+    <label className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 8px 0 10px", border: `1px solid ${active ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, flex: basis ? `1 1 ${basis}` : "1 1 auto", minWidth: 0, outline: ring ? `2px solid ${PALETTE.text}` : "none", outlineOffset: 2 }}>
+      <Glyph icon={icon} color={active ? PALETTE.accent : PALETTE.textDim} size={15} />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} onFocus={(e) => setRing(e.currentTarget.matches(":focus-visible"))} onBlur={() => setRing(false)} style={{ flex: "1 1 auto", minWidth: 0, minHeight: 36, background: "transparent", border: "none", outline: "none", color: active ? PALETTE.text : PALETTE.textDim, fontSize: 13.5, cursor: "pointer" }}>
         {options.map((o) => <option key={o.id} value={o.id} style={{ background: PALETTE.panel, color: PALETTE.text }}>{o.label}</option>)}
       </select>
     </label>
@@ -1048,6 +1120,7 @@ export default function ResearchPage() {
   const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState<string | null>(null)
   const [focusDecision, setFocusDecision] = useState<string | null>(null)
+  const [sharedFilter, setSharedFilter] = useState<SharedFilter>({})
 
   const load = useCallback(() => {
     readApi<ResearchReading>("/api/research").then((r) => {
@@ -1119,6 +1192,22 @@ export default function ResearchPage() {
   const shelved = [...shelf, ...folders]
   const words = shelved.reduce((n, e) => n + e.words, 0)
   const reportCount = shelved.filter((e) => e.kind === "report").length
+  // The Shared tab's filter: reports and records alike, by circle and by episode (jgwill/Miadi#1237).
+  const circleEpisodes = reading?.circle_episodes ?? {}
+  const sharedReports = reading?.shared ?? []
+  const sharedRecords = reading?.shared_records ?? []
+  const recordFacet = (r: SharedRecord) => ({ access: { routes: r.routes } })
+  const facets = sharedFacets([...sharedReports, ...sharedRecords.map(recordFacet)], circleEpisodes)
+  // A choice the reading no longer offers (a share withdrawn since) stops filtering rather than hiding everything.
+  const shownFilter: SharedFilter = {
+    ...(sharedFilter.circle && facets.circles.some((c) => c.id === sharedFilter.circle) ? { circle: sharedFilter.circle } : {}),
+    ...(sharedFilter.episode !== undefined && facets.episodes.includes(sharedFilter.episode) ? { episode: sharedFilter.episode } : {}),
+  }
+  const reportsShown = filterShared(sharedReports, shownFilter, circleEpisodes)
+  const recordsShown = sharedRecords.filter((r) => underFilter(recordFacet(r), shownFilter, circleEpisodes))
+  const filtering = Boolean(shownFilter.circle) || shownFilter.episode !== undefined
+  // A row's episodes, the chosen one first so a cut never hides why the row is listed, then newest first.
+  const episodesFor = (item: Parameters<typeof episodesOfShared>[0]) => episodesOfShared(item, circleEpisodes).sort((a, b) => Number(b === shownFilter.episode) - Number(a === shownFilter.episode) || b - a)
   const views: Array<{ id: View; label: string; icon: LucideIcon; count: number; gold?: boolean }> = [
     { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelved.length },
     { id: "shared", label: "Shared", icon: Share2, count: (reading?.shared?.length ?? 0) + (reading?.shared_records?.length ?? 0) },
@@ -1201,16 +1290,18 @@ export default function ResearchPage() {
 
             {view === "shared" && (
               <section id="panel-shared" role="tabpanel" aria-labelledby="tab-shared" aria-label="Shared with you" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {(reading.shared_records ?? []).length > 0 && (
+                {(facets.circles.length > 0 || facets.episodes.length > 0) && <SharedFilterBar facets={facets} filter={shownFilter} onChange={setSharedFilter} shown={reportsShown.length + recordsShown.length} total={sharedReports.length + sharedRecords.length} />}
+                {recordsShown.length > 0 && (
                   <ul aria-label="Records shared with you" style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                    {(reading.shared_records ?? []).map((r) => (
+                    {recordsShown.map((r) => (
                       <li key={r.ref} style={{ listStyle: "none", minWidth: 0 }}>
-                        <SharedRecordRow item={r} href={`${reading.record_page_base}/${encodeURIComponent(r.ref)}`} focused={focusRef === r.ref} />
+                        <SharedRecordRow item={r} href={`${reading.record_page_base}/${encodeURIComponent(r.ref)}`} focused={focusRef === r.ref} episodes={episodesFor(recordFacet(r))} />
                       </li>
                     ))}
                   </ul>
                 )}
-                {((reading.shared ?? []).length > 0 || (reading.shared_records ?? []).length === 0) && <SharedView items={reading.shared ?? []} opens={opensReport} onOpened={clearOpensReport} />}
+                {/* A filter that hides everything says so in its own status line, beside the way back. */}
+                {!(filtering && !reportsShown.length && !recordsShown.length) && (reportsShown.length > 0 || recordsShown.length === 0) && <SharedView items={reportsShown} opens={opensReport} onOpened={clearOpensReport} episodesOf={episodesFor} />}
                 <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
                   What is shared with a circle is yours to read while you sit in that circle. What is shared with you directly stays until its owner withdraws it.
                 </p>

@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runBriefFile } from "@miadi/connector/records"
-import { approvalEffect, readResearch, recordStatus, recordsSharedWith } from "./research.ts"
+import { approvalEffect, readResearch, recordStatus, recordsSharedWith, circleEpisodesOf } from "./research.ts"
 
 // The factory queue a request's words are read from: a fixture, never the host's own (/srv/miadi/factory).
 const FACTORY = mkdtempSync(join(tmpdir(), "research-factory-"))
@@ -173,4 +173,24 @@ test("a record someone shared with me, directly or through a circle I sit in, is
   assert.deepEqual(without[0].routes, [{ via: "person", by: "Ava" }], "a circle that cannot be read admits nobody")
   assert.match(down[0], /could not be read/)
   assert.deepEqual(await recordsSharedWith(ava, ledger, undefined, []), [], "an author's own record is not shared with them")
+})
+
+// jgwill/Miadi#1237: the Shared tab's filter knows the episode of each circle a report or a record reaches the reader through.
+test("circleEpisodesOf: each circle read once, one opened for no episode or unreadable left out", async () => {
+  const asked: string[] = []
+  const out = await circleEpisodesOf(["circle:root", "circle:plain", "circle:root", "circle:down"], async (id) => {
+    asked.push(id)
+    if (id === "circle:down") throw new Error("wheel unavailable")
+    return id === "circle:root" ? 590 : undefined
+  })
+  assert.deepEqual(asked, ["circle:root", "circle:plain", "circle:down"])
+  assert.deepEqual(out, { "circle:root": 590 })
+})
+
+test("readResearch names the episode of each circle a shared report reaches the reader through", async () => {
+  const shelf = sharedShelf([{ circle: CIRCLE, name: "Episode 567 Root Circle", by: BY, at: "2026-11-11T20:00:00Z" }])
+  const read = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf, circles: async () => [CIRCLE], circleEpisode: async (id) => (id === CIRCLE ? 567 : undefined) })
+  assert.deepEqual(read.circle_episodes, { [CIRCLE]: 567 })
+  const unread = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf, circles: async () => [CIRCLE] })
+  assert.equal(unread.circle_episodes, undefined, "no reader of circles' episodes: no map")
 })
