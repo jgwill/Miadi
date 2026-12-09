@@ -523,3 +523,55 @@ export type { FeatureRef, FeatureRelation, EpisodeFeatureEntry } from "./episode
  */
 export { EPISODE_HOLDING_KINDS, EPISODE_HOLDINGS, isEpisodeHoldingKind, tracingHoldingKind } from "./episode-holdings.js"
 export type { EpisodeHoldingKind, EpisodeHolding } from "./episode-holdings.js"
+
+/**
+ * A Short's registration: the parts of the Short record no held decision changes — identity and its
+ * derived URL, read-back of publication fields, the transcription gate, the Episode 257 refusal, the
+ * states, a walk's Shorts and the day index's counts (jgwill/Miadi#1222, rispecs/shorts-registration).
+ */
+export {
+  SHORT_REGISTRATION_SCHEMA,
+  SHORT_REFERENCE_PREFIX,
+  SHORT_STATES,
+  SHORT_WITHDRAWN,
+  ORIGIN_RELATIONS,
+  READ_BACK_FIELDS,
+  VISIBILITIES,
+  FORBIDDEN_EPISODE,
+  isYoutubeVideoId,
+  shortReference,
+  shortUrl,
+  isWalkStamp,
+  walkStampOf,
+  parseShortOrdinal,
+  episodeNumberNamed,
+  episodeMayHoldShort,
+  stateRank,
+  isShortStatus,
+  shortCoreProblems,
+  transcriptionGateProblems,
+  identityChangeProblems,
+  shortsOfWalk,
+  shortCounts,
+  shortDay,
+  shortDayIndex,
+} from "./short-registration.js"
+export type {
+  ShortState,
+  ShortStatus,
+  OriginRelation,
+  ReadBackField,
+  ShortVisibility,
+  ShortReadBack,
+  ShortOriginWalk,
+  ShortTranscription,
+  ShortAiLabel,
+  ShortStatusEntry,
+  ShortRelation,
+  ShortCore,
+  ShortCheckContext,
+  StateGap,
+  ShortCounts,
+  ShortIndexRow,
+  ShortDayIndex,
+} from "./short-registration.js"
