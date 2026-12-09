@@ -97,6 +97,7 @@ import {
   type JevAdapter,
 } from "./model-preflight.js";
 import { ShelfRefusal, listShelfArtefacts, readShelfArtefact } from "./research-shelf.js";
+import { AudienceRefusal, MAX_AUDIENCE, deliver, outcome, parseAudience, reportOf, sharesOf, type AudienceTarget } from "./research-delivery.js";
 import { isShareRelation, shareTarget } from "./record-shares.js";
 import { cites, parseChronicleAddress, refMatcher } from "./refs.js";
 import { commentOf, commentsOf, formatPosition, isComment, sameMedia, type CircleTurn } from "./comments.js";
@@ -140,7 +141,7 @@ import {
   type ScreenwalkRef,
 } from "./screenwalks.js";
 import { annotateTools, clientToolsBlock, type ClientKey, type ClientLists } from "./client-tools.js";
-import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
+import { activeShares, artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
   DEFAULT_PAGE_BYTES,
@@ -282,6 +283,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 
 const refs = z.array(z.string()).max(50).default([]).describe("References: miadi-review:<uuid>, miadi-chronicle://<n>, miadi-screenwalk:<id>, owner/repo#n, session:<uuid>, a record id, or a URL.");
 const circle = z.enum(CIRCLE_IDS);
+const audienceIds = z.array(z.string().min(1).max(200)).max(MAX_AUDIENCE).optional();
 const claim = z.enum(CLAIM_CATEGORIES).describe("observed, hypothesis, desired_future, fiction or verified_implementation.");
 
 const primaryIssue = z
@@ -3486,7 +3488,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     {
       title: "Save a research report on the inquiry shelf",
       description:
-        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless shared with a circle; never published from here. The same report saved again returns the folder already saved. Weave it into an episode afterwards with request_inquiry_episode.",
+        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless you name an audience: audience.circles (talking circles you sit in, by id) and audience.people (by node id) are shared with through Miadi's share door once the report is saved, and delivery says, for each, whether the share was made, committed and read back. refs are what the report cites, never its audience: an episode in refs gives no one access, and an episode is not taken as an audience (which circles it would admit is held on jgwill/Miadi#1237); name its Root Circle by id instead. Never published from here. The same report saved again returns the folder already saved, and its audience is shared with again without a second copy. Weave it into an episode afterwards with request_inquiry_episode.",
       inputSchema: {
         title: z.string().min(1).max(200),
         markdown: z.string().min(1).max(1_000_000).describe("The whole report, or this part of it, exactly as written."),
@@ -3494,8 +3496,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         parts: z.number().int().min(1).max(200).optional().describe("How many parts the report is sent in."),
         upload_id: z.string().max(80).optional().describe("Returned by part 1; give it with every later part."),
         refs: refs.describe("Records and sources the report answers: a connector inquiry id, a DOI or URL, owner/repo#n."),
-        visibility: z.enum(["private", "circle"]).default("private"),
-        circle: circle.optional().describe("The circle it is shared with, when visibility is circle."),
+        visibility: z.enum(["private", "circle"]).default("private").describe("Legacy: circle with circle names one of the five accountable circles and admits no reader. Use audience to deliver it."),
+        circle: circle.optional().describe("Legacy: the accountable circle recorded when visibility is circle. It admits no reader."),
+        audience: z
+          .object({
+            circles: audienceIds.describe("Talking circles you sit in, by id (circle:… or miadi-circle://circle:…). Every member reads the report while they sit in the circle."),
+            people: audienceIds.describe("People, by their node id (node:human:… or node:agent:…). Each reads it until the share is withdrawn."),
+          })
+          .optional()
+          .describe("Who receives it, chosen explicitly. Leave it out to keep the report private to you."),
         ...base,
       },
       annotations: WRITE,
@@ -3505,9 +3514,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       requireContribute(auth);
       if (!config.inquiryRoot || !config.inquiryRepo) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       if (a.visibility === "circle" && !a.circle) throw new ToolRefusal("invalid_input", "Name the circle the report is shared with.");
+      // The audience is checked before anything is saved: an episode named as one is held, and nothing changes.
+      const asked = audienceOf(a.audience);
 
       let markdown: string = a.markdown;
-      let meta = { title: a.title as string, refs: a.refs as string[], visibility: a.visibility as string, circle: a.circle as string | undefined };
+      let meta = { title: a.title as string, refs: a.refs as string[], visibility: a.visibility as string, circle: a.circle as string | undefined, audience: asked };
       const parts = a.parts ?? 1;
       if (parts > 1 || a.upload_id) {
         const got = uploads.receive(person.id, { upload_id: a.upload_id, part: a.part ?? 1, parts, text: a.markdown, meta });
@@ -3551,10 +3562,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           shelf: { state: saved.shelf.state, observed: saved.shelf.observed },
         },
       });
+      const audience = (meta.audience ?? []) as AudienceTarget[];
       return {
         ...r,
         saved: saved.status,
         received: { bytes: saved.bytes, sha256: saved.sha256, parts, first_line: lines[0]?.slice(0, 200), last_line: lines.at(-1)?.slice(0, 200) },
+        delivery: audience.length
+          ? await deliveryOf(person, saved.artefact, audience, false)
+          : { state: "saved_only", audience: [], note: "Private to you: no audience was named. share_research_artifact delivers it later." },
         research_url: `${config.miadiPublicUrl}/research`,
       };
     }),
@@ -3566,6 +3581,56 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       throw new ToolRefusal("unavailable", `Your circles could not be read from Miadi (${e instanceof MiadiError ? `HTTP ${e.status}` : "unreachable"}), so what reaches you through a circle cannot be decided now.`);
     });
     return (b?.circles ?? []).filter((c: any) => c?.member === true && typeof c.id === "string").map((c: any) => c.id);
+  };
+
+  /** A shelf folder's name from any of the forms the shelf tools take. */
+  const shelfNameOf = (raw: string): string => {
+    const ref = raw.trim();
+    if (!ref.startsWith("research_artifact:")) return ref.replace(/^inquiry-artefact:/, "");
+    const held = all().find((r) => r.id === ref && r.kind === "research_artifact");
+    const artefact = (held?.body as { artefact?: unknown } | undefined)?.artefact;
+    if (typeof artefact !== "string") throw new ToolRefusal("not_found", `No research_artifact ${ref}.`);
+    return artefact;
+  };
+
+  /** An audience as the tools take it, checked before anything changes (jgwill/Miadi#1237). */
+  const audienceOf = (input: { circles?: string[]; people?: string[] } | undefined): AudienceTarget[] => {
+    try {
+      return parseAudience(input);
+    } catch (error) {
+      if (error instanceof AudienceRefusal) throw new ToolRefusal(error.code, error.message);
+      throw error;
+    }
+  };
+
+  /**
+   * Share with, or withdraw from, an audience through Miadi's share door as this person, then read the
+   * shares back through the same door (jgwill/Miadi#1237, reusing jgwill/Miadi#1005).
+   */
+  const deliveryOf = async (person: MiadiPerson, artefact: string, targets: AudienceTarget[], withdraw: boolean) => {
+    const report = await reportOf(config.inquiryRoot!, artefact);
+    try {
+      // The door's own owner check, before any change: 404 when the folder is not readable by them, 403 when it is not theirs.
+      await sharesOf(miadi, person.token, artefact);
+    } catch (error) {
+      if (error instanceof AudienceRefusal) {
+        return { state: "not_delivered", actor: { person_id: person.id, name: person.name }, report, audience: targets, deliveries: [], refused: { code: error.code, message: error.message } };
+      }
+      throw error;
+    }
+    const deliveries = await deliver(miadi, person.token, artefact, targets, withdraw);
+    const after = await sharesOf(miadi, person.token, artefact).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+    const told = outcome(targets, deliveries, after, withdraw);
+    return {
+      state: told.state,
+      actor: { person_id: person.id, name: person.name },
+      report,
+      audience: targets,
+      deliveries,
+      read_back: told.read_back,
+      ...(Array.isArray(after) ? { shares_now: activeShares({ shares: after }) } : {}),
+      participant_access: told.participant_access,
+    };
   };
 
   server.registerTool(
@@ -3625,14 +3690,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       // No API tier needed: a participant reads what is shared with them; shelfAccess decides (jgwill/Miadi#1005).
       const { person } = who(extra, "none");
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
-      const ref = a.artefact.trim();
-      let name = ref.replace(/^inquiry-artefact:/, "");
-      if (ref.startsWith("research_artifact:")) {
-        const held = all().find((r) => r.id === ref && r.kind === "research_artifact");
-        const artefact = (held?.body as { artefact?: unknown } | undefined)?.artefact;
-        if (typeof artefact !== "string") throw new ToolRefusal("not_found", `No research_artifact ${ref}.`);
-        name = artefact;
-      }
+      const name = shelfNameOf(a.artefact);
       try {
         const { file, offset, revision, max_bytes: maxBytes } = a;
         return await readShelfArtefact(config.inquiryRoot, name, person, {
@@ -3647,6 +3705,51 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         throw error;
       }
     }),
+  );
+
+  const audienceInput = {
+    artefact: z.string().min(1).max(300).describe("The shelf folder's name, inquiry-artefact:<name> or the research_artifact record id save_research returned."),
+    circles: audienceIds.describe("Talking circles, by id (circle:… or miadi-circle://circle:…)."),
+    people: audienceIds.describe("People, by their node id (node:human:… or node:agent:…)."),
+  };
+
+  const shareOrWithdraw = (withdraw: boolean) =>
+    wrap(async (a: { artefact: string; circles?: string[]; people?: string[] }, extra) => {
+      // No API tier needed: Miadi's share door decides, and only a folder's owner shares it (jgwill/Miadi#1005).
+      const { person, auth } = who(extra, "none");
+      requireContribute(auth);
+      if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
+      const targets = audienceOf({ circles: a.circles ?? [], people: a.people ?? [] });
+      if (!targets.length) throw new ToolRefusal("invalid_input", "Name at least one circle (circles) or one person (people).");
+      const name = shelfNameOf(a.artefact);
+      if (!/^[\w.-]+$/.test(name) || name.startsWith(".")) throw new ToolRefusal("invalid_ref", "Give the shelf folder's name, inquiry-artefact:<name> or the research_artifact record id.");
+      const done = await deliveryOf(person, name, targets, withdraw);
+      if ("refused" in done && done.refused) throw new ToolRefusal(done.refused.code, done.refused.message, done);
+      return done;
+    });
+
+  server.registerTool(
+    "share_research_artifact",
+    {
+      title: "Share a report on the inquiry shelf with circles or people",
+      description:
+        "Deliver a report you own on Miadi's inquiry shelf to the people who should read it, without copying or publishing it: each talking circle you name (one you sit in) is read by its members for as long as they sit in it, and each person you name reads it until you withdraw the share. It goes through Miadi's own share door, so the app, its API and this connector keep one record: the folder's .weave.yaml, committed and pushed in the shelf's repository. A person is told by email, a circle's members on the circle's page. Sharing again with whom it already reaches changes nothing and tells no one twice. The answer keeps the states apart: deliveries (for each circle or person: shared, already_shared, refused or failed, the commit's state and the notice), read_back (whether Miadi's door now holds each share), and participant_access, which only a reader's own read verifies. Only the folder's owner shares it. An episode, a ceremony or a session is not an audience: which circles an episode admits is held on jgwill/Miadi#1237, so name the circle (an episode's Root Circle by its id, from list_circles) or the people.",
+      inputSchema: audienceInput,
+      annotations: WRITE,
+    },
+    shareOrWithdraw(false),
+  );
+
+  server.registerTool(
+    "withdraw_research_share",
+    {
+      title: "Withdraw a share of a report on the inquiry shelf",
+      description:
+        "End a share you made with share_research_artifact or in Miadi's /research: the circles and people you name stop reading the report on their next read, unless another share still reaches them (a member of a circle it is also shared with, a direct share). The share stays in the folder's record, marked withdrawn, committed and pushed. Withdrawing what is not shared changes nothing (not_shared). The answer keeps the same states as share_research_artifact. Only the folder's owner withdraws.",
+      inputSchema: audienceInput,
+      annotations: WRITE,
+    },
+    shareOrWithdraw(true),
   );
 
   server.registerTool(
@@ -4020,9 +4123,11 @@ export const TOOL_STATUS: Record<string, string> = {
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
-  save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
+  save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private unless an explicit audience of circles and people is named)",
   list_research_artifacts: "live, no API tier needed (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
   read_research_artifact: "live, no API tier needed (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
+  share_research_artifact: "live, contribute, no API tier needed (the owner shares a shelf report with talking circles and people through Miadi's share door; per-target state, commit and read-back; an episode is not an audience, held on jgwill/Miadi#1237)",
+  withdraw_research_share: "live, contribute, no API tier needed (the owner ends a share; it stays in the folder's record, withdrawn)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
