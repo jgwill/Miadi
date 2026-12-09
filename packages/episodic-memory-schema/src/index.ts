@@ -322,6 +322,47 @@ export type {
 } from "./screenwalk-registration.js"
 
 /**
+ * Iggy's Portal over the screenwalk registry: the Discovery log (what the registering agent wanted to do and could
+ * not, jgwill/Miadi#1242), kept as an append-only event log beside the registration.
+ */
+export {
+  SCREENWALK_DISCOVERY_FILE,
+  DISCOVERY_EVENT_SCHEMA,
+  PortalError,
+  PORTAL_ROUTE_KINDS,
+  capacityOf,
+  routeOf,
+  parseEventLog,
+  DISCOVERY_KINDS,
+  DISCOVERY_STATES,
+  TRIAGE_OUTCOMES,
+  SEVERITIES,
+  SIX_TRIGGERS,
+  DISCOVERY_EVENTS,
+  discoveriesOf,
+  captureDiscovery,
+  discoveryAct,
+  discoveryAggregate,
+} from "./screenwalk-portal.js"
+export type {
+  PortalActor,
+  CapacityLabel,
+  PortalRouteKind,
+  PortalRoute,
+  ActContext,
+  DiscoveryKind,
+  DiscoveryState,
+  TriageOutcome,
+  Severity,
+  SixTrigger,
+  DiscoveryEventKind,
+  DiscoveryEvent,
+  Discovery,
+  DiscoveryCapture,
+  DiscoveryAct,
+} from "./screenwalk-portal.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */
