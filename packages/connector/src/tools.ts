@@ -142,7 +142,8 @@ import {
   type ScreenwalkRef,
 } from "./screenwalks.js";
 import { annotateTools, clientToolsBlock, type ClientKey, type ClientLists } from "./client-tools.js";
-import { activeShares, artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
+import { activeShares, artefactVisibility, readArtefactWeave, ResearchDeliveryError, saveResearchArtefact } from "@miadi/inquiry-weave";
+import { checkShelfIdentity } from "./shelf-identity.js";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
   DEFAULT_PAGE_BYTES,
@@ -3505,7 +3506,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     {
       title: "Save a research report on the inquiry shelf",
       description:
-        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless you name an audience: audience.circles (talking circles you sit in, by id) and audience.people (by node id) are shared with through Miadi's share door once the report is saved, and delivery says, for each, whether the share was made, committed and read back. refs are what the report cites, never its audience: an episode in refs gives no one access, and an episode is not taken as an audience (which circles it would admit is held on jgwill/Miadi#1237); name its Root Circle by id instead. Never published from here. The same report saved again returns the folder already saved, and its audience is shared with again without a second copy. Weave it into an episode afterwards with request_inquiry_episode.",
+        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless you name an audience: audience.circles (talking circles you sit in, by id) and audience.people (by node id) are shared with through Miadi's share door once the report is saved, and delivery says, for each, whether the share was made, committed and read back. refs are what the report cites, never its audience: an episode in refs gives no one access, and an episode is not taken as an audience (which circles it would admit is held on jgwill/Miadi#1237); name its Root Circle by id instead. Never published from here. The answer gives each step of the delivery in steps (saved, issue, committed, pushed, woven) and complete. When a step fails part way (GitHub refusing the issue, a push refused), the report stays saved, what could be done is done, and the record says what is owed. Saving the same report again finishes it: the same folder, the one issue found on GitHub or opened once, committed and pushed. A delivery already complete returns its record, and its audience is shared with again without a second copy. Weave it into an episode afterwards with request_inquiry_episode.",
       inputSchema: {
         title: z.string().min(1).max(200),
         markdown: z.string().min(1).max(1_000_000).describe("The whole report, or this part of it, exactly as written."),
@@ -3546,27 +3547,66 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         meta = got.meta as typeof meta;
       }
 
-      const saved = await saveResearchArtefact({
-        inquiryRoot: config.inquiryRoot,
-        repo: config.inquiryRepo,
-        title: meta.title,
-        markdown,
-        owner: { person_id: person.id, name: person.name },
-        visibility: meta.visibility as "private" | "circle",
-        circle: meta.circle,
-        via: "miadi-connector",
-        refs: meta.refs,
-      });
-      const lines = markdown.split("\n").filter((l) => l.trim());
-      const r = append("research_artifact", person, auth, {
+      const key = a.idempotency_key ?? undefined;
+      let saved: Awaited<ReturnType<typeof saveResearchArtefact>>;
+      try {
+        saved = await saveResearchArtefact({
+          inquiryRoot: config.inquiryRoot,
+          repo: config.inquiryRepo,
+          title: meta.title,
+          markdown,
+          owner: { person_id: person.id, name: person.name },
+          visibility: meta.visibility as "private" | "circle",
+          circle: meta.circle,
+          via: "miadi-connector",
+          refs: meta.refs,
+        });
+      } catch (error) {
+        // The report was written but its record was not: the receipt says where it is before the refusal (jgwill/Miadi#1260).
+        if (!(error instanceof ResearchDeliveryError)) throw error;
+        const r = append("research_artifact", person, auth, {
+          circle: (meta.circle as any) ?? "stewardship",
+          refs: [`inquiry-artefact:${error.partial.artefact}`, ...meta.refs],
+          intention: a.intention,
+          role: a.role,
+          claim_category: "observed",
+          state: "blocked",
+          next_action: "The report was written but its record was not; nothing was committed. A write-tier person restores the record.",
+          completion_receipt: { outcome: "partial", steps: { saved: { state: "written_without_record", path: error.partial.artefactDir, sha256: error.partial.sha256, bytes: error.partial.bytes } } },
+          body: { title: meta.title, artefact: error.partial.artefact, sha256: error.partial.sha256, bytes: error.partial.bytes, error: error.message },
+        });
+        throw new ToolRefusal("save_incomplete", error.message, { record: r.id, artefact: error.partial.artefact });
+      }
+
+      // Each step of the delivery, as it stands now (jgwill/Miadi#1260). An issue that failed re-reads who gh is.
+      const github = saved.steps.issue.state === "failed" ? await checkShelfIdentity(config.inquiryRepo).catch(() => undefined) : undefined;
+      const weaveRequest = all()
+        .filter((x) => x.kind === "inquiry_episode_request" && (x.body as any)?.artefact === saved.artefact)
+        .at(-1);
+      const steps = {
+        ...saved.steps,
+        woven: {
+          ...saved.steps.woven,
+          ...(weaveRequest ? { request: { id: weaveRequest.id, approval_state: weaveRequest.approval_state, state: weaveRequest.state } } : {}),
+        },
+      };
+      const receipt = {
+        outcome: saved.complete ? "delivered" : "partial",
+        steps,
+        ...(saved.issue ? { issue: saved.issue, issue_url: saved.issue_url } : {}),
+        ...(github ? { github: { state: github.state, credential: github.credential, observed: github.observed } } : {}),
+        ...(saved.next ? { next: saved.next } : {}),
+      };
+      const nextAction = saved.complete ? "request_inquiry_episode to weave it into an episode or start one" : saved.next!;
+      const fields = {
         circle: (meta.circle as any) ?? "stewardship",
         refs: [`inquiry-artefact:${saved.artefact}`, ...(saved.issue ? [saved.issue] : []), ...meta.refs],
         intention: a.intention,
         role: a.role,
-        idempotency_key: a.idempotency_key ?? `research:${saved.sha256}`,
-        claim_category: "observed",
-        state: saved.shelf.state === "landed" ? "completed" : "blocked",
-        next_action: "request_inquiry_episode to weave it into an episode or start one",
+        claim_category: "observed" as const,
+        state: saved.complete ? ("completed" as const) : ("blocked" as const),
+        next_action: nextAction,
+        completion_receipt: receipt,
         body: {
           title: meta.title,
           artefact: saved.artefact,
@@ -3578,11 +3618,28 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           circle: meta.circle,
           shelf: { state: saved.shelf.state, observed: saved.shelf.observed },
         },
-      });
+      };
+      // The same report again: a delivery already complete hands back its record; one left
+      // partial gets this attempt's steps on the same record (jgwill/Miadi#1260).
+      const sameKey = key ?? `research:${saved.sha256}`;
+      const prior = priorOf("research_artifact", person, sameKey);
+      let r: ConnectorRecord;
+      if (!prior) {
+        r = append("research_artifact", person, auth, { ...fields, idempotency_key: sameKey });
+      } else if (prior.state === "completed") {
+        r = prior;
+      } else {
+        append("research_artifact", person, auth, { ...fields, supersedes: prior.id });
+        r = all().find((x) => x.id === prior.id) ?? prior;
+      }
+      const lines = markdown.split("\n").filter((l) => l.trim());
       const audience = (meta.audience ?? []) as AudienceTarget[];
       return {
         ...r,
         saved: saved.status,
+        complete: saved.complete,
+        steps,
+        ...(saved.next ? { next: saved.next } : {}),
         received: { bytes: saved.bytes, sha256: saved.sha256, parts, first_line: lines[0]?.slice(0, 200), last_line: lines.at(-1)?.slice(0, 200) },
         delivery: audience.length
           ? await deliveryOf(person, saved.artefact, audience, false)
@@ -4145,7 +4202,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
-  save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private unless an explicit audience of circles and people is named)",
+  save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private unless an explicit audience of circles and people is named; a delivery that fails part way says each step and the same report again finishes it)",
   list_research_artifacts: "live, no API tier needed (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
   read_research_artifact: "live, no API tier needed (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
   share_research_artifact: "live, contribute, no API tier needed (the owner shares a shelf report with talking circles and people through Miadi's share door; per-target state, commit and read-back; an episode is not an audience, held on jgwill/Miadi#1237)",

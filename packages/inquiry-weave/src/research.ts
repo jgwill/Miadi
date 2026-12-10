@@ -10,11 +10,11 @@
 
 import { createHash, randomUUID } from "node:crypto"
 import { existsSync } from "node:fs"
-import { readdir, writeFile } from "node:fs/promises"
+import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { scaffoldVessel, type ArtefactIdentity } from "./artefact.js"
 import { openArtefactIssue, type OpenArtefactIssueResult } from "./artefact-issue.js"
-import { GITHUB_ISSUE_BODY_LIMIT } from "./issue.js"
+import { findIssueNaming, GITHUB_ISSUE_BODY_LIMIT, shelfCredentialSource, shelfGhEnv } from "./issue.js"
 import { normalizeSlug } from "./mint.js"
 import { landShelf, type ShelfLanding } from "./open.js"
 import {
@@ -53,6 +53,34 @@ export interface SaveResearchInput {
   env?: NodeJS.ProcessEnv
 }
 
+/**
+ * Each step of a delivery, so a failure part way says what exists and what is
+ * owed (jgwill/Miadi#1260). A step that failed never undoes the one before it:
+ * the report stays saved, and saving the same report again (or
+ * `resumeSavedResearch` from the folder) picks up from the first step owed.
+ */
+export interface ResearchDeliverySteps {
+  /** The report and its record are on the shelf: written now, or found from before. */
+  saved: { state: "saved" | "existing" | "would-save"; path: string; sha256: string; bytes: number }
+  /**
+   * created: opened now. reconciled: an issue already open on GitHub that names the
+   * folder, recorded now instead of a second one. recorded: already in .weave.yaml.
+   * failed: none could be opened or found, and none was created.
+   */
+  issue: {
+    state: "created" | "reconciled" | "recorded" | "failed" | "would-create"
+    issue?: string
+    issue_url?: string
+    /** Where gh's credential came from, by name. */
+    credential?: string
+    observed?: string
+  }
+  committed: { state: "committed" | "already-committed" | "owed" | "skipped" | "would-commit"; sha?: string; observed: string }
+  pushed: { state: "pushed" | "owed" | "skipped" | "would-push"; observed: string }
+  /** Weaving is asked for separately (an approved request); this says whether it has happened. */
+  woven: { state: "woven" | "not-woven"; episodes: Array<{ path: string; number?: number }> }
+}
+
 export interface SaveResearchResult {
   /** `saved`, `existing` (the same owner saved these bytes before), or `dry-run`. */
   status: "saved" | "existing" | "dry-run"
@@ -63,8 +91,23 @@ export interface SaveResearchResult {
   visibility: ArtefactVisibility
   issue?: string
   issue_url?: string
-  issueStatus?: OpenArtefactIssueResult["status"]
+  issueStatus?: OpenArtefactIssueResult["status"] | "reconciled" | "failed"
   shelf: ShelfLanding
+  steps: ResearchDeliverySteps
+  /** True when the issue is recorded and the folder is pushed. */
+  complete: boolean
+  /** What to do when it is not complete. */
+  next?: string
+}
+
+/** A failure after the report was written: what was saved travels with it, so a receipt can still be written. */
+export class ResearchDeliveryError extends Error {
+  constructor(
+    message: string,
+    readonly partial: { artefact: string; artefactDir: string; sha256: string; bytes: number },
+  ) {
+    super(message)
+  }
 }
 
 export function sha256Of(text: string): string {
@@ -151,41 +194,64 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
     status = dryRun ? "dry-run" : "saved"
     if (!dryRun) {
       await writeFile(join(artefact.dir, RESEARCH_REPORT_FILE), input.markdown, { encoding: "utf8", flag: "wx" })
-      const weave = newArtefactWeave(artefact.dir)
-      weave.owner = { person_id: input.owner.person_id, ...(input.owner.name ? { name: input.owner.name } : {}) }
-      weave.visibility = visibility
-      if (visibility === "circle") weave.circle = input.circle!.trim()
-      weave.source = {
-        kind: input.kind ?? "deep_research_report",
-        file: RESEARCH_REPORT_FILE,
-        sha256,
-        bytes,
-        saved_at: date.toISOString(),
-        ...(input.via ? { via: input.via } : {}),
-        ...(input.refs?.length ? { refs: input.refs } : {}),
+      try {
+        const weave = newArtefactWeave(artefact.dir)
+        weave.owner = { person_id: input.owner.person_id, ...(input.owner.name ? { name: input.owner.name } : {}) }
+        weave.visibility = visibility
+        if (visibility === "circle") weave.circle = input.circle!.trim()
+        weave.source = {
+          kind: input.kind ?? "deep_research_report",
+          file: RESEARCH_REPORT_FILE,
+          sha256,
+          bytes,
+          saved_at: date.toISOString(),
+          ...(input.via ? { via: input.via } : {}),
+          ...(input.refs?.length ? { refs: input.refs } : {}),
+          ...(input.title.trim() ? { title: input.title.trim() } : {}),
+        }
+        await writeArtefactWeave(artefact.dir, weave)
+      } catch (error) {
+        throw new ResearchDeliveryError(
+          `the report was written to ${artefact.dir} but its record could not be: ${(error as Error).message}`,
+          { artefact: artefact.name, artefactDir: artefact.dir, sha256, bytes },
+        )
       }
-      await writeArtefactWeave(artefact.dir, weave)
     }
   }
 
   // An artefact saved before whose issue or landing failed gets them now; one already recorded is reused.
-  const issue = await openArtefactIssue({
+  const issue = await issueStep({
     artefact,
     repo: input.repo,
     title: input.title.trim(),
     body: researchIssueBody({ artefact: artefact.name, sha256, owner: input.owner, markdown: input.markdown }),
     labels,
-    force: true,
     dryRun,
-    env: input.env,
+    // A folder saved before may already have an issue on GitHub that its record missed.
+    reconcile: found !== undefined,
+    env: input.env ?? process.env,
   })
 
   const subject = `research ${artefact.name}: saved${issue.issue ? `, ${issue.issue}` : ""}`
   const body = ["Saved by inquiry-weave saveResearchArtefact.", "", ...(issue.issue ? [`Ref: ${issue.issue}`] : [])].join("\n")
-  const shelf: ShelfLanding = land
-    ? await landShelf(artefact, subject, body, dryRun)
-    : { state: "skipped", observed: "landing not requested" }
+  // The folder is committed and pushed even when its issue failed: the report reaches the
+  // shelf's remote now, and the issue follows on the retry.
+  let shelf: ShelfLanding
+  try {
+    shelf = land ? await landShelf(artefact, subject, body, dryRun) : { state: "skipped", observed: "landing not requested" }
+  } catch (error) {
+    shelf = { state: "owed", observed: `landing failed: ${(error as Error).message}` }
+  }
 
+  const weaveNow = dryRun ? undefined : await readArtefactWeave(artefact.dir).catch(() => undefined)
+  const episodes = (weaveNow?.episodes ?? []).map((e) => ({ path: e.path, number: e.number }))
+  const steps: ResearchDeliverySteps = {
+    saved: { state: dryRun && !found ? "would-save" : found ? "existing" : "saved", path: artefact.dir, sha256, bytes },
+    issue,
+    ...landingSteps(shelf),
+    woven: { state: episodes.length ? "woven" : "not-woven", episodes },
+  }
+  const complete = ["created", "reconciled", "recorded"].includes(issue.state) && steps.pushed.state === "pushed"
   return {
     status,
     artefact: artefact.name,
@@ -195,7 +261,131 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
     visibility: found ? (found.weave.visibility ?? "private") : visibility,
     issue: issue.issue,
     issue_url: issue.issue_url,
-    issueStatus: issue.status,
+    issueStatus: issue.state === "created" ? "created" : issue.state === "reconciled" ? "reconciled" : issue.state === "recorded" ? "already-recorded" : issue.state === "failed" ? "failed" : "dry-run",
     shelf,
+    steps,
+    complete,
+    ...(complete || dryRun ? {} : { next: nextOf(steps) }),
   }
+}
+
+/** The issue step: the recorded issue, else one on GitHub that names the folder, else a new one. Never throws. */
+async function issueStep(input: {
+  artefact: ArtefactIdentity
+  repo: string
+  title: string
+  body: string
+  labels: string[]
+  dryRun: boolean
+  reconcile: boolean
+  env: NodeJS.ProcessEnv
+}): Promise<ResearchDeliverySteps["issue"]> {
+  const credential = shelfCredentialSource(input.env)
+  const env = shelfGhEnv(input.env)
+  try {
+    const weave = await readArtefactWeave(input.artefact.dir)
+    if (weave?.issue) return { state: "recorded", issue: weave.issue, issue_url: weave.issue_url }
+    if (input.dryRun) return { state: "would-create" }
+    if (input.reconcile) {
+      const existing = await findIssueNaming(input.repo, input.artefact.name, { cwd: input.artefact.dir, env })
+      if (existing) {
+        const recorded = await openArtefactIssue({ artefact: input.artefact, repo: input.repo, issue: existing.issue, env })
+        return { state: "reconciled", issue: recorded.issue, issue_url: recorded.issue_url, credential, observed: `found ${existing.issue} naming the folder on GitHub; recorded it, created none` }
+      }
+    }
+    const created = await openArtefactIssue({
+      artefact: input.artefact,
+      repo: input.repo,
+      title: input.title,
+      body: input.body,
+      labels: input.labels,
+      force: true,
+      env,
+    })
+    return { state: "created", issue: created.issue, issue_url: created.issue_url, credential }
+  } catch (error) {
+    const message = ((error as Error).message ?? String(error)).replace(/\b(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, "[redacted]")
+    return { state: "failed", credential, observed: message.split("\n").filter((l) => l.trim()).slice(0, 3).join(" ").slice(0, 500) }
+  }
+}
+
+function landingSteps(shelf: ShelfLanding): Pick<ResearchDeliverySteps, "committed" | "pushed"> {
+  if (shelf.state === "skipped") {
+    return { committed: { state: "skipped", observed: shelf.observed }, pushed: { state: "skipped", observed: shelf.observed } }
+  }
+  if (shelf.state === "would-land") {
+    return { committed: { state: "would-commit", observed: shelf.observed }, pushed: { state: "would-push", observed: shelf.observed } }
+  }
+  const landing = shelf.landing
+  if (!landing) return { committed: { state: "owed", observed: shelf.observed }, pushed: { state: "owed", observed: "not attempted" } }
+  const already = landing.commit.state === "owed" && /already committed/.test(landing.commit.observed)
+  const committed: ResearchDeliverySteps["committed"] =
+    landing.commit.state === "committed"
+      ? { state: "committed", ...(landing.commit.sha ? { sha: landing.commit.sha } : {}), observed: landing.commit.observed }
+      : already
+        ? { state: "already-committed", observed: landing.commit.observed }
+        : { state: "owed", observed: landing.commit.observed }
+  const pushed: ResearchDeliverySteps["pushed"] =
+    landing.push.state === "pushed" ? { state: "pushed", observed: landing.push.observed } : { state: "owed", observed: landing.push.observed }
+  return { committed, pushed }
+}
+
+function nextOf(steps: ResearchDeliverySteps): string {
+  const owed = [
+    steps.issue.state === "failed" ? `its issue (${steps.issue.observed ?? "failed"}; credential: ${steps.issue.credential})` : undefined,
+    steps.committed.state === "owed" ? "its commit" : undefined,
+    steps.pushed.state === "owed" ? "its push" : undefined,
+  ].filter(Boolean)
+  return (
+    `The report is saved on the shelf (${steps.saved.path}, sha256 ${steps.saved.sha256}); owed: ${owed.join(", ")}. ` +
+    "Saving the same report again, or inquiry-weave research resume with the folder's name, finds this folder, " +
+    "records the one issue that names it or opens it once, and commits and pushes the folder. Nothing is saved twice."
+  )
+}
+
+/**
+ * Retry a delivery from its folder alone, without the report being sent again:
+ * the report's bytes are read from the folder and checked against the sha256 its
+ * record holds, then saved as their owner saved them, which finds the folder and
+ * completes what is owed (jgwill/Miadi#1260).
+ */
+export async function resumeSavedResearch(input: {
+  inquiryRoot: string
+  repo: string
+  artefact: string
+  /** The issue's title when the record holds none (saved before 0.21.2). Default: the report's first heading. */
+  title?: string
+  land?: boolean
+  dryRun?: boolean
+  env?: NodeJS.ProcessEnv
+}): Promise<SaveResearchResult> {
+  const dir = join(input.inquiryRoot, input.artefact)
+  const weave = await readArtefactWeave(dir)
+  if (!weave?.owner?.person_id || !weave.source?.sha256) {
+    throw new WeaveError(`${input.artefact} is not a saved research report: its .weave.yaml names no owner or source`)
+  }
+  const markdown = await readFile(join(dir, weave.source.file || RESEARCH_REPORT_FILE), "utf8")
+  const sha256 = sha256Of(markdown)
+  if (sha256 !== weave.source.sha256) {
+    throw new WeaveError(`${input.artefact}: the report's sha256 is ${sha256}, its record says ${weave.source.sha256}; nothing was changed`)
+  }
+  const heading = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim()
+  const title = input.title?.trim() || weave.source.title || heading || input.artefact
+  const visibility = weave.visibility ?? "private"
+  if (visibility === "published") throw new WeaveError(`${input.artefact} is published; a published folder is not resumed here`)
+  return saveResearchArtefact({
+    inquiryRoot: input.inquiryRoot,
+    repo: input.repo,
+    title,
+    markdown,
+    owner: weave.owner,
+    visibility,
+    ...(weave.circle ? { circle: weave.circle } : {}),
+    kind: weave.source.kind,
+    ...(weave.source.via ? { via: weave.source.via } : {}),
+    ...(weave.source.refs ? { refs: weave.source.refs } : {}),
+    land: input.land,
+    dryRun: input.dryRun,
+    env: input.env,
+  })
 }

@@ -5,6 +5,11 @@
  * the shelf's repository (@miadi/inquiry-weave saveResearchArtefact, as the
  * connector's save_research does). The owner is the signed-in person, never a
  * field of the request. Body: { title, markdown, refs? }. jgwill/Miadi#879.
+ *
+ * The answer carries each step of the delivery (steps: saved, issue, committed,
+ * pushed, woven), complete, and next when a step is owed: GitHub refusing the
+ * issue no longer fails the save, and the same report saved again finishes it
+ * (jgwill/Miadi#1260).
  */
 
 import { NextResponse } from "next/server"

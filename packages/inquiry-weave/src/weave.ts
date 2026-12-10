@@ -83,6 +83,8 @@ export interface ArtefactSource {
   via?: string
   /** Records the source came from, e.g. a connector inquiry id. */
   refs?: string[]
+  /** The title it was saved under, so a later step can be retried from the folder alone (jgwill/Miadi#1260). */
+  title?: string
 }
 
 /**
