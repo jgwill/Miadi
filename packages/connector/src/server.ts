@@ -39,6 +39,7 @@ import type { JevAdapter } from "./model-preflight.js";
 import { draftReviewService } from "./draft-review.js";
 import type { StandardSource } from "./mission-standard.js";
 import { VERSION } from "./version.js";
+import { shelfIdentity } from "./shelf-identity.js";
 
 export interface ConnectorDeps {
   identify: (token: string) => Promise<MiadiPerson | null>;
@@ -99,7 +100,9 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   app.set("trust proxy", "loopback");
 
   app.get("/health", (_req, res) => {
-    res.json({ ok: true, service: "@miadi/connector", version: VERSION });
+    const shelf = shelfIdentity();
+    // Only the state and when it was read: the account and the repository stay in the journal.
+    res.json({ ok: true, service: "@miadi/connector", version: VERSION, ...(shelf ? { inquiry_github: { state: shelf.state, checked_at: shelf.checked_at } } : {}) });
   });
 
   // The SDK's metadata, plus RFC 9207: authorization responses carry `iss`.

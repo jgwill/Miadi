@@ -62,6 +62,7 @@ import { registerArtefact, registerEpisode, type RegisterResult } from "./regist
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 import { openInquiry, type OpenedIssue, type OpenInquiryResult } from "./open.js"
 import { EpisodeServiceError } from "./mint.js"
+import { resumeSavedResearch } from "./research.js"
 import type { LandPathsResult } from "./git-landing.js"
 
 export interface CliStreams {
@@ -120,6 +121,11 @@ Commands:
            episodes the artefact is woven into.
   issue comment (--body <text> | --body-file <path>) [--artefact <name|path>] [--dry-run]
            Adds a comment to the artefact's recorded issue.
+  research resume --artefact <folder> [--title <t>] [--dry-run] [--json]
+           Finishes a saved research report's delivery from its folder: the report
+           is checked against its recorded sha256, its issue is recorded, found on
+           GitHub or opened once, and the folder is committed and pushed. gh uses
+           MIADI_INQUIRY_GITHUB_TOKEN when it is set.
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
@@ -1400,6 +1406,37 @@ async function commandOpen(context: CommandContext): Promise<number> {
   return owed.length === 0 ? 0 : 1
 }
 
+/**
+ * `research resume --artefact <folder>`: finish a research delivery from its folder alone
+ * (jgwill/Miadi#1260). The report is read from the folder and checked against its recorded
+ * sha256, then its issue is recorded, found or opened once, and the folder is committed and pushed.
+ */
+async function commandResearch(context: CommandContext): Promise<number> {
+  const action = stringFlag(context.flags, "subcommand")
+  if (action !== "resume") throw new UsageError(`research knows 'resume', not '${action ?? ""}'`)
+  const artefact = stringFlag(context.flags, "artefact")
+  if (!artefact) throw new UsageError("research resume needs --artefact <folder name>")
+  const result = await resumeSavedResearch({
+    inquiryRoot: context.env.inquiryRoot,
+    repo: context.env.repo,
+    artefact,
+    title: stringFlag(context.flags, "title"),
+    dryRun: context.flags.get("dry-run") === true,
+    env: context.processEnv,
+  })
+  const s = result.steps
+  emit(context, result, [
+    `${result.complete ? "complete" : "incomplete"}: ${result.artefact}`,
+    `  saved:     ${s.saved.state} (sha256 ${s.saved.sha256}, ${s.saved.bytes} bytes)`,
+    `  issue:     ${s.issue.state}${s.issue.issue ? ` ${s.issue.issue}` : ""}${s.issue.observed ? ` (${s.issue.observed})` : ""}`,
+    `  committed: ${s.committed.state}${s.committed.sha ? ` ${s.committed.sha}` : ""}`,
+    `  pushed:    ${s.pushed.state}${s.pushed.state === "pushed" ? "" : ` (${s.pushed.observed})`}`,
+    `  woven:     ${s.woven.state}`,
+    ...(result.next ? [`  next:      ${result.next}`] : []),
+  ])
+  return result.complete || result.steps.saved.state === "would-save" || context.flags.get("dry-run") === true ? 0 : 1
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   issue: commandIssue,
@@ -1416,6 +1453,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   terminal: commandTerminal,
   stories: commandStories,
   skill: commandSkill,
+  research: commandResearch,
 }
 
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
@@ -1429,7 +1467,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
     let effectiveArgv = argv
     let positional: string | undefined
     if (
-      (argv[0] === "skill" || argv[0] === "resolve" || argv[0] === "terminal" || argv[0] === "issue") &&
+      (argv[0] === "skill" || argv[0] === "resolve" || argv[0] === "terminal" || argv[0] === "issue" || argv[0] === "research") &&
       argv[1] !== undefined &&
       !argv[1].startsWith("-")
     ) {

@@ -103,6 +103,12 @@ function makeShelf() {
 const fs = require("fs")
 const s = fs.existsSync(${JSON.stringify(ghState)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(ghState)}, "utf8")) : { next: 500, issues: {} }
 const a = process.argv.slice(2), f = (n) => a[a.indexOf(n) + 1]
+if (s.fail) { process.stderr.write("HTTP 401: Requires authentication (https://api.github.com/graphql)\\n"); process.exit(1) }
+if (a[0] === "api") { process.stdout.write(a[1] === "user" ? "shelf-bot\\n" : "true\\n"); process.exit(0) }
+if (a[0] === "issue" && a[1] === "list") {
+  process.stdout.write(JSON.stringify(Object.entries(s.issues).map(([n, i]) => ({ number: Number(n), url: "https://github.com/" + f("--repo") + "/issues/" + n, body: i.body }))))
+  process.exit(0)
+}
 const n = s.next++
 s.issues[n] = { title: f("--title"), body: f("--body") }
 fs.writeFileSync(${JSON.stringify(ghState)}, JSON.stringify(s))
@@ -111,7 +117,15 @@ process.stdout.write("https://github.com/" + f("--repo") + "/issues/" + n + "\\n
   );
   chmodSync(gh, 0o755);
   process.env.INQUIRY_WEAVE_GH_BIN = gh;
-  return { origin, inquiryRoot, git, issues: () => JSON.parse(readFileSync(ghState, "utf8")).issues };
+  const ghRead = () => (existsSync(ghState) ? JSON.parse(readFileSync(ghState, "utf8")) : { next: 500, issues: {} });
+  return {
+    origin,
+    inquiryRoot,
+    git,
+    issues: () => ghRead().issues,
+    // GitHub refusing gh's credential, as it did while gaia's keyring was locked (jgwill/Miadi#1260).
+    ghFails: (on) => writeFileSync(ghState, JSON.stringify({ ...ghRead(), fail: on })),
+  };
 }
 
 async function identify(token) {
@@ -1322,6 +1336,50 @@ test("save_research saves the report on the shelf, opens its issue, pushes it, a
   const shared = await call(ADMIN, "save_research", { title: "Another", markdown: "# Another\n", visibility: "circle" });
   assert.equal(shared.isError, true);
   assert.equal(shared.data.error, "invalid_input");
+});
+
+test("save_research: GitHub refusing the issue leaves the report saved and pushed with a partial receipt, and the same report again finishes it (jgwill/Miadi#1260)", async () => {
+  const report = "# A delivery that fails part way\n\nA synthetic report.\n";
+  const before = Object.keys(shelf.issues()).length;
+  shelf.ghFails(true);
+  let r;
+  try {
+    r = await call(ADMIN, "save_research", { title: "Part way", markdown: report });
+  } finally {
+    shelf.ghFails(false);
+  }
+  assert.equal(r.isError, false, JSON.stringify(r.data));
+  assert.equal(r.data.kind, "research_artifact", "a receipt is written although a later step failed");
+  assert.equal(r.data.state, "blocked");
+  assert.equal(r.data.complete, false);
+  assert.equal(r.data.completion_receipt.outcome, "partial");
+  assert.equal(r.data.steps.saved.state, "saved");
+  assert.equal(r.data.steps.issue.state, "failed");
+  assert.match(r.data.steps.issue.observed, /HTTP 401/);
+  assert.equal(r.data.steps.committed.state, "committed");
+  assert.equal(r.data.steps.pushed.state, "pushed");
+  assert.equal(r.data.completion_receipt.github.state, "unauthenticated", "who gh is was read again after the failure");
+  assert.match(r.data.next_action, /Saving the same report again/);
+  const name = r.data.body.artefact;
+  assert.match(shelf.git(shelf.origin, "show", `main:prototypes/artefacts/${name}/report.md`), /fails part way/);
+  assert.equal(Object.keys(shelf.issues()).length, before);
+
+  const again = await call(ADMIN, "save_research", { title: "Part way", markdown: report });
+  assert.equal(again.data.id, r.data.id, "the same record, now with this attempt's steps");
+  assert.equal(again.data.saved, "existing");
+  assert.equal(again.data.state, "completed");
+  assert.equal(again.data.complete, true);
+  assert.equal(again.data.completion_receipt.outcome, "delivered");
+  assert.equal(again.data.steps.issue.state, "created");
+  assert.equal(again.data.completion_receipt.issue, again.data.steps.issue.issue);
+  assert.equal(Object.keys(shelf.issues()).length, before + 1, "one issue");
+
+  const third = await call(ADMIN, "save_research", { title: "Part way", markdown: report });
+  assert.equal(third.data.id, r.data.id);
+  assert.equal(third.data.steps.issue.state, "recorded");
+  assert.equal(Object.keys(shelf.issues()).length, before + 1, "still one issue");
+  const listed = (await call(ADMIN, "list_records", { kind: "research_artifact" })).data.records.filter((x) => x.id === r.data.id);
+  assert.equal(listed.length, 1, "one record for the delivery, however often it is saved");
 });
 
 test("an inquiry is woven into an episode, or starts one, only once a write-tier person approves", async () => {

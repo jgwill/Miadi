@@ -10,6 +10,7 @@ import { youtubeCaptions } from "./captions.js";
 import { localTranscriptionFromEnv } from "./local-transcription.js";
 import { eventsDir } from "./review-events.js";
 import { VERSION } from "./version.js";
+import { checkShelfIdentity, shelfIdentityLine } from "./shelf-identity.js";
 
 const config = configFromEnv();
 // The host's steering surface (jgwill/Miadi#909): the tmux server of the user the service runs as,
@@ -43,4 +44,11 @@ app.listen(config.port, config.host, () => {
   const steering = steeringTransport(tmux);
   console.log(`  transcripts: captions on, local transcription ${localTranscription ? `on (${process.env.MIADI_TRANSCRIPT_LOCAL})` : "off"}, review events from ${eventsDir()}`);
   console.log(`  steering: ${steering.transport}${steering.reason ? ` (${steering.reason})` : ""}`);
+  // Who the inquiry shelf's issues are opened as, checked now rather than at the first save (jgwill/Miadi#1260).
+  if (config.inquiryRepo) {
+    checkShelfIdentity(config.inquiryRepo).then(
+      (i) => i && (i.state === "ok" ? console.log : console.warn)(`  shelf github: ${shelfIdentityLine(i)}`),
+      (e) => console.warn(`  shelf github: the check failed: ${e instanceof Error ? e.message : String(e)}`),
+    );
+  }
 });
