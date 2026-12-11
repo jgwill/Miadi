@@ -1,6 +1,6 @@
 {
   "name": "@miadi/inquiry-weave",
-  "version": "0.21.2",
+  "version": "0.21.3",
   "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only — never inquiry content.",
   "publishConfig": {
     "access": "public"
@@ -38,10 +38,11 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && ../../node_modules/.bin/tsc -p tsconfig.build.json",
     "test": "npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
     "@miadi/episodic-memory-schema": "workspace:^",
+    "@miadi/research-report": "workspace:*",
     "yaml": "^2.5.0"
   },
   "devDependencies": {

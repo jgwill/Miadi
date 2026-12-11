@@ -106,6 +106,8 @@ A step that asks for a review when a screenwalk is registered would call `reques
 A report on the inquiry shelf is private to its owner until the owner names who reads it (jgwill/Miadi#1237). Three tools do it, and all three go through Miadi's own share door (`/api/research/reports/{folder}/shares`, jgwill/Miadi#1005) as the signed-in owner, so the app, its API and the connector keep one rule and one record: the folder's `.weave.yaml`, committed and pushed in the shelf's repository. The connector keeps no copy.
 
 - `save_research` takes `audience: { circles, people }`. The report is saved first, then shared with each. Its `refs` are what it cites and never grant access.
+- For academic delivery, call `get_research_report_template` for the Markdown template and bibliography schema from `@miadi/research-report`. Use verified source entries and cite them with `[@source-id]`. Send `bibliography` with the first part. The shelf and GitHub receive the rendered author–date citations and References, and the receipt describes the saved bytes.
+- Unresolved ChatGPT citation and media markers return `invalid_report` with the affected lines. This applies to all new saves, including plain Markdown.
 - `share_research_artifact { artefact, circles, people }` shares a report the caller owns. A circle (one the owner sits in) is read by its members for as long as they sit in it, a person until the share is withdrawn. A person is told by email, a circle's members on the circle's page. Sharing again changes nothing and tells no one twice.
 - `withdraw_research_share { artefact, circles, people }` ends a share. It stays in the record, marked withdrawn.
 

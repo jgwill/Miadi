@@ -49,6 +49,7 @@ let shares
 let sharedRoute
 let circleRoute
 let episodeRoute
+let saveRoute
 let lib
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim()
@@ -93,7 +94,21 @@ before(async () => {
   sharedRoute = await importRoute("app/api/research/shared/route.ts")
   circleRoute = await importRoute("app/api/circles/[id]/shared/route.ts")
   episodeRoute = await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts")
+  saveRoute = await importRoute("app/api/research/reports/route.ts")
   lib = await importRoute("lib/research-shares.ts")
+})
+
+test("the research API offers the shared template and refuses opaque citations with a line number", async () => {
+  const endpoint = "http://localhost/api/research/reports"
+  const template = await saveRoute.GET(new Request(`${endpoint}?style=apa6`)).json()
+  assert.equal(template.style, "apa6")
+  assert.deepEqual(template.bibliography_schema.properties.style.enum, ["apa7", "apa6"])
+
+  const refused = await saveRoute.POST(new Request(endpoint, { method: "POST", headers: { "x-test-person": ADMIN.id, "content-type": "application/json" }, body: JSON.stringify({ title: "Invalid export", markdown: "# Invalid export\n\nciteturn42search1" }) }))
+  assert.equal(refused.status, 422)
+  const body = await refused.json()
+  assert.equal(body.error, "invalid_report")
+  assert.equal(body.diagnostics[0].line, 3)
 })
 
 after(() => {

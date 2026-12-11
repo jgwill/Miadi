@@ -219,7 +219,7 @@ export async function readShelfArtefact(root: string, name: string, person: Shel
     visibility: artefactVisibility(weave),
     ...(weave?.circle ? { circle: weave.circle } : {}),
     ...(weave?.issue ? { issue: weave.issue, issue_url: weave.issue_url } : {}),
-    ...(weave?.source ? { saved: { file: weave.source.file, sha256: weave.source.sha256, bytes: weave.source.bytes, saved_at: weave.source.saved_at, via: weave.source.via, refs: weave.source.refs ?? [] } } : {}),
+    ...(weave?.source ? { saved: { file: weave.source.file, sha256: weave.source.sha256, bytes: weave.source.bytes, saved_at: weave.source.saved_at, via: weave.source.via, refs: weave.source.refs ?? [], ...(weave.source.bibliography ? { bibliography: weave.source.bibliography } : {}) } } : {}),
     episodes: (weave?.episodes ?? []).map((e) => (e.number !== undefined ? `miadi-chronicle://${e.number}` : e.path)),
     git: await gitStateOf(dir),
     files,

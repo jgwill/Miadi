@@ -1009,6 +1009,9 @@ importers:
       '@miadi/relational-git-repository-mapper':
         specifier: workspace:^
         version: link:../relational-git-repository-mapper
+      '@miadi/research-report':
+        specifier: workspace:*
+        version: link:../research-report
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
         version: 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@8.1.1)(zod@4.6.7)
@@ -1174,6 +1177,9 @@ importers:
       '@miadi/episodic-memory-schema':
         specifier: workspace:^
         version: link:../episodic-memory-schema
+      '@miadi/research-report':
+        specifier: workspace:*
+        version: link:../research-report
       yaml:
         specifier: ^2.5.0
         version: 2.9.0
@@ -1453,6 +1459,16 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/research-report:
+    dependencies:
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3

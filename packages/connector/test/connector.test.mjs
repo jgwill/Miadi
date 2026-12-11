@@ -1339,6 +1339,36 @@ test("save_research saves the report on the shelf, opens its issue, pushes it, a
   assert.equal(shared.data.error, "invalid_input");
 });
 
+test("academic delivery advertises its template and refuses unresolved markers before saving", async () => {
+  const template = await call(ADMIN, "get_research_report_template", { style: "apa6" });
+  assert.equal(template.isError, false);
+  assert.equal(template.data.style, "apa6");
+  assert.match(template.data.markdown_template, /## Limitations/);
+  assert.deepEqual(template.data.bibliography_schema.properties.style.enum, ["apa7", "apa6"]);
+  const count = readdirSync(shelf.inquiryRoot).length;
+  const result = await call(ADMIN, "save_research", { title: "Undeliverable draft", markdown: "# Draft\n\niturn42image0" });
+  assert.equal(result.data.error, "invalid_report");
+  assert.equal(result.data.detail.diagnostics[0].line, 3);
+  assert.equal(readdirSync(shelf.inquiryRoot).length, count);
+});
+
+test("the bibliography in the first upload part renders in the final saved report", async () => {
+  const first = await call(ADMIN, "save_research", {
+    title: "Portable delivery fixture", markdown: "# Study\n\n", part: 1, parts: 2,
+    bibliography: { style: "apa7", sources: [{ id: "source", citation: "Example, 2022", reference: "Example, A. (2022). *Example book*. Example Press." }] },
+  });
+  assert.ok(first.data.upload_id);
+  const final = await call(ADMIN, "save_research", {
+    title: "Portable delivery fixture", markdown: "Finding [@source, p. 2].\n", part: 2, parts: 2, upload_id: first.data.upload_id,
+  });
+  assert.equal(final.isError, false, JSON.stringify(final.data));
+  assert.deepEqual(final.data.received.bibliography, { style: "apa7", source_count: 1 });
+  assert.equal(final.data.received.last_line, "Example, A. (2022). *Example book*. Example Press.");
+  const read = await call(ADMIN, "read_research_artifact", { artefact: final.data.body.artefact });
+  assert.match(read.data.text, /Finding \(Example, 2022, p\. 2\)\.\n\n## References/);
+  assert.equal(read.data.sha256, final.data.received.sha256);
+});
+
 test("save_research: GitHub refusing the issue leaves the report saved and pushed with a partial receipt, and the same report again finishes it (jgwill/Miadi#1260)", async () => {
   const report = "# A delivery that fails part way\n\nA synthetic report.\n";
   const before = Object.keys(shelf.issues()).length;

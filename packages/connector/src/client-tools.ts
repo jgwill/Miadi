@@ -138,6 +138,7 @@ function pruneSessions(s: ClientToolsState, at: string): void {
  * A tool added in a later release gets its entry here: test/client-tools.test.mjs fails until it has one.
  */
 export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: string; how: string } }> = {
+  get_research_report_template: { since: "0.1.50" },
   get_screenwalk: {
     since: "0.1.44",
     meanwhile: {

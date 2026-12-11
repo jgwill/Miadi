@@ -1,6 +1,6 @@
 /**
  * Save a research report as an inquiry artefact: a new folder on the shelf
- * holding the report byte-for-byte, its inquiry issue, and the folder committed
+ * holding the validated report, its inquiry issue, and the folder committed
  * and pushed in the shelf's own repository. The folder records who it belongs
  * to and who may see it. Weaving it into an episode afterwards is the door's
  * work (`weaveEpisodeInquiry`), unchanged.
@@ -12,6 +12,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { existsSync } from "node:fs"
 import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { prepareResearchReport, type ResearchBibliography } from "@miadi/research-report"
 import { scaffoldVessel, type ArtefactIdentity } from "./artefact.js"
 import { openArtefactIssue, type OpenArtefactIssueResult } from "./artefact-issue.js"
 import { findIssueNaming, GITHUB_ISSUE_BODY_LIMIT, shelfCredentialSource, shelfGhEnv } from "./issue.js"
@@ -29,6 +30,7 @@ import {
 } from "./weave.js"
 
 export const RESEARCH_REPORT_FILE = "report.md"
+export { citationStyleSchema, researchReportTemplate, ResearchReportValidationError } from "@miadi/research-report"
 
 export interface SaveResearchInput {
   inquiryRoot: string
@@ -36,6 +38,8 @@ export interface SaveResearchInput {
   repo: string
   title: string
   markdown: string
+  /** Optional portable citation manifest. Source keys are rendered before the report is saved. */
+  bibliography?: ResearchBibliography | undefined
   owner: ArtefactOwner
   /** Default `private`. `published` is refused: only the public-inquiry route reaches it. */
   visibility?: ArtefactVisibility
@@ -88,6 +92,7 @@ export interface SaveResearchResult {
   artefactDir: string
   sha256: string
   bytes: number
+  report: { first_line?: string; last_line?: string; bibliography?: NonNullable<ArtefactWeave["source"]>["bibliography"] }
   visibility: ArtefactVisibility
   issue?: string
   issue_url?: string
@@ -134,7 +139,14 @@ export function researchIssueBody(input: { artefact: string; sha256: string; own
   const room = GITHUB_ISSUE_BODY_LIMIT - head.length
   if (input.markdown.length <= room) return head + input.markdown
   const note = `\n\n---\n\nThe report is longer than an issue holds. The whole of it is \`${RESEARCH_REPORT_FILE}\` in the folder.`
-  return head + input.markdown.slice(0, room - note.length) + note
+  const referencesAt = input.markdown.lastIndexOf("\n## References\n\n")
+  const references = referencesAt >= 0 ? input.markdown.slice(referencesAt).trim() : ""
+  const referencesInIssue = references.length && references.length <= room / 2 ? `\n\n${references}` : ""
+  const excerptRoom = room - note.length - referencesInIssue.length
+  const reportBody = referencesAt >= 0 ? input.markdown.slice(0, referencesAt) : input.markdown
+  const excerpt = reportBody.slice(0, excerptRoom)
+  const paragraph = excerpt.lastIndexOf("\n\n")
+  return head + (paragraph > 0 ? excerpt.slice(0, paragraph) : excerpt) + note + referencesInIssue
 }
 
 /** The artefact on the shelf this owner already saved these bytes into, if any. */
@@ -174,11 +186,12 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
   }
   if (!input.owner?.person_id?.trim()) throw new WeaveError("a research artefact needs its owner")
   if (!input.markdown.trim()) throw new WeaveError("the report is empty")
+  const report = prepareResearchReport(input)
 
   const dryRun = input.dryRun === true
   const land = input.land !== false
-  const sha256 = sha256Of(input.markdown)
-  const bytes = Buffer.byteLength(input.markdown, "utf8")
+  const sha256 = sha256Of(report.markdown)
+  const bytes = Buffer.byteLength(report.markdown, "utf8")
   const labels = input.labels ?? ["inquiry"]
 
   const found = await findSavedResearch(input.inquiryRoot, input.owner.person_id, sha256)
@@ -193,7 +206,7 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
     artefact = await scaffoldVessel(input.inquiryRoot, name, { dryRun })
     status = dryRun ? "dry-run" : "saved"
     if (!dryRun) {
-      await writeFile(join(artefact.dir, RESEARCH_REPORT_FILE), input.markdown, { encoding: "utf8", flag: "wx" })
+      await writeFile(join(artefact.dir, RESEARCH_REPORT_FILE), report.markdown, { encoding: "utf8", flag: "wx" })
       try {
         const weave = newArtefactWeave(artefact.dir)
         weave.owner = { person_id: input.owner.person_id, ...(input.owner.name ? { name: input.owner.name } : {}) }
@@ -208,6 +221,7 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
           ...(input.via ? { via: input.via } : {}),
           ...(input.refs?.length ? { refs: input.refs } : {}),
           ...(input.title.trim() ? { title: input.title.trim() } : {}),
+          ...(report.bibliography ? { bibliography: report.bibliography } : {}),
         }
         await writeArtefactWeave(artefact.dir, weave)
       } catch (error) {
@@ -224,7 +238,7 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
     artefact,
     repo: input.repo,
     title: input.title.trim(),
-    body: researchIssueBody({ artefact: artefact.name, sha256, owner: input.owner, markdown: input.markdown }),
+    body: researchIssueBody({ artefact: artefact.name, sha256, owner: input.owner, markdown: report.markdown }),
     labels,
     dryRun,
     // A folder saved before may already have an issue on GitHub that its record missed.
@@ -252,12 +266,15 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
     woven: { state: episodes.length ? "woven" : "not-woven", episodes },
   }
   const complete = ["created", "reconciled", "recorded"].includes(issue.state) && steps.pushed.state === "pushed"
+  const lines = report.markdown.split("\n").filter(line => line.trim())
+  const bibliography = report.bibliography ?? weaveNow?.source?.bibliography
   return {
     status,
     artefact: artefact.name,
     artefactDir: artefact.dir,
     sha256,
     bytes,
+    report: { first_line: lines[0]?.slice(0, 200), last_line: lines.at(-1)?.slice(0, 200), ...(bibliography ? { bibliography } : {}) },
     visibility: found ? (found.weave.visibility ?? "private") : visibility,
     issue: issue.issue,
     issue_url: issue.issue_url,

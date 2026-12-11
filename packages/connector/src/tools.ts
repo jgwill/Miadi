@@ -11,6 +11,7 @@
  *   where a person with Miadi's write tier approves it. Only that page runs it.
  */
 import { z } from "zod";
+import { citationStyleSchema, DEFAULT_CITATION_STYLE, researchBibliographySchema, researchReportTemplate } from "@miadi/research-report";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { ConnectorConfig } from "./config.js";
@@ -142,7 +143,7 @@ import {
   type ScreenwalkRef,
 } from "./screenwalks.js";
 import { annotateTools, clientToolsBlock, type ClientKey, type ClientLists } from "./client-tools.js";
-import { activeShares, artefactVisibility, readArtefactWeave, ResearchDeliveryError, saveResearchArtefact } from "@miadi/inquiry-weave";
+import { activeShares, artefactVisibility, readArtefactWeave, ResearchDeliveryError, ResearchReportValidationError, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { checkShelfIdentity } from "./shelf-identity.js";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
@@ -3501,15 +3502,26 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
 
   // ── research on the inquiry shelf (jgwill/Miadi#879) ───────────────────
 
+  server.registerTool("get_research_report_template", {
+    title: "Get the academic research report delivery template",
+    description: "Get the Markdown authoring template and bibliography schema for APA 7 or APA 6. Call it before delivering academic research through save_research.",
+    inputSchema: { style: citationStyleSchema.default(DEFAULT_CITATION_STYLE) },
+    annotations: READ,
+  }, wrap(async (a: { style: "apa7" | "apa6" }, extra) => {
+    who(extra, "none");
+    return researchReportTemplate(a.style);
+  }));
+
   server.registerTool(
     "save_research",
     {
       title: "Save a research report on the inquiry shelf",
       description:
-        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless you name an audience: audience.circles (talking circles you sit in, by id) and audience.people (by node id) are shared with through Miadi's share door once the report is saved, and delivery says, for each, whether the share was made, committed and read back. refs are what the report cites, never its audience: an episode in refs gives no one access, and an episode is not taken as an audience (which circles it would admit is held on jgwill/Miadi#1237); name its Root Circle by id instead. Never published from here. The answer gives each step of the delivery in steps (saved, issue, committed, pushed, woven) and complete. When a step fails part way (GitHub refusing the issue, a push refused), the report stays saved, what could be done is done, and the record says what is owed. Saving the same report again finishes it: the same folder, the one issue found on GitHub or opened once, committed and pushed. A delivery already complete returns its record, and its audience is shared with again without a second copy. Sharing to a circle tied to an episode lists the inquiry in that episode for circle members, and the delivery receipt names the episode. To request a full weave into the episode, use request_inquiry_episode.",
+        "Deliver finished research to Miadi in your name. For academic reports, call get_research_report_template first and supply a verified bibliography in the requested APA edition. Use source keys in Markdown. The shelf and GitHub receive the rendered report. Clean plain Markdown is saved byte-for-byte. Unresolved ChatGPT citation and image markers fail before the shelf or GitHub sees them. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the delivered document's first and last lines so you can confirm what arrived. Private to you unless you name an audience: audience.circles (talking circles you sit in, by id) and audience.people (by node id) are shared with through Miadi's share door once the report is saved, and delivery says, for each, whether the share was made, committed and read back. Refs link related records and sources. Bibliography holds academic references. To share with the people in an episode’s Root Circle, name that circle by ID in audience.circles. Never published from here. The answer gives each step of the delivery in steps (saved, issue, committed, pushed, woven) and complete. When a step fails part way (GitHub refusing the issue, a push refused), the report stays saved, what could be done is done, and the record says what is owed. Saving the same report again finishes it: the same folder, the one issue found on GitHub or opened once, committed and pushed. A delivery already complete returns its record, and its audience is shared with again without a second copy. Sharing to a circle tied to an episode lists the inquiry in that episode for circle members, and the delivery receipt names the episode. To request a full weave into the episode, use request_inquiry_episode.",
       inputSchema: {
         title: z.string().min(1).max(200),
-        markdown: z.string().min(1).max(1_000_000).describe("The whole report, or this part of it, exactly as written."),
+        markdown: z.string().min(1).max(1_000_000).describe("The whole report or this part. With bibliography, cite verified sources as [@source-id]."),
+        bibliography: researchBibliographySchema.optional().describe("APA citation manifest. Supply it with the first part. Get the reusable template with get_research_report_template."),
         part: z.number().int().min(1).max(200).optional().describe("Which part this is, from 1, when the report is sent in parts."),
         parts: z.number().int().min(1).max(200).optional().describe("How many parts the report is sent in."),
         upload_id: z.string().max(80).optional().describe("Returned by part 1; give it with every later part."),
@@ -3536,7 +3548,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const asked = audienceOf(a.audience);
 
       let markdown: string = a.markdown;
-      let meta = { title: a.title as string, refs: a.refs as string[], visibility: a.visibility as string, circle: a.circle as string | undefined, audience: asked };
+      let meta = { title: a.title as string, refs: a.refs as string[], visibility: a.visibility as string, circle: a.circle as string | undefined, audience: asked, bibliography: a.bibliography as z.infer<typeof researchBibliographySchema> | undefined };
       const parts = a.parts ?? 1;
       if (parts > 1 || a.upload_id) {
         const got = uploads.receive(person.id, { upload_id: a.upload_id, part: a.part ?? 1, parts, text: a.markdown, meta });
@@ -3555,6 +3567,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           repo: config.inquiryRepo,
           title: meta.title,
           markdown,
+          bibliography: meta.bibliography,
           owner: { person_id: person.id, name: person.name },
           visibility: meta.visibility as "private" | "circle",
           circle: meta.circle,
@@ -3563,6 +3576,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         });
       } catch (error) {
         // The report was written but its record was not: the receipt says where it is before the refusal (jgwill/Miadi#1260).
+        if (error instanceof ResearchReportValidationError) {
+          throw new ToolRefusal("invalid_report", error.message, { diagnostics: error.diagnostics, template_tool: "get_research_report_template" });
+        }
         if (!(error instanceof ResearchDeliveryError)) throw error;
         const r = append("research_artifact", person, auth, {
           circle: (meta.circle as any) ?? "stewardship",
@@ -3632,7 +3648,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         append("research_artifact", person, auth, { ...fields, supersedes: prior.id });
         r = all().find((x) => x.id === prior.id) ?? prior;
       }
-      const lines = markdown.split("\n").filter((l) => l.trim());
       const audience = (meta.audience ?? []) as AudienceTarget[];
       return {
         ...r,
@@ -3640,7 +3655,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         complete: saved.complete,
         steps,
         ...(saved.next ? { next: saved.next } : {}),
-        received: { bytes: saved.bytes, sha256: saved.sha256, parts, first_line: lines[0]?.slice(0, 200), last_line: lines.at(-1)?.slice(0, 200) },
+        received: { bytes: saved.bytes, sha256: saved.sha256, parts, ...saved.report },
         delivery: audience.length
           ? await deliveryOf(person, saved.artefact, audience, false)
           : { state: "saved_only", audience: [], note: "Private to you: no audience was named. share_research_artifact delivers it later." },
@@ -4203,6 +4218,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private unless an explicit audience of circles and people is named; a delivery that fails part way says each step and the same report again finishes it)",
+  get_research_report_template: "live, read (the reusable APA 7 or APA 6 Markdown template and bibliography schema)",
   list_research_artifacts: "live, no API tier needed (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
   read_research_artifact: "live, no API tier needed (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
   share_research_artifact: "live, contribute, no API tier needed (the owner shares a shelf report with talking circles and people through Miadi's share door; per-target state, commit and read-back; an episode is not an audience, held on jgwill/Miadi#1237)",

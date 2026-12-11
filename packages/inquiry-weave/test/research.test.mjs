@@ -5,7 +5,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { parse } from "yaml"
-import { researchIssueBody, saveResearchArtefact, artefactVisibility, GITHUB_ISSUE_BODY_LIMIT } from "../dist/index.js"
+import { researchIssueBody, saveResearchArtefact, resumeSavedResearch, artefactVisibility, GITHUB_ISSUE_BODY_LIMIT, ResearchReportValidationError } from "../dist/index.js"
 
 const REPO = "owner/shelf"
 const OWNER = { person_id: "node:human:1:abc", name: "Guillaume" }
@@ -133,4 +133,33 @@ test("a report longer than an issue holds is cut with a pointer to the file", ()
   const body = researchIssueBody({ artefact: "a", sha256: "0", owner: OWNER, markdown: "x".repeat(GITHUB_ISSUE_BODY_LIMIT) })
   assert.ok(body.length <= GITHUB_ISSUE_BODY_LIMIT)
   assert.match(body, /longer than an issue holds/)
+})
+
+test("an academic report writes one portable document to the shelf and the issue, including on retry", async (t) => {
+  const s = await makeShelf(t)
+  const input = { inquiryRoot: s.inquiryRoot, repo: REPO, title: "Synthetic study", owner: OWNER, env: s.env }
+  await assert.rejects(saveResearchArtefact({ ...input, markdown: "Broken citeturn42search1" }), ResearchReportValidationError)
+  assert.deepEqual(await readdir(s.inquiryRoot), [])
+  assert.equal(git(s.origin, "rev-list", "--count", "main"), "1")
+
+  const reference = "Example, A. (2022). *Field observations*. Example Press."
+  const r = await saveResearchArtefact({ ...input, markdown: "# Synthetic study\n\nAn observation [@observations].\n", bibliography: {
+    style: "apa7", sources: [{ id: "observations", citation: "Example, 2022", reference }],
+  } })
+  const markdown = await readFile(join(r.artefactDir, "report.md"), "utf8")
+  assert.equal(markdown, `# Synthetic study\n\nAn observation (Example, 2022).\n\n## References\n\n${reference}\n`)
+  assert.ok((await s.gh.read()).issues[100].body.endsWith(markdown))
+  assert.deepEqual(r.report.bibliography, { style: "apa7", source_count: 1 })
+  const resumed = await resumeSavedResearch({ ...input, artefact: r.artefact })
+  assert.equal(resumed.artefact, r.artefact)
+  assert.deepEqual(resumed.report.bibliography, r.report.bibliography)
+  assert.equal(Object.keys((await s.gh.read()).issues).length, 1)
+})
+
+test("a long research issue keeps its reference list with the excerpt", () => {
+  const reference = "Example, A. (2022). *Field observations*. Example Press."
+  const markdown = `An observation (Example, 2022).\n\n${"Long paragraph.\n\n".repeat(5000)}## References\n\n${reference}\n`
+  const body = researchIssueBody({ artefact: "a", sha256: "0", owner: OWNER, markdown })
+  assert.ok(body.length <= GITHUB_ISSUE_BODY_LIMIT)
+  assert.ok(body.endsWith(`## References\n\n${reference}`))
 })

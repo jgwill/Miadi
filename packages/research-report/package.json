@@ -1,0 +1,22 @@
+{
+  "name": "@miadi/research-report",
+  "version": "0.1.0",
+  "description": "Portable research delivery template, citation schema, and Markdown validation for APA 7 and APA 6.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./template.md": "./template.md",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "template.md", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": { "zod": "^4.6.6" },
+  "devDependencies": { "typescript": "^5.4.0" },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/jgwill/Miadi.git", "directory": "packages/research-report" },
+  "license": "MIT"
+}

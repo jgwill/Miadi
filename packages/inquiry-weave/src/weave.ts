@@ -85,6 +85,7 @@ export interface ArtefactSource {
   refs?: string[]
   /** The title it was saved under, so a later step can be retried from the folder alone (jgwill/Miadi#1260). */
   title?: string
+  bibliography?: { style: "apa7" | "apa6"; source_count: number }
 }
 
 /**
