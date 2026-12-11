@@ -14,11 +14,12 @@
  * The look is skills/miadi-ui-signature. jgwill/Miadi#879, for jgwill/Miadi#875, jgwill/Miadi#876 and jgwill/Miadi#877.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type React from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import {
-  ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, Copy, EyeOff, FilePlus2, FileText, Files, FolderOpen, ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Layers, LayoutGrid, LibraryBig, Link2, List, ListFilter, ListTree, Rows3, Ruler, Shapes, Lock, Megaphone, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, SearchX, ShieldCheck, KeyRound, ListPlus, Mail, Share2, TriangleAlert, UserMinus, UserPlus, UserRound, Users, Waypoints, X, type LucideIcon,
+  ArrowLeft, ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, Copy, EyeOff, FilePlus2, FileText, Files, FolderOpen, ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Layers, LayoutGrid, LibraryBig, Link2, List, ListFilter, ListTree, Rows3, Ruler, Shapes, Lock, Megaphone, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, SearchX, ShieldCheck, KeyRound, ListPlus, Mail, Share2, TriangleAlert, UserMinus, UserPlus, UserRound, Users, Waypoints, X, type LucideIcon,
 } from "lucide-react"
 import type { RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, SharedRecord, ShelfListing } from "@/lib/research"
 import { ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
@@ -82,6 +83,7 @@ function SharedRecordRow({ item, href, focused, episodes = [] }: { item: SharedR
 // ── a saved report, read in place ─────────────────────────────────────────
 
 interface FolderRead {
+  access?: ShelfListing["access"]
   markdown?: string
   file?: string
   sha256?: string
@@ -95,28 +97,32 @@ interface FolderRead {
 const kb = (bytes?: number) => (bytes === undefined ? "" : bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`)
 
 /** A folder read in place: where its bytes stand, its files, the text of the one open. Same reader as read_research_artifact. */
-function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: string }) {
+function FolderReader({ artefact, opensOn, linked = false }: { artefact: string; opensOn?: string; linked?: boolean }) {
   const [file, setFile] = useState<string | undefined>(opensOn)
   const [state, setState] = useState<FolderRead | null>(null)
   const [filesOpen, setFilesOpen] = useState(false)
   const top = useRef<HTMLDivElement | null>(null)
   // Pressing Read lands on the reading.
   useEffect(() => {
-    if (state?.markdown !== undefined) top.current?.scrollIntoView({ behavior: smooth(), block: "start" })
+    if (!linked && state?.markdown !== undefined) top.current?.scrollIntoView({ behavior: smooth(), block: "start" })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.file])
   useEffect(() => {
+    const controller = new AbortController()
     setState(null)
     const q = file ? `?file=${encodeURIComponent(file)}` : ""
-    fetch(`/api/research/reports/${encodeURIComponent(artefact)}${q}`, { credentials: "include", cache: "no-store" })
+    fetch(`/api/research/reports/${encodeURIComponent(artefact)}${q}`, { credentials: "include", cache: "no-store", signal: controller.signal })
       .then(async (r) => {
         const b = (await r.json().catch(() => ({}))) as FolderRead
-        setState(r.ok ? b : { error: b.message ?? b.error ?? `HTTP ${r.status}`, files: state?.files })
+        if (controller.signal.aborted) return
+        const error = linked && r.status === 404 ? "This report is unavailable. Check the link or ask the person who shared it." : b.message ?? b.error ?? `HTTP ${r.status}`
+        setState(r.ok ? b : { error, files: state?.files })
       })
-      .catch((e) => setState({ error: String(e) }))
+      .catch((e) => { if (!controller.signal.aborted) setState({ error: String(e) }) })
+    return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artefact, file])
-  if (!state) return <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13.5, color: PALETTE.faint }}>{spinner()}Opening…</div>
+  if (!state) return <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13.5, color: PALETTE.faint }}>{spinner()}{linked ? "Opening report…" : "Opening…"}</div>
   // Documents first, a folder's agent notes and frozen copies after them.
   const rank = (p: string) => (/^(AGENTS|CLAUDE)\.md$/i.test(p) ? 2 : p.includes("/") ? 1 : 0)
   const files = [...(state.files ?? [])].sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path))
@@ -125,7 +131,13 @@ function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: strin
   const shown = state.markdown !== undefined ? readableMarkdown(state.markdown) : null
   return (
     <div ref={top} style={{ marginTop: 10, scrollMarginTop: 72 }}>
-      {state.error && <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}Could not open it: {state.error}</div>}
+      {state.error && <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}{linked ? state.error : `Could not open it: ${state.error}`}</div>}
+      {linked && state.access?.as === "owner" && <p className="mb-3 flex items-center gap-2 text-sm" style={{ color: PALETTE.textDim }}>{glyph(LibraryBig, PALETTE.faint, 15)}From your shelf</p>}
+      {linked && state.access?.routes.map((route) => (
+        <p key={`${route.via}-${route.circle ?? ""}-${route.at}`} className="mb-3 flex items-center gap-2 text-sm [overflow-wrap:anywhere]" style={{ color: PALETTE.textDim }}>
+          {glyph(route.via === "circle" ? Users : Share2, PALETTE.faint, 15)}<span>{routeWords(route)}</span>
+        </p>
+      ))}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         {open && (
           <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint, flex: "1 1 auto", minWidth: 0 }}>
@@ -421,19 +433,8 @@ function routeWords(r: ShareRoute): string {
 }
 
 /** What other people shared with this person or with a circle they sit in, each led by how it reached them. */
-function SharedView({ items, opens, onOpened, episodesOf }: { items: ShelfListing[]; opens?: string | null; onOpened?: () => void; episodesOf?: (item: ShelfListing) => number[] }) {
+function SharedView({ items, episodesOf }: { items: ShelfListing[]; episodesOf?: (item: ShelfListing) => number[] }) {
   const [open, setOpen] = useState<string | null>(null)
-  // `?report=<folder>` (the email's link, a circle page's row) opens that report once, when it reaches this reader.
-  const opened = useRef(false)
-  useEffect(() => {
-    const ref = opens && !opened.current ? items.find((i) => i.artefact === opens)?.ref : undefined
-    if (!ref) return
-    opened.current = true
-    // Opened once: closing it and coming back to the tab does not open it again.
-    onOpened?.()
-    setOpen(ref)
-    setTimeout(() => document.getElementById(anchor(ref))?.scrollIntoView({ behavior: smooth(), block: "start" }), 60)
-  }, [opens, items, onOpened])
   const [copied, setCopied] = useState<string | null>(null)
   if (!items.length) return <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: PALETTE.faint }}>{glyph(Share2, PALETTE.faint, 15)}Nothing is shared with you yet. A report someone shares with you, or with a circle you sit in, appears here with how it reached you.</div>
   return (
@@ -1106,17 +1107,37 @@ const FILTERS: Array<{ id: Filter; label: string; icon: LucideIcon }> = [
 type View = "shelf" | "shared" | "decisions" | "threads"
 
 export default function ResearchPage() {
+  return <Suspense><ResearchDestination /></Suspense>
+}
+
+function ResearchDestination() {
+  const report = useSearchParams().get("report")
+  // Circle and email links use the report endpoint's access check independently of the incoming list.
+  if (report) {
+    return (
+      <main id="shared" className="scroll-mt-16" style={PAGE_STYLE}>
+        <div style={{ ...COLUMN_STYLE, maxWidth: 860, gap: 4 }}>
+          <Link href="/research#shared" className="miadi-press inline-flex min-h-9 w-fit items-center gap-2 rounded-md px-2 text-sm" style={{ color: PALETTE.accent }}>
+            <Glyph icon={ArrowLeft} color={PALETTE.accent} />My Research
+          </Link>
+          <FolderReader key={report} artefact={report} linked />
+        </div>
+      </main>
+    )
+  }
+  return <ResearchWorkspace />
+}
+
+function ResearchWorkspace() {
   const [reading, setReading] = useState<ResearchReading | null>(null)
   const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
   const [filter, setFilter] = useState<Filter>("all")
   const [view, setView] = useState<View>("shelf")
-  const [opensReport, setOpensReport] = useState<string | null>(null)
   // `?ref=<record id>`: the open door's answer for a connector record, `inquiry:<uuid>` clicked in a terminal (jgwill/Miadi#879).
   const [opensRef, setOpensRef] = useState<string | null>(null)
   const [missingRef, setMissingRef] = useState<string | null>(null)
   const [focusRef, setFocusRef] = useState<string | null>(null)
   const [copiedRef, setCopiedRef] = useState(false)
-  const clearOpensReport = useCallback(() => setOpensReport(null), [])
   const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState<string | null>(null)
   const [focusDecision, setFocusDecision] = useState<string | null>(null)
@@ -1133,7 +1154,6 @@ export default function ResearchPage() {
   useEffect(() => {
     const hash = window.location.hash.slice(1)
     if (hash === "decisions" || hash === "threads" || hash === "shelf" || hash === "shared") setView(hash)
-    setOpensReport(new URLSearchParams(window.location.search).get("report"))
     setOpensRef(new URLSearchParams(window.location.search).get("ref"))
   }, [])
   const choose = (v: View) => {
@@ -1301,7 +1321,7 @@ export default function ResearchPage() {
                   </ul>
                 )}
                 {/* A filter that hides everything says so in its own status line, beside the way back. */}
-                {!(filtering && !reportsShown.length && !recordsShown.length) && (reportsShown.length > 0 || recordsShown.length === 0) && <SharedView items={reportsShown} opens={opensReport} onOpened={clearOpensReport} episodesOf={episodesFor} />}
+                {!(filtering && !reportsShown.length && !recordsShown.length) && (reportsShown.length > 0 || recordsShown.length === 0) && <SharedView items={reportsShown} episodesOf={episodesFor} />}
                 <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
                   What is shared with a circle is yours to read while you sit in that circle. What is shared with you directly stays until its owner withdraws it.
                 </p>
