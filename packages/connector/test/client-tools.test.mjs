@@ -140,7 +140,12 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
   assert.equal(ct.list_fetched_at_version, "unknown");
   assert.equal(ct.list_fetched_at, null);
   assert.equal(ct.missing_from_your_list, "unknown", "with no list to compare, nothing is said to be missing");
-  assert.deepEqual(ct.added_by_version, { "0.1.44": NEW.slice(0, 3), "0.1.46": NEW.slice(3), "0.1.47": CEREMONY });
+  assert.deepEqual(ct.added_by_version, {
+    "0.1.44": ["get_screenwalk", "list_screenwalks", "request_screenwalk_review"],
+    "0.1.46": ["share_research_artifact", "withdraw_research_share"],
+    "0.1.47": CEREMONY,
+    "0.1.50": ["get_research_report_template"],
+  });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);
   assert.match(ct.refresh, /^For a person: restart or reconnect the client/);
