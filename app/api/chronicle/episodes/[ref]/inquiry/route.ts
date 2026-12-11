@@ -24,7 +24,10 @@ import {
   weaveEpisodeInquiry,
 } from "@miadi/inquiry-weave";
 import { mayHold, requireHolding } from "@/lib/chronicle-holdings";
+import { personAccess } from "@/lib/api-access";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { sharedWithCircles } from "@/lib/research";
+import { readerEpisodeCircles } from "@/lib/research-shares";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import {
   doorContext,
@@ -135,7 +138,10 @@ export async function GET(request: Request, context: RefRouteContext) {
     if (await episodeHiddenFromRequest(request, episode.name)) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
     }
-    const status = await episodeStatus(env, episode);
+    const [status, reader] = await Promise.all([episodeStatus(env, episode), personAccess(request)]);
+    // A circle share is a live relation. Its metadata follows the same membership as the report.
+    const circleIds = reader ? await readerEpisodeCircles(reader.identity.person.id, episode.name).catch(() => []) : [];
+    const shared = (await sharedWithCircles(circleIds)).filter((report) => !status.inquiries.some((entry) => entry.artefact === report.artefact));
     const woven = await Promise.all(
       status.inquiries.map(async (i) => {
         // An issue the shelf artefact's .weave.yaml records (`inquiry-weave issue`
@@ -167,6 +173,7 @@ export async function GET(request: Request, context: RefRouteContext) {
     return noStore({
       episode: { path: episode.name, number: episode.number },
       woven,
+      shared,
       count: woven.length,
       capabilities: { weave: attach, attach },
       ...(shelf ? { shelf } : {}),

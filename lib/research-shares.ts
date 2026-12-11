@@ -18,6 +18,16 @@ export async function readerCircles(personId: string): Promise<string[]> {
   return circlesOf(personId, edges).map((m) => m.circle_id)
 }
 
+/** The current seats through which a reader receives research for this episode. */
+export async function readerEpisodeCircles(personId: string, episodePath: string): Promise<string[]> {
+  const [seats, nodes] = await Promise.all([readerCircles(personId), wheel().nodes.list({ type: "circle", limit: "all" })])
+  const seated = new Set(seats)
+  return nodes.items.flatMap((node) => {
+    const circle = circleFromNode(node)
+    return circle?.episode_path === episodePath && seated.has(circle.id) ? [circle.id] : []
+  })
+}
+
 /** A talking circle's name on the wheel, or undefined when it cannot be read. */
 export async function circleNameOf(circleId: string): Promise<string | undefined> {
   return circleFromNode(await wheel().nodes.get(circleId).catch(() => null))?.name ?? undefined
@@ -29,7 +39,7 @@ export async function circleEpisodeOf(circleId: string): Promise<number | undefi
 }
 
 export type ShareTargetCheck =
-  | { ok: true; target: { circle: string; name: string } | { person_id: string; name: string }; email?: string }
+  | { ok: true; target: { circle: string; name: string } | { person_id: string; name: string }; email?: string; episodePath?: string }
   | { ok: false; status: number; error: string; message: string }
 
 /**
@@ -49,7 +59,7 @@ export async function checkShareTarget(sharer: { id: string; role?: string }, bo
         return { ok: false, status: 403, error: "forbidden", message: `You do not sit in ${circle.name}, so you do not share into it.` }
       }
     }
-    return { ok: true, target: { circle: circle.id, name: circle.name } }
+    return { ok: true, target: { circle: circle.id, name: circle.name }, ...(circle.episode_path ? { episodePath: circle.episode_path } : {}) }
   }
   if (personId === sharer.id) return { ok: false, status: 400, error: "invalid_input", message: "The folder is already yours." }
   const person = personFromNode(await wheel().nodes.get(personId).catch(() => null))

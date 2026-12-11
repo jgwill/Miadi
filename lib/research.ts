@@ -401,18 +401,27 @@ export interface CircleShare {
   by: { person_id: string; name?: string }
   at: string
   words: number
+  issue?: string
+  issue_url?: string
 }
 
 /** The reports shared with one circle now, newest share first: what its members read through it. */
-export async function sharedWithCircle(circleId: string, options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string } = {}): Promise<CircleShare[]> {
+export function sharedWithCircle(circleId: string, options?: Parameters<typeof sharedWithCircles>[1]): Promise<CircleShare[]> {
+  return sharedWithCircles([circleId], options)
+}
+
+/** One entry per report, even if several of the reader's circles received it. */
+export async function sharedWithCircles(circleIds: string[], options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string } = {}): Promise<CircleShare[]> {
+  if (!circleIds.length) return []
+  const circles = new Set(circleIds)
   const shelf = options.shelf ?? (await readShelf())
   const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
   return shelf
     .flatMap((f) => {
-      const share = activeShares(f.weave).find((x) => x.circle === circleId)
+      const share = activeShares(f.weave).find((x) => x.circle && circles.has(x.circle))
       if (!share) return []
       const listing = shelfListing(shelfRoot, f.name, f.weave)
-      return [{ artefact: f.name, title: listing.title, ...(listing.owner ? { owner: listing.owner } : {}), by: share.by, at: share.at, words: listing.words }]
+      return [{ artefact: f.name, title: listing.title, ...(listing.owner ? { owner: listing.owner } : {}), by: share.by, at: share.at, words: listing.words, ...(listing.issue ? { issue: listing.issue } : {}), ...(listing.issue_url ? { issue_url: listing.issue_url } : {}) }]
     })
     .sort((a, b) => b.at.localeCompare(a.at))
 }

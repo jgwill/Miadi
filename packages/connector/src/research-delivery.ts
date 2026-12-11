@@ -76,6 +76,8 @@ export interface Delivery {
   persisted?: { state: string; observed?: string };
   /** How the people it reaches were told: an email to a person, the circle's page for a circle. */
   notice?: unknown;
+  /** The episode served by this circle, resolved by the share door. */
+  episode?: { path: string };
   error?: { code: string; message: string; http_status: number };
 }
 
@@ -117,6 +119,7 @@ export async function deliver(miadi: MiadiClient, token: string, artefact: strin
         status: r?.status,
         persisted: { state: r?.shelf?.state ?? "unknown", ...(r?.shelf?.observed ? { observed: r.shelf.observed } : {}) },
         ...(r?.notice ? { notice: r.notice } : {}),
+        ...(r?.episode?.path ? { episode: { path: r.episode.path } } : {}),
       });
     } catch (error) {
       const body = (error instanceof MiadiError ? error.body : undefined) as { status?: string; error?: string; message?: string; shelf?: { state?: string; observed?: string } } | undefined;
@@ -141,6 +144,8 @@ export async function reportOf(inquiryRoot: string, artefact: string) {
   return {
     ref: `inquiry-artefact:${artefact}`,
     artefact,
+    ...(weave?.issue ? { issue: weave.issue } : {}),
+    ...(weave?.issue_url ? { issue_url: weave.issue_url } : {}),
     ...(weave?.source ? { file: weave.source.file, sha256: weave.source.sha256, bytes: weave.source.bytes } : {}),
   };
 }

@@ -109,6 +109,8 @@ A report on the inquiry shelf is private to its owner until the owner names who 
 - `share_research_artifact { artefact, circles, people }` shares a report the caller owns. A circle (one the owner sits in) is read by its members for as long as they sit in it, a person until the share is withdrawn. A person is told by email, a circle's members on the circle's page. Sharing again changes nothing and tells no one twice.
 - `withdraw_research_share { artefact, circles, people }` ends a share. It stays in the record, marked withdrawn.
 
+When a circle serves an episode, the delivery names that episode and its members see the report and inquiry issue under the episode’s Inquiries. The report stays on the shelf, with access following the circle share. `research_url` from `save_research` opens the saved report directly.
+
 Each answer keeps its states apart: `deliveries` (per circle or person: `shared`, `already_shared`, `withdrawn`, `not_shared`, `refused` or `failed`, the commit's state and the notice), `read_back` (whether Miadi's door holds each share after the call), `state` (`saved_only`, `delivered`, `withdrawn`, `partial`, `not_delivered`) and `participant_access`, which only a reader's own read verifies (`read_research_artifact`, `list_research_artifacts scope shared`, or `/research` in Miadi). One target's refusal does not stop the next, and the answer names each.
 
 An episode, a ceremony or a session is not an audience. Which circles an episode's audience admits is held on jgwill/Miadi#1237, so `miadi-chronicle://590`, `590` or `episode-590` is refused as `held` before anything changes. Name the circle by its id instead (an episode's Root Circle is listed by `list_circles`).

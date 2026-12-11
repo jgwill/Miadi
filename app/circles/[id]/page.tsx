@@ -22,9 +22,8 @@ import { OutsideLink } from "@/components/writing-host";
 import { HelpTip } from "@/components/ceremony/help-tip";
 import { RoomContext } from "@/components/ceremony/room-context";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
-
-/** A report on the inquiry shelf shared with this circle, as GET /api/circles/{id}/shared lists it to its members (jgwill/Miadi#1005). */
-type CircleShare = { artefact: string; title: string; owner?: { name?: string }; by: { person_id: string; name?: string }; at: string; words: number };
+import { ResearchIssueLink } from "@/components/research/issue-link";
+import type { CircleShare } from "@/lib/research";
 
 /** One circle: who sits in it, its codes, its ceremonies; and, for its facilitator, everything that manages it. */
 export default function CirclePage() {
@@ -152,8 +151,8 @@ export default function CirclePage() {
           <CardContent>
             <ul className="divide-y text-sm">
               {shared.map((r) => (
-                <li key={r.artefact} className="py-1">
-                  <OutsideLink href={`/research?report=${encodeURIComponent(r.artefact)}#shared`} className="miadi-press flex min-h-10 items-center gap-2 rounded-md px-2 py-1" aria-label={`Read ${r.title}`}>
+                <li key={r.artefact} className="flex items-center gap-2 py-1">
+                  <OutsideLink href={`/research?report=${encodeURIComponent(r.artefact)}#shared`} className="miadi-press flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1" aria-label={`Read ${r.title}`}>
                     <FileText aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium [overflow-wrap:anywhere]" title={r.title}>{r.title}</span>
@@ -162,6 +161,7 @@ export default function CirclePage() {
                     </span>
                     <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
                   </OutsideLink>
+                  <ResearchIssueLink issue={r.issue} issueUrl={r.issue_url} />
                 </li>
               ))}
             </ul>

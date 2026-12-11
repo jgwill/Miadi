@@ -12,6 +12,8 @@ const artefact = "fixture-research-report"
 const address = `${base}/research?report=${artefact}#shared`
 const title = "Listening for the first drum entrance"
 const result = "A quiet entrance can preserve the rhythm while leaving room for the voice."
+const issue = "example/research#310"
+const issueUrl = "https://github.com/example/research/issues/310"
 const owner = { as: "owner", routes: [] }
 const shared = {
   as: "shared",
@@ -32,7 +34,7 @@ async function withReader(width, access, run) {
     await context.addCookies([{ name: "miadi_identity", value: token, url: base, httpOnly: true }])
     const page = await context.newPage()
     await page.route(`${base}/api/research/reports/${artefact}`, (route) => route.fulfill(access ? {
-      json: { access, file: "report.md", markdown: `# ${title}\n\n${result}`, integrity: "matches_saved_sha256" },
+      json: { access, issue, issue_url: issueUrl, file: "report.md", markdown: `# ${title}\n\n${result}`, integrity: "matches_saved_sha256" },
     } : { status: 404, json: { error: "not_found" } }))
     await page.route(`${base}/api/research`, (route) => route.fulfill({
       json: { person: { id: "reader", name: "Fixture reader" }, shelf: [], shared: [], decisions: [], threads: [], notes: [] },
@@ -49,6 +51,9 @@ test("a report link reads the owner's report even when Shared is empty and survi
     await page.getByRole("heading", { name: title }).waitFor()
     assert.ok(await page.getByText(result).isVisible())
     assert.ok(await page.getByText("From your shelf").isVisible())
+    const github = page.getByRole("link", { name: `Open GitHub issue ${issue}` })
+    assert.equal(await github.getAttribute("href"), issueUrl)
+    assert.equal(await github.getAttribute("target"), "_blank")
     assert.equal(page.url(), address)
     if (evidence) await page.screenshot({ path: join(evidence, "owner-1280.png") })
     await page.reload()
@@ -75,6 +80,7 @@ test("a missing or forbidden report shows an unavailable message with a way back
     await page.getByRole("alert").filter({ hasText: "This report is unavailable" }).waitFor()
     assert.equal(await page.getByText(result).count(), 0)
     assert.ok(await page.getByRole("link", { name: "My Research", exact: true }).isVisible())
+    assert.equal(await page.getByRole("link", { name: /Open GitHub issue/ }).count(), 0)
     if (evidence) await page.screenshot({ path: join(evidence, "unavailable-400.png") })
   })
 })

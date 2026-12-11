@@ -6,3 +6,11 @@ export async function personAccess(request) {
   if (!p) return null
   return { identity: { person: { id: p.id, name: p.name, role: p.role }, system: false }, tier: p.tier }
 }
+
+export async function mayWrite(request) {
+  return (await personAccess(request))?.tier === "write"
+}
+
+export async function tierOfRole(role) {
+  return role === "admin" ? "write" : null
+}

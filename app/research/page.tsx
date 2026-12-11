@@ -29,6 +29,7 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { FAILED, glyph, Glyph, kindOf, when, anchor, dayOnly, dateOnly, numberWord, short, shortIds, plural, smooth, spinner, KindWord, IconAction, WordAction, ConfirmUnfold, RefRow, RequestOutcome, UnfoldRow, confirmStyle, FIELD } from "@/components/research/pieces"
 import { DecisionRow, STARTS_WORK } from "@/components/research/decision-row"
+import { ResearchIssueLink } from "@/components/research/issue-link"
 import { episodesOfShared, filterShared, sharedFacets, underFilter, type SharedFacets, type SharedFilter } from "@/lib/research-shared-filter"
 
 // ── vocabulary (skills/miadi-ui-signature: every action an icon, every state a glyph) ─────────
@@ -84,6 +85,8 @@ function SharedRecordRow({ item, href, focused, episodes = [] }: { item: SharedR
 
 interface FolderRead {
   access?: ShelfListing["access"]
+  issue?: string
+  issue_url?: string
   markdown?: string
   file?: string
   sha256?: string
@@ -151,6 +154,7 @@ function FolderReader({ artefact, opensOn, linked = false }: { artefact: string;
             {shown?.repaired && <span title="The file has a code fence with no close in reach. It is left out of this view, and the file is unchanged.">a stray code fence is left out of this view</span>}
           </div>
         )}
+        <ResearchIssueLink issue={state.issue} issueUrl={state.issue_url} dark />
         {open && files.length > 1 && <WordAction icon={filesOpen ? ChevronUp : Files} onClick={() => setFilesOpen(!filesOpen)} label={filesOpen ? "Close the file list" : `Show all ${files.length} files`}>{plural(files.length, "file")}</WordAction>}
       </div>
       {listOpen && files.length > 0 && (

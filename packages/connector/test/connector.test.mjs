@@ -308,7 +308,8 @@ async function shareDoor(artefact, init, u) {
     if ("circle" in target && shareDoorFails.has(target.circle)) return json(500, { error: "share_failed", message: "the shelf repository refused the commit" });
     const r = await shareResearchArtefact({ inquiryRoot: shelf.inquiryRoot, artefact, target, by, withdraw });
     const notice = r.status === "shared" ? ("circle" in target ? { by: "circle_page", href: `/circles/${encodeURIComponent(target.circle)}` } : { by: "email", sent: false, reason: "no email address on their profile" }) : undefined;
-    return json(r.status === "shared" ? 201 : r.status === "not_shared" ? 404 : 200, { ...r, ...(notice ? { notice } : {}) });
+    const episode = "circle" in target && target.circle === "circle:1237:save-root" && method === "POST" ? { path: "2026-12-08-episode-590-research" } : undefined;
+    return json(r.status === "shared" ? 201 : r.status === "not_shared" ? 404 : 200, { ...r, ...(notice ? { notice } : {}), ...(episode ? { episode } : {}) });
   };
   if (method === "DELETE") {
     const circle = u.searchParams.get("circle_id")?.trim().replace(/^miadi-circle:(\/\/)?/, "");
@@ -3855,7 +3856,7 @@ test("1237: the owner shares a saved report with a circle; its human and agent m
     assert.equal(out.isError, false, JSON.stringify(out.data));
     assert.equal(out.data.state, "delivered");
     assert.deepEqual(out.data.actor, { person_id: D.owner.id, name: D.owner.name });
-    assert.deepEqual(out.data.report, { ref: `inquiry-artefact:${name}`, artefact: name, file: "report.md", sha256: sha(REPORT), bytes: Buffer.byteLength(REPORT) });
+    assert.deepEqual(out.data.report, { ref: `inquiry-artefact:${name}`, artefact: name, issue: saved.data.body.issue, issue_url: saved.data.body.issue_url, file: "report.md", sha256: sha(REPORT), bytes: Buffer.byteLength(REPORT) });
     assert.deepEqual(out.data.audience, [{ circle: ROOT }]);
     assert.equal(out.data.deliveries[0].status, "shared");
     assert.equal(out.data.deliveries[0].persisted.state, "landed");
@@ -4033,6 +4034,8 @@ test("1237: save_research with an explicit audience saves once and delivers; sav
     const name = first.data.body.artefact;
     assert.equal(first.data.delivery.state, "delivered");
     assert.deepEqual(first.data.delivery.deliveries.map((d) => [d.status, d.persisted.state]), [["shared", "landed"], ["shared", "landed"]]);
+    assert.deepEqual(first.data.delivery.deliveries.map((d) => d.episode?.path), ["2026-12-08-episode-590-research", undefined]);
+    assert.match(first.data.research_url, new RegExp(`/research\\?report=${name}#shared$`));
     assert.equal(first.data.delivery.report.sha256, sha(REPORT));
     for (const token of [DELIVERY_AGENT, DELIVERY_HUMAN]) assert.equal(sha((await call(token, "read_research_artifact", { artefact: first.data.id })).data.text), sha(REPORT));
     assert.equal((await call(DELIVERY_UNRELATED, "read_research_artifact", { artefact: name })).data.error, "forbidden");
@@ -4040,6 +4043,7 @@ test("1237: save_research with an explicit audience saves once and delivers; sav
     const second = await call(DELIVERY_OWNER, "save_research", { title: "Delivered on save", markdown: REPORT, audience: { circles: [ROOT], people: [D.human.id] } });
     assert.equal(second.data.body.artefact, name, "the folder already saved");
     assert.deepEqual(second.data.delivery.deliveries.map((d) => d.status), ["already_shared", "already_shared"]);
+    assert.deepEqual(second.data.delivery.deliveries[0].episode, first.data.delivery.deliveries[0].episode);
     assert.equal(folders(), count + 1);
 
     // The legacy accountable circle still saves, and still admits no one.

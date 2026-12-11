@@ -14,8 +14,12 @@
  */
 
 import { useCallback, useEffect, useState } from "react"
+import { BookOpen } from "lucide-react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import type { InquiryToRead } from "./InquiryReader"
+import type { CircleShare } from "@/lib/research"
+import { ResearchIssueLink } from "@/components/research/issue-link"
+import { OutsideLink } from "@/components/writing-host"
 
 /** An issue the shelf records, or a CLI's side file names, offered for a person to confirm. */
 interface SuggestedIssue {
@@ -61,6 +65,7 @@ const FRESHNESS: Record<string, string> = {
 
 interface InquiryView {
   woven?: WovenView[]
+  shared?: CircleShare[]
   /** `attach` is what the app answered before 2026-10-06. */
   capabilities?: { weave?: boolean; attach?: boolean }
   shelf?: { total: number; items: ShelfItem[]; unavailable?: boolean }
@@ -214,6 +219,7 @@ export function EpisodeInquiries({
   }
 
   const woven = view?.woven ?? []
+  const shared = view?.shared ?? []
   const canWeave = (view?.capabilities?.weave ?? view?.capabilities?.attach) === true
   const shelf = view?.shelf
 
@@ -221,7 +227,19 @@ export function EpisodeInquiries({
     <div>
       {error && <div style={quiet}>inquiries: {error}</div>}
       {view === null && !error && <div style={quiet}>Reading the inquiries…</div>}
-      {view && woven.length === 0 && <div style={{ ...quiet, fontStyle: "italic" }}>No inquiry is woven into this episode.</div>}
+      {view && woven.length === 0 && shared.length === 0 && <div style={{ ...quiet, fontStyle: "italic" }}>No inquiry is woven into this episode.</div>}
+      {shared.length > 0 && (
+        <ul aria-label="Research shared through this episode’s circles" className="mb-3 space-y-1 text-sm">
+          {shared.map((report) => (
+            <li key={report.artefact} className="miadi-row flex items-center gap-2 rounded-lg border p-1">
+              <OutsideLink href={`/research?report=${encodeURIComponent(report.artefact)}#shared`} className="miadi-press flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 [overflow-wrap:anywhere]" style={{ color: PALETTE.accent }}>
+                <BookOpen size={16} strokeWidth={1.9} className="shrink-0" aria-hidden />{report.title}
+              </OutsideLink>
+              <ResearchIssueLink issue={report.issue} issueUrl={report.issue_url} dark />
+            </li>
+          ))}
+        </ul>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {woven.map((w) => {
           const open = reading === w.artefact

@@ -3,7 +3,7 @@
 export function wheel() {
   const s = globalThis.__sharesTest
   return {
-    nodes: { get: async (id) => s.nodes[id] ?? null },
+    nodes: { get: async (id) => s.nodes[id] ?? null, list: async () => ({ items: Object.values(s.nodes) }) },
     edges: { list: async () => ({ items: s.edges }) },
   }
 }

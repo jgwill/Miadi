@@ -40,6 +40,7 @@ const STRANGER = { id: "node:human:4:stranger", name: "A stranger", role: "parti
 const GONE = { id: "node:human:5:gone", name: "A deactivated person", role: "participant", tier: null }
 const QUIET = { id: "node:human:6:quiet", name: "No address", role: "participant", tier: null }
 const CIRCLE_IN = "circle:1:owner-sits"
+const EPISODE = "2026-11-12-episode-584-synthetic"
 const CIRCLE_OUT = "circle:2:owner-does-not"
 const FOLDER = "fixture-report-261112-abc"
 
@@ -47,6 +48,7 @@ let base
 let shares
 let sharedRoute
 let circleRoute
+let episodeRoute
 let lib
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim()
@@ -63,10 +65,12 @@ before(async () => {
   git(root, "config", "user.email", "shelf-test@example.invalid")
   git(root, "checkout", "-q", "-b", "main")
   const inquiryRoot = path.join(root, "prototypes", "artefacts")
+  process.env.MIADI_CHRONICLE_ROOT = path.join(base, "chronicle")
+  fs.mkdirSync(path.join(process.env.MIADI_CHRONICLE_ROOT, EPISODE), { recursive: true })
   fs.mkdirSync(path.join(inquiryRoot, FOLDER), { recursive: true })
   fs.writeFileSync(path.join(root, "README.md"), "shelf\n")
   fs.writeFileSync(path.join(inquiryRoot, FOLDER, "report.md"), "# A fixture report\n\nWritten for this test only.\n")
-  await writeArtefactWeave(path.join(inquiryRoot, FOLDER), { ...newArtefactWeave(path.join(inquiryRoot, FOLDER)), owner: { person_id: OWNER.id, name: OWNER.name }, visibility: "private" })
+  await writeArtefactWeave(path.join(inquiryRoot, FOLDER), { ...newArtefactWeave(path.join(inquiryRoot, FOLDER)), owner: { person_id: OWNER.id, name: OWNER.name }, visibility: "private", issue: "example/fixtures#310", issue_url: "https://github.com/example/fixtures/issues/310" })
   git(root, "add", "--", "README.md", "prototypes")
   git(root, "commit", "-q", "-m", "fixture shelf")
   git(root, "push", "-q", "-u", "origin", "main")
@@ -79,7 +83,7 @@ before(async () => {
     nodes: {
       ...Object.fromEntries([OWNER, ADMIN, READER, STRANGER, QUIET].map((p) => [p.id, node(p)])),
       [GONE.id]: gone,
-      [CIRCLE_IN]: circleNode({ id: CIRCLE_IN, name: "The owner's circle", intention: "Read together", facilitator_id: OWNER.id }),
+      [CIRCLE_IN]: circleNode({ id: CIRCLE_IN, name: "The owner's circle", intention: "Read together", facilitator_id: OWNER.id, episode_path: EPISODE }),
       [CIRCLE_OUT]: circleNode({ id: CIRCLE_OUT, name: "Another circle", intention: "Elsewhere", facilitator_id: STRANGER.id }),
     },
     edges: [membershipEdge(OWNER.id, CIRCLE_IN, "facilitator"), membershipEdge(STRANGER.id, CIRCLE_OUT, "facilitator")],
@@ -88,12 +92,14 @@ before(async () => {
   shares = await importRoute("app/api/research/reports/[artefact]/shares/route.ts")
   sharedRoute = await importRoute("app/api/research/shared/route.ts")
   circleRoute = await importRoute("app/api/circles/[id]/shared/route.ts")
+  episodeRoute = await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts")
   lib = await importRoute("lib/research-shares.ts")
 })
 
 after(() => {
   fs.rmSync(base, { recursive: true, force: true })
   delete process.env.MIADI_INQUIRY_DIR
+  delete process.env.MIADI_CHRONICLE_ROOT
 })
 
 const ctx = (artefact = FOLDER) => ({ params: Promise.resolve({ artefact }) })
@@ -175,12 +181,14 @@ test("a share with a circle is told on the circle's page, which lists it to its 
   const made = await read(await post(OWNER, { circle_id: CIRCLE_IN }))
   assert.equal(made.status, 201, JSON.stringify(made.body))
   assert.deepEqual(made.body.notice, { by: "circle_page", href: `/circles/${encodeURIComponent(CIRCLE_IN)}` })
+  assert.deepEqual(made.body.episode, { path: EPISODE })
   assert.equal(S().mails.length, 1, "a circle is not emailed")
 
   const page = async (who, id = CIRCLE_IN) => read(await circleRoute.GET(new Request(`http://localhost/api/circles/${id}/shared`, { headers: headers(who) }), { params: Promise.resolve({ id }) }))
   const owner = await page(OWNER)
   assert.equal(owner.status, 200)
   assert.deepEqual(owner.body.items.map((i) => [i.artefact, i.title, i.by.person_id]), [[FOLDER, "A fixture report", OWNER.id]])
+  assert.equal(owner.body.items[0].issue_url, "https://github.com/example/fixtures/issues/310")
   assert.equal((await page(STRANGER)).status, 403)
   assert.equal((await page(ADMIN)).status, 200)
   assert.equal((await page(null)).status, 401)
@@ -188,6 +196,15 @@ test("a share with a circle is told on the circle's page, which lists it to its 
   // Seated later: they see it from that moment.
   S().edges.push(membershipEdge(QUIET.id, CIRCLE_IN))
   assert.equal((await page(QUIET)).body.count, 1)
+
+  const inquiry = async (who) => read(await episodeRoute.GET(new Request(`http://localhost/api/chronicle/episodes/${EPISODE}/inquiry`, { headers: headers(who) }), { params: Promise.resolve({ ref: EPISODE }) }))
+  for (const who of [OWNER, QUIET]) {
+    const result = await inquiry(who)
+    assert.equal(result.status, 200, JSON.stringify(result.body))
+    assert.deepEqual(result.body.shared.map((i) => [i.artefact, i.issue]), [[FOLDER, "example/fixtures#310"]])
+    assert.deepEqual(result.body.woven, [])
+  }
+  for (const who of [STRANGER, null]) assert.deepEqual((await inquiry(who)).body.shared, [])
 })
 
 test("a person with no address on their profile is shared with, and the owner hears they were not told", async () => {
