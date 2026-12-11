@@ -4,6 +4,6 @@ export function wheel() {
   const s = globalThis.__sharesTest
   return {
     nodes: { get: async (id) => s.nodes[id] ?? null, list: async () => ({ items: Object.values(s.nodes) }) },
-    edges: { list: async () => ({ items: s.edges }) },
+    edges: { list: async ({ from } = {}) => ({ items: from ? s.edges.filter((edge) => edge.from_id === from) : s.edges }) },
   }
 }

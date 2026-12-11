@@ -14,7 +14,7 @@ import { episodeNumberOfPath } from "@/lib/research-shared-filter"
 
 /** The talking circles this person sits in now. */
 export async function readerCircles(personId: string): Promise<string[]> {
-  const edges = (await wheel().edges.list({ limit: "all" })).items
+  const edges = (await wheel().edges.list({ from: personId, limit: "all" })).items
   return circlesOf(personId, edges).map((m) => m.circle_id)
 }
 
