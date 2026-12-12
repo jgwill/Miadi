@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { seatedAddresses } from "@/lib/tide-drafts"
-import { askRefusal, isShownTo, latestRequestOf, readerDraft, readerRequest, type DraftReaders, type ReaderDraft } from "@/lib/tide-draft-readers"
-import { listReaders, readersDir, ReadersStoreError } from "@/lib/tide-draft-readers-store"
-import { draftAuthor, openableFor, readerOf } from "@/lib/tide-drafts-access"
+import { askRefusal, showingFor, latestRequestOf, readerDraft, readerRequest, type ReaderDraft } from "@/lib/tide-draft-readers"
+import { listReaders, readReaders, readersDir, ReadersStoreError } from "@/lib/tide-draft-readers-store"
+import { draftAuthor, draftReaderCircles, openableFor, readerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
@@ -73,17 +73,20 @@ export async function GET(req: NextRequest) {
   const me = person.person.id
   const preview = me === draftAuthor()
   try {
-    const records: DraftReaders[] = listReaders(readersDir()).filter((record) => (preview ? record.shown_to.length > 0 : isShownTo(record, me)))
+    const dir = readersDir()
+    const all = listReaders(dir)
+    const circles = !preview && all.some((r) => r.shown_to_circles?.length) ? await draftReaderCircles(me) : new Set<string>()
+    const records = all.filter((record) => showingFor(record, me, circles, preview))
     if (records.length === 0) return json({ drafts: [], cursor: req.nextUrl.searchParams.get("since") || new Date(0).toISOString(), preview })
     const raws = await listDrafts({ all: true })
     const byId = new Map(raws.map((raw) => [(raw as { id?: unknown }).id, raw]))
     const held = records.map((record) => byId.get(record.draft)).filter((raw) => raw !== undefined)
     const openable = await openableFor(person, seatedAddresses(held))
     const shown: ShownDraft[] = []
-    for (const record of records) {
-      const showing = preview
-        ? record.shown_to.reduce((a, b) => (a.at >= b.at ? a : b))
-        : record.shown_to.find((s) => s.person === me)!
+    for (const stored of records) {
+      const record = readReaders(dir, stored.draft)
+      const showing = showingFor(record, me, circles, preview)
+      if (!showing) continue
       const raw = byId.get(record.draft)
       const draft = raw === undefined ? gone(record.draft, showing.at) : readerDraft(raw, openable)
       if (!draft) continue
@@ -97,7 +100,7 @@ export async function GET(req: NextRequest) {
         shown_by: showing.by.name ?? null,
         shown_at: showing.at,
         request,
-        may_ask: !preview && askRefusal(record, me, draft) === null,
+        may_ask: !preview && askRefusal(record, me, draft, circles) === null,
         changed: newest,
       })
     }

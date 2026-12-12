@@ -122,7 +122,7 @@ test("a record gives hooks-interpreter its prompt name, seat and signers", () =>
   ])
 })
 
-test("a connector request awaiting a decision is a draft, names its episode, and cites the session it was asked about", () => {
+test("a submitted connector request awaits a decision and keeps its episode and cited session (#1274)", () => {
   const view = fromConnector({
     id: "run_request:9cdfccc5-8691-43cb-b62d-adddf97f8644",
     kind: "run_request",
@@ -135,7 +135,7 @@ test("a connector request awaiting a decision is a draft, names its episode, and
     approvalUrl: "https://mcp.example/approve/run_request%3A9cdfccc5",
   })
   assert.equal(view.source, "connector")
-  assert.equal(view.status, "draft")
+  assert.equal(view.status, "awaiting_decision")
   assert.equal(view.sourceStatus, "Awaiting a decision")
   assert.equal(view.title, "Replace the unapproved Codex-first proposal with a Claude Code audit.")
   assert.deepEqual(view.episodes, ["553"])

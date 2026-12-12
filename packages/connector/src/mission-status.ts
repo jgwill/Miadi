@@ -209,6 +209,7 @@ export interface MissionStatus {
   identity?: MissionIdentity;
   subject?: { id: string; kind: string; created_at: string; by: string; circle?: string; intention?: string };
   standing?: RequestProjection;
+  terminal_draft?: { id: string; version: number };
   queue?: { state: string };
   sessions?: MissionSession[];
   provider?: MissionProvider;
@@ -224,7 +225,7 @@ export interface MissionStatus {
   };
   stage_truth?: MissionStageTruth;
   /**
-   * The furthest stage with evidence, read first: awaiting_decision, recording, sent_back, declined,
+   * The furthest stage with evidence, read first: draft, awaiting_decision, recording, sent_back, declined,
    * approved, queued, delivered, running, result_submitted_unverified, result_submitted_awaiting_completion_approval,
    * result_submitted_completion_declined, result_submitted_revision_requested, completion_accepted,
    * merged, released, closed. stage_truth holds each stage on its own.
@@ -239,6 +240,8 @@ export interface MissionStatus {
 }
 
 export interface MissionStatusDeps {
+  /** The app reads an explicitly created factory Mission under its author's identity (#1274). */
+  draftMissionOf?: (id: string) => Promise<{ id: string; state: "draft"; terminal_draft: { id: string; version: number } } | null>;
   queueOf?: (record: ConnectorRecord) => { state: string } | undefined;
   projectOf: (record: ConnectorRecord) => RequestProjection | null;
   /** Live tmux session names, when the host can list them (write tier only). */
@@ -488,6 +491,18 @@ function closureTruth(record: ConnectorRecord, records: ConnectorRecord[], missi
 
 export async function missionStatus(ref: string, records: ConnectorRecord[], deps: MissionStatusDeps): Promise<MissionStatus> {
   const notes: string[] = [];
+  if (/^mission:[0-9a-f]{32}$/.test(ref) && deps.draftMissionOf) {
+    const mission = await deps.draftMissionOf(ref);
+    if (mission?.id === ref && mission.state === "draft") {
+      return {
+        ref, found: true, via: "record_id",
+        identity: { resolution: "exact", authorizes_actions: false, candidates: [] },
+        mission_stage: mission.state,
+        terminal_draft: { id: mission.terminal_draft.id, version: mission.terminal_draft.version },
+        notes,
+      };
+    }
+  }
   const found = resolveMissionSubject(ref, records, { recordsBoundTo: deps.recordsBoundTo });
   if (!found) return { ref, found: false, notes: ["No mission record resolves from this reference."] };
   if (!found.record) {

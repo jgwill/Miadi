@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { DRAFT_ID, askRefusal, readerDraft, readerRequest } from "@/lib/tide-draft-readers"
+import { DRAFT_ID, askRefusal, readerDraft, readerRequest, showingFor } from "@/lib/tide-draft-readers"
 import { addRequest, readReaders, readersDir, ReadersStoreError } from "@/lib/tide-draft-readers-store"
-import { fromAnotherSite, readerOf, readersCaller } from "@/lib/tide-drafts-access"
+import { draftReaderCircles, fromAnotherSite, readerOf, readersCaller } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
@@ -40,12 +40,16 @@ export async function POST(req: NextRequest, context: RouteContext) {
   const { id } = await context.params
   if (!DRAFT_ID.test(id)) return notShown()
   try {
-    const record = readReaders(readersDir(), id)
+    const dir = readersDir()
+    const me = person.person.id
+    const record = readReaders(dir, id)
+    const circles = record.shown_to_circles?.length ? await draftReaderCircles(me) : new Set<string>()
+    if (!showingFor(readReaders(dir, id), me, circles)) return notShown()
     const raw = (await listDrafts({ all: true })).find((d) => (d as { id?: unknown }).id === id)
     const draft = raw ? readerDraft(raw) : null
-    const refusal = askRefusal(record, person.person.id, draft)
+    const refusal = askRefusal(readReaders(dir, id), me, draft, circles)
     if (refusal) return refusal === "This draft is not shown to you." ? notShown() : json({ error: refusal }, 409)
-    const request = addRequest(readersDir(), id, { id: person.person.id, name: person.person.name }, draft?.version ?? 0)
+    const request = addRequest(dir, id, { id: me, name: person.person.name }, draft?.version ?? 0)
     return json({ request: readerRequest(request) })
   } catch (err) {
     return failure(err)

@@ -67,7 +67,27 @@ test("an awaiting request: approved false, no running evidence, the next action 
   assert.equal(s.stage_truth.queued, false);
   assert.equal(s.stage_truth.running, "no_evidence");
   assert.equal(s.standing.stage, "awaiting_decision");
+  assert.equal(s.mission_stage, "awaiting_decision");
   assert.match(s.next_authorized_action, /write tier decides/);
+});
+
+test("only a factory Mission record can resolve as a draft-state Mission (#1274)", async () => {
+  const ref = "mission:12740000000000000000000000000000";
+  const terminal_draft = { id: "127400000000", version: 2 };
+  let reads = 0;
+  const source = deps({ draftMissionOf: async (id) => {
+    reads++;
+    assert.equal(id, ref);
+    return { id: ref, state: "draft", terminal_draft, text: "private" };
+  } });
+  assert.equal((await missionStatus(`draft:${terminal_draft.id}`, [], source)).found, false);
+  assert.equal(reads, 0);
+  const result = await missionStatus(ref, [], source);
+  assert.equal(result.mission_stage, "draft");
+  assert.deepEqual(result.terminal_draft, terminal_draft);
+  assert.equal(result.identity.authorizes_actions, false);
+  assert.equal(JSON.stringify(result).includes("private"), false);
+  assert.equal((await missionStatus(ref, [], deps({ draftMissionOf: async () => null }))).found, false);
 });
 
 test("an approved, delivered, live mission: each stage named by its evidence", async () => {

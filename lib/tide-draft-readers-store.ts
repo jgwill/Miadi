@@ -75,7 +75,12 @@ export function readReaders(dir: string, draft: string, opts: ReadersStoreOption
   try {
     const raw = JSON.parse(fs.readFileSync(fileOf(dir, draft), "utf8")) as Partial<DraftReaders>
     if (!raw || raw.draft !== draft) return emptyReaders(draft)
-    return { draft, shown_to: Array.isArray(raw.shown_to) ? raw.shown_to : [], requests: Array.isArray(raw.requests) ? raw.requests : [] }
+    return {
+      draft,
+      shown_to: Array.isArray(raw.shown_to) ? raw.shown_to : [],
+      ...(Array.isArray(raw.shown_to_circles) ? { shown_to_circles: raw.shown_to_circles } : {}),
+      requests: Array.isArray(raw.requests) ? raw.requests : [],
+    }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return emptyReaders(draft)
     throw err
@@ -127,6 +132,26 @@ export function unshowDraft(dir: string, draft: string, person: string, by: Read
   write(dir, next)
   ledger(dir, "unshown", draft, by, at, { to: person })
   return { record: next, removed: true }
+}
+
+/** Add or withdraw only the circle grant. Direct grants and requests are independent. */
+export function setDraftCircle(
+  dir: string, draft: string, circle: { id: string; name?: string }, show: boolean, by: ReaderActor, opts: ReadersStoreOptions = {},
+): { record: DraftReaders; changed: boolean } | { error: string } {
+  const record = readReaders(dir, draft, opts)
+  const grants = record.shown_to_circles ?? []
+  if (grants.some((s) => s.circle === circle.id) === show) return { record, changed: false }
+  if (show && grants.length >= SHOWN_TO_MAX) return { error: `A draft is shown to at most ${SHOWN_TO_MAX} circles.` }
+  const at = (opts.now ?? new Date()).toISOString()
+  const next: DraftReaders = {
+    ...record,
+    shown_to_circles: show
+      ? [...grants, { circle: circle.id, name: circle.name ?? circle.id, by, at }]
+      : grants.filter((s) => s.circle !== circle.id),
+  }
+  write(dir, next)
+  ledger(dir, show ? "shown_to_circle" : "unshown_from_circle", draft, by, at, { circle: circle.id })
+  return { record: next, changed: true }
 }
 
 /** A request's id nobody guesses. */

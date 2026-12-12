@@ -62,6 +62,37 @@ What this serves: a session prepared by one person and read by another person an
 
 ## Specifications
 
+### S0. A terminal draft can be the source of a Mission
+
+Tide keeps the terminal draft, its versions, reserved launch ID and its lifecycle.
+The factory Mission has a distinct identity and state. The author can explicitly
+create a Mission in state `draft` from one saved terminal version. The Mission
+keeps a relation to that draft and version. A retry returns the same Mission.
+Missions lists the factory record and links to its source terminal draft. Tide's
+later edits and state changes leave that Mission in `draft`.
+
+Submitting a chosen version moves the Mission to `awaiting_decision`. An authorized
+launch by the author can move it toward `running` with launch evidence. These
+transitions are increment 4 of jgwill/Miadi#1274. The creation point in the author's
+workflow is open. The explicit act in the first increment can be replaced there.
+
+The author can grant the relation view to one active person or to a Talking Circle
+they sit in. The list, reader view and implication request use the same rule.
+
+| Caller | Read relations | Ask for an implication | Manage grants |
+| --- | --- | --- | --- |
+| Author | Preview | — | Add and withdraw, and create their factory Mission |
+| Direct grantee | Yes | While in draft and no question is open | — |
+| Current human or agent member of a granted circle | Yes | Same rule as a direct reader | — |
+| Outsider or departed member with no direct grant | — | — | — |
+
+The wheel supplies the seats of the caller's own factory identity. A wheel failure
+withholds circle access. Direct grants are independent of circle grants. The relation
+view carries lifecycle and version data and links the reader can open. The local draft
+text, pane and reserved launch ID stay with the owning account.
+The author reads the factory Mission itself. A grant on the terminal draft gives
+the projected terminal relations through the reader door.
+
 ### S1. An author lets a reader follow their drafts
 
 A standing record, written by the author alone, as showing is: "<person> follows my drafts", with a scope. The scope is one of three, and a record may hold several (H1, decided):

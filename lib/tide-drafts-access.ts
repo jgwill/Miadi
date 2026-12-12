@@ -11,6 +11,7 @@ import { may } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
 import { sessionGate } from "@/lib/session-gate"
 import { viewerServed } from "@/lib/session-reach"
+import { circlesOf } from "@medicine-wheel/community-identity"
 
 /**
  * Who reads /api/tide/drafts and who may withdraw a draft or flag it ready
@@ -234,6 +235,16 @@ export async function openableFor(identity: Identity | null, addresses: readonly
  */
 export async function readerOf(req: Request): Promise<Identity | null> {
   return (await personAccess(req, "POST").catch(() => null))?.identity ?? null
+}
+
+/** Only the signed-in identity's current seats count. Wheel failure closes the circle path. */
+export async function draftReaderCircles(person: string): Promise<ReadonlySet<string>> {
+  try {
+    const { items } = await wheel().edges.list({ from: person, limit: "all" })
+    return new Set(circlesOf(person, items).map((membership) => membership.circle_id))
+  } catch {
+    return new Set()
+  }
 }
 
 /**

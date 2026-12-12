@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { seatedAddresses } from "@/lib/tide-drafts"
-import { DRAFT_ID, askRefusal, isShownTo, latestRequestOf, readerDraft, readerRequest } from "@/lib/tide-draft-readers"
+import { DRAFT_ID, askRefusal, showingFor, latestRequestOf, readerDraft, readerRequest } from "@/lib/tide-draft-readers"
 import { readReaders, readersDir, ReadersStoreError } from "@/lib/tide-draft-readers-store"
-import { draftAuthor, openableFor, readerOf } from "@/lib/tide-drafts-access"
+import { draftAuthor, draftReaderCircles, openableFor, readerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
@@ -42,19 +42,24 @@ export async function GET(req: NextRequest, context: RouteContext) {
   const { id } = await context.params
   if (!DRAFT_ID.test(id)) return notShown()
   try {
-    const record = readReaders(readersDir(), id)
+    const dir = readersDir()
+    const me = person.person.id
     const preview = person.person.id === draftAuthor()
-    if (!preview && !isShownTo(record, person.person.id)) return notShown()
+    const current = readReaders(dir, id)
+    const circles = !preview && current.shown_to_circles?.length ? await draftReaderCircles(me) : new Set<string>()
+    if (!preview && !showingFor(readReaders(dir, id), me, circles)) return notShown()
     const raws = await listDrafts({ all: true })
     const raw = raws.find((d) => (d as { id?: unknown }).id === id)
     if (!raw) return notShown()
     const draft = readerDraft(raw, await openableFor(person, seatedAddresses([raw])))
     if (!draft) return notShown()
-    const latest = latestRequestOf(record, person.person.id)
+    const record = readReaders(dir, id)
+    if (!preview && !showingFor(record, me, circles)) return notShown()
+    const latest = latestRequestOf(record, me)
     return json({
       draft,
       request: latest ? readerRequest(latest) : null,
-      may_ask: !preview && askRefusal(record, person.person.id, draft) === null,
+      may_ask: !preview && askRefusal(record, me, draft, circles) === null,
       preview,
     })
   } catch (err) {

@@ -49,20 +49,22 @@ import {
   Scale,
   ScrollText,
   SquareTerminal,
+  Target,
   Terminal,
   ToggleLeft,
   ToggleRight,
   Trash2,
   TriangleAlert,
   UserRoundPlus,
+  UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { becameAt, canFlagReady, canRunNow, changedAgo, cockpitSessionHref, draftHostSession, draftsBySession, draftsByStartedSession, draftsSentFromSession, nextMoment, windowWords, type DraftCard, type DraftListing, type HostedDraft } from "@/lib/tide-drafts"
-import { readerPath } from "@/lib/tide-draft-readers"
-import type { AuthorRequest, DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
+import { isPreparingDraft, readerPath } from "@/lib/tide-draft-readers"
+import type { AuthorRequest, DraftShowing, DraftCircleShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
 import { preparedHref } from "@/lib/tide-prepared"
 import { copyText } from "@/components/tide/copy-chip"
 
@@ -371,7 +373,7 @@ function Draft({
               {readers.asks}
             </span>
           ) : readers && readers.shown > 0 ? (
-            <span className="tide-draft__mark" title={`Shown to ${readers.shown} ${readers.shown === 1 ? "person" : "people"}`}>
+            <span className="tide-draft__mark" title={`${readers.shown} ${readers.shown === 1 ? "share" : "shares"}`}>
               <Eye size={15} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
               {readers.shown}
             </span>
@@ -608,7 +610,13 @@ function Draft({
   )
 }
 
-type ReadersAnswer = { shown_to: DraftShowing[]; requests: AuthorRequest[]; path: string }
+type ReadersAnswer = {
+  shown_to: DraftShowing[]
+  shown_to_circles?: DraftCircleShowing[]
+  requests: AuthorRequest[]
+  path: string
+  mission?: { id: string; terminal_draft: { version: number } }
+}
 type Person = { id: string; name: string; role_label?: string }
 
 const REQUEST_GLYPH: Record<ImplicationRequest["state"], { icon: LucideIcon; color: string; words: string }> = {
@@ -635,6 +643,7 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
   // What is open: "add", "stop:<person>" or "decide:<request>". One plan at a time.
   const [open, setOpen] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[] | null>(null)
+  const [circles, setCircles] = useState<{ id: string; name: string }[] | null>(null)
   const [chosen, setChosen] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -677,6 +686,20 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
     }
   }, [adding, people])
 
+  useEffect(() => {
+    if (!adding || circles) return
+    let live = true
+    fetch("/api/circles", { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => null)
+        if (!live) return
+        if (!res.ok || !Array.isArray(body?.circles)) throw new Error("The Talking Circles could not be read.")
+        setCircles(body.circles.filter((circle: { member?: boolean }) => circle.member === true))
+      })
+      .catch((err) => { if (live) setError(err instanceof Error ? err.message : "The Talking Circles could not be read.") })
+    return () => { live = false }
+  }, [adding, circles])
+
   async function send(url: string, method: "POST" | "DELETE", body: unknown, done: (answer: Record<string, unknown>) => void) {
     setBusy(true)
     setError(null)
@@ -714,13 +737,21 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
     )
   }
 
-  const shownIds = new Set(state.shown_to.map((s) => s.person))
-  const choices = (people ?? []).filter((p) => !shownIds.has(p.id))
-  const pick = choices.find((p) => p.id === chosen) ?? null
+  const shown = [
+    ...state.shown_to.map((s) => ({ ...s, id: s.person, kind: "person" as const })),
+    ...(state.shown_to_circles ?? []).map((s) => ({ ...s, id: s.circle, kind: "circle" as const })),
+  ]
+  const shownIds = new Set(shown.map((s) => s.id))
+  const peopleChoices = (people ?? []).filter((p) => !shownIds.has(p.id))
+  const circleChoices = (circles ?? []).filter((c) => !shownIds.has(c.id))
+  const person = peopleChoices.find((p) => p.id === chosen)
+  const circle = circleChoices.find((c) => c.id === chosen)
+  const pick = person ? { ...person, kind: "person" } : circle ? { ...circle, kind: "circle" } : null
   // What a reader can be shown of the chips above: every one except its paths, its repositories and its issues.
   const shownChips = (card.labels.addresses?.length ?? 0) + (card.labels.capabilities?.length ?? 0) + (card.labels.packages?.length ?? 0)
   const requests = state.requests.slice().sort((a, b) => b.asked_at.localeCompare(a.asked_at))
   const page = typeof window === "undefined" ? state.path : `${window.location.origin}${state.path}`
+  const creating = open === "create-mission"
   const close = (
     <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setOpen(null)} aria-label="Close without doing it" title="Close without doing it">
       <X {...ICON} />
@@ -729,19 +760,49 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
 
   return (
     <div className="tide-draft__readers" data-draft-readers={card.id}>
+      {state.mission ? (
+        <a className="tide-draft__seat miadi-row miadi-press" href={`/missions?mission=${encodeURIComponent(state.mission.id)}`}>
+          <Target {...ICON} />
+          <span className="tide-draft__seat-name">Mission from version {state.mission.terminal_draft.version}</span>
+          <ArrowUpRight {...ICON} />
+        </a>
+      ) : card.version > 0 && isPreparingDraft(card.state) ? (
+        <div className="tide-draft__group" data-open={creating ? "true" : undefined}>
+          <button type="button" className="tide-draft__seat miadi-row miadi-press" aria-expanded={creating}
+            aria-label={creating ? "Close the mission plan" : "Create a mission from this saved draft"} onClick={() => toggle("create-mission")}>
+            <Target {...ICON} color="#d4a843" />
+            <span className="tide-draft__seat-name">Create a mission</span>
+            {creating ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}
+          </button>
+          {creating && (
+            <div className="tide-draft__plan">
+              <div className="tide-draft__fact"><Lock {...ICON} /><span>Version {card.version} becomes the source for a private mission in draft state.</span></div>
+              <div className="tide-draft__choices">
+                <button type="button" className="tide-draft__go miadi-press" disabled={busy}
+                  onClick={() => void send(`${base}/mission`, "POST", { version: card.version }, () => onChanged("The mission is in draft."))}>
+                  {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Target {...ICON} />}
+                  Create mission
+                </button>
+                {close}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
       <div className="tide-draft__sub">Shown to</div>
-      {state.shown_to.length === 0 && (
+      {shown.length === 0 && (
         <div className="tide-draft__fact">
           <CircleDashed {...ICON} />
           <span>Nobody. Only you read this draft.</span>
         </div>
       )}
-      {state.shown_to.map((s) => {
-        const stopping = open === `stop:${s.person}`
+      {shown.map((s) => {
+        const stopping = open === `stop:${s.id}`
+        const AudienceIcon = s.kind === "circle" ? UsersRound : Eye
         return (
-          <div key={s.person} className="tide-draft__group" data-open={stopping ? "true" : undefined}>
+          <div key={s.id} className="tide-draft__group" data-open={stopping ? "true" : undefined}>
             <div className="tide-draft__seat miadi-row">
-              <Eye {...ICON} color="#959595" />
+              <AudienceIcon {...ICON} color="#959595" />
               <span className="tide-draft__seat-name" title={s.name}>{s.name}</span>
               <span className="tide-draft__seat-when">{changedAgo(s.at)}</span>
               <button
@@ -750,7 +811,7 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
                 aria-expanded={stopping}
                 aria-label={stopping ? `Keep showing this draft to ${s.name}` : `Stop showing this draft to ${s.name}: read what it does first`}
                 title={stopping ? "Keep showing it" : "Stop showing it: read what it does first"}
-                onClick={() => toggle(`stop:${s.person}`)}
+                onClick={() => toggle(`stop:${s.id}`)}
               >
                 <EyeOff {...ICON} />
               </button>
@@ -759,7 +820,7 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
               <div className="tide-draft__plan">
                 <div className="tide-draft__fact">
                   <Link2 {...ICON} />
-                  <span>{s.name}&apos;s link then opens nothing: it answers as a draft that was never shown.</span>
+                  <span>This grant ends. A reader can still use any other grant they hold.</span>
                 </div>
                 <div className="tide-draft__fact">
                   <MessageCircleQuestion {...ICON} />
@@ -771,7 +832,7 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
                     className="tide-draft__go miadi-press"
                     disabled={busy}
                     aria-label={`Stop showing this draft to ${s.name}`}
-                    onClick={() => void send(`${base}/readers`, "DELETE", { person: s.person }, () => onChanged(`${said} is no longer shown to ${s.name}.`))}
+                    onClick={() => void send(`${base}/readers`, "DELETE", { [s.kind]: s.id }, () => onChanged(`${said} is no longer shown to ${s.name}.`))}
                   >
                     {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <EyeOff {...ICON} />}
                     Stop
@@ -811,29 +872,26 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
           type="button"
           className="tide-draft__seat miadi-row miadi-press"
           aria-expanded={adding}
-          aria-label={adding ? "Show it to a person: close without showing it to anyone" : "Show it to a person: read what they will see first"}
+          aria-label={adding ? "Close the audience chooser" : "Show it to a person or Talking Circle"}
           onClick={() => toggle("add")}
         >
           <UserRoundPlus {...ICON} color="#d4a843" />
-          <span className="tide-draft__seat-name">Show it to a person</span>
+          <span className="tide-draft__seat-name">Show it to a person or circle</span>
           <span className="tide-draft__seat-go">{adding ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}</span>
         </button>
         {adding && (
           <div className="tide-draft__plan">
             <div className="tide-draft__choices">
-              <select className="tide-draft__select" value={chosen} aria-label="The person this draft is shown to" onChange={(e) => setChosen(e.target.value)}>
-                <option value="">{people ? "choose a person" : "reading the people"}</option>
-                {choices.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}{p.role_label ? ` (${p.role_label})` : ""}
-                  </option>
-                ))}
+              <select className="tide-draft__select" value={chosen} aria-label="Audience for this draft" onChange={(e) => setChosen(e.target.value)}>
+                <option value="">Choose an audience</option>
+                <optgroup label="People">{peopleChoices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+                <optgroup label="Talking Circles">{circleChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
               </select>
             </div>
             <div className="tide-draft__fact">
               <Eye {...ICON} />
               <span>
-                {pick ? pick.name : "This person"} will see its state, its team, the session it would start, and at most {shownChips} of the chips above: every one except its paths, its
+                {circle ? `Current members of ${circle.name}` : pick?.name ?? "The readers"} will see its state, its team, the session it would start, and at most {shownChips} of the chips above: every one except its paths, its
                 repositories and its issues.
               </span>
             </div>
@@ -854,10 +912,10 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
                 type="button"
                 className="tide-draft__go miadi-press"
                 disabled={busy || !pick}
-                aria-label={pick ? `Show this draft to ${pick.name}` : "Choose a person first"}
+                aria-label={pick ? `Show this draft to ${pick.name}` : "Choose an audience first"}
                 onClick={() =>
                   pick &&
-                  void send(`${base}/readers`, "POST", { person: pick.id }, () => {
+                  void send(`${base}/readers`, "POST", { [pick.kind]: pick.id }, () => {
                     setChosen("")
                     onChanged(`${said} is shown to ${pick.name}. Copy its link under "Shown to" and give it to them.`)
                   })

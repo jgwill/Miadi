@@ -12,13 +12,13 @@
 
 import { useEffect, useMemo, useState } from "react"
 import type { MissionView } from "@miadi/llmops/missions"
-import { Bot, Layers, Plug, Rocket, Search } from "lucide-react"
+import { Bot, Layers, Plug, Rocket, Search, Target } from "lucide-react"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { MissionRow } from "@/app/chronicle/components/MissionRow"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { readMissionsQuery } from "@/lib/tide-missions"
-import { MissionStateGlyph } from "@/components/tide/mission-state"
+import { MissionStateGlyph, STATE_GLYPH } from "@/components/tide/mission-state"
 
 interface MissionsListing {
   missions: MissionView[]
@@ -36,11 +36,12 @@ const SOURCE = {
   all: { icon: Layers, words: "all" },
   "miadi-run": { icon: Rocket, words: "miadi-run" },
   connector: { icon: Plug, words: "connector" },
+  factory: { icon: Target, words: "Factory" },
   swarmclaw: { icon: Bot, words: "SwarmClaw" },
 } as const
 
-const STATUS_ORDER = ["running", "paused", "draft", "completed", "failed", "cancelled", "budget_exhausted"] as const
-type SourceFilter = "all" | "miadi-run" | "connector" | "swarmclaw"
+const STATUS_ORDER = ["running", "awaiting_decision", "draft", "paused", "completed", "failed", "cancelled", "budget_exhausted"] as const
+type SourceFilter = keyof typeof SOURCE
 
 export default function MissionsPage() {
   const [listing, setListing] = useState<MissionsListing | null>(null)
@@ -83,7 +84,7 @@ export default function MissionsPage() {
         <header>
           <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Missions</h1>
           <div style={{ fontSize: 12.5, color: PALETTE.faint }}>
-            Every mission on this host, from miadi-run, the connector and SwarmClaw: its status, team, episodes and the sessions that did its work. A connector request awaiting a decision is a draft.
+            Missions on this host, with their state, team, episodes and sessions.
           </div>
         </header>
         {state.denied && <Card title="Missions">Seeing missions needs write access to this Miadi.</Card>}
@@ -91,7 +92,7 @@ export default function MissionsPage() {
         {listing && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 6 }} role="group" aria-label="Filter by source">
-              {(["all", "miadi-run", "connector", "swarmclaw"] as const).map((s) => {
+              {(["all", "factory", "miadi-run", "connector", "swarmclaw"] as const).map((s) => {
                 const { icon: Icon, words } = SOURCE[s]
                 return (
                   <button
@@ -124,11 +125,12 @@ export default function MissionsPage() {
               const group = rows.filter((m) => m.status === status)
               if (!group.length) return null
               return (
-                <Card key={status} title={`${status} · ${group.length}`} icon={<MissionStateGlyph status={status} size={14} />}>
+                <Card key={status} title={`${STATE_GLYPH[status].words} · ${group.length}`} icon={<MissionStateGlyph status={status} size={14} />}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     {group.map((m) => (
                       <div
                         key={`${m.source}:${m.id}`}
+                        data-mission={m.id}
                         style={m.id === focus ? { outline: `2px solid ${PALETTE.accent}`, outlineOffset: 6, borderRadius: 4 } : undefined}
                       >
                         <MissionRow mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} live={live} />

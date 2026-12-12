@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
-import { personFromNode } from "@medicine-wheel/community-identity"
-import { DRAFT_ID, READER_PERSON_ID, readerPath, type AnsweringSession, type AuthorRequest, type ImplicationRequest } from "@/lib/tide-draft-readers"
+import { circleFromNode, personFromNode } from "@medicine-wheel/community-identity"
+import { DRAFT_ID, READER_CIRCLE_ID, READER_PERSON_ID, isPreparingDraft, readerPath, type AnsweringSession, type AuthorRequest, type ImplicationRequest } from "@/lib/tide-draft-readers"
+import { missionFromTerminalDraft } from "@/lib/mission-drafts"
 import { preparedDir, readPrepared } from "@/lib/tide-prepared-store"
-import { readReaders, readersDir, ReadersStoreError, showDraft, unshowDraft } from "@/lib/tide-draft-readers-store"
-import { fromAnotherSite, readersActor, readersCaller } from "@/lib/tide-drafts-access"
+import { readReaders, readersDir, ReadersStoreError, setDraftCircle, showDraft, unshowDraft } from "@/lib/tide-draft-readers-store"
+import { draftReaderCircles, fromAnotherSite, readersActor, readersCaller } from "@/lib/tide-drafts-access"
 import { wheel } from "@/lib/wheel"
 import { listDrafts, TideError } from "@miadi/tide"
 
@@ -22,8 +23,8 @@ export const runtime = "nodejs"
  *   POST   /api/tide/drafts/<id>/readers { person }  → the draft is shown to that person
  *   DELETE /api/tide/drafts/<id>/readers { person }  → it no longer is; their requests are kept
  *
- * `path` is the reader's page. Showing gives no permission and sends nothing: the
- * author gives the link to the reader themselves.
+ * A JSON body with `circle` in place of `person` grants or withdraws the
+ * relation-only view for current members (jgwill/Miadi#1274).
  *   400  not a draft id, not a person id, a draft that starts no session
  *   401  no named person      403  not the drafts' author, or another site
  *   404  tide holds no such draft, or the wheel no such active person
@@ -34,13 +35,13 @@ type RouteContext = { params: Promise<{ id: string }> }
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
 
-async function author(req: NextRequest): Promise<{ by: ReturnType<typeof readersActor> } | { response: Response }> {
+async function author(req: NextRequest): Promise<{ id: string; by: ReturnType<typeof readersActor> } | { response: Response }> {
   const who = await readersCaller(req)
   if (!who.person) {
     return { response: NextResponse.json({ error: "Unauthorized", message: "Who a draft is shown to is its author's choice: sign in at /me" }, { status: 401, headers: { "WWW-Authenticate": "Bearer", "cache-control": "no-store" } }) }
   }
   if (!who.author) return { response: json({ error: "Only the author of a draft chooses who it is shown to" }, 403) }
-  return { by: readersActor(who.person) }
+  return { id: who.person.person.id, by: readersActor(who.person) }
 }
 
 const failure = (err: unknown) => {
@@ -68,15 +69,18 @@ export async function GET(req: NextRequest, context: RouteContext) {
   if (!DRAFT_ID.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
   try {
     const record = readReaders(readersDir(), id)
-    return json({ shown_to: record.shown_to, requests: record.requests.map(answering), path: readerPath(id) })
+    const mission = missionFromTerminalDraft(gate.id, id)
+    return json({ shown_to: record.shown_to, shown_to_circles: record.shown_to_circles ?? [], requests: record.requests.map(answering), path: readerPath(id), ...(mission ? { mission } : {}) })
   } catch (err) {
     return failure(err)
   }
 }
 
-async function personNamed(body: unknown): Promise<{ id: string } | { error: string }> {
-  const id = (body as { person?: unknown } | null)?.person
-  return typeof id === "string" && READER_PERSON_ID.test(id) ? { id } : { error: "say who: { person: \"<person id>\" }" }
+function audienceNamed(body: unknown): { id: string; kind: "circle" | "person" } | { error: string } {
+  const { person, circle } = (body ?? {}) as { person?: unknown; circle?: unknown }
+  if (person === undefined && typeof circle === "string" && READER_CIRCLE_ID.test(circle)) return { id: circle, kind: "circle" }
+  if (circle === undefined && typeof person === "string" && READER_PERSON_ID.test(person)) return { id: person, kind: "person" }
+  return { error: "Name one audience with person or circle." }
 }
 
 export async function POST(req: NextRequest, context: RouteContext) {
@@ -85,12 +89,21 @@ export async function POST(req: NextRequest, context: RouteContext) {
   if ("response" in gate) return gate.response
   const { id } = await context.params
   if (!DRAFT_ID.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
-  const named = await personNamed(await req.json().catch(() => null))
+  const named = audienceNamed(await req.json().catch(() => null))
   if ("error" in named) return json({ error: named.error }, 400)
   try {
-    const raw = (await listDrafts({ all: true })).find((d) => (d as { id?: unknown }).id === id) as { kind?: unknown } | undefined
+    const raw = (await listDrafts({ all: true })).find((d) => d.id === id)
     if (!raw) return json({ error: `tide holds no draft ${id}` }, 404)
     if (raw.kind !== "mctgo") return json({ error: "Only a draft that starts a session on a team is shown to a reader" }, 400)
+    if (named.kind === "circle") {
+      if (!isPreparingDraft(raw.state)) return json({ error: "Choose the circle while preparing the terminal draft." }, 409)
+      const circle = circleFromNode(await wheel().nodes.get(named.id).catch(() => null))
+      if (!circle) return json({ error: "No Talking Circle with this id" }, 404)
+      if (!(await draftReaderCircles(gate.id)).has(circle.id)) return json({ error: "Choose a Talking Circle you sit in." }, 403)
+      const result = setDraftCircle(readersDir(), id, circle, true, gate.by)
+      if ("error" in result) return json({ error: result.error }, 409)
+      return json({ shown_to: result.record.shown_to, shown_to_circles: result.record.shown_to_circles ?? [], added: result.changed, path: readerPath(id) })
+    }
     const person = personFromNode(await wheel().nodes.get(named.id).catch(() => null))
     if (!person || person.status !== "active") return json({ error: "No active person with this id" }, 404)
     const shown = showDraft(readersDir(), id, { id: person.id, name: person.name }, gate.by)
@@ -107,9 +120,14 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
   if ("response" in gate) return gate.response
   const { id } = await context.params
   if (!DRAFT_ID.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
-  const named = await personNamed(await req.json().catch(() => null))
+  const named = audienceNamed(await req.json().catch(() => null))
   if ("error" in named) return json({ error: named.error }, 400)
   try {
+    if (named.kind === "circle") {
+      const result = setDraftCircle(readersDir(), id, named, false, gate.by)
+      if ("error" in result) return json({ error: result.error }, 409)
+      return json({ shown_to: result.record.shown_to, shown_to_circles: result.record.shown_to_circles ?? [], removed: result.changed })
+    }
     const result = unshowDraft(readersDir(), id, named.id, gate.by)
     return json({ shown_to: result.record.shown_to, removed: result.removed })
   } catch (err) {

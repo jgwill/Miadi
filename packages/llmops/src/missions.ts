@@ -118,9 +118,8 @@ export interface SwarmclawMission {
 
 // ---------- the view ----------
 
-export type MissionSource = "miadi-run" | "swarmclaw" | "connector"
-/** SwarmClaw's status words, for every source. */
-export type MissionStatus = SwarmclawMissionStatus
+export type MissionSource = "miadi-run" | "swarmclaw" | "connector" | "factory"
+export type MissionStatus = SwarmclawMissionStatus | "awaiting_decision"
 
 /**
  * How a session belongs to a mission. `received`: the seat it was given to. `signed`: a session
@@ -152,7 +151,7 @@ export interface MissionView {
   title: string
   goal: string
   successCriteria: string[]
-  /** SwarmClaw's word for the state */
+  /** The mission's lifecycle state across the sources. */
   status: MissionStatus
   /** the source's own word for it (R10: miadi-run's returned reads as completed) */
   sourceStatus: string
@@ -174,6 +173,9 @@ export interface MissionView {
   via?: string | null
   /** connector only: the request's own approval page, where a person decides it and reads its receipt */
   approvalUrl?: string
+  /** A factory Mission may refer to a saved terminal draft version. */
+  terminalDraftUrl?: string
+  terminalDraftVersion?: number
 }
 
 const MIADI_RUN_STATUS: Record<MiadiRunState, MissionStatus> = { prepared: "draft", launched: "running", returned: "completed" }
@@ -334,7 +336,7 @@ export interface ConnectorMissionInput {
 }
 
 const CONNECTOR_STATUS: Record<string, MissionStatus> = {
-  awaiting_decision: "draft",
+  awaiting_decision: "awaiting_decision",
   sent_back: "paused",
   recording: "running",
   dispatching: "running",
@@ -358,7 +360,7 @@ function connectorTitleOf(input: ConnectorMissionInput): string {
 /**
  * A connector request in the view. `sessions` are the seat its brief opened (`received`, from the
  * binding line); the sessions its refs name are added as `cited`. Its status is the connector's
- * own stage in SwarmClaw's words: awaiting a decision is a draft, sent back is paused.
+ * own stage in the shared mission view. Submission and an unsent draft have distinct states (#1274).
  */
 export function fromConnector(input: ConnectorMissionInput, options: { sessions?: MissionSessionLink[] } = {}): MissionView {
   const sessions: MissionSessionLink[] = [...(options.sessions ?? [])]

@@ -1814,7 +1814,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         ref: z
           .string()
           .min(1)
-          .describe("run_request:<id>, work_proposal:<id>, another record id, session:<uuid>, or owner/repo#n the mission cites."),
+          .describe("mission:<id>, run_request:<id>, work_proposal:<id>, another record id, session:<uuid>, or owner/repo#n the mission cites."),
       },
       annotations: READ,
     },
@@ -1822,6 +1822,17 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const { person } = who(extra);
       const writeTier = person.api_tier === "write";
       return withProviderAuthorization(await missionStatus(ref.trim(), records(), {
+        draftMissionOf: async (id) => {
+          try {
+            const reply = await miadi.get<{ mission?: { id: string; state: "draft"; terminal_draft: { id: string; version: number } } }>(
+              person.token, `/api/missions/drafts/${encodeURIComponent(id)}`,
+            );
+            return reply.mission ?? null;
+          } catch (error) {
+            if (error instanceof MiadiError && error.status === 404) return null;
+            throw error;
+          }
+        },
         projectOf: (r) => requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         queueOf: (r) => (r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined),
         ...(writeTier && ctx.steeringRuntime

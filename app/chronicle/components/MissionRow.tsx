@@ -41,6 +41,7 @@ const day = (iso: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 
 function howOf(m: MissionView): string {
   if (m.source === "swarmclaw") return `SwarmClaw ${m.id}`
   if (m.source === "connector") return m.via ?? "connector"
+  if (m.source === "factory") return "factory"
   if (m.via === "tide") return "launched by tide"
   if (m.via === "given") return "given by hand"
   if (m.via === "draft") return "began from a draft"
@@ -181,7 +182,12 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           ) : (
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
-        ) : swarmclawPage ? (
+        ) : m.source === "factory" && m.terminalDraftUrl ? (
+          <a href={m.terminalDraftUrl} className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
+            <span style={{ flex: 1, color: PALETTE.accent }}>Source terminal draft · v{m.terminalDraftVersion}</span>
+            <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
+          </a>
+        ) : m.source === "swarmclaw" && swarmclawPage ? (
           <a href={swarmclawPage} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
             <Bot size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
             <span style={{ color: PALETTE.faint }}>SwarmClaw</span>

@@ -27,6 +27,7 @@ export const DRAFT_ID = /^[0-9a-f]{12,64}$/
 export const REQUEST_ID = /^[0-9a-f]{16}$/
 /** A wheel person id: `node:<kind>:<digits>:<suffix>`. */
 export const READER_PERSON_ID = /^node:[a-z]+:\d+:[a-z0-9]+$/
+export const READER_CIRCLE_ID = /^node:circle:\d+:[a-z0-9]+$/
 
 /** How many people one draft is shown to, and how many requests it keeps. */
 export const SHOWN_TO_MAX = 12
@@ -44,6 +45,13 @@ export interface ReaderActor {
 
 export interface DraftShowing {
   person: string
+  name: string
+  by: ReaderActor
+  at: string
+}
+
+export interface DraftCircleShowing {
+  circle: string
   name: string
   by: ReaderActor
   at: string
@@ -78,19 +86,30 @@ export interface ImplicationRequest {
 export interface DraftReaders {
   draft: string
   shown_to: DraftShowing[]
+  shown_to_circles?: DraftCircleShowing[]
   requests: ImplicationRequest[]
 }
 
 export const emptyReaders = (draft: string): DraftReaders => ({ draft, shown_to: [], requests: [] })
 
-export function isShownTo(record: Pick<DraftReaders, "shown_to"> | null, person: string | null | undefined): boolean {
-  return Boolean(person && record?.shown_to.some((s) => s.person === person))
+/** The newest grant that reaches this reader. A direct grant survives loss of circle access. */
+export function showingFor(
+  record: DraftReaders, person: string, circles: ReadonlySet<string>, preview = false,
+): DraftShowing | DraftCircleShowing | undefined {
+  const grants = [
+    ...record.shown_to.filter((s) => preview || s.person === person),
+    ...(record.shown_to_circles ?? []).filter((s) => preview || circles.has(s.circle)),
+  ]
+  return grants.reduce<DraftShowing | DraftCircleShowing | undefined>((latest, grant) =>
+    !latest || grant.at > latest.at ? grant : latest, undefined)
 }
 
 // ── What the reader sees of the draft ─────────────────────────────────────────
 
 /** The states in which a draft is still being prepared. */
-const PREPARING = new Set(["typing", "parked", "restored", "restoring", "ready", "launching"])
+const PREPARING = new Set(["preparing", "typing", "parked", "restored", "restoring", "ready"])
+
+export const isPreparingDraft = (state: string): boolean => PREPARING.has(state)
 
 export interface ReaderDraft {
   id: string
@@ -119,7 +138,7 @@ export interface ReaderDraft {
 export function readerDraft(raw: unknown, openable: ReadonlySet<string> = new Set()): ReaderDraft | null {
   const card = projectDraft(raw, "observer", openable)
   if (!card || card.kind !== "mctgo") return null
-  const preparing = PREPARING.has(card.state)
+  const preparing = isPreparingDraft(card.state)
   const labels: ReaderDraft["labels"] = {}
   if (preparing) {
     for (const kind of ["addresses", "packages", "capabilities"] as const) {
@@ -179,8 +198,8 @@ export const isOpenRequest = (request: Pick<ImplicationRequest, "state">): boole
  * Why this person may not ask now, or null when they may: the draft is shown to them,
  * it is still being prepared, and no request of theirs is still open.
  */
-export function askRefusal(record: DraftReaders | null, person: string, draft: Pick<ReaderDraft, "preparing"> | null): string | null {
-  if (!isShownTo(record, person)) return "This draft is not shown to you."
+export function askRefusal(record: DraftReaders | null, person: string, draft: Pick<ReaderDraft, "preparing"> | null, circles: ReadonlySet<string> = new Set()): string | null {
+  if (!record || !showingFor(record, person, circles)) return "This draft is not shown to you."
   if (!draft?.preparing) return "This draft is no longer being prepared."
   const latest = latestRequestOf(record, person)
   if (latest && isOpenRequest(latest)) return "Your earlier request is still open."
@@ -287,7 +306,7 @@ export interface ReadersSummary {
 }
 
 export function summarize(record: DraftReaders): ReadersSummary {
-  return { shown: record.shown_to.length, asks: record.requests.filter((r) => r.state === "asked").length }
+  return { shown: record.shown_to.length + (record.shown_to_circles ?? []).length, asks: record.requests.filter((r) => r.state === "asked").length }
 }
 
 /** The reader's page for a draft, as a path of this app. */

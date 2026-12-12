@@ -98,6 +98,10 @@ let implication
 let one
 let all
 let listing
+let shown
+let missionStore
+let createMission
+let missionRead
 
 const as = (who) => (who === "writer" ? { "x-test-writer": "1" } : who ? { "x-test-person": who.id } : {})
 const req = (url, { method = "GET", who = null, body, headers = {} } = {}) =>
@@ -124,6 +128,7 @@ before(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "tide-draft-readers-"))
   process.env.MIADI_TIDE_DRAFT_READERS_DIR = path.join(base, "draft-readers")
   process.env.MIADI_TIDE_PREPARED_DIR = path.join(base, "prepared")
+  process.env.MIADI_MISSION_DRAFTS_DIR = path.join(base, "mission-drafts")
   process.env.MIADI_VIEW_ROOTS = path.join(base, "served")
   process.env.MIADI_DRAFTS_AUTHOR = AUTHOR.id
   rules = await importRoute("lib/tide-draft-readers.ts")
@@ -134,8 +139,100 @@ before(async () => {
   one = await importRoute("app/api/tide/drafts/[id]/implication/[request]/route.ts")
   all = await importRoute("app/api/tide/drafts/implications/route.ts")
   listing = await importRoute("app/api/tide/drafts/route.ts")
+  shown = await importRoute("app/api/tide/drafts/shown/route.ts")
+  missionStore = await importRoute("lib/mission-drafts.ts")
+  createMission = await importRoute("app/api/tide/drafts/[id]/mission/route.ts")
+  missionRead = await importRoute("app/api/missions/drafts/[id]/route.ts")
 })
 after(() => fs.rmSync(base, { recursive: true, force: true }))
+
+test("a parked mission reaches its current circle seats through all three doors (#1274)", async () => {
+  const id = "127400000000"
+  const circle = "node:circle:12:design"
+  const otherCircle = "node:circle:12:other"
+  const human = { id: "node:human:12:human", name: "Human reader", tier: null }
+  const agent = { id: "node:agent:12:agent", name: "Agent reader", tier: null }
+  const runtime = globalThis.__readersTest
+  Object.assign(runtime.people, { [human.id]: human, [agent.id]: agent })
+  runtime.circles = { [circle]: { id: circle, name: "Design Circle" }, [otherCircle]: { id: otherCircle, name: "Other Circle" } }
+  const membership = (person) => ({ from_id: person.id, to_id: circle, relationship_type: "member_of" })
+  runtime.circleSeats = [AUTHOR, human, agent].map(membership)
+  const row = draft({ id, state: "parked" })
+  runtime.drafts.push(row)
+  const change = (who, method, body) => call(readers[method], req(`/api/tide/drafts/${id}/readers`, { method, who, body }), ctx(id))
+  const listed = async (who) => {
+    const request = req("/api/tide/drafts/shown", { who })
+    request.nextUrl = new URL(request.url)
+    return (await call(shown.GET, request)).body.drafts.find((x) => x.draft.id === id)
+  }
+  const create = (who, version) => call(createMission.POST, req(`/api/tide/drafts/${id}/mission`, { method: "POST", who, body: { version } }), ctx(id))
+  const read = (who, ref) => call(missionRead.GET, req(`/api/missions/drafts/${ref}`, { who }), ctx(ref))
+  try {
+    assert.equal((await change(ADMIN, "POST", { circle })).status, 403)
+    assert.equal((await change(AUTHOR, "POST", { circle: otherCircle })).status, 403)
+    assert.equal((await change(AUTHOR, "POST", { circle, person: agent.id })).status, 400)
+    assert.equal((await change(AUTHOR, "POST", { circle })).body.added, true)
+    assert.equal((await change(AUTHOR, "POST", { circle })).body.added, false)
+    for (const member of [human, agent]) {
+      const direct = await view(member, id)
+      assert.equal(direct.status, 200)
+      assert.deepEqual((await listed(member)).draft, direct.body.draft)
+      assert.equal(direct.body.draft.id, id)
+      assert.equal(JSON.stringify(direct.body).includes(SECRET), false)
+      assert.equal((await ask(member, id)).status, 200)
+    }
+    assert.equal((await view(ADMIN, id)).status, 404)
+    assert.equal(await listed(ADMIN), undefined)
+    assert.equal((await ask(ADMIN, id)).status, 404)
+
+    assert.deepEqual(missionStore.draftMissionViews(AUTHOR.id), [])
+    assert.equal((await create(agent, row.version)).status, 403)
+    assert.equal((await create(AUTHOR, row.version - 1)).status, 409)
+    const created = await create(AUTHOR, row.version)
+    assert.equal(created.status, 201)
+    const mission = created.body.mission
+    assert.match(mission.id, /^mission:[0-9a-f]{32}$/)
+    assert.deepEqual(mission.terminal_draft, { id, version: row.version })
+    assert.equal(mission.state, "draft")
+    assert.equal((await read(AUTHOR, mission.id)).status, 200)
+    assert.equal((await read(human, mission.id)).status, 404)
+    assert.deepEqual(missionStore.draftMissionViews(agent.id), [])
+    assert.equal(missionStore.draftMissionViews(AUTHOR.id)[0].id, mission.id)
+
+    row.version += 1
+    assert.equal((await view(agent, id)).body.draft.version, row.version)
+    assert.deepEqual((await create(AUTHOR, row.version - 1)).body, { mission, created: false })
+    assert.equal((await create(AUTHOR, row.version)).status, 409)
+    assert.equal((await change(AUTHOR, "POST", { person: human.id })).status, 200)
+    runtime.wheelUnavailable = true
+    assert.equal((await view(agent, id)).status, 404)
+    assert.equal((await view(human, id)).status, 200)
+    runtime.wheelUnavailable = false
+    runtime.circleSeats = runtime.circleSeats.filter((seat) => seat.from_id !== agent.id)
+    assert.equal((await view(agent, id)).status, 404)
+    assert.equal(await listed(agent), undefined)
+    assert.equal((await ask(agent, id)).status, 404)
+    runtime.circleSeats.push(membership(agent))
+    assert.equal((await change(AUTHOR, "DELETE", { circle })).body.removed, true)
+    assert.equal((await view(agent, id)).status, 404)
+    assert.equal(await listed(agent), undefined)
+    assert.equal((await ask(agent, id)).status, 404)
+    assert.equal((await view(human, id)).status, 200)
+    assert.ok(await listed(human))
+    row.state = "launching"
+    assert.equal((await view(human, id)).body.draft.preparing, false)
+    row.state = "started"
+    assert.equal((await view(human, id)).body.draft.state, "started")
+    assert.deepEqual((await read(AUTHOR, mission.id)).body, { mission })
+    assert.equal(missionStore.draftMissionViews(AUTHOR.id)[0].status, "draft")
+  } finally {
+    runtime.drafts = runtime.drafts.filter((entry) => entry.id !== id)
+    runtime.circleSeats = []
+    runtime.wheelUnavailable = false
+    // This suite also asserts audit entries for its original fixtures.
+    fs.rmSync(dir(), { recursive: true, force: true })
+  }
+})
 
 test("only the author of a draft shows it, to an active person, from this site", async () => {
   assert.equal((await show(null, READER.id)).status, 401)

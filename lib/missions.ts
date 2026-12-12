@@ -183,7 +183,9 @@ export function episodeFolders(numbers: Iterable<string>, root: string = chronic
 }
 
 /** Every mission on this host: miadi-run's records, newest first, then the connector's, then SwarmClaw's. */
-export async function readMissions(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch): Promise<MissionsReading> {
+export async function readMissions(
+  env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch, drafts: MissionView[] = [],
+): Promise<MissionsReading> {
   const notes: string[] = []
   let records: MissionRecord[] = []
   try {
@@ -201,7 +203,7 @@ export async function readMissions(env: NodeJS.ProcessEnv = process.env, fetchIm
   if (connector.note) notes.push(connector.note)
   const swarm = await readSwarmclawMissions(env, fetchImpl)
   if (swarm.note) notes.push(swarm.note)
-  const missions = [...records.map((r) => fromMiadiRun(r, { sessions: sessionsOf(r, joins) })), ...connector.missions, ...swarm.missions]
+  const missions = [...records.map((r) => fromMiadiRun(r, { sessions: sessionsOf(r, joins) })), ...connector.missions, ...drafts, ...swarm.missions]
   return {
     missions,
     episode_folders: episodeFolders(missions.flatMap((m) => m.episodes)),

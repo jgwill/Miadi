@@ -3,12 +3,13 @@
  * mission rows on /missions and in each room, and by the cockpit's missions pill (jgwill/Miadi#868).
  */
 
-import { Ban, CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, Gauge, type LucideIcon } from "lucide-react"
+import { Ban, CircleCheck, CircleDashed, CircleDot, CircleEllipsis, CirclePause, CircleX, Gauge, type LucideIcon } from "lucide-react"
 
 export const STATE_GLYPH: Record<string, { icon: LucideIcon; color: string; words: string }> = {
   running: { icon: CircleDot, color: "#6cc28a", words: "running" },
   paused: { icon: CirclePause, color: "#d4a843", words: "paused" },
-  draft: { icon: CircleDashed, color: "#959595", words: "draft, awaiting a decision" },
+  draft: { icon: CircleDashed, color: "#959595", words: "draft" },
+  awaiting_decision: { icon: CircleEllipsis, color: "#d4a843", words: "awaiting a decision" },
   completed: { icon: CircleCheck, color: "#d0d0d0", words: "completed" },
   failed: { icon: CircleX, color: "#ff7b72", words: "failed" },
   cancelled: { icon: Ban, color: "#959595", words: "cancelled" },
