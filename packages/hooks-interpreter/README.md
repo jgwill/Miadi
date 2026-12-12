@@ -69,6 +69,7 @@ miadi-hooks-interpret activity <id>...    when each was last active: last typed 
 miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
 miadi-hooks-interpret memory   [<key>]    what Claude memorized: the newest copy of each memory file
 miadi-hooks-interpret search   <words>    which sessions said, wrote, ran or committed it, with the moments
+miadi-hooks-interpret draft    <uri>      one saved Tide draft by its miadi-tmux address
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
@@ -81,6 +82,20 @@ miadi-hooks-interpret search   <words>    which sessions said, wrote, ran or com
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata` (the same
 default `hooks-core` uses). The package ships compiled CommonJS in `dist/` and runs on Node 24.
+
+## A draft before launch
+
+Run this on the host and as the Unix account named in the address:
+
+```sh
+miadi-hooks-interpret draft 'miadi-tmux://account@host/session' --json
+```
+
+This reads the version saved by `tide drafts list --json --text`. It uses the draft's
+reserved session ID when tmux has one, so a rename can still resolve to the saved draft.
+The plain command prints the saved shell line. `--json` includes the draft ID, state,
+version, saved pane, launch target and text. Drafts with no unique open match return
+an error. A draft waiting for its first Tide observation becomes readable once Tide saves it.
 
 ## The digest
 

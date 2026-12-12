@@ -13,6 +13,7 @@ import { renderMemoryScan, scanMemory } from "./memory";
 import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { activityOf, renderActivity } from "./activity";
 import { buildDigest, renderDigest } from "./digest";
+import { readTmuxDraft } from "./draft";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
 import { projectSession } from "./project";
@@ -21,7 +22,10 @@ import type { ReadSessionOptions } from "./read";
 import { watchSession } from "./watch";
 
 const USAGE = [
-  "usage: miadi-hooks-interpret <command> [<session-id|session-dir>] [options]",
+  "usage: miadi-hooks-interpret <command> [<target>] [options]",
+  "",
+  "one draft:",
+  "  draft <uri>     read a saved Tide draft by miadi-tmux URI as its owner",
   "",
   "one session:",
   "  session <id>    projection: mission, tools, creations, corrections, state",
@@ -306,6 +310,20 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
   const target = args.target ?? "";
 
   switch (args.command) {
+    case "draft": {
+      if (args.targets.length !== 1) {
+        err("usage: miadi-hooks-interpret draft <miadi-tmux-uri> [--json]");
+        return 2;
+      }
+      try {
+        const draft = await readTmuxDraft(target);
+        out(args.json ? JSON.stringify(draft, null, 2) : draft.text);
+        return 0;
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${error instanceof Error ? error.message : String(error)}`);
+        return 1;
+      }
+    }
     case "session": {
       const { projection } = await interpretSession(target, args.options);
       if (args.json) {

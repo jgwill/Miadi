@@ -46,6 +46,10 @@ jgwill/Miadi#685.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.
 
+- jgwill/Miadi#1273: `draft` reads the owning account's open Tide draft by tmux address
+  before an agent launch. Claude Code and Codex discover it through the kit's equally named
+  `session-continuity` skills.
+
 ## Design record (moved from the README, measured 2026-08-15 on gaia)
 
 ### What is real

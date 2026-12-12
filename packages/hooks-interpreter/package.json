@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hooks-interpreter",
-  "version": "0.15.2",
+  "version": "0.16.0",
   "description": "Interpreter/Observer role over Miadi hook streams: reads another agent's raw sessiondata JSONL, normalizes it into canonical events, projects the session, and emits RISE aspects plus a ceremony entry.",
   "license": "MIT",
   "author": "Miadi",
@@ -30,11 +30,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "type-check": "tsc -p tsconfig.build.json --noEmit",
-    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-hooks-interpreter-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && tsc -p tsconfig.test.json --outDir \"$d\" && NODE_PATH=\"$PWD/node_modules\" node --test \"$d\"/test/*.test.js",
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-hooks-interpreter-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && tsc -p tsconfig.test.json --outDir \"$d\" && ln -s \"$PWD/node_modules\" \"$d/node_modules\" && node --test \"$d\"/test/*.test.js",
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
-    "@miadi/hooks-core": "workspace:^"
+    "@miadi/hooks-core": "workspace:^",
+    "@miadi/inquiry-weave": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

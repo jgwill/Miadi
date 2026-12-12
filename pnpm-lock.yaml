@@ -1164,6 +1164,9 @@ importers:
       '@miadi/hooks-core':
         specifier: workspace:^
         version: link:../hooks-core
+      '@miadi/inquiry-weave':
+        specifier: workspace:*
+        version: link:../inquiry-weave
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
