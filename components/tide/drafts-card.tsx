@@ -767,7 +767,9 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
       ) : card.version > 0 && isPreparingDraft(card.state) ? (
         <div className="tide-draft__group" data-open={creating ? "true" : undefined}>
           <button type="button" className="tide-draft__seat miadi-row miadi-press" aria-expanded={creating}
-            aria-label={creating ? "Close the mission plan" : "Create a mission from this saved draft"} onClick={() => toggle("create-mission")}>
+            aria-label={creating ? "Close the mission plan" : "Create a mission from this saved draft"}
+            title={creating ? "Close the mission plan" : "Create a mission from this saved draft"}
+            onClick={() => toggle("create-mission")}>
             <Target {...ICON} color="#d4a843" />
             <span className="tide-draft__seat-name">Create a mission</span>
             {creating ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}

@@ -11,7 +11,7 @@
  */
 
 import Link from "next/link"
-import { ArrowUpRight, Bot, ClipboardCheck } from "lucide-react"
+import { ArrowUpRight, Bot, ClipboardCheck, SquareTerminal } from "lucide-react"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { Reference, ROW, ROW_CLASS, addressOf } from "./Reference"
@@ -183,10 +183,16 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
         ) : m.source === "factory" && m.terminalDraftUrl ? (
-          <a href={m.terminalDraftUrl} className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
-            <span style={{ flex: 1, color: PALETTE.accent }}>Source terminal draft · v{m.terminalDraftVersion}</span>
-            <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
-          </a>
+          <>
+            <span style={META}>Source version v{m.terminalDraftVersion}</span>
+            <a href={m.terminalDraftUrl} className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
+              <SquareTerminal size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
+              <span style={{ flex: 1, color: PALETTE.accent }}>Current terminal draft</span>
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, color: PALETTE.accent, flex: "0 0 auto" }}>
+                <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
+              </span>
+            </a>
+          </>
         ) : m.source === "swarmclaw" && swarmclawPage ? (
           <a href={swarmclawPage} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
             <Bot size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
