@@ -747,8 +747,6 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
   const person = peopleChoices.find((p) => p.id === chosen)
   const circle = circleChoices.find((c) => c.id === chosen)
   const pick = person ? { ...person, kind: "person" } : circle ? { ...circle, kind: "circle" } : null
-  // What a reader can be shown of the chips above: every one except its paths, its repositories and its issues.
-  const shownChips = (card.labels.addresses?.length ?? 0) + (card.labels.capabilities?.length ?? 0) + (card.labels.packages?.length ?? 0)
   const requests = state.requests.slice().sort((a, b) => b.asked_at.localeCompare(a.asked_at))
   const page = typeof window === "undefined" ? state.path : `${window.location.origin}${state.path}`
   const creating = open === "create-mission"
@@ -891,13 +889,12 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
             <div className="tide-draft__fact">
               <Eye {...ICON} />
               <span>
-                {circle ? `Current members of ${circle.name}` : pick?.name ?? "The readers"} will see its state, its team, the session it would start, and at most {shownChips} of the chips above: every one except its paths, its
-                repositories and its issues.
+                {circle ? `Current members of ${circle.name}` : pick?.name ?? "The readers"} will see its state, team, planned session and the references they can open.
               </span>
             </div>
             <div className="tide-draft__fact">
               <Lock {...ICON} />
-              <span>Never its words or its pane.</span>
+              <span>The draft&apos;s words and pane stay with you.</span>
             </div>
             <div className="tide-draft__fact">
               <MessageCircleQuestion {...ICON} />

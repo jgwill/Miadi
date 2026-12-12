@@ -79,8 +79,8 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
       </div>
       <div style={META} className="miadi-facts">
         <span style={{ color: STATE_GLYPH[m.status]?.color ?? PALETTE.text }}>
-          {m.status}
-          {m.sourceStatus !== m.status ? ` (${m.sourceStatus})` : ""}
+          {STATE_GLYPH[m.status]?.words ?? m.status}
+          {m.sourceStatus.toLowerCase() !== (STATE_GLYPH[m.status]?.words ?? m.status).toLowerCase() ? ` (${m.sourceStatus})` : ""}
         </span>
         <span>{howOf(m)}</span>
         {day(m.startedAt) && <span>since {day(m.startedAt)}</span>}
