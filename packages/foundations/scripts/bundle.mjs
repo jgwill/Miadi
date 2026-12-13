@@ -169,9 +169,18 @@ for (const [slug, sources] of Object.entries(SKILL_SOURCES)) {
   for (const src of sources) {
     if (!existsSync(src)) continue;
     const destDir = join(OUT_SKILLS, slug);
-    mkdirSync(destDir, { recursive: true });
-    copyFileSync(src, join(destDir, "SKILL.md"));
-    if (!skills.find((s) => s.slug === slug)) skills.push({ slug, hasSkillMd: true });
+    const dest = join(destDir, "SKILL.md");
+    try {
+      mkdirSync(destDir, { recursive: true });
+      // Write the bytes, not copyFileSync: on Linux copyFile sets the source's mode on the
+      // destination and deletes it when that fails, so a release run by anyone but the
+      // file's owner removed the committed skill (EPERM, 2026-12-13, jgwill/Miadi#1277).
+      const text = readFileSync(src);
+      if (!existsSync(dest) || !readFileSync(dest).equals(text)) writeFileSync(dest, text);
+    } catch (err) {
+      console.warn(`bundle: skill ${slug} not refreshed from ${src}: ${err.code ?? err.message}`);
+    }
+    if (!skills.find((s) => s.slug === slug)) skills.push({ slug, hasSkillMd: existsSync(dest) });
     break;
   }
 }
