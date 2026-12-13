@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { promptTextOf } from "./classify";
 import { withFrontmatter } from "./memory";
 import type { PromptImage, SessionProjection } from "./project";
+import { buildTodoTimeline, summarizeCounts } from "./todos";
 import type { InterpreterEvent } from "./types";
 
 /** Prompts that a harness or another session wrote, not a person. */
@@ -130,6 +131,11 @@ export type SessionDigest = {
    * from the plans index with its file under the session dir. Since 0.12.0.
    */
   plans: { at: string | null; summary: string | null; path?: string }[];
+  /**
+   * Each TODO list the session kept (Task tools, TodoWrite, Codex update_plan): how many calls
+   * shaped it and how it ended. `miadi-hooks-interpret todos <id>` shows every step. Since 0.17.0.
+   */
+  todos: { list: string; harness: string; calls: number; last_at: string | null; counts: Record<string, number>; open: string[] }[];
   /**
    * The last text turn typed into the session. A seat steering with tmux send-keys lands
    * here exactly as a person does, so `text` is kept to tell them apart; it is never
@@ -560,6 +566,14 @@ export function buildDigest(
     prompts: { human: human.length, machine, recent },
     last_reply,
     plans: projection.plans_proposed.map((p) => ({ at: p.at, summary: p.summary, ...(p.path ? { path: p.path } : {}) })),
+    todos: buildTodoTimeline(events).lists.map((l) => ({
+      list: l.list,
+      harness: l.harness,
+      calls: l.steps.length,
+      last_at: l.last_at,
+      counts: l.counts,
+      open: l.items.filter((i) => i.status !== "completed").map((i) => `${i.id ? `#${i.id} ` : ""}${i.text}`)
+    })),
     typed_last: typedLast(transcript),
     commits: kept,
     pushes,
@@ -724,6 +738,11 @@ export function renderDigest(d: SessionDigest): string[] {
   if (d.plans.length > 0) {
     out.push(`plans     ${d.plans.length} proposed; the last ${Math.min(d.plans.length, 3)}:`);
     for (const p of d.plans.slice(-3)) out.push(`  ${p.at ?? "?"} ${p.summary ?? "(untitled)"}${p.path ? ` · ${p.path}` : ""}`);
+  }
+  for (const t of d.todos ?? []) {
+    out.push(`todos     ${t.list} (${t.harness}): ${t.calls} call${t.calls === 1 ? "" : "s"}, ends ${summarizeCounts(t.counts)}`);
+    for (const o of t.open.slice(0, 5)) out.push(`  open: ${o}`);
+    if (t.open.length > 5) out.push(`  … ${t.open.length - 5} more open`);
   }
   out.push("");
   out.push(`commits   ${d.commits.length}`);

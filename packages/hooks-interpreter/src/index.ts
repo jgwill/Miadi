@@ -248,3 +248,22 @@ export {
 } from "./digest";
 
 export { activityOf, lastReplyAt, renderActivity, transcriptOf, type SessionActivity } from "./activity";
+
+export {
+  TODO_TOOL_NAMES,
+  buildTodoTimeline,
+  diffTodoLists,
+  renderTodoTimeline,
+  summarizeCounts,
+  todoItem,
+  todoRecordFromHook,
+  todoRecords,
+  type TodoChange,
+  type TodoChangeKind,
+  type TodoItem,
+  type TodoList,
+  type TodoOp,
+  type TodoRecord,
+  type TodoStep,
+  type TodoTimeline
+} from "./todos";

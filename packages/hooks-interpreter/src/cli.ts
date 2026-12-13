@@ -14,6 +14,7 @@ import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { activityOf, renderActivity } from "./activity";
 import { buildDigest, renderDigest } from "./digest";
 import { readTmuxDraft } from "./draft";
+import { buildTodoTimeline, renderTodoTimeline } from "./todos";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
 import { projectSession } from "./project";
@@ -34,6 +35,10 @@ const USAGE = [
   "  ceremony <id>   the ceremony entry alone (built, never written)",
   "  watch <id>      poll and print ONLY what is new since the last emission",
   "  pane <id>       best-effort tmux correlation, confidence and candidates",
+  "  todos <id>...   each TODO list the agent kept and every call that changed it:",
+  "                  added, reworded, status moves, deletions, the list as it ended",
+  "                  (Task tools, TodoWrite, Codex update_plan). --items prints the",
+  "                  whole list after each call",
   "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
   "                  main reply, commits checked against origin, pushes, files",
   "                  written, when a person last typed. Several ids in one call.",
@@ -107,6 +112,8 @@ type ParsedArgs = {
   json: boolean;
   /** digest */
   checkGit: boolean;
+  /** todos: print the whole list after each call */
+  todoItems?: boolean;
   options: ReadSessionOptions;
   /** watch */
   intervalMs?: number;
@@ -175,6 +182,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.options.maxBytesPerFile = value;
         break;
       }
+      case "--items":
+        parsed.todoItems = true;
+        break;
       case "--no-git":
         parsed.checkGit = false;
         break;
@@ -476,6 +486,23 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
         return 0;
       }
       for (const a of kept) out(line(renderActivity(a)));
+      return 0;
+    }
+
+    case "todos": {
+      const timelines = [];
+      for (const id of args.targets) {
+        const { events } = await readSession(id, args.options);
+        timelines.push(buildTodoTimeline(events));
+      }
+      if (args.json) {
+        out(JSON.stringify(timelines.length === 1 ? timelines[0] : timelines, null, 2));
+        return 0;
+      }
+      timelines.forEach((t, i) => {
+        if (i > 0) out(line("────────"));
+        for (const l of renderTodoTimeline(t, { items: args.todoItems })) out(line(l));
+      });
       return 0;
     }
 

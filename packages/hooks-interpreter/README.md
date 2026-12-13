@@ -223,6 +223,32 @@ joined to no captured prompt with the start of their own text. `session` gives t
 Measured 2026-11-19 on gaia: the 14 photos of one prompt of session 5ffaf964, all from the
 uploaded originals.
 
+## TODO lists and how they changed
+
+Since 0.17.0 `todos <id>...` rebuilds each TODO list an agent kept: every call that changed it,
+what the call added, reworded, moved between statuses or deleted, and the list as it ended.
+`--items` prints the whole list after each call, `--json` the timeline (`buildTodoTimeline`).
+The digest names each list with its call count, how it ended, and its open items.
+
+It reads the capture's todos ledger, a side ledger of one normalized line per call:
+`_claude_todos.jsonl` (claude kit 0.1.64: `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`,
+`TodoWrite`) and `_codex_todos.jsonl` (codex kit 0.1.10: `update_plan`, including the calls
+Codex code mode makes inside `exec`). A Claude session captured before the ledger is read from
+its PostToolUse records with the same normalization (`todoRecordFromHook`).
+
+- **Lists.** `tasks` is Claude Code's task list, one per session and shared with its subagents.
+  `todos` is a TodoWrite list and `todos@<agent_id>` a subagent's. `plan` is Codex's checklist.
+- **Task tools carry ids**, so an update is applied to its task: a `subject` is a rewording, a
+  `status` a move, `deleted` a deletion. A `TaskList` or `TaskGet` is compared with what was
+  folded; a disagreement is a `resync` change, never a silent overwrite.
+- **TodoWrite and update_plan send the whole list** without ids. Two lists are matched by text,
+  then an unmatched item where an unmatched one stood is the same item reworded; the rest are
+  added or removed (`diffTodoLists`). A Codex call whose argument was code the capture did not
+  run (`op` `unparsed`) leaves the list as it was and says so.
+
+Measured 2026-12-13 on gaia with Claude Code 2.1.346 and Codex 0.175.0: a picnic and a talk
+list, each created, reworded, extended and completed by a live agent.
+
 ## The join
 
 `join` answers where a session stands now, keyed by its session id. It reads three sources
@@ -317,8 +343,9 @@ No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
   line did before 0.5.0. They are kept out of the time window and the state's newest record. The projection reads them into
   `binding`, `files_written`, `publications`, `memories` and `creations`. A session without them reads
   as before: creations come from write tools' inputs alone, and the classification says so.
-- **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode`,
-  `exit_plan_mode` and `update_plan` tool calls, and kept out of the main stream so a
+- **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode` and
+  `exit_plan_mode` tool calls (`update_plan` until 0.16: it is Codex's TODO checklist, read
+  as a TODO list since 0.17.0), and kept out of the main stream so a
   derivation is never mistaken for a capture. Codex Plan Mode calls no tool: its plan is a
   rollout item the Stop hook leaves out of `last_assistant_message`. Since 0.12.0 the Codex
   capture's plans index (`_codex_plans.jsonl`, one line per plan with its file under `plans/`)
