@@ -121,7 +121,9 @@ export async function approverReaches(miadi: MiadiClient, token: string, account
   const row = rows.find((r) => r?.account?.user === account && r?.session_name === session && typeof r?.pane_id === "string");
   if (!row) return { ok: false, why: `Session ${session} of account ${account} is not among the sessions Miadi lets you reach, so no Mission is sent to it in your name.` };
   try {
-    await miadi.request(token, "POST", "/api/tide/steer", { account, pane: row.pane_id, expect_session: session, message: "Miadi factory approval check: a preview, nothing is typed.", preview: true }, 20_000);
+    // Miadi writes an account as <user>@<host> (lib/tide-account-rows.ts), from the row it listed.
+    const address = typeof row.account?.host === "string" && row.account.host ? `${account}@${row.account.host}` : account;
+    await miadi.request(token, "POST", "/api/tide/steer", { account: address, pane: row.pane_id, expect_session: session, message: "Miadi factory approval check: a preview, nothing is typed.", preview: true }, 20_000);
   } catch (error) {
     const status = error instanceof MiadiError ? error.status : 0;
     if (status === 0 || status >= 500) return { ok: false, why: `Miadi could not check your access to ${session} of account ${account} (${error instanceof Error ? error.message : String(error)}). Try again in a minute.` };

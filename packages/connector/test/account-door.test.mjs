@@ -103,7 +103,7 @@ test("1282: Miadi answers the approval check as the approver: not listed, refuse
   assert.equal(token, "tok", "the approver's own token");
   assert.equal(method, "POST");
   assert.equal(path, "/api/tide/steer");
-  assert.deepEqual({ account: body.account, pane: body.pane, expect_session: body.expect_session, preview: body.preview }, { account: "jgi", pane: "%21", expect_session: "t8-connector", preview: true });
+  assert.deepEqual({ account: body.account, pane: body.pane, expect_session: body.expect_session, preview: body.preview }, { account: "jgi@gaia", pane: "%21", expect_session: "t8-connector", preview: true }, "Miadi's own form of the account");
 });
 
 test("1282: the door reads and types as the account, the agent's pane first, one line at most 8000 bytes a part", () => {
