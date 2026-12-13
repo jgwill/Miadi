@@ -23,8 +23,11 @@ Extracted whole from `AGENTS.md` (*Data roots* / *The chronicle medicine wheel*
 
 Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
 
-- `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the ilex wheel, reached over
-  the ssh tunnel started from `miadisabelle/gmtermux/scripts`. `MW_API_URL`
+- `MIADI_CHRONICLE_MW_URL=http://100.122.84.81:8040` — the ilex wheel, read
+  directly over the tailnet, set in `/etc/miadi/miadi.env` (jgwill/Miadi#1279).
+  `127.0.0.1:8040` is a fallback forward from jgwill/eury `scripts/gaia/`
+  (jgwill/eury#25), not an SSH tunnel anymore. Never write the wheel as
+  `ilex.tail3b11eb.ts.net`: the closing guards refuse `tail3b11eb`. `MW_API_URL`
   defaults to it; set both when spawning a lane so a missing env cannot
   silently redirect a write.
 - On eury, Jerry's machine, the fork's factory reaches the same ilex wheel through
