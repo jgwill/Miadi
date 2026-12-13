@@ -95,6 +95,7 @@ export function validateBrief(attrs) {
   if (attrs.status !== undefined && !STATUSES.includes(attrs.status)) errors.push(`status ${JSON.stringify(attrs.status)} is not one of ${STATUSES.join(", ")}`);
   if (attrs.cwd !== undefined && !attrs.cwd.startsWith("/") && !attrs.cwd.startsWith("~/")) errors.push(`cwd ${JSON.stringify(attrs.cwd)} is not an absolute path or ~/…`);
   if (attrs.model !== undefined && !MODEL_NAME.test(attrs.model)) errors.push(`model ${JSON.stringify(attrs.model)} is not one plain word`);
+  if (attrs.account !== undefined && !/^[a-z_][a-z0-9_-]{0,31}$/.test(attrs.account)) errors.push(`account ${JSON.stringify(attrs.account)} is not a local account name`);
   if (attrs.remote_control !== undefined && !/^(0|1|true|false|on|off|yes|no)$/i.test(attrs.remote_control.trim())) {
     errors.push(`remote_control ${JSON.stringify(attrs.remote_control)} is not 0 or 1`);
   }
