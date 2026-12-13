@@ -1,0 +1,152 @@
+meta:
+  packet: todo-lists-to-structural-tension-charts
+  address: miadi-foundation://todo-lists-to-structural-tension-charts
+  generated: 2026-12-13
+  method: deep-research-foundations, inline, no research lanes, Claude Opus 5.5 in session be56f953-c7b1-4bc4-8f74-aa1161ac1ad7
+  verification_status: mixed   # web sources found 2026-12-13 by search result pages, not read in full; books cited without an online check; factory sources measured on gaia
+  issue: jgwill/Miadi#1277
+  episode: miadi-chronicle://595
+
+sources:
+  # ── 1 Structural dynamics ──
+  - id: fritz-1989
+    field: structural-dynamics
+    title: "The Path of Least Resistance: Learning to Become the Creative Force in Your Own Life (revised edition)"
+    publisher: Fawcett Columbine, 1989
+    supports: "structural tension as the difference between desired result and current reality; creating distinguished from problem solving; oscillation"
+    verified: false
+    caution: "cited from the book as known, not read online for this packet"
+  - id: fritz-1999
+    field: structural-dynamics
+    title: "The Path of Least Resistance for Managers: Designing Organizations to Succeed"
+    publisher: Berrett-Koehler, 1999
+    supports: "structural tension charting in organizations, master charts and charts for action steps"
+    verified: false
+    caution: "cited from the book as known; a third-party page (thwink-1999) points to it for the full method"
+  - id: thwink-1999
+    field: structural-dynamics
+    title: "Structural Tension (Jack Harich, 1999-06-18)"
+    url: https://www.thwink.org/soft/info/process/structural/StructuralTension.html
+    supports: "a practitioner's account of structural tension charting that refers to Fritz 1999 for the method"
+    verified: true
+    via: "found in search results 2026-12-13; the page itself was not read"
+    caution: "secondary and adapted; its added risk and strategy steps are its own, not Fritz's"
+
+  # ── 2 Plans as hierarchies ──
+  - id: miller-1960
+    field: hierarchical-planning
+    title: "Plans and the Structure of Behavior"
+    publisher: Holt, Rinehart and Winston, 1960 (Miller, Galanter, Pribram)
+    supports: "plans as hierarchies of nested units (TOTE)"
+    verified: false
+  - id: annett-1967
+    field: hierarchical-planning
+    title: "Task analysis and training design (Annett and Duncan)"
+    publisher: Occupational Psychology 41, 211-221, 1967
+    supports: "hierarchical task analysis: goals decomposed into sub-goals with plans ordering them"
+    verified: false
+  - id: erol-1994
+    field: hierarchical-planning
+    title: "HTN Planning: Complexity and Expressivity (Erol, Hendler, Nau)"
+    url: https://mlanthology.org/aaai/1994/erol1994aaai-htn/
+    supports: "hierarchical task network planning formalized; AAAI 1994, pp. 1123-1128; journal version Ann Math Artif Intell 18 (1996), doi 10.1007/BF02136175"
+    verified: true
+    via: "bibliographic record found 2026-12-13; full text not read"
+  - id: huang-2024
+    field: hierarchical-planning
+    title: "Understanding the planning of LLM agents: A survey"
+    url: https://arxiv.org/abs/2402.02716
+    supports: "LLM agent planning grouped as task decomposition, plan selection, external module, reflection and memory"
+    verified: true
+    via: "arXiv abstract page found 2026-12-13; PDF not read"
+
+  # ── 3 Plans and situated action ──
+  - id: suchman-2007
+    field: situated-action
+    title: "Human-Machine Reconfigurations: Plans and Situated Actions, 2nd edition"
+    publisher: Cambridge University Press (front matter 2007, Cambridge Core print year 2006), ISBN 978-0-521-85891-5 / 978-0-521-67588-8
+    url: https://www.cambridge.org/core/product/8B0628D328D307562BED06BC7EB44B84
+    supports: "plans as resources for situated action rather than programs that determine it"
+    verified: true
+    via: "Cambridge Core and publisher front matter found 2026-12-13"
+    caution: "the book DOI is likely 10.1017/CBO9780511808418 (chapter 15 is .017) and was not confirmed; the year is given as 2006 or 2007 depending on the record"
+
+  # ── 4 Recovering structure from an event log ──
+  - id: vanderaalst-2016
+    field: event-logs
+    title: "Process Mining: Data Science in Action, 2nd edition"
+    publisher: Springer, 2016
+    doi: 10.1007/978-3-662-49851-4
+    url: https://link.springer.com/978-3-662-49850-7
+    supports: "process discovery and conformance checking from event logs"
+    verified: true
+    via: "Springer record found 2026-12-13; book behind a paywall, not read"
+  - id: kautz-1986
+    field: event-logs
+    title: "Generalized Plan Recognition (Kautz and Allen)"
+    publisher: AAAI 1986
+    supports: "inferring an actor's plan hierarchy from observed actions"
+    verified: false
+  - id: otel-genai-agent-spans
+    field: event-logs
+    title: "Semantic Conventions for GenAI agent and framework spans"
+    url: https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/
+    supports: "create agent, invoke agent, invoke workflow, plan and execute tool spans; status Development"
+    verified: true
+    via: "specification page found 2026-12-13"
+    caution: "in Development; names may change"
+
+  # ── 5 Relational paradigms ──
+  - id: wilson-2008
+    field: relational-paradigms
+    title: "Research Is Ceremony: Indigenous Research Methods"
+    publisher: Fernwood Publishing, 2008 (Shawn Wilson)
+    supports: "knowledge held in relationships; relational accountability of method"
+    verified: false
+    caution: "cited from the book as known; already a source of the factory's decolonization packets"
+  - id: bartlett-2012
+    field: relational-paradigms
+    title: "Two-Eyed Seeing and other lessons learned within a co-learning journey of bringing together indigenous and mainstream knowledges and ways of knowing (Bartlett, Marshall, Marshall)"
+    publisher: Journal of Environmental Studies and Sciences 2(4), 331-340, 2012
+    doi: 10.1007/s13412-012-0086-8
+    url: https://link.springer.com/doi/10.1007/s13412-012-0086-8
+    supports: "Two-Eyed Seeing as a guiding principle for bringing knowledges together"
+    verified: true
+    via: "Springer record found 2026-12-13"
+
+  # ── factory measurements, gaia, 2026-12-13 ──
+  - id: factory-claude-run
+    field: factory
+    title: "Live Claude Code 2.1.346 run, haiku, --tools TaskCreate,TaskUpdate,TaskList,TaskGet, plugin 0.1.64 by --plugin-dir"
+    supports: "11 calls written to _claude_todos.jsonl and folded into one task list: 4 added, 4 status moves, 1 rewording, 1 deletion, ending 3 completed"
+    verified: true
+    via: "session 6b5904e5-b174-4f0a-844a-0dbf5bc53ae4; jgwill/miadi-orchestration-kit#249"
+  - id: factory-codex-run
+    field: factory
+    title: "Live Codex 0.175.0 run, code mode, -c 'tools.update_plan={enabled=true}', archived through the plugin's stop_hook.sh"
+    supports: "5 update_plan calls inside exec JavaScript written to _codex_todos.jsonl; a rewording with its explanation; ending 4 completed"
+    verified: true
+    via: "thread 01a27034-d2a3-7283-ba93-3752b138bb4c; jgwill/Miadi#1277"
+  - id: factory-claude-tools-default
+    field: factory
+    title: "Claude Code 2.1.346 init tool lists on gaia"
+    supports: "TodoWrite absent (--tools TodoWrite gives an empty list); TaskCreate present only when named in --tools; the default set holds Task and TaskStop, which are not TODO tools"
+    verified: true
+  - id: factory-400-sessions
+    field: factory
+    title: "Bounded check of the 400 latest _claude_PreToolUse.jsonl and 80 latest _codex_PostToolUse.jsonl under /src/_sessiondata"
+    supports: "no TodoWrite, TaskCreate or TaskUpdate call in the Claude captures; no update_plan in the Codex hook captures"
+    verified: true
+  - id: factory-codex-exec-config
+    field: factory
+    title: "Codex 0.175.0 tools in codex exec"
+    supports: "update_plan is absent from exec's ALL_TOOLS by default; tools.update_plan is a struct and {enabled=true} offers it; its own text calls it 'a TODO/checklist tool'"
+    verified: true
+  - id: factory-codex-no-hook
+    field: factory
+    title: "Codex rollout of a code-mode update_plan call"
+    supports: "the call appears only as tools.update_plan({...}) inside a custom_tool_call named exec; no function_call, no event_msg and no hook record carries it"
+    verified: true
+
+not_verified:
+  - "Fritz's exact wording of telescoping; the packet follows secondary accounts and should be checked against fritz-1999"
