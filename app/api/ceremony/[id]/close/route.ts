@@ -32,7 +32,7 @@ export async function POST(request: Request, context: RouteContext) {
     let mayClose = me.role === "admin";
     if (!mayClose && ceremony.circle_id) {
       const circle = circleFromNode(await wheel().nodes.get(ceremony.circle_id));
-      const members = membersOf(ceremony.circle_id, (await wheel().edges.list({ limit: "all" })).items);
+      const members = membersOf(ceremony.circle_id, (await wheel().edges.list({ to: ceremony.circle_id, limit: "all" })).items);
       mayClose = circle?.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
     }
     if (!mayClose && !ceremony.circle_id) mayClose = ceremony.participants.includes(me.id) || ceremony.relations_honored?.includes(me.id) === true;

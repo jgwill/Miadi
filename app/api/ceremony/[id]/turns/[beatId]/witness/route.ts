@@ -27,7 +27,7 @@ export async function POST(request: Request, context: RouteContext) {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     const circle = ceremony.circle_id ? circleFromNode(await wheel().nodes.get(ceremony.circle_id)) : null;
-    const members = ceremony.circle_id ? membersOf(ceremony.circle_id, (await wheel().edges.list({ limit: "all" })).items) : [];
+    const members = ceremony.circle_id ? membersOf(ceremony.circle_id, (await wheel().edges.list({ to: ceremony.circle_id, limit: "all" })).items) : [];
     const facilitates = members.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id;
     const seated = ceremony.participants.includes(me.id) || me.role === "admin" || members.some((m) => m.person_id === me.id) || facilitates;
     if (!seated) return NextResponse.json({ error: "Only those seated in the circle may witness" }, { status: 403 });

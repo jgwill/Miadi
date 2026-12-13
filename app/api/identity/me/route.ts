@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     let circlesUnavailable = false;
     const memberships = person.id.startsWith("system:")
       ? []
-      : await wheel().edges.list({ limit: "all" }).then(
+      : await wheel().edges.list({ from: person.id, limit: "all" }).then(
           (edges) => circlesOf(person.id, edges.items),
           (err: unknown) => {
             if (err instanceof MedicineWheelClientError && err.status >= 500) {

@@ -46,7 +46,7 @@ export async function GET(request: Request, context: RouteContext) {
       wheel().beats.list({ ceremony: cid, limit: "all" }),
       wheel().diary.list({ ceremony_id: cid, limit: "all" }),
       wheel().ceremonies.list({ closes: cid, limit: "all" }),
-      ceremony.circle_id ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null),
+      ceremony.circle_id ? wheel().edges.list({ to: ceremony.circle_id, limit: "all" }) : Promise.resolve(null),
       ceremony.circle_id ? wheel().ceremonies.list({ circle_id: ceremony.circle_id, limit: "all" }) : Promise.resolve(null),
     ]);
     // The circle's other ceremonies, oldest first, so the room can lead to the one before and the one after (jgwill/Miadi#1061).

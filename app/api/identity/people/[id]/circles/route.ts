@@ -26,7 +26,7 @@ export async function POST(request: Request, context: RouteContext) {
     const circle = circleFromNode(await wheel().nodes.get(body.circle_id));
     if (!circle) return NextResponse.json({ error: `No circle ${body.circle_id}` }, { status: 404 });
     if (!circle.active) return NextResponse.json({ error: "The circle is inactive" }, { status: 409 });
-    const members = membersOf(circle.id, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(circle.id, (await wheel().edges.list({ to: circle.id, limit: "all" })).items);
     if (members.some((m) => m.person_id === id)) return NextResponse.json({ seated: circle.id, already: true });
     if (circle.capacity !== undefined && members.length >= circle.capacity) return NextResponse.json({ error: "The circle is full" }, { status: 409 });
     const role = body.role === "facilitator" ? "facilitator" : "member";
@@ -50,7 +50,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     const circle = circleFromNode(await wheel().nodes.get(circleId));
     if (!circle) return NextResponse.json({ error: `No circle ${circleId}` }, { status: 404 });
     if (circle.facilitator_id === id) return NextResponse.json({ error: "They facilitate this circle; hand it over first" }, { status: 409 });
-    const members = membersOf(circleId, (await wheel().edges.list({ limit: "all" })).items);
+    const members = membersOf(circleId, (await wheel().edges.list({ to: circleId, limit: "all" })).items);
     if (!members.some((m) => m.person_id === id)) return NextResponse.json({ error: "Not a member" }, { status: 404 });
     if (holdsLastFacilitatorSeat(circle, members, id)) return NextResponse.json({ error: "The Miadi Factory holds this circle and they hold its last facilitator's seat; seat another facilitator first" }, { status: 409 });
     await wheel().edges.remove(id, circleId);

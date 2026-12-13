@@ -105,7 +105,7 @@ async function circlePoster(ceremonyId: string): Promise<TurnPoster> {
   const ceremony = await wheel().ceremonies.get(ceremonyId)
   if (!ceremony) throw new Error(`No ceremony ${ceremonyId}`)
   const circleId = ceremony.circle_id
-  const members = circleId ? membersOf(circleId, (await wheel().edges.list({ limit: "all" })).items) : []
+  const members = circleId ? membersOf(circleId, (await wheel().edges.list({ to: circleId, limit: "all" })).items) : []
   const circle = circleId ? circleFromNode(await wheel().nodes.get(circleId)) : null
   const seated = new Set<string>([
     ...ceremony.participants,
