@@ -246,3 +246,31 @@ test("Episode 548, settled 2026-12-13: one live Mission per intention; a decline
   assert.equal(third.data.error, "intention_has_mission");
   assert.equal(third.data.detail.mission.id, second.data.id, "the refusal names the live one");
 });
+
+test("stc contract version 2 (@medicine-wheel/ontology-core 0.32.0): the chart names its steward and holds its Missions as the contract does", async () => {
+  const i = (await record(STEWARD, CHART)).data;
+  // The stored chart names its steward the contract's way.
+  const stored = getChartEntity(storeFromRecords(i.chart.records), i.chart.id);
+  assert.deepEqual(stored.metadata.steward, { personId: "person:guillaume", name: "Guillaume" });
+  assert.deepEqual(i.chart.steward, { personId: "person:guillaume", name: "Guillaume" });
+  assert.equal(i.chart.mission, null);
+  assert.deepEqual(i.chart.mission_history, []);
+  assert.deepEqual(i.chart.problems, []);
+
+  const first = await call(STEWARD, "request_authorized_run", { task: "First attempt.", circle: "engineering", intention_id: i.id });
+  const live = (await call(STEWARD, "read_intention", { id: i.id })).data;
+  assert.equal(live.chart.mission.missionId, first.data.id);
+  assert.equal(live.chart.mission.run, first.data.id, "a run request is the run its Mission came from");
+  assert.equal(live.chart.mission.startedBy, "person:guillaume");
+  assert.equal(live.chart.mission.ending, undefined);
+
+  await fetch(first.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: STEWARD, decision: "decline", note: "Not this way.", version: "1" }) });
+  const second = await call(STEWARD, "propose_work", { title: "Second attempt", desired_outcome: "It exists.", circle: "engineering", intention_id: i.id });
+  const read = (await call(STEWARD, "read_intention", { id: i.id })).data;
+  assert.equal(read.chart.mission.missionId, second.data.id);
+  assert.equal(read.chart.mission.run, undefined, "a work proposal names no run");
+  assert.deepEqual(read.chart.mission_history.map((m) => [m.missionId, m.ending, m.endedBy]), [[first.data.id, "declined", first.data.id]]);
+  assert.deepEqual(read.chart.problems, [], "the chart with its Missions passes the contract's check: one live Mission, the ended one with its ending");
+  // The stored records are unchanged: the Missions are put on the chart when it is read.
+  assert.equal(getChartEntity(storeFromRecords(read.chart.records), read.chart.id).metadata.mission, undefined);
+});

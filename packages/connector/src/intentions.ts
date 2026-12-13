@@ -12,6 +12,11 @@
  * it for a new Mission; one sent back for revision is the same Mission, still live. Provisional: the
  * states open and fulfilled, the steward being the person who records it, one parent per intention with
  * no cycle. Telescoping charts (stage 2) and the readiness evaluator (stage 3) are not here.
+ *
+ * The steward and the Mission are the contract's own since @medicine-wheel/ontology-core 0.32.0 (stc
+ * contract version 2): the chart names its steward (`StewardRecord`), and when an intention is read its
+ * Missions are put on its chart as `MissionRecord`s, the live one on `mission` and the ended ones on
+ * `missionHistory`, then read back with the contract's readers. The ledger stays where Missions are decided.
  */
 import {
   ENTITY_TYPES,
@@ -26,8 +31,14 @@ import {
   getDesiredOutcome,
   getFlatActionSteps,
   isComplete,
+  liveMissionOf as liveMissionOnChart,
+  missionHistoryOf,
+  stewardsOf,
   storeFromRecords,
+  type MissionEnding,
+  type MissionRecord,
   type StcRecord,
+  type StewardRecord,
 } from "@medicine-wheel/ontology-core/stc-contract";
 
 import type { ConnectorRecord } from "./records.js";
@@ -70,6 +81,9 @@ export interface IntentionBody extends IntentionContent {
   revision_reason?: string;
 }
 
+/** The intention's steward as the contract names a chart's steward. */
+export const stewardRecordOf = (s: IntentionBody["steward"]): StewardRecord => ({ personId: s.person_id, name: s.name });
+
 /** The chart id an intention's record id gives. Stable across revisions. */
 export const chartIdOf = (intentionId: string) => `intention_${intentionId.slice("intention:".length).replace(/-/g, "")}`;
 
@@ -83,6 +97,7 @@ export function chartRecords(
   at: string,
   parentLevel: number | null,
   createdAt: string = at,
+  steward?: StewardRecord,
 ): StcRecord[] {
   const id = chartIdOf(intentionId);
   const chart = chartEntityName(id);
@@ -103,6 +118,7 @@ export function chartRecords(
         createdAt,
         updatedAt: at,
         source: { system: "miadi-connector", record: intentionId },
+        ...(steward ? { steward } : {}),
       },
     },
     { type: "entity", name: outcome, entityType: ENTITY_TYPES.desiredOutcome, observations: [c.desired_outcome], metadata: { chartId: id, createdAt, updatedAt: at } },
@@ -213,8 +229,9 @@ const CLOSING_ENDINGS = new Set(["exit", "complete_then_exit"]);
  * revision is not an ending, it returns the same Mission to draft. A Mission closes with its final report: an
  * approved session ending that names it, submitted at the write tier (Guillaume, 2026-12-13).
  */
-export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { ended: "declined" | "closed"; by: string } | undefined {
-  if (m.approval_state === "declined") return { ended: "declined", by: m.id };
+export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { ended: MissionEnding; by: string; at?: string } | undefined {
+  const decidedAt = (r: ConnectorRecord) => (r.completion_receipt as { decided_at?: string } | undefined)?.decided_at;
+  if (m.approval_state === "declined") return { ended: "declined", by: m.id, ...(decidedAt(m) ? { at: decidedAt(m) } : {}) };
   const report = folded.find(
     (r) =>
       r.kind === "session_completion_proposal" &&
@@ -223,7 +240,58 @@ export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { end
       CLOSING_ENDINGS.has(String((r.body as Record<string, unknown>).ending ?? "")) &&
       submittedWithWriteTier(r),
   );
-  return report ? { ended: "closed", by: report.id } : undefined;
+  return report ? { ended: "closed", by: report.id, at: decidedAt(report) ?? report.created_at } : undefined;
+}
+
+/** The session a Mission was delivered to, as the factory runner's receipt names it. */
+export type MissionSession = (missionId: string) => { sessionId: string; tmux?: string } | undefined;
+
+/**
+ * A Mission as the contract's MissionRecord: the record that asked for it, who asked, the run it came
+ * from (a run request is its own run), the session doing it, and how it ended.
+ */
+export function missionRecordOf(m: ConnectorRecord, folded: ConnectorRecord[], sessionOf?: MissionSession): MissionRecord {
+  const end = missionEnd(m, folded);
+  const reported = end?.ended === "closed" ? (folded.find((r) => r.id === end.by)?.body as Record<string, unknown> | undefined)?.session_id : undefined;
+  const session = sessionOf?.(m.id) ?? (typeof reported === "string" && reported ? { sessionId: reported } : undefined);
+  return {
+    missionId: m.id,
+    startedAt: m.created_at,
+    startedBy: m.actor.person_id,
+    ...(m.kind === "run_request" ? { run: m.id } : {}),
+    ...(session ? { session } : {}),
+    ...(end ? { ending: end.ended, endedBy: end.by, ...(end.at ? { endedAt: end.at } : {}) } : {}),
+  };
+}
+
+/**
+ * An intention's chart with its steward and Missions on the chart entity, as the contract holds them: the
+ * live Mission on `mission`, the ended ones oldest first on `missionHistory`. Built when the intention is
+ * read; the stored chart is not changed.
+ */
+export function chartWithMissions(body: IntentionBody, missions: MissionRecord[]): StcRecord[] {
+  const name = chartEntityName(body.chart_id);
+  const ended = missions.filter((m) => m.ending).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const live = missions.find((m) => !m.ending);
+  return body.chart.map((r) => {
+    if (r.name !== name) return r;
+    const metadata = (r.metadata ?? {}) as Record<string, unknown>;
+    return {
+      ...r,
+      metadata: {
+        ...metadata,
+        steward: metadata.steward ?? stewardRecordOf(body.steward),
+        ...(live ? { mission: live } : {}),
+        ...(ended.length ? { missionHistory: ended } : {}),
+      },
+    };
+  });
+}
+
+/** The steward and Missions of an intention's chart, read through the contract's readers. */
+export function readStewardship(chart: StcRecord[], chartId: string) {
+  const entity = getChartEntity(storeFromRecords(chart), chartId);
+  return { steward: stewardsOf(entity).steward ?? null, mission: liveMissionOnChart(entity) ?? null, mission_history: missionHistoryOf(entity) };
 }
 
 /** Every Mission that named an intention, newest first: the live one and those that ended stay its history. */
