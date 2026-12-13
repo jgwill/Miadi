@@ -19,15 +19,25 @@ Every fact below carries the date it was measured. Before you rely on one, measu
 |---|---|---|---|
 | whose | Guillaume's (William's) | Jerry's machine. He is `gmusic`, uid 1000 | Guillaume's phone |
 | the factory runs as | `mia` | `mia` | (no factory) |
-| code | jgwill/Miadi `main`, `/a/src/Miadi` → `/a/src/Miadi-18` | the fork miadisabelle/mightyeagle `main`, `/usr/local/src/mightyeagle`. Remotes: `origin` is the fork, `upstream` is jgwill/Miadi | (none) |
+| code | jgwill/Miadi `main`, `/a/src/Miadi` → `/a/src/Miadi-18` | the fork miadisabelle/mightyeagle `main`, `/usr/local/src/mightyeagle`. Remotes: `origin` is the fork, `upstream` is jgwill/Miadi | `$HOME` is a jgwill/eury checkout (see below) |
 | public site | https://miadi.sanctuaireagentique.com (also `mcp.`, `preview.`, `ecrire.`, `explorer.`), through the `gaia` Cloudflare tunnel of user mia | https://miadi.gmusicassembly.com, Jerry's domain, through a cloudflared tunnel run by user `gmusic` | (none) |
 | service | `miadi-server.service` on :3335, `miadi-connector.service` on :3337 (user units) | `miadi-server.service` on 127.0.0.1:3335 (user unit of mia) | the medicine wheel on 127.0.0.1:8040 |
-| the wheel | ssh forward `-L 8040:localhost:8040 ilex` | ssh forward `-L 127.0.0.1:8040:localhost:8040 ilex` | the wheel itself |
+| the wheel | read directly at ilex's tailnet address, `MIADI_CHRONICLE_MW_URL` in `/etc/miadi/miadi.env` (since 2026-12-13, jgwill/Miadi#1279); `127.0.0.1:8040` is a socat fallback forward (jgwill/eury `scripts/gaia/`) | ssh forward `-L 127.0.0.1:8040:localhost:8040 ilex` | the wheel itself, `next start -H 0.0.0.0 -p 8040` from jgwill/eury `bin/ensure-miadi-workbench.sh` |
 | sign-in tokens | `/srv/miadi/identity/credentials.jsonl` | its own `/srv/miadi/identity/credentials.jsonl` | |
 | chronicle | `/srv/miadi/episodes/miadi-chronicle`, and the bare repository `/srv/git/jgwill/episodes.git` that every clone pushes to | its own clone at `/srv/miadi/episodes/miadi-chronicle`, origin `ssh://gaia.tail3b11eb.ts.net/srv/git/jgwill/episodes.git` | |
 | tide | `controller` | `observer` | |
 
 To check which host answers a public address, compare build IDs: `cat <checkout>/.next/BUILD_ID` on each host. Then `curl -s -o /dev/null -w '%{http_code}' https://<site>/_next/static/<id>/_buildManifest.js` answers 200 only on the host that built that ID.
+
+## ilex, eury's repository and gmtermux (2026-12-13)
+
+Guillaume, 2026-12-13: "we're not working on GM Termux anymore, ilex clones jgwill/eury".
+
+- **ilex's `$HOME` is a jgwill/eury checkout** on `main` (jgwill/eury#7). Work on ilex's services, or on how gaia reaches them, goes to jgwill/eury. miadisabelle/gmtermux is retired. On ilex its old checkout (`home-old`) still serves the portals.
+- **On gaia, eury is committed in `/opt/eury`.** The kit's commit hook refuses the second clone `/workspace/repos/jgwill/eury`. When `/opt/eury` sits on a session's branch, merge that branch into `main` (it holds no surprise for the other device), push `main`, and leave `/opt/eury` on `main`.
+- **Bring ilex to the new `main`:** `sudo -n -u mia ssh ilex 'cd ~ && git status --short --untracked-files=no && git pull --ff-only origin main'`. Never switch branches or stash in ilex's `$HOME`: services run from it. Rebuild the wheel with eury's `scripts/mw-fw-upgrade.sh` only when its source changed.
+- **ssh to ilex as `mia`.** mia's `~/.ssh/config` rides the tailnet (`~/.ssh/config.d/ilex-endpoint.conf`). jgi's `Host ilex` resolves to `ilex.jgwill.com` on port 8022, unreachable on 2026-12-13.
+- **gaia's forwards to ilex** (`ilex-tunnel@{mw,fw,prec}`, mia's user units): socat from `127.0.0.1:8040/8031/8768` to ilex's tailnet address, one TCP connection per request. Source and install: jgwill/eury `scripts/gaia/` and `docs/miadi-workbench.md` (jgwill/eury#25). `ILEX_TUNNEL=ssh` in mia's `~/.config/ilex-endpoint.env` brings SSH back.
 
 ## How the two factories relate
 

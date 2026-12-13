@@ -59,6 +59,18 @@ distinction is the whole value:
 4. **Say which skill you wrote, in one line.** The human's confirmation that the mechanism
    matches the miss is the only check on whether it actually does.
 
+## Memory is not where a correction lives
+
+Guillaume, 2026-12-13, after a seat saved what it had learned only to Claude Code's memory, verbatim: *"it's not just memory. This is not acceptable to just save memory, because that limits Claude Code to know about it. There are reusable skills, and there are things about handling the factory the right way that are usable by all of the agents. That's what needs upgraded here."*
+
+An agent's memory (`~/.claude/projects/*/memory/`, a Codex or Gemini memory) reaches one provider on one account. The factory runs Claude Code, Codex, Gemini, Copilot, pi and hermes seats. So:
+
+- The correction goes into the skill where the work lives: this repository's `skills/` for the factory, the kit's `skills/` (jgwill/miadi-orchestration-kit) for what every host installs, jgwill/dotagents for `~/.agents/skills`. Fix the skill that misled, in the same turn.
+- Memory holds at most a one-line pointer to that skill.
+- Before writing into a public repository (jgwill/Miadi and jgwill/miadi-orchestration-kit are public), leave out what agents can read from the host: addresses, tokens, account names beyond those the files already name. Name the variable and the command that prints it (`miadi-config get NAME`).
+
+The 2026-12-13 case: the gaia runner's header, `miadi-stack-map` and `chronicle-medicine-wheel` still sent ilex work to the retired gmtermux and called the wheel an SSH tunnel. The fixes are in `chronicle-medicine-wheel` (changing the wheel's address, asking ilex only for what you read) and `miadi-hosts` (ilex, eury's repository, ssh to ilex).
+
 ## What this replaces
 
 **Apologies.** They are explicitly unwelcome here (`CLAUDE.md`: *"APOLOGIES ARE NOT A SIGN OF
@@ -78,6 +90,7 @@ and structure is inheritable.
 ## Related
 
 - `miadi-python-env` — the first skill written by this pattern, from the miss that named it
+- `chronicle-medicine-wheel`, `miadi-hosts` — corrected on 2026-12-13 instead of a memory note
 - MINO §5 — *confusion is material*: anything unclear observed in a session is a candidate rule
 - MINO §7e — the diary practice: write the **mechanism** that made the good decision available,
   never the praise. *"I disclosed authorship and that made the next sentence a test instead of a

@@ -189,11 +189,13 @@ Do not conflate these roots.
   `@miadi/musical-composition-to-episode` resolves refs and reads the composition↔episode
   link in both directions; `/chronicle/<episode>` renders it.
 - `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts; not an episode store.
-- `MIADI_CHRONICLE_MW_URL=http://100.122.84.81:8040` — the **one** chronicle
-  medicine wheel, on ilex, read directly over the tailnet and set in
-  `/etc/miadi/miadi.env` (jgwill/Miadi#1279); `MW_API_URL` defaults to it.
-  `127.0.0.1:8040` is a fallback forward. Never write the wheel as
-  `ilex.tail3b11eb.ts.net`: the closing guards refuse `tail3b11eb`.
+- `MIADI_CHRONICLE_MW_URL` — the **one** chronicle medicine wheel, on ilex,
+  read directly at ilex's tailnet address. The host's value is set once in
+  `/etc/miadi/miadi.env`, and `miadi-config get MIADI_CHRONICLE_MW_URL` prints
+  it (jgwill/Miadi#1279). `MW_API_URL` defaults to it. `127.0.0.1:8040` is a
+  fallback forward. Never write the wheel as a `tail3b11eb` hostname: the
+  closing guards refuse it. How to change the value and what to restart:
+  `skills/chronicle-medicine-wheel`.
 
 `/srv/miadi` and `/srv/git` are archived daily to `/g/miadi-backups` and weekly to
 Dropbox by `scripts/ops/miadi-data-backup.sh`. When that data is lost or damaged,

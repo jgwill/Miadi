@@ -122,7 +122,7 @@ The script builds first and checks `npm view @medicine-wheel/app@<version>`
 last. Started too early, it builds for minutes and then fails at the global install.
 
 ilex is the chronicle medicine wheel
-(`http://100.122.84.81:8040` from gaia, over the tailnet, jgwill/Miadi#1279). Its upgrade script sits in ilex's
+(`$MIADI_CHRONICLE_MW_URL` from gaia: ilex's tailnet address, jgwill/Miadi#1279). Its upgrade script sits in ilex's
 `$HOME` and pulls, builds, installs the global app and MCP, restarts, and verifies:
 
 ```bash

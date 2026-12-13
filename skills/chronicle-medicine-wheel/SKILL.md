@@ -23,11 +23,11 @@ Extracted whole from `AGENTS.md` (*Data roots* / *The chronicle medicine wheel*
 
 Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
 
-- `MIADI_CHRONICLE_MW_URL=http://100.122.84.81:8040` — the ilex wheel, read
-  directly over the tailnet, set in `/etc/miadi/miadi.env` (jgwill/Miadi#1279).
-  `127.0.0.1:8040` is a fallback forward from jgwill/eury `scripts/gaia/`
-  (jgwill/eury#25), not an SSH tunnel anymore. Never write the wheel as
-  `ilex.tail3b11eb.ts.net`: the closing guards refuse `tail3b11eb`. `MW_API_URL`
+- `MIADI_CHRONICLE_MW_URL` — the ilex wheel, read directly at ilex's tailnet
+  address. `miadi-config get MIADI_CHRONICLE_MW_URL` prints the host's value
+  (jgwill/Miadi#1279). `127.0.0.1:8040` is a fallback forward from jgwill/eury
+  `scripts/gaia/` (jgwill/eury#25), not an SSH tunnel anymore. Never write the
+  wheel as a `tail3b11eb` hostname: the closing guards refuse it. `MW_API_URL`
   defaults to it; set both when spawning a lane so a missing env cannot
   silently redirect a write.
 - On eury, Jerry's machine, the fork's factory reaches the same ilex wheel through
@@ -59,6 +59,26 @@ Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
    that is a misrouted write: re-POST it to `$MIADI_CHRONICLE_MW_URL/api/nodes`,
    then revert the file — and check what the rewrite silently dropped (a store
    rewrite there can drop an unrelated node on its way in).
+
+### Changing the wheel's address on a host
+
+Earned 2026-12-13 (jgwill/Miadi#1278, #1279). The SSH tunnel that carried `127.0.0.1:8040` on gaia restarted 828 times in 7 days and sometimes stayed up while the port hung. Sign-ins and talking circles failed with "Miadi could not be reached". Guillaume asked that the whole factory read the wheel directly at ilex's tailnet IP.
+
+- **One value.** `sudo miadi-config set MIADI_CHRONICLE_MW_URL http://<ilex tailnet IP>:8040` (`tailscale ip -4 ilex`). Use the IP. A `tail3b11eb` hostname is refused by the closing guards of inquiry-weave and voice-mcp.
+- **Values that win over it**, because the environment wins over `miadi.env`: Miadi's `.env` (the :3335 server reads it, and `3335-build/.env` links to it), `~/.env` and the `~/.bashrc` default of the service account, `Environment=` lines in user units (`grep -l 8040 ~/.config/systemd/user/*`), `~/.config/environment.d/50-miadi-chronicle.conf`, each systemd user manager (`systemctl --user show-environment`, then `set-environment`), and the global environment of each tmux server (`tmux show-environment -g`).
+- **Find who still reads the old value:** as root, read `MIADI_CHRONICLE_MW_URL` and `MW_API_URL` from `/proc/<pid>/environ` for the service account's processes, grouped by unit.
+- **Restart what reads the wheel:** :3335 with `scripts/ops/miadi-quick-restart.sh` (then `scripts/verify-api-gate.sh`), `tide-runtime`, `miadi-phone-capture`, `eury-studio`, `eury-episodes`, `iaip-server`, `asterion-server`. Agent gateways (hermes, openclaw, kherix) and running agent sessions take the value at their next start: do not restart them under a live conversation. The fallback forward serves them meanwhile.
+- **Check:** `curl -s -w '%{time_total}\n' "$(miadi-config get MIADI_CHRONICLE_MW_URL)/api/health"`, and `/proc/<pid>/environ` of each restarted service.
+- **Never write the IP into a public repository or issue.** jgwill/Miadi and jgwill/miadi-orchestration-kit are public. Name the variable and the `miadi-config get` command instead.
+
+### ilex is a phone: ask the wheel only for what you read
+
+ilex answers every edge (`edges.list({ limit: "all" })`, 728 KB on 2026-12-13) in 10 to 17 s on any path. Routes that downloaded all edges to keep one person's or one circle's took as long for every sign-in and every talking circle turn.
+
+- A person's circles: `edges.list({ from: person_id, limit: "all" })`. `circlesOf` reads only edges that leave the person.
+- A circle's members: `edges.list({ to: circle_id, limit: "all" })`. `membersOf` reads only edges that arrive at the circle.
+- Many circles: one `nodes.list({ type: "circle", limit: "all" })` (2.8 s) costs less than one `nodes.get` per circle (93 at once took about 8 s).
+- Compare the filtered answer with the full one on live data before shipping, as was done for jgwill/Miadi#1279. Time a route with a real person token: `/api/identity/me` went from 20–28 s to 1.5–3.5 s.
 
 ### Verify before claiming a registration landed
 
