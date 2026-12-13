@@ -103,6 +103,45 @@ export function accountTmux(user: string, { door = process.env.MIADI_LOCAL_ACCOU
   };
 }
 
+/**
+ * The account a Mission's session runs in, when it is not the factory's own: what the request names, else what
+ * its approval found, else where the factory runner delivered it.
+ */
+export function missionAccountOf(record: { body?: unknown; completion_receipt?: unknown }, delivered?: { account?: string }, own: string = ownAccount()): string | null {
+  const body = (record.body ?? {}) as Record<string, unknown>;
+  const decided = (record.completion_receipt ?? {}) as Record<string, unknown>;
+  const named = [body.account, decided.account, delivered?.account].find((a) => typeof a === "string" && a);
+  return otherAccountOf({ account: named }, own);
+}
+
+/** Commands that mark a pane as an agent's seat, as the steer path reads them. */
+const AGENT_COMMANDS = new Set(["claude", "codex", "copilot", "pi", "gemini", "node"]);
+
+/**
+ * The account a request that names only a session means, answered from the sessions Miadi lists for the approver
+ * (jgwill/Miadi#1282). A session the factory's own account runs an agent in stays there. Otherwise the one other
+ * account that runs an agent in a session of that name is meant; with no agent anywhere, the one other account that
+ * holds the session at all, when the factory's own does not. Anything else, or Miadi not answering, names no account.
+ */
+export async function inferSessionAccount(miadi: MiadiClient, token: string, session: string, own: string = ownAccount()): Promise<string | null> {
+  let listed: unknown;
+  try {
+    listed = await miadi.request(token, "GET", "/api/tide/terminals", undefined, 20_000);
+  } catch {
+    return null;
+  }
+  const rows = (Array.isArray(listed) ? listed : []).filter((r: any) => r?.session_name === session && typeof r?.account?.user === "string") as Array<Record<string, any>>;
+  const users = (pick: (r: Record<string, any>) => boolean) => [...new Set(rows.filter(pick).map((r) => String(r.account.user)))];
+  const withAgent = users((r) => AGENT_COMMANDS.has(String(r.command ?? "")));
+  if (withAgent.includes(own)) return null;
+  const others = withAgent.filter((u) => u !== own);
+  if (others.length === 1) return others[0]!;
+  if (others.length > 1) return null;
+  const holding = users(() => true);
+  if (holding.includes(own)) return null;
+  return holding.length === 1 && ACCOUNT_NAME.test(holding[0]!) ? holding[0]! : null;
+}
+
 export type AccountReach = { ok: true; pane: string } | { ok: false; why: string };
 
 /**

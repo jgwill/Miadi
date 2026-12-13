@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { accountTmux, approverReaches, doorParts, otherAccountOf } from "../dist/account-door.js";
+import { accountTmux, approverReaches, doorParts, inferSessionAccount, missionAccountOf, otherAccountOf } from "../dist/account-door.js";
 import { executeApproved, runBrief } from "../dist/approve.js";
 import { MiadiError } from "../dist/miadi.js";
 import { missionStatus } from "../dist/mission-status.js";
@@ -189,4 +189,54 @@ test("1282: mission_status looks for the session on its own account, and says un
   assert.equal(target.live, "running");
   const unknown = await missionStatus(approved.id, [approved], { ...base, tmuxSessions: () => [] });
   assert.equal(unknown.sessions.find((x) => x.association === "brief_target").live, "unknown", "never absent because the factory's own tmux lacks it");
+});
+
+test("1282: a request naming only its session goes where that session's agent runs, from the approver's sessions in Miadi", async () => {
+  const row = (user, session, command) => ({ account: { host: "gaia", user }, session_name: session, pane_id: `%${user.length}${command.length}`, command });
+  const miadi = (rows) => ({ request: async (token, method, path) => (path === "/api/tide/terminals" ? rows : {}) });
+  const S = "t8-coaia";
+  // The case of run_request:e29207ee: a shell of that name on the factory's account, the agent on jgi's.
+  assert.equal(await inferSessionAccount(miadi([row("mia", S, "bash"), row("jgi", S, "claude")]), "tok", S, "mia"), "jgi");
+  assert.equal(await inferSessionAccount(miadi([row("mia", S, "claude"), row("jgi", S, "claude")]), "tok", S, "mia"), null, "an agent on the factory's own account keeps it there");
+  assert.equal(await inferSessionAccount(miadi([row("jgi", S, "claude"), row("ava", S, "claude")]), "tok", S, "mia"), null, "two other accounts: nothing is guessed");
+  assert.equal(await inferSessionAccount(miadi([row("jgi", S, "bash")]), "tok", S, "mia"), "jgi", "only jgi holds it");
+  assert.equal(await inferSessionAccount(miadi([row("mia", S, "bash"), row("jgi", S, "bash")]), "tok", S, "mia"), null);
+  assert.equal(await inferSessionAccount(miadi([]), "tok", S, "mia"), null, "a new session opens on the factory's account as before");
+  assert.equal(await inferSessionAccount({ request: async () => { throw new MiadiError(0, "/api/tide/terminals", {}); } }, "tok", S, "mia"), null);
+
+  const dir = mkdtempSync(join(tmpdir(), "connector-1282-infer-"));
+  const legacy = run({ body: { task: "Adopt the contract.", session: S, resolved_provider: "claude" } });
+  const reached = [];
+  const ok = await executeApproved(legacy, approver, deps([legacy], dir, {
+    sessionAccount: async (p, session, own) => (assert.equal(own, "mia"), session === S ? "jgi" : null),
+    accountReach: async (p, account, session) => (reached.push([account, session]), { ok: true, pane: "%20" }),
+  }));
+  assert.equal(ok.outcome, "queued", ok.message);
+  assert.equal(ok.account, "jgi");
+  assert.equal(ok.account_found, "the approver's sessions in Miadi");
+  assert.deepEqual(reached, [["jgi", S]], "the approver's write reach is still checked");
+  assert.match(readFileSync(join(dir, "queue", ok.file), "utf8"), /<input to="t8-coaia" account="jgi" status="send"/);
+});
+
+test("1282: a Mission's account is the request's, else its approval's, else its delivery's", async () => {
+  assert.equal(missionAccountOf({ body: { account: "jgi" } }, undefined, "mia"), "jgi");
+  assert.equal(missionAccountOf({ body: {}, completion_receipt: { account: "jgi" } }, undefined, "mia"), "jgi");
+  assert.equal(missionAccountOf({ body: {} }, { account: "jgi" }, "mia"), "jgi");
+  assert.equal(missionAccountOf({ body: {} }, {}, "mia"), null);
+  assert.equal(missionAccountOf({ body: { account: "mia" } }, undefined, "mia"), null);
+
+  const legacy = run({ body: { task: "x", session: "t8-coaia", resolved_provider: "claude" }, completion_receipt: { decision: "approve", outcome: "queued", to: "t8-coaia" } });
+  const receipt = { key: "k", at: "2026-12-13T21:36:30.050Z", record: legacy.id, tmux_session: "t8-coaia", created: false, pane_id: "%20", account: "jgi" };
+  const s = await missionStatus(legacy.id, [legacy], {
+    projectOf: (r) => projectRequest(r, { queue: { state: "delivered" } }),
+    queueOf: () => ({ state: "delivered" }),
+    ownAccount: "mia",
+    factoryReceiptsOf: () => [receipt],
+    tmuxSessions: () => assert.fail("a shell of the same name on the factory's account says nothing"),
+    accountSessions: (a) => (assert.equal(a, "jgi"), ["t8-coaia"]),
+    panePresent: () => assert.fail("the factory's panes are not read for jgi's session"),
+  });
+  const bound = s.sessions.find((x) => x.association === "factory_receipt");
+  assert.equal(bound.account, "jgi");
+  assert.equal(bound.live, "running");
 });

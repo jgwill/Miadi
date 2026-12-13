@@ -57,7 +57,7 @@ import { sourceWordsOf } from "./source-words.js";
 import { capabilitiesLine, changedOf, completionEffect, declaredOf, landHoldings } from "./capabilities.js";
 import { CAPABILITY_CSS, capabilitiesSection } from "./capabilities-html.js";
 import { canReadReading } from "./reading/privacy.js";
-import { accountTmux, approverReaches, otherAccountOf, ownAccount, type AccountReach } from "./account-door.js";
+import { accountTmux, approverReaches, inferSessionAccount, missionAccountOf, otherAccountOf, ownAccount, type AccountReach } from "./account-door.js";
 import {
   authorizationReceipt,
   authorizeProvider,
@@ -93,6 +93,8 @@ export interface ApprovalDeps {
   accountTmux?: (account: string) => TmuxLike;
   /** Whether an approver may send a Mission to a session of another account: Miadi answers, as the approver. */
   accountReach?: (approver: MiadiPerson, account: string, session: string) => Promise<AccountReach>;
+  /** The account a request that names only a session means, from the sessions Miadi lists for the approver. */
+  sessionAccount?: (approver: MiadiPerson, session: string, own: string) => Promise<string | null>;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
@@ -208,6 +210,7 @@ export function runBrief(
   providerAttrs: Record<string, string> = {},
   openAspects: { aspect: string; name: string; ask: string; settled_by?: string }[] = [],
   own: string = ownAccount(),
+  resolvedAccount?: string | null,
 ): { to: string; brief: string } {
   const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as {
     task: string;
@@ -222,7 +225,7 @@ export function runBrief(
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   // A session of another account is named as it is: the runner reaches it there, and never opens a stand-in seat
   // of that name on the factory's account (jgwill/Miadi#1282).
-  const account = record.kind === "run_request" ? otherAccountOf(record.body, own) : null;
+  const account = resolvedAccount !== undefined ? resolvedAccount : record.kind === "run_request" ? otherAccountOf(record.body, own) : null;
   const to = account && body.session ? body.session : body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
   const cwd = body.cwd;
@@ -431,7 +434,15 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     }
     // A session of another account: Miadi says whether this approver may write to it, before anything is written (jgwill/Miadi#1282).
     const own = deps.ownAccount ?? ownAccount();
-    const account = record.kind === "run_request" ? otherAccountOf(b, own) : null;
+    // A request that names only its session, written before account existed or by someone who did not know it, is
+    // looked up among the sessions Miadi lists for the approver: it goes where that session's agent runs, never to a
+    // stand-in seat of the same name on the factory's account (jgwill/Miadi#1282).
+    const namedAccount = record.kind === "run_request" ? otherAccountOf(b, own) : null;
+    const inferred =
+      record.kind === "run_request" && !namedAccount && !(typeof b.account === "string" && b.account) && typeof b.session === "string" && b.session
+        ? await (deps.sessionAccount ?? ((p, s, o) => inferSessionAccount(deps.miadi, p.token, s, o)))(approver, b.session, own)
+        : null;
+    const account = namedAccount ?? inferred;
     let reached: AccountReach | null = null;
     if (account) {
       if (typeof b.session !== "string" || !b.session) return { outcome: "failed", message: `No brief was written. The request names account ${account} but no session in it.` };
@@ -448,7 +459,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     if (routing?.source === "unavailable") {
       return { outcome: "failed", model_routing: routing, message: `No brief was written. ${routing.why}, and no other provider stands in for it. Run it again once it is back.` };
     }
-    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing) }, deps.draftReview?.stored(record)?.needs_revision ?? [], own);
+    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing) }, deps.draftReview?.stored(record)?.needs_revision ?? [], own, account);
     const file = runBriefFile(record);
     try {
       writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
@@ -459,7 +470,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     return {
       outcome: "queued",
       to,
-      ...(account ? { account, account_pane: reached?.ok ? reached.pane : undefined } : {}),
+      ...(account ? { account, account_pane: reached?.ok ? reached.pane : undefined, ...(inferred ? { account_found: "the approver's sessions in Miadi" } : {}) } : {}),
       file,
       ...(authorization ? { provider_authorization: authorizationReceipt(authorization) } : {}),
       ...(routing ? { model_routing: routing } : {}),
@@ -591,7 +602,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       // The pane the factory delivered the mission to, when it recorded one (jgwill/Miadi#909).
       const bound = receiptsForRecord(readFactoryReceipts(factoryLedgerPath(deps.factoryDir ?? factoryDir())), grantRecord.id)[0];
       // A run in another account is steered through the host's door, typed at its prompt: its inbox is not on this account (jgwill/Miadi#1282).
-      const steerAccount = otherAccountOf(grantRecord.body, deps.ownAccount ?? ownAccount());
+      const steerAccount = missionAccountOf(grantRecord, bound, deps.ownAccount ?? ownAccount());
       const result = await steerSession(
         steerAccount
           ? { tmux: (deps.accountTmux ?? ((a: string) => accountTmux(a)))(steerAccount), stateDir: deps.config.stateDir, ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) }

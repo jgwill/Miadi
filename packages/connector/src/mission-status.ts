@@ -250,6 +250,8 @@ export interface MissionStatusDeps {
   tmuxSessions?: () => string[];
   /** The sessions of another local account, read through the host's door (jgwill/Miadi#1282). Absent, such a session is unknown. */
   accountSessions?: (account: string) => string[];
+  /** The account the factory runs as: a mission naming it is on the factory's own tmux. */
+  ownAccount?: string;
   /** Read-only peek: is the named session's pane mid-turn? The pane id when the binding names one, else the first pane. (write tier only.) */
   paneBusy?: (session: string, paneId?: string) => "busy" | "idle" | "unknown";
   /** Where one steer stands, read from the runtime's inbox and the session's transcript (write tier only). */
@@ -546,8 +548,12 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const sessions: MissionSession[] = [];
   // A lister that fails says nothing: unknown, never absent (#922 R10).
   let live: Set<string> | undefined;
-  // A run in another account is looked for on that account's server; the factory's panes say nothing of it.
-  const account = str((record.body as Record<string, unknown>).account) || undefined;
+  // A run in another account is looked for on that account's server; the factory's panes say nothing of it. The account
+  // is the request's, else the one its approval found, else the one the runner delivered to (jgwill/Miadi#1282).
+  const deliveredTo = (deps.factoryReceiptsOf?.(record.id) ?? []).find((rc) => rc.account)?.account;
+  const accountNamed =
+    str((record.body as Record<string, unknown>).account) || str(((record.completion_receipt ?? {}) as Record<string, unknown>).account) || deliveredTo || undefined;
+  const account = accountNamed && accountNamed !== deps.ownAccount ? accountNamed : undefined;
   const ownPanes = !account;
   try {
     live = account ? (deps.accountSessions ? new Set(deps.accountSessions(account)) : undefined) : deps.tmuxSessions ? new Set(deps.tmuxSessions()) : undefined;
