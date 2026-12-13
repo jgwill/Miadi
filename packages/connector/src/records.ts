@@ -82,6 +82,8 @@ export const RECORD_KINDS = [
   "provider_policy",
   // A review's transcript acquired by the connector: one job per review, its stages and receipt (jgwill/Miadi#995).
   "transcript_job",
+  // What people want carried out together, as a structural tension chart; a Mission names the one it carries out (jgwill/Miadi#1280).
+  "intention",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -173,6 +175,8 @@ export function current(records: ConnectorRecord[]): ConnectorRecord[] {
         next_action: r.next_action ?? base.next_action,
         completion_receipt: r.completion_receipt ?? base.completion_receipt,
         ...(base.kind === "source_intent" && r.kind === "source_intent" && r.body.source_readiness_transition === true ? { body: { ...base.body, readiness: r.body.readiness } } : {}),
+        // An intention's revision carries its whole new content and chart (jgwill/Miadi#1280).
+        ...(base.kind === "intention" && r.kind === "intention" ? { body: r.body } : {}),
         history: [...(base.history ?? []), r.id],
       });
       continue;

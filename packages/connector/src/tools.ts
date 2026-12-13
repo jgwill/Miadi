@@ -117,6 +117,26 @@ import { workflowId } from "./reading/workflow.js";
 import { readingTask } from "./reading/adapters.js";
 import { recordsSeenBy, redactRecord } from "./record-view.js";
 import {
+  INTENTION_ID,
+  INTENTION_STATES,
+  PROVISIONAL,
+  chartIdOf,
+  chartProblems,
+  chartRecords,
+  changedFields,
+  contentOf,
+  isIntention,
+  missionOf,
+  liveMissionOf,
+  missionEnd,
+  missionsOf,
+  parentRefusal,
+  readChart,
+  revisionsOf,
+  type IntentionBody,
+  type IntentionContent,
+} from "./intentions.js";
+import {
   MAX_REGISTRATION_BYTES,
   MIN_REGISTRATION_BYTES,
   REGISTRY_REVIEW_KIND,
@@ -542,6 +562,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     explanation: a.explanation,
     ...(a.not_binding ? { not_binding: a.not_binding } : {}),
   });
+  /** The intention a mission carries out: its label, state and steward at the write tier, its id alone below it (jgwill/Miadi#1280). */
+  const withIntention = (writeTier: boolean, status: any) => {
+    const subject = status?.subject?.id ? all().find((r) => r.id === status.subject.id) : undefined;
+    const id = subject?.body?.intention_id;
+    if (typeof id !== "string") return status;
+    const intention = writeTier ? all().find((r) => r.id === id && isIntention(r)) : undefined;
+    const b = intention?.body as IntentionBody | undefined;
+    return { ...status, intention: b ? { id, label: b.label, state: b.state, steward: b.steward } : { id } };
+  };
   /** A mission's status with the authorization of its provider, and a note when the provider that ran was never authorized. */
   const withProviderAuthorization = (status: any) => {
     const subject = status?.subject?.id ? all().find((r) => r.id === status.subject.id) : undefined;
@@ -1833,7 +1862,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     wrap(async ({ ref }: { ref: string }, extra) => {
       const { person } = who(extra);
       const writeTier = person.api_tier === "write";
-      return withProviderAuthorization(await missionStatus(ref.trim(), records(), {
+      // At the write tier an intention's id reads the Mission that carries it out (jgwill/Miadi#1280).
+      const asked = ref.trim();
+      const target = writeTier && INTENTION_ID.test(asked) ? (missionOf(asked, all())?.id ?? asked) : asked;
+      return withIntention(writeTier, withProviderAuthorization(await missionStatus(target, records(), {
         draftMissionOf: async (id) => {
           try {
             const reply = await miadi.get<{ mission?: { id: string; state: "draft"; terminal_draft: { id: string; version: number } } }>(
@@ -1915,7 +1947,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           return { state: i.state, title: i.title };
         },
         liveVersionOf: (pkg) => (pkg === "@miadi/connector" ? VERSION : undefined),
-      }));
+      })));
     }),
   );
 
@@ -2104,6 +2136,238 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     role: z.string().max(80).optional().describe("The role you act in: author, steward, agent, reviewer…"),
     idempotency_key: z.string().max(200).optional().describe("Repeat the same key to get the first record back instead of a duplicate."),
   };
+
+  // ── intentions: what a Mission carries out (jgwill/Miadi#1280) ─────────────
+
+  const intentionsById = () => new Map(all().filter(isIntention).map((r) => [r.id, r] as const));
+  const missionBrief = (m: ConnectorRecord) => {
+    const end = missionEnd(m, all());
+    return {
+      id: m.id,
+      kind: m.kind,
+      approval_state: m.approval_state ?? null,
+      state: m.state ?? null,
+      ...(end ? { ended: end.ended, ended_by: end.by } : {}),
+      approval_url: approvalUrl(m.id),
+    };
+  };
+  const intentionOut = (r: ConnectorRecord & { body: IntentionBody }) => {
+    const revisions = revisionsOf(r.id, ledger.all());
+    const mission = liveMissionOf(r.id, all());
+    return {
+      id: r.id,
+      version: revisions.length,
+      label: r.body.label,
+      state: r.body.state,
+      steward: r.body.steward,
+      parent: r.body.parent,
+      children: [...intentionsById().values()].filter((x) => x.body.parent === r.id).map((x) => ({ id: x.id, label: x.body.label, state: x.body.state })),
+      // Read back through the stc contract's own readers, so what is shown is what COAIA and the wheel would read.
+      chart: { id: r.body.chart_id, ...readChart(r.body), records: r.body.chart },
+      // The one live Mission; those that ended (declined, or closed by their final report) stay in missions.
+      mission: mission ? missionBrief(mission) : null,
+      missions: missionsOf(r.id, all()).map(missionBrief),
+      revisions,
+      provisional: r.body.provisional,
+    };
+  };
+  /** The chart an intention's content makes, refused unless it conforms to the stc contract. */
+  const conformingChart = (id: string, content: IntentionContent, at: string, createdAt: string, map: Map<string, ConnectorRecord & { body: IntentionBody }>) => {
+    const parent = content.parent ? map.get(content.parent) : undefined;
+    const chart = chartRecords(id, content, at, parent ? readChart(parent.body).level : null, createdAt);
+    const problems = chartProblems(chart);
+    if (problems.length) throw new ToolRefusal("invalid_chart", "This intention's chart does not conform to the stc contract (@medicine-wheel/ontology-core/stc-contract).", { problems });
+    return chart;
+  };
+  /**
+   * The intention a new Mission names: one this connector holds, with no Mission yet, and open.
+   * A retry with the same idempotency key passes, and gets its first request back from append.
+   */
+  const intentionForMission = (id: string | undefined, kind: RecordKind, person: MiadiPerson, key: string | undefined): string | undefined => {
+    if (!id) return undefined;
+    requireTier(person, "write");
+    const intention = intentionsById().get(id);
+    if (!intention) throw new ToolRefusal("not_found", `${id} is not an intention this connector holds. Record it with record_intention first.`);
+    if (key && priorOf(kind, person, key)) return id;
+    const existing = liveMissionOf(id, all());
+    if (existing) {
+      throw new ToolRefusal(
+        "intention_has_mission",
+        `${id} ("${intention.body.label}") is already carried out by ${existing.id}. An intention has one live Mission: while that one awaits a decision, change it with revise_pending_request; read where it stands with mission_status. Once it is declined or closed by its final report, the intention is free for a new Mission.`,
+        { intention: id, mission: missionBrief(existing) },
+      );
+    }
+    if (intention.body.state === "fulfilled") throw new ToolRefusal("intention_fulfilled", `${id} ("${intention.body.label}") is fulfilled. A new Mission carries out an open intention.`);
+    return id;
+  };
+  const intentionField = z
+    .string()
+    .regex(INTENTION_ID)
+    .optional()
+    .describe(
+      "The one intention this Mission carries out, as intention:<uuid> from record_intention. An intention has one live Mission: naming one whose Mission is still live is refused with that Mission's id. A declined Mission, or one closed by its final report, frees the intention for a new one. Needs Miadi's write tier. Leave it out and the request works as before.",
+    );
+
+  server.registerTool(
+    "record_intention",
+    {
+      title: "Record an intention",
+      description:
+        "Record what people want carried out together, in your name as its steward, written as a structural tension chart (@medicine-wheel/ontology-core/stc-contract): the outcome that will exist, the current reality it stands against, and the action steps when known. It may name one parent intention it helps fulfill. A Mission then names it: request_authorized_run or propose_work with intention_id, and an intention has at most one live Mission. Read it with read_intention and change it with revise_intention. Needs Miadi's write tier, and only the write tier reads intentions. The one-live-Mission rule is settled (Episode 548, 2026-12-13); the two states (open, fulfilled) and the stewardship are provisional.",
+      inputSchema: {
+        label: z.string().min(1).max(200).describe("A short name for the intention."),
+        desired_outcome: z.string().min(1).max(6000).describe("What will exist when it is fulfilled, stated as a result."),
+        current_reality: z.string().min(1).max(6000).describe("What is true now, against that outcome."),
+        action_steps: z.array(z.string().min(1).max(2000)).max(30).optional().describe("The steps that move current reality toward the outcome, in order."),
+        parent: z.string().regex(INTENTION_ID).optional().describe("The intention this one helps fulfill, as intention:<uuid>."),
+        role: base.role,
+        idempotency_key: base.idempotency_key,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      requireTier(person, "write");
+      const prior = priorOf("intention", person, a.idempotency_key);
+      if (isIntention(prior)) return intentionOut(prior);
+      const id = newRecordId("intention");
+      const map = intentionsById();
+      if (a.parent) {
+        const why = parentRefusal(id, a.parent, map);
+        if (why) throw new ToolRefusal("invalid_parent", why);
+      }
+      const at = new Date().toISOString();
+      const content: IntentionContent = {
+        label: a.label,
+        desired_outcome: a.desired_outcome,
+        current_reality: a.current_reality,
+        action_steps: a.action_steps ?? [],
+        parent: a.parent ?? null,
+        state: "open",
+      };
+      const body: IntentionBody = {
+        ...content,
+        steward: { person_id: person.id, name: person.name },
+        chart_id: chartIdOf(id),
+        chart: conformingChart(id, content, at, at, map),
+        provisional: PROVISIONAL,
+      };
+      ledger.append({
+        id,
+        kind: "intention",
+        created_at: at,
+        actor: actorOf(person, auth),
+        ...(a.role ? { role: a.role } : {}),
+        refs: [],
+        evidence_refs: [],
+        ...(a.idempotency_key ? { idempotency_key: a.idempotency_key } : {}),
+        body: body as unknown as Record<string, unknown>,
+      });
+      return intentionOut(intentionsById().get(id)!);
+    }),
+  );
+
+  server.registerTool(
+    "read_intention",
+    {
+      title: "Read an intention",
+      description:
+        "One intention as recorded: its label, state, steward, parent and children, its chart read back through the stc contract, the Mission that carries it out if one does, and every revision with who wrote it and when. Leave id out to list every intention. Needs Miadi's write tier.",
+      inputSchema: {
+        id: z.string().regex(INTENTION_ID).optional().describe("intention:<uuid>. Leave it out to list them all."),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: any, extra) => {
+      const { person } = who(extra);
+      requireTier(person, "write");
+      const map = intentionsById();
+      if (a.id) {
+        const r = map.get(a.id);
+        if (!r) throw new ToolRefusal("not_found", `${a.id} is not an intention this connector holds.`);
+        return intentionOut(r);
+      }
+      return {
+        intentions: [...map.values()].map((r) => ({
+          id: r.id,
+          label: r.body.label,
+          state: r.body.state,
+          steward: r.body.steward,
+          parent: r.body.parent,
+          mission: liveMissionOf(r.id, all())?.id ?? null,
+        })),
+      };
+    }),
+  );
+
+  server.registerTool(
+    "revise_intention",
+    {
+      title: "Revise an intention",
+      description:
+        "Change an intention you steward: its label, outcome, current reality, action steps, parent (null removes it), or its state (open or fulfilled). The intention keeps its id; the new version is written in your name with its time, and read_intention lists every version. A parent that would make the intention its own ancestor is refused. Only its steward revises it, at Miadi's write tier.",
+      inputSchema: {
+        id: z.string().regex(INTENTION_ID),
+        expected_version: z.number().int().min(1).optional().describe("The version you read. A newer one refuses with stale_version, so a change made since is never overwritten."),
+        label: z.string().min(1).max(200).optional(),
+        desired_outcome: z.string().min(1).max(6000).optional(),
+        current_reality: z.string().min(1).max(6000).optional(),
+        action_steps: z.array(z.string().min(1).max(2000)).max(30).optional(),
+        parent: z.string().regex(INTENTION_ID).nullable().optional(),
+        state: z.enum(INTENTION_STATES).optional(),
+        reason: z.string().max(2000).optional().describe("Why it changes, kept with the version."),
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      requireTier(person, "write");
+      const map = intentionsById();
+      const live = map.get(a.id);
+      if (!live) throw new ToolRefusal("not_found", `${a.id} is not an intention this connector holds.`);
+      if (live.body.steward.person_id !== person.id) throw new ToolRefusal("forbidden", `Only its steward, ${live.body.steward.name}, revises ${a.id}.`);
+      const version = revisionsOf(a.id, ledger.all()).length;
+      if (a.expected_version !== undefined && a.expected_version !== version) {
+        throw new ToolRefusal("stale_version", `${a.id} is at version ${version}, not ${a.expected_version}. Read it again with read_intention.`, { version });
+      }
+      const next: IntentionContent = {
+        label: a.label ?? live.body.label,
+        desired_outcome: a.desired_outcome ?? live.body.desired_outcome,
+        current_reality: a.current_reality ?? live.body.current_reality,
+        action_steps: a.action_steps ?? live.body.action_steps,
+        parent: a.parent === undefined ? live.body.parent : a.parent,
+        state: a.state ?? live.body.state,
+      };
+      if (next.parent && next.parent !== live.body.parent) {
+        const why = parentRefusal(a.id, next.parent, map);
+        if (why) throw new ToolRefusal("invalid_parent", why);
+      }
+      const changed = changedFields(contentOf(live.body), next);
+      if (!changed.length) return { ...intentionOut(live), note: "Nothing differs from the current version, so nothing was written." };
+      const at = new Date().toISOString();
+      const body: IntentionBody = {
+        ...live.body,
+        ...next,
+        chart: conformingChart(a.id, next, at, live.created_at, map),
+        ...(a.reason ? { revision_reason: a.reason } : {}),
+      };
+      if (!a.reason) delete body.revision_reason;
+      ledger.append({
+        id: newRecordId("intention"),
+        kind: "intention",
+        created_at: at,
+        actor: actorOf(person, auth),
+        refs: [],
+        evidence_refs: [],
+        supersedes: a.id,
+        body: body as unknown as Record<string, unknown>,
+      });
+      return intentionOut(intentionsById().get(a.id)!);
+    }),
+  );
+
 
   server.registerTool(
     "append_observation",
@@ -2492,6 +2756,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         delivery: deliveryField,
         person_words: personWordsField,
         capabilities: capabilitiesInput.optional(),
+        intention_id: intentionField,
         ...launchModelFields,
         ...base,
       },
@@ -2500,6 +2765,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     wrap(async (a: any, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
+      const intentionId = intentionForMission(a.intention_id, "work_proposal", person, a.idempotency_key);
       // A proposal starts as a run does: on its requester's default, else Claude Code, and nothing stands in (jgwill/Miadi#943).
       const resolution = resolveProvider(undefined, discoverProviders(ctx.providersProbe), policyOf(person.id).default_provider);
       if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the proposal is unstarted." };
@@ -2519,6 +2785,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           desired_outcome: a.desired_outcome,
           repo: a.repo,
           resolved_provider: resolution.provider.id,
+          ...(intentionId ? { intention_id: intentionId } : {}),
           ...plan.fields,
           ...(a.task_type ? { task_type: a.task_type } : {}),
           ...(a.criticality ? { criticality: a.criticality } : {}),
@@ -2778,6 +3045,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           })
           .optional()
           .describe("The steering grant the approver covers with this run: bounded follow-ups to the same session through request_session_steer."),
+        intention_id: intentionField,
         ...base,
       },
       annotations: WRITE,
@@ -2785,6 +3053,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     wrap(async (a: any, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
+      const intentionId = intentionForMission(a.intention_id, "run_request", person, a.idempotency_key);
       const found = discoverProviders(ctx.providersProbe);
       const policy = policyOf(person.id);
       const resolution = resolveProvider(a.provider, found, policy.default_provider);
@@ -2811,6 +3080,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
+          ...(intentionId ? { intention_id: intentionId } : {}),
           ...plan.fields,
           ...(a.task_type ? { task_type: a.task_type } : {}),
           ...(a.criticality ? { criticality: a.criticality } : {}),
@@ -4239,6 +4509,9 @@ export const TOOL_STATUS: Record<string, string> = {
   record_handoff: "live, contribute",
   update_handoff: "live, contribute",
   propose_work: "live, contribute, needs_approval (approving starts the work as a factory run; answers with draft_review)",
+  record_intention: "live, contribute, write tier (an intention as a structural tension chart, in your name as steward)",
+  read_intention: "live, write tier (one intention with its chart, Mission and revisions, or the list)",
+  revise_intention: "live, contribute, write tier, steward only (a new version in your name; a parent cycle is refused)",
   prepare_calendar_event: "live, contribute (draft and .ics only)",
   propose_session_completion: "live, contribute, needs_approval (decision recorded, nothing closed)",
   request_authorized_run: "live, contribute, needs_approval (queues a factory brief once approved; may name a verified provider and a bounded steering grant; answers with draft_review)",

@@ -1415,6 +1415,10 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     if (!person) return void res.status(401).type("html").send(page("Miadi record", recordForm(String(req.params.id), "Miadi did not recognise that person token.")));
     const r = find(String(req.params.id));
     if (!r) return void res.status(404).type("html").send(page("Not found", "<h1>No record with that id</h1>"));
+    // An intention is read at Miadi's write tier only, never through a share or a circle (jgwill/Miadi#1280).
+    if (r.kind === "intention" && person.api_tier !== "write") {
+      return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), "An intention is read at Miadi's write tier only.")));
+    }
     if (!canReadReading(r, current(deps.ledger.all()), person)) {
       return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), "This source and its reading are private to the source owner and factory operators.")));
     }
