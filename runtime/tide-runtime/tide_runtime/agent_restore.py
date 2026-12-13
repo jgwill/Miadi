@@ -68,8 +68,9 @@ Each restore writes its state beside its log (``agents-<server start>.state.json
 worked from and, at its end, when it finished. A restore that finds the previous one unfinished, cut by a
 second crash, carries the agents of the snapshot that one worked from (``carry``). On 2026-12-04 gaia went
 down at 07:28 with 60 agents running and again at 07:36 while the restore typed drafts; the 07:37 restore
-read a snapshot with no agent and nothing came back all day. ``tide agents restore --base-before`` catches
-up such a restore by hand.
+read a snapshot with no agent and nothing came back all day. A completed pass also retains running
+agents blocked by their panes, so a subsequent sparse snapshot cannot erase them (jgwill/Miadi#1276).
+``tide agents restore --base-before`` catches up a missed restore by hand.
 """
 
 from __future__ import annotations
@@ -82,6 +83,7 @@ from pathlib import Path
 import shlex
 import sqlite3
 import subprocess
+import tempfile
 import time
 from typing import Callable
 
@@ -123,6 +125,7 @@ DEFAULT_MEMORY_FLOOR_BYTES = 16 * 1024**3
 DEFAULT_AGENT_MEMORY_BYTES = 384 * 1024**2
 SNAPSHOT_MAX_AGE_SECONDS = 7 * 24 * 3600  # the snapshot store keeps 7 days
 _SNAPSHOT_SCAN_ROWS = 20000
+STARTUP_WAIT_SECONDS = 30.0
 
 Address = tuple[str, int, int]
 
@@ -202,6 +205,19 @@ def current_panes() -> dict[Address, PaneNow]:
     return panes
 
 
+def wait_for_startup(panes: dict[Address, PaneNow], blocked: set[Address], *,
+                     timeout: float = STARTUP_WAIT_SECONDS) -> dict[Address, PaneNow]:
+    """Give all agent panes one shared window for login startup to finish."""
+    deadline = time.monotonic() + timeout
+    while any(key in panes and panes[key].command not in SHELLS for key in blocked):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(0.5, remaining))
+        panes = current_panes()
+    return panes
+
+
 def snapshot_before(index_path: Path, before_epoch: float, max_age: float = SNAPSHOT_MAX_AGE_SECONDS) -> dict | None:
     """tide's last snapshot with panes in it, taken before ``before_epoch`` and recent enough.
 
@@ -255,10 +271,20 @@ def restore_state_path(state_dir: Path, started: float) -> Path:
 
 def write_restore_state(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data) + "\n")
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, path)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as handle:
+        tmp = Path(handle.name)
+        try:
+            handle.write(json.dumps(data) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def previous_restore(state_dir: Path, started: float, max_age: float = SNAPSHOT_MAX_AGE_SECONDS) -> dict | None:
@@ -310,6 +336,7 @@ def _terminal_session_id(terminal: dict) -> str:
 
 
 def carry(older: dict, newer: dict, *, live_sessions: set[str], relaunched: dict[str, float],
+          live_addresses: set[Address] | None = None,
           running_now: set[str] = frozenset(), seen_after: float = CARRY_SEEN_SECONDS) -> tuple[dict, list[dict]]:
     """``newer`` with the agents of ``older`` that a restore cut short never brought back (jgwill/Miadi#1183).
 
@@ -332,7 +359,7 @@ def carry(older: dict, newer: dict, *, live_sessions: set[str], relaunched: dict
         session_id = _terminal_session_id(terminal)
         key = _terminal_key(terminal)
         if (not session_id or session_id in running or session_id in running_now or key in taken
-                or key[0] not in live_sessions):
+                or key[0] not in live_sessions or (live_addresses is not None and key not in live_addresses)):
             continue
         back = relaunched.get(session_id)
         if back is not None and newer_at >= back + seen_after:
@@ -426,13 +453,29 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             step.action, step.reason = "skip", how
         elif now is None:
             step.create = "window" if step.session in sessions_now else "session"
-        elif now.command not in SHELLS:
-            step.action, step.reason = "skip", f"the pane runs {now.command}"
         else:
             step.pane_id = now.pane_id
+            if now.command not in SHELLS:
+                step.action, step.reason = "skip", f"the pane runs {now.command}"
         (relaunched if step.action == "relaunch" else noted).append(step)
     relaunched.sort(key=lambda step: step.updated_at, reverse=True)
     return noted + relaunched
+
+
+def pending_terminals(snapshot: dict, done: list[RestoreStep], cut: float) -> list[dict]:
+    """Keep the source bindings of running agents the pass could not start in their old panes."""
+    missed = {(step.session, step.window, step.pane, step.session_id) for step in done
+              if step.state == "running" and step.command and step.pane_id and (
+                  (step.action == "skip" and step.reason.startswith("the pane runs "))
+                  or (step.action in AGENT_ACTIONS and step.done.startswith(("skipped:", "failed:"))))}
+    pending = []
+    for terminal in snapshot.get("terminals", []):
+        session, window, pane = _terminal_key(terminal)
+        if (session, window, pane, _terminal_session_id(terminal)) in missed:
+            pending.append({"session_name": session, "window_index": window, "pane_index": pane,
+                            "cwd": terminal.get("cwd"), "agent": terminal["agent"],
+                            "restore_since": terminal.get("restore_since", cut)})
+    return pending
 
 
 def resurrect_last_save() -> Path | None:
@@ -903,8 +946,8 @@ def execute(
 ) -> list[RestoreStep]:
     """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor.
 
-    With ``relaunch_prompt`` (a catch-up, hours after the boot), a relaunch is not typed into a prompt
-    that holds text: a person's line or a draft typed back since the boot."""
+    ``relaunch_prompt`` guards a pane whose shell may be starting or holding input. A guard can
+    return None for panes following the ordinary boot path."""
     if any(step.action != "skip" for step in steps):
         sleep(settle)  # let the restored shells print their prompts
     relaunches = 0
@@ -929,10 +972,19 @@ def execute(
                 step.pane_id = create(step)
                 sleep(settle)
             else:
+                if step.action == "relaunch" and relaunches:
+                    sleep(pace)
                 # The pane may have started something since the plan was made.
                 running = current_command(step.pane_id)
                 if running not in SHELLS:
                     step.done = f"skipped: the pane runs {running}"
+                    record(step)
+                    continue
+            if step.action in AGENT_ACTIONS:
+                if step.create and step.action == "relaunch" and relaunches:
+                    sleep(pace)
+                if relaunch_prompt is not None and relaunch_prompt(step.pane_id) is False:
+                    step.done = "skipped: the shell prompt is not empty and ready"
                     record(step)
                     continue
             if step.action == "type":
@@ -959,12 +1011,6 @@ def execute(
                     send(step.pane_id, step.command, False)
                 step.done = "typed: draft" if ready else "typed: draft, no prompt seen"
             elif step.action == "relaunch":
-                if relaunch_prompt is not None and relaunch_prompt(step.pane_id) is False:
-                    step.done = "skipped: the prompt already holds text"
-                    record(step)
-                    continue
-                if relaunches:
-                    sleep(pace)
                 if available() < memory_floor:
                     mark_typed(step.pane_id, sent_command(step))
                     send(step.pane_id, sent_command(step), False)
@@ -1001,10 +1047,13 @@ def execute(
         if step.action != "relaunch" or not step.done.startswith("failed:"):
             continue
         try:
+            sleep(pace)
             if current_command(step.pane_id) not in SHELLS:
                 continue
-            sleep(pace)
-            if holds(step.pane_id, step.session_id):
+            ready = relaunch_prompt(step.pane_id) if relaunch_prompt is not None else None
+            if ready is False:
+                continue
+            if ready is None and holds(step.pane_id, step.session_id):
                 send(step.pane_id, "", True)  # the command is at the prompt: it lacked its Enter
             else:
                 send(step.pane_id, sent_command(step), True)
@@ -1072,12 +1121,12 @@ def restore(
     snapshot = snapshot_before(index_path, started)
     base_at = _iso_epoch(snapshot.get("timestamp")) if snapshot else 0.0
     older: dict | None = None
+    previous = previous_restore(state_dir, started)
     if catch_up:
         older = snapshot_before(index_path, float(base_before))
         if older is None:
             echo(f"no tide snapshot with panes in the 7 days before {_clock(float(base_before))}: nothing to carry")
     else:
-        previous = previous_restore(state_dir, started)
         if previous and not previous.get("finished_at") and float(previous.get("base") or 0) > 0:
             older = snapshot_before(index_path, float(previous["base"]) + 1.0)
             echo(f"the restore of the tmux server started {_clock(float(previous['server_started']))} did not "
@@ -1088,20 +1137,34 @@ def restore(
         newer = snapshot if snapshot is not None else {**older, "terminals": []}
         snapshot, carried = carry(older, newer, live_sessions={pane.session for pane in panes.values()},
                                   relaunched=relaunched_since(state_dir / "restore", base_at),
-                                  running_now={sid for _, sid in agents_now(started)} if catch_up else set())
+                                  running_now={sid for _, sid in agents_now(started, commands=None)} if catch_up else set())
         echo(f"{len(carried)} agents of snapshot {older.get('timestamp', '')} that no restore brought back are "
              f"carried: " + ", ".join(str(t.get("session_name") or "?") for t in carried))
+    pending = [terminal for terminal in (previous or {}).get("pending", [])
+               if float(terminal.get("restore_since") or 0) >= started - SNAPSHOT_MAX_AGE_SECONDS]
+    if pending:
+        newer = snapshot if snapshot is not None else {"timestamp": "", "terminals": []}
+        snapshot, kept = carry({"terminals": pending}, newer,
+                               live_sessions={pane.session for pane in panes.values()}, live_addresses=set(panes),
+                               relaunched={}, running_now={sid for _, sid in agents_now(started, commands=None)})
+        carried.extend(kept)
+        echo(f"{len(kept)} agents whose panes blocked the previous restore are still eligible")
     state_path = restore_state_path(state_dir, started)
     state = {"server_started": started, "snapshot": _iso_epoch(snapshot.get("timestamp")) if snapshot else 0.0,
              "base": base_at, "carried": len(carried), "catch_up": catch_up, "begun_at": time.time(),
-             "finished_at": None}
-    if not dry_run:
+             "finished_at": None, "pending": pending}
+    if not dry_run and not catch_up:
         write_restore_state(state_path, state)
 
-    def finished() -> None:
-        if not dry_run:
-            write_restore_state(state_path, {**state, "finished_at": time.time()})
+    def finished(done: list[RestoreStep]) -> None:
+        if not dry_run and not catch_up:
+            missed = pending_terminals(snapshot or {}, done, state["snapshot"] or started)
+            write_restore_state(state_path, {**state, "finished_at": time.time(), "pending": missed})
+            if missed:
+                echo(f"{len(missed)} running agents retained for the next restore: "
+                     + ", ".join(t["session_name"] for t in missed))
 
+    guarded = {_terminal_key(terminal) for terminal in carried}
     if snapshot is None:
         echo(f"no tide snapshot with panes from the 7 days before tmux started ({socket_path})")
         for duty in on_duty.values():
@@ -1117,6 +1180,12 @@ def restore(
         if not any(isinstance(t.get("agent"), dict) for t in snapshot.get("terminals", [])):
             echo(f"snapshot {snapshot.get('timestamp', '')} records no agent; nothing to restore")
         else:
+            blocked = {_terminal_key(t) for t in snapshot["terminals"]
+                       if isinstance(t.get("agent"), dict) and t["agent"].get("state") == "running"}
+            blocked = {key for key in blocked if key in panes and panes[key].command not in SHELLS}
+            guarded.update(blocked)
+            if blocked and not dry_run and not catch_up:
+                panes = wait_for_startup(panes, blocked)
             room = room_for_agents(memory_available(), memory_floor, agent_memory)
             works = interrupted(started)
             cut = _iso_epoch(snapshot.get("timestamp")) or started
@@ -1202,7 +1271,7 @@ def restore(
             echo(f"{len(superseded)} of them are older than the newest draft at their address: skipped without "
                  "waiting, and dismissed once the newest is typed (jgwill/Miadi#1156)")
     if not steps and not boxed:
-        finished()
+        finished([])
         return []
     if dry_run:
         for step in steps:
@@ -1212,9 +1281,15 @@ def restore(
                  f"for session {draft.agent_session_id or '?'}")
         return steps
     began = time.time()
+    guarded_panes = {panes[key].pane_id for key in guarded if key in panes}
+
+    def ready(pane_id: str) -> bool | None:
+        if not catch_up and pane_id not in guarded_panes:
+            return None
+        return pane_command(pane_id) in SHELLS and wait_for_prompt(pane_id, timeout=0) is True
+
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
-                     boxed=boxed, relaunch_prompt=(lambda pane_id: wait_for_prompt(pane_id, timeout=5.0))
-                     if catch_up else None)
+                     boxed=boxed, relaunch_prompt=ready if catch_up or guarded_panes else None)
     for step in done:
         # A silent relaunch told the session nothing: its marker stays, for a restore that wakes it.
         if step.briefing and not step.held and (step.done.startswith("relaunched")
@@ -1224,7 +1299,7 @@ def restore(
         watch_for_limit(done, began, echo=echo)
     except (OSError, sqlite3.Error, ValueError) as error:
         echo(f"usage-limit watch not written: {error}")
-    finished()
+    finished(done)
     return done
 
 
@@ -1369,15 +1444,15 @@ def run_steps(
     return done
 
 
-def agents_now(started: float) -> list[tuple[PaneNow, str]]:
-    """Each pane running an agent box (Claude Code), with the session id of the agent in it."""
+def agents_now(started: float, *, commands: set[str] | None = AGENT_BOXES) -> list[tuple[PaneNow, str]]:
+    """Find running agent session ids. Draft recovery defaults to providers with readable input boxes."""
     from tide_runtime.pane_agents import PaneAgentResolver
 
     socket_path, _ = tmux_server()
     resolver = PaneAgentResolver(socket_path, started)
     found = []
     for pane in current_panes().values():
-        if pane.command not in AGENT_BOXES:
+        if commands is not None and pane.command not in commands:
             continue
         agent = resolver.agent_for(pane.pane_pid, pane.session, pane.window, pane.pane)
         if isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id"):

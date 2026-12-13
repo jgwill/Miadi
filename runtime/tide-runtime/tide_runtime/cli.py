@@ -653,7 +653,8 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
 
     Each restore writes its state beside its log (`agents-<server start>.state.json`). When the restore of
     the previous server did not finish, cut by a second crash, this one also brings back the agents of the
-    snapshot that one worked from (jgwill/Miadi#1183).
+    snapshot that one worked from (jgwill/Miadi#1183). An agent blocked by its pane stays eligible after
+    a completed restore while the original pane still exists (jgwill/Miadi#1276).
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers

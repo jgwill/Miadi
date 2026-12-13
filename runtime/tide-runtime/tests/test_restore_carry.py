@@ -8,6 +8,7 @@ typing drafts. The 07:37 restore read the 07:36 snapshot, which held no agent, a
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -94,7 +95,7 @@ def _stub(monkeypatch, *, started: float, snapshots, drafts=()) -> None:
     monkeypatch.setattr(agent_restore, "memory_available", lambda: 64 * 1024**3)
     monkeypatch.setattr(agent_restore, "waiting", lambda store, started: list(drafts))
     monkeypatch.setattr(agent_restore, "brief", lambda steps, works, **k: steps)
-    monkeypatch.setattr(agent_restore, "agents_now", lambda started: [])
+    monkeypatch.setattr(agent_restore, "agents_now", lambda started, **kwargs: [])
 
 
 def _dry(tmp_path: Path, **kwargs) -> tuple[list[str], list[dict]]:
@@ -125,6 +126,44 @@ def test_a_finished_restore_is_not_carried(tmp_path: Path, monkeypatch) -> None:
     said, steps = _dry(tmp_path)
     assert any("records no agent" in line for line in said), said
     assert not any(s["action"] == "relaunch" for s in steps)
+
+
+def test_a_startup_blocked_agent_survives_a_finished_pass_and_sparse_snapshot(tmp_path: Path, monkeypatch) -> None:
+    # Gaia 2026-12-13: flatpak was the foreground command during login shell startup (Miadi#1276).
+    base = time_now()
+    prior, later = base - 600, base - 30
+    key = ("t1-tide-reboot", 0, 0)
+    terminal = next(t for t in SNAPSHOT["terminals"] if t["session_name"] == key[0])
+    original = {"timestamp": _iso(prior - 60), "terminals": [terminal]}
+    sparse = {"timestamp": _iso(later - 60), "terminals": [_shell(terminal)]}
+    _stub(monkeypatch, started=prior, snapshots=lambda before: original)
+    busy = {key: replace(PANES[key], command="flatpak")}
+    monkeypatch.setattr(agent_restore, "current_panes", lambda: busy)
+    monkeypatch.setattr(agent_restore, "wait_for_startup", lambda panes, blocked: panes)
+    monkeypatch.setattr(agent_restore, "watch_for_limit", lambda *a, **k: None)
+    opts = {"duties": [], "cold_days": 0, "steers_of": lambda before: {}, "echo": lambda line: None}
+
+    steps = agent_restore.restore(tmp_path, tmp_path / "index.sqlite3", lambda: LAUNCHERS, **opts)
+    state = json.loads(restore_state_path(tmp_path, prior).read_text())
+    assert steps[0].done == "skipped" and "flatpak" in steps[0].reason
+    assert state["finished_at"] and _sids({"terminals": state["pending"]}) == ["3c023080"]
+
+    _stub(monkeypatch, started=later, snapshots=lambda before: sparse)
+    _, retry = _dry(tmp_path)
+    assert [(step["action"], step["session_id"]) for step in retry] == [("relaunch", "3c023080")]
+
+    monkeypatch.setattr(agent_restore, "current_panes", lambda: {k: p for k, p in PANES.items() if k != key})
+    _, retry = _dry(tmp_path)
+    assert retry == [], "a missing pane is not recreated by carrying a prior blocked candidate"
+
+
+def test_login_startup_is_rechecked_before_the_plan(monkeypatch) -> None:
+    key = ("t1-tide-reboot", 0, 0)
+    panes = {key: PANES[key]}
+    monkeypatch.setattr(agent_restore, "current_panes", lambda: panes)
+    monkeypatch.setattr(agent_restore.time, "sleep", lambda duration: None)
+    busy = {key: replace(PANES[key], command="flatpak")}
+    assert agent_restore.wait_for_startup(busy, {key}) == panes
 
 
 def test_a_chain_keeps_the_first_base(tmp_path: Path, monkeypatch) -> None:
@@ -199,5 +238,5 @@ def test_a_catch_up_relaunch_never_types_over_text_at_the_prompt() -> None:
     done = execute(steps, available=lambda: 64 * 1024**3, send=lambda pane, text, enter: sent.append(pane),
                    current_command=lambda pane: "bash", sleep=lambda s: None,
                    relaunch_prompt=lambda pane: pane != held_pane)
-    assert [step.done for step in done] == ["skipped: the prompt already holds text", "relaunched"]
+    assert [step.done for step in done] == ["skipped: the shell prompt is not empty and ready", "relaunched"]
     assert sent == [steps[1].pane_id]
