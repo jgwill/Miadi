@@ -138,6 +138,10 @@ function pruneSessions(s: ClientToolsState, at: string): void {
  * A tool added in a later release gets its entry here: test/client-tools.test.mjs fails until it has one.
  */
 export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: string; how: string } }> = {
+  // An intention a Mission names, kept as a structural tension chart (jgwill/Miadi#1280). No older tool records one.
+  record_intention: { since: "0.1.52" },
+  read_intention: { since: "0.1.52" },
+  revise_intention: { since: "0.1.52" },
   get_research_report_template: { since: "0.1.50" },
   get_screenwalk: {
     since: "0.1.44",

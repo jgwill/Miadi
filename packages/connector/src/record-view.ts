@@ -42,5 +42,7 @@ export function recordsSeenBy(records: ConnectorRecord[], viewer: RecordViewer |
   // ledger can rehydrate it from trusted records.
   return records
     .filter((r) => !viewer || canReadReading(r, records, viewer))
+    // An intention is read at Miadi's write tier only (jgwill/Miadi#1280).
+    .filter((r) => !viewer || r.kind !== "intention" || viewer.api_tier === "write")
     .map((r) => (readingOwner(r, records) === viewer?.id ? r : redactRecord(r, viewer)));
 }

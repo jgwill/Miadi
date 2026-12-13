@@ -994,6 +994,9 @@ importers:
 
   packages/connector:
     dependencies:
+      '@medicine-wheel/ontology-core':
+        specifier: ^0.31.0
+        version: 0.31.0
       '@miadi/hooks-core':
         specifier: workspace:^
         version: link:../hooks-core
