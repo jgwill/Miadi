@@ -7,10 +7,11 @@
  * `checkChartStore` before anything is kept, and read back with the contract's readers. The connector
  * adds only what the chart does not hold: the label, the steward, the state, and the one parent.
  *
- * Provisional, from the draft model of Episode 548 (terminal-draft-and-mission-261212.md, version 13):
- * the states open and fulfilled, the steward being the person who records it, one parent per
- * intention with no cycle, and one Mission per intention. Co-stewards, contributors, dependencies,
- * splits and merges of that model are not here.
+ * Settled by Guillaume on 2026-12-13 (Episode 548, terminal-draft-and-mission-261212.md): an intention
+ * has at most one live Mission. A declined Mission is ended, stays in the intention's history, and frees
+ * it for a new Mission; one sent back for revision is the same Mission, still live. Provisional: the
+ * states open and fulfilled, the steward being the person who records it, one parent per intention with
+ * no cycle. Telescoping charts (stage 2) and the readiness evaluator (stage 3) are not here.
  */
 import {
   ENTITY_TYPES,
@@ -30,6 +31,7 @@ import {
 } from "@medicine-wheel/ontology-core/stc-contract";
 
 import type { ConnectorRecord } from "./records.js";
+import { submittedWithWriteTier } from "./mission-result.js";
 
 export const INTENTION_STATES = ["open", "fulfilled"] as const;
 export type IntentionState = (typeof INTENTION_STATES)[number];
@@ -44,7 +46,7 @@ export const PROVISIONAL = [
   "open and fulfilled are the only states",
   "the steward is the person who recorded the intention, and only the steward revises it",
   "an intention has at most one parent, and no intention is its own ancestor",
-  "an intention has at most one Mission, and a declined or withdrawn Mission still counts",
+  "the steward marks an intention fulfilled by hand; a parent derived fulfilled from its children comes with telescoping charts (stage 2)",
 ] as const;
 
 export interface IntentionContent {
@@ -203,7 +205,40 @@ export function revisionsOf(id: string, raw: ConnectorRecord[]) {
   });
 }
 
-/** The Mission that carries an intention out: the request naming it, if any. */
+/** The endings of a final report that close a Mission, as mission_status reads them. */
+const CLOSING_ENDINGS = new Set(["exit", "complete_then_exit"]);
+
+/**
+ * How a Mission ended, or undefined while it is live. Declined is final and ends that Mission; sent back for
+ * revision is not an ending, it returns the same Mission to draft. A Mission closes with its final report: an
+ * approved session ending that names it, submitted at the write tier (Guillaume, 2026-12-13).
+ */
+export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { ended: "declined" | "closed"; by: string } | undefined {
+  if (m.approval_state === "declined") return { ended: "declined", by: m.id };
+  const report = folded.find(
+    (r) =>
+      r.kind === "session_completion_proposal" &&
+      r.approval_state === "approved" &&
+      (r.body as Record<string, unknown>).mission === m.id &&
+      CLOSING_ENDINGS.has(String((r.body as Record<string, unknown>).ending ?? "")) &&
+      submittedWithWriteTier(r),
+  );
+  return report ? { ended: "closed", by: report.id } : undefined;
+}
+
+/** Every Mission that named an intention, newest first: the live one and those that ended stay its history. */
+export function missionsOf(id: string, folded: ConnectorRecord[]): ConnectorRecord[] {
+  return folded
+    .filter((r) => (MISSION_KINDS as readonly string[]).includes(r.kind) && !r.supersedes && r.body.intention_id === id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** The one live Mission of an intention, if any. An intention has at most one live Mission. */
+export function liveMissionOf(id: string, folded: ConnectorRecord[]): ConnectorRecord | undefined {
+  return missionsOf(id, folded).find((m) => !missionEnd(m, folded));
+}
+
+/** The Mission an intention resolves to: its live one, else the latest that ended. */
 export function missionOf(id: string, folded: ConnectorRecord[]): ConnectorRecord | undefined {
-  return folded.find((r) => (MISSION_KINDS as readonly string[]).includes(r.kind) && !r.supersedes && r.body.intention_id === id);
+  return liveMissionOf(id, folded) ?? missionsOf(id, folded)[0];
 }

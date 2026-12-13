@@ -127,6 +127,9 @@ import {
   contentOf,
   isIntention,
   missionOf,
+  liveMissionOf,
+  missionEnd,
+  missionsOf,
   parentRefusal,
   readChart,
   revisionsOf,
@@ -2137,16 +2140,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
   // ── intentions: what a Mission carries out (jgwill/Miadi#1280) ─────────────
 
   const intentionsById = () => new Map(all().filter(isIntention).map((r) => [r.id, r] as const));
-  const missionBrief = (m: ConnectorRecord) => ({
-    id: m.id,
-    kind: m.kind,
-    approval_state: m.approval_state ?? null,
-    state: m.state ?? null,
-    approval_url: approvalUrl(m.id),
-  });
+  const missionBrief = (m: ConnectorRecord) => {
+    const end = missionEnd(m, all());
+    return {
+      id: m.id,
+      kind: m.kind,
+      approval_state: m.approval_state ?? null,
+      state: m.state ?? null,
+      ...(end ? { ended: end.ended, ended_by: end.by } : {}),
+      approval_url: approvalUrl(m.id),
+    };
+  };
   const intentionOut = (r: ConnectorRecord & { body: IntentionBody }) => {
     const revisions = revisionsOf(r.id, ledger.all());
-    const mission = missionOf(r.id, all());
+    const mission = liveMissionOf(r.id, all());
     return {
       id: r.id,
       version: revisions.length,
@@ -2157,7 +2164,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       children: [...intentionsById().values()].filter((x) => x.body.parent === r.id).map((x) => ({ id: x.id, label: x.body.label, state: x.body.state })),
       // Read back through the stc contract's own readers, so what is shown is what COAIA and the wheel would read.
       chart: { id: r.body.chart_id, ...readChart(r.body), records: r.body.chart },
+      // The one live Mission; those that ended (declined, or closed by their final report) stay in missions.
       mission: mission ? missionBrief(mission) : null,
+      missions: missionsOf(r.id, all()).map(missionBrief),
       revisions,
       provisional: r.body.provisional,
     };
@@ -2180,11 +2189,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     const intention = intentionsById().get(id);
     if (!intention) throw new ToolRefusal("not_found", `${id} is not an intention this connector holds. Record it with record_intention first.`);
     if (key && priorOf(kind, person, key)) return id;
-    const existing = missionOf(id, all());
+    const existing = liveMissionOf(id, all());
     if (existing) {
       throw new ToolRefusal(
         "intention_has_mission",
-        `${id} ("${intention.body.label}") is already carried out by ${existing.id}. An intention has one Mission: while that one awaits a decision, change it with revise_pending_request; read where it stands with mission_status.`,
+        `${id} ("${intention.body.label}") is already carried out by ${existing.id}. An intention has one live Mission: while that one awaits a decision, change it with revise_pending_request; read where it stands with mission_status. Once it is declined or closed by its final report, the intention is free for a new Mission.`,
         { intention: id, mission: missionBrief(existing) },
       );
     }
@@ -2196,7 +2205,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     .regex(INTENTION_ID)
     .optional()
     .describe(
-      "The one intention this Mission carries out, as intention:<uuid> from record_intention. An intention has one Mission: naming one that already has its Mission is refused with that Mission's id. Needs Miadi's write tier. Leave it out and the request works as before.",
+      "The one intention this Mission carries out, as intention:<uuid> from record_intention. An intention has one live Mission: naming one whose Mission is still live is refused with that Mission's id. A declined Mission, or one closed by its final report, frees the intention for a new one. Needs Miadi's write tier. Leave it out and the request works as before.",
     );
 
   server.registerTool(
@@ -2204,7 +2213,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     {
       title: "Record an intention",
       description:
-        "Record what people want carried out together, in your name as its steward, written as a structural tension chart (@medicine-wheel/ontology-core/stc-contract): the outcome that will exist, the current reality it stands against, and the action steps when known. It may name one parent intention it helps fulfill. A Mission then names it: request_authorized_run or propose_work with intention_id, and an intention has at most one Mission. Read it with read_intention and change it with revise_intention. Needs Miadi's write tier, and only the write tier reads intentions. The two states (open, fulfilled), the stewardship and the one-Mission rule are provisional, from Episode 548's draft model.",
+        "Record what people want carried out together, in your name as its steward, written as a structural tension chart (@medicine-wheel/ontology-core/stc-contract): the outcome that will exist, the current reality it stands against, and the action steps when known. It may name one parent intention it helps fulfill. A Mission then names it: request_authorized_run or propose_work with intention_id, and an intention has at most one live Mission. Read it with read_intention and change it with revise_intention. Needs Miadi's write tier, and only the write tier reads intentions. The one-live-Mission rule is settled (Episode 548, 2026-12-13); the two states (open, fulfilled) and the stewardship are provisional.",
       inputSchema: {
         label: z.string().min(1).max(200).describe("A short name for the intention."),
         desired_outcome: z.string().min(1).max(6000).describe("What will exist when it is fulfilled, stated as a result."),
@@ -2286,7 +2295,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           state: r.body.state,
           steward: r.body.steward,
           parent: r.body.parent,
-          mission: missionOf(r.id, all())?.id ?? null,
+          mission: liveMissionOf(r.id, all())?.id ?? null,
         })),
       };
     }),

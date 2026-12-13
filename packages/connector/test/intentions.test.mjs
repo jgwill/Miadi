@@ -219,3 +219,30 @@ test("#1280 R2: a proposal names an intention too, and requests without one work
   const late = await call(STEWARD, "request_authorized_run", { task: "x", circle: "engineering", intention_id: fulfilled.id });
   assert.equal(late.data.error, "intention_fulfilled");
 });
+
+test("Episode 548, settled 2026-12-13: one live Mission per intention; a declined one stays in its history and frees it", async () => {
+  const i = (await record(STEWARD, CHART)).data;
+  const first = await call(STEWARD, "request_authorized_run", { task: "First attempt.", circle: "engineering", intention_id: i.id });
+  assert.equal(first.isError, false, JSON.stringify(first.data));
+  const sentBack = await fetch(first.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: STEWARD, decision: "request_revision", instructions: "Name the delivery." }) });
+  assert.equal(sentBack.status, 200);
+  const whileRevising = await call(OTHER_WRITER, "request_authorized_run", { task: "Another seat.", circle: "engineering", intention_id: i.id });
+  assert.equal(whileRevising.data.error, "intention_has_mission", "sent back for revision is the same Mission, still live");
+  const revised = await call(STEWARD, "revise_pending_request", { request_id: first.data.id, expected_version: 1, reason: "Name the delivery.", changes: { delivery: "jgwill/Miadi#1280" } });
+  assert.equal(revised.isError, false, JSON.stringify(revised.data));
+
+  const declined = await fetch(first.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: STEWARD, decision: "decline", note: "Not this way.", version: "2" }) });
+  assert.equal(declined.status, 200);
+  const read = (await call(STEWARD, "read_intention", { id: i.id })).data;
+  assert.equal(read.mission, null, "no live Mission once it is declined");
+  assert.deepEqual(read.missions.map((m) => [m.id, m.ended]), [[first.data.id, "declined"]], "the declined Mission stays in the history");
+
+  const second = await call(STEWARD, "propose_work", { title: "Second attempt", desired_outcome: "It exists.", circle: "engineering", intention_id: i.id });
+  assert.equal(second.isError, false, JSON.stringify(second.data));
+  const after = (await call(STEWARD, "read_intention", { id: i.id })).data;
+  assert.equal(after.mission.id, second.data.id);
+  assert.deepEqual(after.missions.map((m) => m.id), [second.data.id, first.data.id]);
+  const third = await call(OTHER_WRITER, "request_authorized_run", { task: "A third.", circle: "engineering", intention_id: i.id });
+  assert.equal(third.data.error, "intention_has_mission");
+  assert.equal(third.data.detail.mission.id, second.data.id, "the refusal names the live one");
+});
