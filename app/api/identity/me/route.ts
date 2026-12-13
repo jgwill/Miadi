@@ -30,9 +30,17 @@ export async function GET(request: Request) {
             throw err;
           },
         );
+    // Past a few circles, one list of every circle costs ilex less than a request per circle
+    // (93 at once took about 8 s, the list 2.8 s). A circle the list lacks is still asked for alone (jgwill/Miadi#1279).
+    const listed =
+      memberships.length > 8
+        ? await wheel()
+            .nodes.list({ type: "circle", limit: "all" })
+            .then((r) => new Map(r.items.map((n) => [n.id, n] as const)), () => null)
+        : null;
     const circles = await Promise.all(
       memberships.map(async (m) => {
-        const circle = circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null));
+        const circle = circleFromNode(listed?.get(m.circle_id) ?? (await wheel().nodes.get(m.circle_id).catch(() => null)));
         // `own`: the person's own circle (person_role 'main'), which /me opens on first arrival (miadisabelle/mightyeagle#48).
         const own = circle?.person_id === person.id && circle?.person_role === "main";
         return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "", ...(own ? { own: true } : {}) };
