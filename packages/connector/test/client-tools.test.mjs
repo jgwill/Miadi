@@ -147,7 +147,7 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
     "0.1.46": ["share_research_artifact", "withdraw_research_share"],
     "0.1.47": CEREMONY,
     "0.1.50": ["get_research_report_template"],
-    "0.1.52": INTENTION,
+    "0.1.54": INTENTION,
   });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);

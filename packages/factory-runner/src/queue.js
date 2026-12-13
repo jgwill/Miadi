@@ -32,7 +32,7 @@ function moveAside(dir, name, folder) {
   renameSync(join(dir, name), join(dir, folder, name));
 }
 
-export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, line = handoffLine, dry = false, now = Date.now(), log = console.log, t = tmux }) {
+export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, line = handoffLine, dry = false, now = Date.now(), log = console.log, t = tmux, doorFor }) {
   if (!existsSync(dir)) return [];
   const staleMs = cfg.staleAfterHours * 60 * 60 * 1000;
   const status = readStatus(dir);
@@ -45,7 +45,7 @@ export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, l
       results.push({ file: name, sent: false, why: "no <input> block" });
       continue;
     }
-    const sent = (await deliverFile({ file, cfg, gate, line, dry, t })).map((r) => ({ file: name, ...r }));
+    const sent = (await deliverFile({ file, cfg, gate, line, dry, t, ...(doorFor ? { doorFor } : {}) })).map((r) => ({ file: name, ...r }));
     results.push(...sent);
     if (dry) {
       for (const r of sent) log(`QUEUE dry · ${name} → ${r.to ?? "?"} · ${r.why}`);
@@ -54,7 +54,7 @@ export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, l
     if (sent.length && sent.every((r) => r.sent)) {
       moveAside(dir, name, "delivered");
       delete status[name];
-      log(`QUEUE sent · ${name} → ${sent.map((r) => `${r.to} ${r.pane ?? ""} ${r.session_id ?? ""}`.trim()).join(", ")}`);
+      log(`QUEUE sent · ${name} → ${sent.map((r) => `${r.account ? `${r.account}:` : ""}${r.to} ${r.pane ?? ""} ${r.session_id ?? ""}`.trim()).join(", ")}`);
       continue;
     }
     const why = sent.filter((r) => !r.sent).map((r) => r.why).join("; ") || "no block with status send or ready left to deliver";

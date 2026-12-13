@@ -106,6 +106,7 @@ import { registerCeremonyTools } from "./ceremonies.js";
 import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
+import { accountTmux, otherAccountOf, ownAccount } from "./account-door.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { associationOf, missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
@@ -214,6 +215,9 @@ export interface ToolContext {
   decisionTokens?: DecisionTokens;
   /** The steering surface (jgwill/Miadi#893); absent, steering answers unavailable. */
   tmux?: TmuxLike;
+  /** The door to another local account's sessions, and the account this connector runs as (jgwill/Miadi#1282); tests inject both. */
+  accountTmux?: (account: string) => TmuxLike;
+  ownAccount?: string;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   steeringRuntime?: RuntimeDeps;
   /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
@@ -313,6 +317,14 @@ const primaryIssue = z
   .describe("owner/repo#n: the one issue this mission implements. Other refs stay related. Without it, mission_status can only infer the mission from the first issue in refs (jgwill/Miadi#913).");
 
 const deliveryField = z.string().min(1).max(500).optional().describe("The one exact place the result lands: a path, a branch, a pull request, an issue, a review or an episode. Not a kind of place or a choice among places (jgwill/Miadi#939).");
+/** The local account whose tmux server holds a run's session, when it is not the factory's own (jgwill/Miadi#1282). */
+const accountField = z
+  .string()
+  .regex(/^[a-z_][a-z0-9_-]{0,31}$/)
+  .optional()
+  .describe(
+    "The local account on the factory host whose tmux server holds `session`, when it is not the factory's own (for example jgi). The approver must be able to write to that session in Miadi, which is checked when they approve; the session must already run there, as no new session opens in another account. Leave it out for a session on the factory's own account.",
+  );
 const personWordsField = z.string().min(1).max(4000).optional().describe("The person's own words, verbatim from your conversation, for any rule, correction or decision the mission credits to them. The person reads them on the card and the worker reads them in the brief.");
 
 /** Refs with the declared primary issue first, never duplicated. */
@@ -1875,6 +1887,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           : {}),
         // Without a lister the host cannot say which sessions live: unknown, never "absent" (jgwill/Miadi#909).
         tmuxSessions: writeTier ? (ctx.tmuxSessions ?? (ctx.tmux?.listSessions ? () => ctx.tmux!.listSessions!() : undefined)) : undefined,
+        accountSessions: writeTier ? (account: string) => (ctx.accountTmux ?? accountTmux)(account).listSessions!() : undefined,
         paneBusy:
           writeTier && ctx.tmux
             ? (session, paneId) => {
@@ -3006,6 +3019,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         person_words: personWordsField,
         capabilities: capabilitiesInput.optional(),
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
+        account: accountField,
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
           .enum(["codex", "pi", "copilot", "claude"])
@@ -3041,6 +3055,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted, a.model_floor);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
+      if (a.account && !a.session) throw new ToolRefusal("invalid_request", `account ${a.account} names where a session runs, so the request also names that session. Nothing was recorded.`);
       const r = append("run_request", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -3052,6 +3067,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         body: {
           task: a.task,
           session: a.session,
+          ...(a.account ? { account: a.account } : {}),
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
@@ -3132,6 +3148,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
             person_words: personWordsField,
             capabilities: capabilitiesInput.optional().describe("The whole new list of capabilities the mission reaches, replacing the old one; an empty list names none. Each address is checked as request_authorized_run checks it."),
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
+            account: accountField.nullable().describe("Agent run: the local account whose tmux server holds the session, as request_authorized_run takes it. null returns the run to the factory's own account."),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
             model: z.string().regex(MODEL_NAME).nullable().optional().describe("The Claude Code model, as request_authorized_run takes it. null removes a model named earlier, so Jev chooses."),
@@ -3161,6 +3178,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       let provider: Record<string, unknown> | undefined;
       if (live?.kind === "run_request") {
         for (const k of ["task", "session", "cwd"]) if (c[k] !== undefined) body[k] = c[k];
+        if (c.account === null) delete body.account;
+        else if (c.account !== undefined) body.account = c.account;
+        if (body.account && !body.session) throw new ToolRefusal("invalid_request", `account ${body.account} names where a session runs, so the run also names that session. Nothing was revised.`);
         if (c.steering !== undefined) body.steering = c.steering;
         if (c.provider !== undefined) {
           const resolution = resolveProvider(c.provider, discoverProviders(ctx.providersProbe));
@@ -3328,13 +3348,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const { person, auth } = who(extra);
       requireContribute(auth);
       requireTier(person, "write");
-      // No transport, no record: a steer that cannot reach a pane uses none of the grant (jgwill/Miadi#909).
-      const transport = steeringTransport(ctx.tmux);
-      if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} The steer is unstarted; no attempt was used.`);
       const grantRecord = all().find((r) => r.id === a.run_request);
       if (!grantRecord || (grantRecord.kind !== "run_request" && grantRecord.kind !== "work_proposal")) {
         throw new ToolRefusal("invalid_ref", "Give the id of the approved run_request or work_proposal this steer belongs to.");
       }
+      // No transport, no record: a steer that cannot reach a pane uses none of the grant (jgwill/Miadi#909).
+      // A run in another account is reached through the host's door to it (jgwill/Miadi#1282).
+      const grantAccount = otherAccountOf(grantRecord.body as Record<string, unknown>, ctx.ownAccount ?? ownAccount());
+      const transport = steeringTransport(grantAccount ? (ctx.accountTmux ?? accountTmux)(grantAccount) : ctx.tmux);
+      if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} The steer is unstarted; no attempt was used.`);
       if (grantRecord.approval_state !== "approved") {
         throw new ToolRefusal("not_approved", `${grantRecord.id} is ${grantRecord.approval_state ?? "not approved"}; a steer needs an approved run's grant or its own human decision.`);
       }
@@ -3399,8 +3421,12 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       let finishSend: () => void = () => {};
       steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
       try {
+      // A run in another account is steered through the host's door, typed at its prompt: its inbox is not on this account (jgwill/Miadi#1282).
+      const steerAccount = otherAccountOf(grantRecord.body as Record<string, unknown>, ctx.ownAccount ?? ownAccount());
       const result = await steerSession(
-        { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}), ...(ctx.wakeRunner ? { wakeRunner: ctx.wakeRunner } : {}) },
+        steerAccount
+          ? { tmux: (ctx.accountTmux ?? accountTmux)(steerAccount), stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) }
+          : { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}), ...(ctx.wakeRunner ? { wakeRunner: ctx.wakeRunner } : {}) },
         { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}), ...(sameWords ? { sameInstructionSent: sameWords.id } : {}) },
       );
       // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).

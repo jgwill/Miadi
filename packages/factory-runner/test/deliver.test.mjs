@@ -224,3 +224,90 @@ test("943: a model on another provider or on a running session is refused throug
   assert.match(readFileSync(join(cfg.queueDir, "refused", "a.md.why"), "utf8"), /would start pi/);
   assert.match(readFileSync(join(cfg.queueDir, "refused", "b.md.why"), "utf8"), /on its own model/);
 });
+
+// A session another local account runs, reached through the host's door (jgwill/Miadi#1282).
+function fakeDoor(account, { sessions = { "t8-connector": "%21" }, status = ["idle"], lands = true } = {}) {
+  const calls = [];
+  let i = 0;
+  let typedText = null;
+  let typedAt = 0;
+  return {
+    account,
+    calls,
+    panes: (name) => (sessions[name] ? [sessions[name]] : []),
+    transcript(pane, limit) {
+      calls.push(["transcript", pane, limit]);
+      const s = status[Math.min(i++, status.length - 1)];
+      const entered = calls.some((c) => c[0] === "enter");
+      return {
+        agent: { status: entered && lands ? "idle" : s, session_id: "5e0dc6a2" },
+        entries: entered && lands && typedText ? [{ role: "human", kind: "prompt", text: typedText, at: new Date(typedAt).toISOString() }] : [],
+      };
+    },
+    type(pane, text) {
+      typedText = text;
+      typedAt = Date.now();
+      calls.push(["type", pane, text]);
+    },
+    enter(pane) {
+      calls.push(["enter", pane]);
+    },
+  };
+}
+
+test("1282: a brief for another account goes through the door to its named session, typed once and proven by the prompt", async () => {
+  const { deliverToAccount, otherAccountOf } = await import("../src/account.js");
+  const door = fakeDoor("jgi");
+  const ok = await deliverToAccount({ name: "t8-connector", briefPath: "/b.md", line: handoffLine, door, stepMs: 1, waitMs: 20 });
+  assert.equal(ok.sent, true, ok.why);
+  assert.equal(ok.account, "jgi");
+  assert.equal(ok.pane, "%21");
+  assert.equal(ok.session_id, "5e0dc6a2");
+  assert.deepEqual(door.calls.filter((c) => c[0] === "type"), [["type", "%21", handoffLine("/b.md")]]);
+
+  const missing = await deliverToAccount({ name: "nowhere", briefPath: "/b.md", line: handoffLine, door: fakeDoor("jgi"), stepMs: 1, waitMs: 20 });
+  assert.match(missing.why, /no tmux session nowhere in account jgi/);
+  const busy = fakeDoor("jgi", { status: ["busy"] });
+  const waited = await deliverToAccount({ name: "t8-connector", briefPath: "/b.md", line: handoffLine, door: busy, readyTimeoutMs: 20, stepMs: 5, waitMs: 20 });
+  assert.match(waited.why, /no idle Claude Code agent in t8-connector of account jgi/);
+  assert.equal(busy.calls.some((c) => c[0] === "type"), false, "nothing is typed into a busy session");
+  const lost = fakeDoor("jgi", { lands: false, status: ["idle"] });
+  const unsent = await deliverToAccount({ name: "t8-connector", briefPath: "/b.md", line: handoffLine, door: lost, stepMs: 1, waitMs: 10, tries: 2 });
+  assert.equal(unsent.sent, false);
+  assert.match(unsent.why, /2 Enters did not submit it/);
+
+  assert.equal(otherAccountOf({ account: "jgi" }, "mia"), "jgi");
+  assert.equal(otherAccountOf({ account: "mia" }, "mia"), null, "the runner's own account takes its own path");
+  assert.equal(otherAccountOf({}, "mia"), null);
+});
+
+test("1282: deliverFile routes an account block through the door, refuses new: there, and keeps the account in the ledger", async () => {
+  const { runnerAccount } = await import("../src/account.js");
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  const file = join(dir, "brief.md");
+  const other = runnerAccount() === "jgi" ? "mia" : "jgi";
+  writeFileSync(file, [
+    `<input to="t8-connector" account="${other}" status="send" record="run_request:a">`,
+    "Carry it out.",
+    "</input>",
+    `<input to="new:fresh" account="${other}" status="send" record="run_request:b">`,
+    "Open a seat there.",
+    "</input>",
+    `<input to="t8-connector" account="Not A User" status="send" record="run_request:c">`,
+    "Bad account.",
+    "</input>",
+  ].join("\n"));
+  const doors = [];
+  const t = fakeTmux(cfg, { sessions: [] });
+  const results = await deliverFile({ file, cfg, t, doorFor: (account) => { const d = fakeDoor(account); doors.push(d); return d; } });
+  const [sent, refused, bad] = results;
+  assert.equal(sent.sent, true, sent.why);
+  assert.equal(sent.account, other);
+  assert.equal(doors.length, 1, "only the existing-session block opens the door");
+  assert.equal(refused.refused, "new_session_in_other_account");
+  assert.deepEqual(t.actions.filter((a) => a[0] === "new-session"), [], "no stand-in seat opens on the runner's account");
+  assert.match(bad.why, /not a local account name/);
+  const ledger = readLedger(cfg.ledger);
+  assert.equal([...ledger.values()].filter((e) => e.account === other).length, 1);
+});

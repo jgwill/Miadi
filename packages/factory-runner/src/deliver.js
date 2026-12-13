@@ -2,6 +2,9 @@
 //
 //   to="<tmux session>"  one typed line, once its Claude Code agent is idle and the pane guard
 //                        (if configured) says nobody is typing
+//   to="<session>" account="<user>"
+//                        a session another local account runs: the same line, through the host's door to
+//                        that account (./account.js, jgwill/Miadi#1282). A new session is never opened there.
 //   to="new:<name>"      a new tmux session <name> opens in cwd, the launcher for the brief's
 //                        provider starts (Claude Code with --remote-control <name>, and --model
 //                        when the brief names one), and once its record says Remote Control is
@@ -17,6 +20,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { basename, dirname, join } from "node:path";
 
 import { adapterInPane } from "./adapters.js";
+import { accountDoor, deliverToAccount, otherAccountOf, runnerAccount } from "./account.js";
 import { parseBlocks, validateBrief } from "./brief.js";
 import { agentRecord, lineInTranscript, waitIdle, waitRemoteControl } from "./claude.js";
 import { expandHome } from "./config.js";
@@ -193,7 +197,7 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
  * may be async; a consumer passes its own (a readiness check, say). Returns one result per block
  * considered; a block already in the ledger, or whose status is not send or ready, is skipped.
  */
-export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLine, dry = false, t = tmux }) {
+export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLine, dry = false, t = tmux, doorFor = accountDoor }) {
   const done = readLedger(cfg.ledger);
   const results = [];
   for (const block of parseBlocks(readFileSync(file, "utf8"))) {
@@ -210,6 +214,12 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
     const { send, why, ...extra } = await gate(block);
     if (!send || dry) {
       results.push({ line: block.line, to, sent: false, why: dry && send ? "dry run: would send" : why });
+      continue;
+    }
+    // A block for another local account reaches that account's own session through the host's door (jgwill/Miadi#1282).
+    const account = otherAccountOf(block.attrs);
+    if (account && valid.target.kind === "new") {
+      results.push({ line: block.line, to, record: block.attrs.record, account, sent: false, refused: "new_session_in_other_account", why: `a new session opens in the runner's own account (${runnerAccount()}); a brief for account ${account} names a session already running there` });
       continue;
     }
     let launcher = null;
@@ -238,7 +248,9 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
     const outcome =
       valid.target.kind === "new"
         ? await openNew({ name: valid.target.name, cwd: expandHome(block.attrs.cwd) || cfg.defaultCwd, launcher, attrs: block.attrs, briefPath, line, cfg, t })
-        : await deliverToExisting({ name: valid.target.name, briefPath, line, cfg, t });
+        : account
+          ? await deliverToAccount({ name: valid.target.name, briefPath, line, door: doorFor(account) })
+          : await deliverToExisting({ name: valid.target.name, briefPath, line, cfg, t });
     const entry = { key, at: new Date().toISOString(), file, line: block.line, to, status, type: block.attrs.type, record: block.attrs.record, brief: briefPath, rule: why, ...extra, ...outcome };
     if (outcome.sent) appendLedger(entry, cfg.ledger);
     results.push(entry);

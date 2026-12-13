@@ -37,6 +37,8 @@ export interface MissionSession {
    */
   association: "factory_receipt" | "signed_ref" | "brief_target" | "named";
   session: string;
+  /** The local account whose tmux server holds the session, when it is not the factory's own (jgwill/Miadi#1282). */
+  account?: string;
   live: "running" | "absent" | "unknown";
   /** Busy or idle is the seat's turn state, never completion. */
   activity?: "busy" | "idle" | "unknown";
@@ -246,6 +248,8 @@ export interface MissionStatusDeps {
   projectOf: (record: ConnectorRecord) => RequestProjection | null;
   /** Live tmux session names, when the host can list them (write tier only). */
   tmuxSessions?: () => string[];
+  /** The sessions of another local account, read through the host's door (jgwill/Miadi#1282). Absent, such a session is unknown. */
+  accountSessions?: (account: string) => string[];
   /** Read-only peek: is the named session's pane mid-turn? The pane id when the binding names one, else the first pane. (write tier only.) */
   paneBusy?: (session: string, paneId?: string) => "busy" | "idle" | "unknown";
   /** Where one steer stands, read from the runtime's inbox and the session's transcript (write tier only). */
@@ -542,8 +546,11 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const sessions: MissionSession[] = [];
   // A lister that fails says nothing: unknown, never absent (#922 R10).
   let live: Set<string> | undefined;
+  // A run in another account is looked for on that account's server; the factory's panes say nothing of it.
+  const account = str((record.body as Record<string, unknown>).account) || undefined;
+  const ownPanes = !account;
   try {
-    live = deps.tmuxSessions ? new Set(deps.tmuxSessions()) : undefined;
+    live = account ? (deps.accountSessions ? new Set(deps.accountSessions(account)) : undefined) : deps.tmuxSessions ? new Set(deps.tmuxSessions()) : undefined;
   } catch {
     live = undefined;
   }
@@ -585,7 +592,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
       binding_reason = `The receipt names ${rc.tmux_session} ${rc.pane_id ?? ""}, but the registry places session ${rc.session_id} in ${str(reg.tmux_session) || "(none)"} ${str(reg.pane_id)}.`.replace(/\s+/g, " ");
     }
     const inTmux = live ? live.has(rc.tmux_session) : undefined;
-    const paneThere = inTmux && rc.pane_id && deps.panePresent ? deps.panePresent(rc.tmux_session, rc.pane_id) : undefined;
+    const paneThere = inTmux && rc.pane_id && ownPanes && deps.panePresent ? deps.panePresent(rc.tmux_session, rc.pane_id) : undefined;
     const liveState: MissionSession["live"] = live ? (inTmux && paneThere !== false ? "running" : "absent") : reg ? "running" : "unknown";
     if (inTmux && paneThere === false) {
       binding_reason += ` Pane ${rc.pane_id} is no longer in ${rc.tmux_session}; the seat was replaced or restored.`;
@@ -595,12 +602,13 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     const activity: MissionSession["activity"] | undefined =
       binding === "verified" && (regStatus === "busy" || regStatus === "idle")
         ? regStatus
-        : liveState === "running" && deps.paneBusy
+        : liveState === "running" && ownPanes && deps.paneBusy
           ? deps.paneBusy(rc.tmux_session, rc.pane_id)
           : undefined;
     sessions.push({
       association: "factory_receipt",
       session: rc.tmux_session,
+      ...(account ? { account } : {}),
       ...(rc.session_id ? { session_id: rc.session_id } : {}),
       ...(rc.pane_id ? { pane_id: rc.pane_id } : {}),
       delivered_at: rc.at,
@@ -647,8 +655,9 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     sessions.push({
       association,
       session,
+      ...(account ? { account } : {}),
       live: live ? (live.has(session) ? "running" : "absent") : "unknown",
-      ...(deps.paneBusy && live?.has(session) ? { activity: deps.paneBusy(session), activity_source: "pane_peek" as const } : {}),
+      ...(ownPanes && deps.paneBusy && live?.has(session) ? { activity: deps.paneBusy(session), activity_source: "pane_peek" as const } : {}),
     });
   };
   if (typeof briefTo === "string" && briefTo) addSession(briefTo.replace(/^new:/, ""), "brief_target");
