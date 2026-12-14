@@ -127,9 +127,13 @@ import {
   contentOf,
   isIntention,
   missionOf,
+  chartWithMissions,
   liveMissionOf,
   missionEnd,
+  missionRecordOf,
   missionsOf,
+  readStewardship,
+  stewardRecordOf,
   parentRefusal,
   readChart,
   revisionsOf,
@@ -2155,6 +2159,12 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
   const intentionOut = (r: ConnectorRecord & { body: IntentionBody }) => {
     const revisions = revisionsOf(r.id, ledger.all());
     const mission = liveMissionOf(r.id, all());
+    const sessionOf = (id: string) => {
+      const receipt = receiptsForRecord(receipts(), id).find((x) => x.session_id);
+      return receipt?.session_id ? { sessionId: receipt.session_id, ...(receipt.tmux_session ? { tmux: receipt.tmux_session } : {}) } : undefined;
+    };
+    // The steward and the Missions as the stc contract holds them (contract version 2, @medicine-wheel/ontology-core 0.32.0).
+    const charted = chartWithMissions(r.body, missionsOf(r.id, all()).map((m) => missionRecordOf(m, all(), sessionOf)));
     return {
       id: r.id,
       version: revisions.length,
@@ -2164,7 +2174,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       parent: r.body.parent,
       children: [...intentionsById().values()].filter((x) => x.body.parent === r.id).map((x) => ({ id: x.id, label: x.body.label, state: x.body.state })),
       // Read back through the stc contract's own readers, so what is shown is what COAIA and the wheel would read.
-      chart: { id: r.body.chart_id, ...readChart(r.body), records: r.body.chart },
+      chart: { id: r.body.chart_id, ...readChart(r.body), ...readStewardship(charted, r.body.chart_id), problems: chartProblems(charted), records: r.body.chart },
       // The one live Mission; those that ended (declined, or closed by their final report) stay in missions.
       mission: mission ? missionBrief(mission) : null,
       missions: missionsOf(r.id, all()).map(missionBrief),
@@ -2173,9 +2183,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     };
   };
   /** The chart an intention's content makes, refused unless it conforms to the stc contract. */
-  const conformingChart = (id: string, content: IntentionContent, at: string, createdAt: string, map: Map<string, ConnectorRecord & { body: IntentionBody }>) => {
+  const conformingChart = (id: string, content: IntentionContent, at: string, createdAt: string, map: Map<string, ConnectorRecord & { body: IntentionBody }>, steward: IntentionBody["steward"]) => {
     const parent = content.parent ? map.get(content.parent) : undefined;
-    const chart = chartRecords(id, content, at, parent ? readChart(parent.body).level : null, createdAt);
+    const chart = chartRecords(id, content, at, parent ? readChart(parent.body).level : null, createdAt, stewardRecordOf(steward));
     const problems = chartProblems(chart);
     if (problems.length) throw new ToolRefusal("invalid_chart", "This intention's chart does not conform to the stc contract (@medicine-wheel/ontology-core/stc-contract).", { problems });
     return chart;
@@ -2251,7 +2261,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         ...content,
         steward: { person_id: person.id, name: person.name },
         chart_id: chartIdOf(id),
-        chart: conformingChart(id, content, at, at, map),
+        chart: conformingChart(id, content, at, at, map, { person_id: person.id, name: person.name }),
         provisional: PROVISIONAL,
       };
       ledger.append({
@@ -2351,7 +2361,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const body: IntentionBody = {
         ...live.body,
         ...next,
-        chart: conformingChart(a.id, next, at, live.created_at, map),
+        chart: conformingChart(a.id, next, at, live.created_at, map, live.body.steward),
         ...(a.reason ? { revision_reason: a.reason } : {}),
       };
       if (!a.reason) delete body.revision_reason;
