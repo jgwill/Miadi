@@ -135,7 +135,9 @@ function TideDocsPage() {
           <p className="text-sm leading-6 text-neutral-400">
             Install the runtime with <C>sudo apt install miadi-tide</C>, the package the orchestration kit
             ships: it carries <C>/usr/bin/tide</C> and the daemon&apos;s units, and{" "}
-            <C>tide service install --now</C> turns them on.
+            <C>tide service install --now</C> turns them on: the daemon, the store prune timer and the
+            agents-return timer. <C>miadi-terminal enable restore</C> (package <C>miadi-terminal</C>) does
+            the same and also makes tmux start and restore its sessions at boot.
           </p>
         </section>
 
@@ -179,9 +181,29 @@ function TideDocsPage() {
             tmux saves every 15 minutes with the visible screens. Every Claude session writes a binding
             line with its pane. The daemon records the agent in each pane. When tmux restores, its hook
             runs <C>tide agents restore</C>: agents that were running come back with their launch alias
-            and resume flag, 10 seconds apart, and agents that had exited get their command typed without
-            Enter. Try it without touching anything: <C>tide agents restore --dry-run --force</C>
-            (ironsilk 0.9.35 or later).
+            and resume flag, 10 seconds apart, in this order:
+          </p>
+          <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-neutral-300">
+            <li>the standing duties, such as the mail watch;</li>
+            <li>
+              the sessions a person steered in the 24 hours before the cut, at most 6, those that were
+              working first;
+            </li>
+            <li>the person&apos;s unsent drafts, typed back at their prompts without Enter;</li>
+            <li>the other agents that were working: cut off mid-turn, busy or running a shell;</li>
+            <li>
+              after <C>MIADI_TIDE_IDLE_DELAY_SECONDS</C> (300 by default), the agents that were idle, so the
+              working ones finish their turn first.
+            </li>
+          </ol>
+          <p className="text-sm leading-6 text-neutral-300">
+            A session cut off mid-turn is told what it was doing. An agent that had exited gets a note on
+            its pane, and a session with no message for 7 days stays down until{" "}
+            <C>tide agents recovery open</C>. Every minute <C>tide-agents-return.timer</C> brings back a
+            session cut while tmux kept running and answers the folder trust prompt a resumed session&apos;s
+            own command line already answered. Set the <C>MIADI_TIDE_*</C> values in{" "}
+            <C>/etc/miadi/miadi.env</C>. Try it without touching anything:{" "}
+            <C>tide agents restore --dry-run --force</C> (ironsilk 0.9.112 or later).
           </p>
         </section>
 

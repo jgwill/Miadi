@@ -296,10 +296,28 @@ command line and launch alias, read from the pane's process tree,
 `/src/_sessiondata/data/terminal_bindings.jsonl`. `agents restore` reads the
 last snapshot from before the running tmux server started. Agents that were
 running are relaunched with their launch alias and `--resume <id>`, 10 seconds
-apart, most recently active first, while 16 GiB of memory stays available.
-Agents that had exited get their command typed without Enter. Claude and hermes
+apart, while 16 GiB of memory stays available, in this order:
+
+1. the standing duties (`tide agents duty list`);
+2. the first wave: the sessions a person steered in the 24 h before the cut, at most 6
+   (`MIADI_TIDE_FIRST_WAVE`), those that were working first;
+3. the person's unsent drafts, typed back at their prompts;
+4. the other agents that were working: cut off mid-turn, busy, running a shell or waiting;
+5. after `MIADI_TIDE_IDLE_DELAY_SECONDS` (`--idle-delay`, default 300, 0 for no wait), the agents
+   that were idle, so the working ones finish their turn first.
+
+A session cut off mid-turn is told what it was doing. An agent that had exited
+gets a note on its pane (`tide agents resume` brings it back), and a session with
+no message for 7 days stays down (`tide agents recovery list`). Claude and hermes
 resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
-(jgwill/Miadi#691, jgwill/gaia#89).
+(jgwill/Miadi#691, jgwill/gaia#89, jgwill/Miadi#1285). The boot hook reads
+`/etc/miadi/miadi.env`, so the `MIADI_TIDE_*` settings can be set there.
+
+`tide-agents-return.timer` runs `tide agents return --run` every minute. It brings back a
+session cut mid-work while tmux kept running, and once the boot restore is over, a session no
+restore brought back. It answers the trust prompt Claude Code shows a resumed session for an
+`--add-dir` folder, when the session's own command line names that folder. A seat the restore
+relaunched that meets a usage limit is told to continue once the limit resets.
 
 ### Drafts (unsent lines at a shell prompt)
 
@@ -324,7 +342,9 @@ issues, team). A `mctgo` draft's words travel only in `tide.draft.versioned`, wr
 text differs from its last version and it parks or is sent (Episode 548, D1 and D2). The actor
 is `MIADI_ACCOUNT_PERSON` once the account is bound (`~/.miadi/person.env`), else `user@host`. After tmux restarts, `tide agents restore` types each draft back at the prompt
 of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
-the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
+the session when the tmux save missed it. A draft waits up to 120 s for a login shell still
+starting. Until the restore types it back, the old draft on the screen tmux restored is not
+read as a new draft (jgwill/Miadi#1285). The prompt is `user@host:path$ ` with optional `(env)`
 prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
 
 The drafting session is on the team its `mctgo` line names. When the line names a team and the
