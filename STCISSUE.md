@@ -13165,3 +13165,3238 @@ Guillaume, dictated 2026-11-07, about to approve two reviews through the connect
 
 > I think that there's something that needs to be there for relating to your session, or who was involved and what's the relationship with the ceremony. [...] I don't know if it's called a chain of accountability. [...] it's being capable of coming back to your session from the actual review, which basically, if it mentions in the description the different episode and all these things, that should be
 
+
+## issue #1107 - Our submodules take upstream work and keep our commits, by a skill each session improves
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T12:59:08Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1107
+
+### Current Reality
+## Context
+
+Measured on 2026-11-27 on `main`:
+
+| submodule | points at | pinned | upstream |
+|---|---|---|---|
+| `llms` | jgwill/llms-txt (ours) | f3432d45 | 31 commits newer |
+| `runtime/hermes-agent` | NousResearch/hermes-agent (upstream) | 13ce0c5c | release v0.23.4 is 52342 commits newer |
+| `runtime/swarmclaw` | swarmclawai/swarmclaw (upstream) | ed38ba53 | no newer commit |
+| `runtime/plannotator-tui` | miadisabelle/mia-plannotator-tui (our fork) | c767dcb1 | plannotator v0.12.1 is newer, 
+
+
+## issue #1107 - Our submodules take upstream work and keep our commits, by a skill each session improves
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T13:55:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1107
+
+### Current Reality
+## Context
+
+Measured on 2026-11-27 on `main`:
+
+| submodule | points at | pinned | upstream |
+|---|---|---|---|
+| `llms` | jgwill/llms-txt (ours) | f3432d45 | 31 commits newer |
+| `runtime/hermes-agent` | NousResearch/hermes-agent (upstream) | 13ce0c5c | release v0.23.4 is 52342 commits newer |
+| `runtime/swarmclaw` | swarmclawai/swarmclaw (upstream) | ed38ba53 | no newer commit |
+| `runtime/plannotator-tui` | miadisabelle/mia-plannotator-tui (our fork) | c767dcb1 | plannotator v0.12.1 is newer, 
+
+
+## issue #1108 - The factory receives every webhook platform.claude.com sends, verified and kept in its event ledger
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T19:50:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1108
+
+### Current Reality
+## Context
+
+- The Claude Console (platform.claude.com → Manage → Webhooks) offers 38 event types to subscribe to for what the factory runs there: session lifecycle (`session.status_run_started`, `session.status_rescheduled`, `session.status_idled`, `session.status_terminated`), threads (`session.thread_created`, `session.thread_idled`, `session.thread_terminated`), `session.outcome_evaluation_ended`, `session.budget_reached`, `session.updated`, `session.deleted`, `vault.*` (3), `vault_creden
+
+
+## issue #1108 - The factory receives every webhook platform.claude.com sends, verified and kept in its event ledger
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T19:50:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1108
+
+### Current Reality
+## Context
+
+- The Claude Console (platform.claude.com → Manage → Webhooks) offers 38 event types to subscribe to for what the factory runs there: session lifecycle (`session.status_run_started`, `session.status_rescheduled`, `session.status_idled`, `session.status_terminated`), threads (`session.thread_created`, `session.thread_idled`, `session.thread_terminated`), `session.outcome_evaluation_ended`, `session.budget_reached`, `session.updated`, `session.deleted`, `vault.*` (3), `vault_creden
+
+
+## issue #1110 - Swarm container: the factory inside it, and the swarm's own working clone
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T19:58:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1110
+
+### Current Reality
+The SwarmClaw container (`swarmclaw-swarmclaw-1`, `runtime/swarmclaw-miadi`) now runs the factory's tide and session continuity. This issue holds the next step: how the swarm works inside its own copy of the environment and the repository. Follows jgwill/Miadi#626.
+
+## What landed (first pass, 2026-11-27)
+
+- **Session continuity without systemd.** `miadi-swarm-tmux`, started by the entrypoint, does what `miadi-terminal enable restore` turns on with systemd on a host. At start, tmux restores its 
+
+
+## issue #1108 - The factory receives every webhook platform.claude.com sends, verified and kept in its event ledger
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T20:08:04Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1108
+
+### Current Reality
+## Context
+
+- The Claude Console (platform.claude.com → Manage → Webhooks) offers 38 event types to subscribe to for what the factory runs there: session lifecycle (`session.status_run_started`, `session.status_rescheduled`, `session.status_idled`, `session.status_terminated`), threads (`session.thread_created`, `session.thread_idled`, `session.thread_terminated`), `session.outcome_evaluation_ended`, `session.budget_reached`, `session.updated`, `session.deleted`, `vault.*` (3), `vault_creden
+
+
+## issue #1111 - Every webhook the factory receives arrives at /api/webhooks/<provider>/<source>, one door per source
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T20:16:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1111
+
+### Current Reality
+## Context
+
+The Miadi app receives pushes from outside senders at 15 routes, named in 9 different ways (surveyed 2026-11-27, `rispecs/webhook-endpoints/01-reverse-engineer.md`):
+
+| sender | route today | authenticated by |
+|---|---|---|
+| GitHub, repository webhooks | `/api/workflow/webhook` | `X-Hub-Signature-256` |
+| GitHub, organization webhooks | `/api/workflow/webhook/org/[org]` | per-org secret `GITHUB_ORG_WEBHOOK_SECRET_<ORG>` |
+| GitHub, a second registration witnessed as ceremony | `/ap
+
+
+## issue #1111 - Every webhook the factory receives arrives at /api/webhooks/<provider>/<source>, one door per source
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T20:16:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1111
+
+### Current Reality
+## Context
+
+The Miadi app receives pushes from outside senders at 15 routes, named in 9 different ways (surveyed 2026-11-27, `rispecs/webhook-endpoints/01-reverse-engineer.md`):
+
+| sender | route today | authenticated by |
+|---|---|---|
+| GitHub, repository webhooks | `/api/workflow/webhook` | `X-Hub-Signature-256` |
+| GitHub, organization webhooks | `/api/workflow/webhook/org/[org]` | per-org secret `GITHUB_ORG_WEBHOOK_SECRET_<ORG>` |
+| GitHub, a second registration witnessed as ceremony | `/ap
+
+
+## issue #1108 - The factory receives every webhook platform.claude.com sends, verified and kept in its event ledger
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T20:18:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1108
+
+### Current Reality
+## Context
+
+- The Claude Console (platform.claude.com → Manage → Webhooks) offers 38 event types to subscribe to for what the factory runs there: session lifecycle (`session.status_run_started`, `session.status_rescheduled`, `session.status_idled`, `session.status_terminated`), threads (`session.thread_created`, `session.thread_idled`, `session.thread_terminated`), `session.outcome_evaluation_ended`, `session.budget_reached`, `session.updated`, `session.deleted`, `vault.*` (3), `vault_creden
+
+
+## issue #1112 - A screenwalk's record lives in a registry of its own and reaches episodes only by relation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T21:30:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1112
+
+### Current Reality
+## Context
+
+Guillaume, 2026-11-27: "Screen walks at the root level should be stored not inside of an episode in itself but have a relationship with an episode. So at the beginning we designed something not the right way."
+
+- All 29 screenwalk registrations are stored in one episode: `miadi-chronicle/2026-11-14-episode-257-shared-spark-the-album-of-two-creators-who-share-sparks/captures/screenwalk-<id>/registration.json`, each with a `screenwalk.json` beside it. All are `miadi.screenwalk-registra
+
+
+## issue #1112 - A screenwalk's record lives in a registry of its own and reaches episodes only by relation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-27T21:31:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1112
+
+### Current Reality
+## Context
+
+Guillaume, 2026-11-27: "Screen walks at the root level should be stored not inside of an episode in itself but have a relationship with an episode. So at the beginning we designed something not the right way."
+
+- All 29 screenwalk registrations are stored in one episode: `miadi-chronicle/2026-11-14-episode-257-shared-spark-the-album-of-two-creators-who-share-sparks/captures/screenwalk-<id>/registration.json`, each with a `screenwalk.json` beside it. All are `miadi.screenwalk-registra
+
+
+## issue #1113 - A Code Mode session reads in the cockpit and the capture as the scripts it ran and the calls each made
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T11:51:36Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1113
+
+### Current Reality
+## Context
+
+Measured 2026-11-28 in a Code Mode seat (tmux `t8-ensure-codemode-session-observable-cockpit-2611280637`, session `3623a66e-66f8-4beb-9199-ad542621ef4d`, kit plugin miadi-session-observability 0.1.55, Claude Code 2.1.332).
+
+What the capture already holds:
+
+- Every call a REPL script makes (`$`, `file()`, `write()`, `edit()`, `tools.*`) fires PreToolUse and PostToolUse as its own tool (Bash, Read, Write, Edit, mcp__…) with a `tool_use_id` of the form `repl_<uuid>`. The guards apply 
+
+
+## issue #1114 - Code Mode tool use: a foundations survey and three RISE specifications of its uses in the factory
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T11:52:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1114
+
+### Current Reality
+## Context
+
+Since jgwill/Miadi#1081 and jgwill/Miadi#1082, factory seats start in Claude Code's Code Mode (`mctgocm`, `mctshcm`, `mctdraftcm` in `scripts/fn_miadi.sh`, and New session in the cockpit). In Code Mode an agent has two tools, `REPL` and `Poll`: it writes a JavaScript script, and every shell command, file read, edit and MCP call happens inside that script, as calls the harness records one by one (`repl_<uuid>` ids, measured in jgwill/Miadi#1113).
+
+The factory holds no survey of this w
+
+
+## issue #1117 - The three review skills move to jgwill/dotagents — removal from packages/review-service/skills and factory instruction updates
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T15:53:41Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1117
+
+### Current Reality
+## What this issue holds
+
+The three review skills — `miadi-review`, `miadi-review-academic-fields`, `miadi-review-internal-usage` — are leaving this repository. Their new location is `jgwill/dotagents` (under `skills/`).
+
+**Companion issue:** jgwill/dotagents#43 — https://github.com/jgwill/dotagents/issues/43 — holds the migration from the receiving side. This issue exists so the work in the two repositories stays in explicit relationship, as directed by Guillaume (2026-11-28): one issue
+
+
+## issue #1119 - Tide cockpit reads a Code Mode session as finished while its dispatched script is still running
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T22:10:38Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1119
+
+### Current Reality
+## Observed
+
+On 2026-11-28, a factory session launched from the Tide cockpit in Code Mode (session `t8-dmdf-spec-upgrade-261128-2611281636`, Opus 5.5, Code Mode on) was reported as having finished its work while the agent was in fact still working. The cockpit's view of a Code Mode session's state concludes completion for a session whose dispatched script is still running.
+
+Guillaume's observation from the cockpit, watching that session's output land: the output appears in the cockpit when the a
+
+
+## issue #1120 - A pane whose draft became a session still states "No agent known yet": the pane's session frame has no draft dimension
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T23:54:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1120
+
+### Current Reality
+## Observed
+
+On 2026-11-28, Guillaume sent a parked draft himself from the Tide cockpit (draft `2d49e82e`, the docs-smcraft draft) in pane %260 of session `mctgo-2611280829-t1-docs-smcraft-2611280834`. The draft became a new tmux session, `t1-docs-smcraft-2611280829` (agent miadia2; primer `/home/mia/.miadi/primers/t1-docs-smcraft-2611280829-20261128215853.md`). Observed at 17:13, the drafting pane's own "Session state" box still read:
+
+- "No agent known yet"
+- "why a shell, or an agent still st
+
+
+## issue #1121 - Full screen on a tablet: the expanded pane stops partway down the screen and the list shows beneath it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-28T23:54:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1121
+
+### Current Reality
+## Observed
+
+On 2026-11-28, Guillaume opened a pane in full screen in the Tide cockpit on his iPad (Safari, over his tailnet address): pane %263 of session `mctgo-2611281033-t4-miao-status-stories-2611281038` (T4), expanded with the header's full-screen control. The pane holds a draft, shown as the pane's screen.
+
+The expanded pane does not use the screen. Its text area ends partway down; the session-state strip, the Message composer and the key row all sit in the upper portion of the screen; an
+
+
+## issue #1123 - The Tide composer's unsent text belongs to the pane it was typed for
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-29T00:33:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1123
+
+### Current Reality
+## Context
+
+On 2026-11-28 at 00:25 UTC, Guillaume was writing a message for one session on the web. The view he was in was replaced by another session, `t8-tide-cockpit-fixes-261128-2611281856` (pane %268, the seat working on jgwill/Miadi#1119, jgwill/Miadi#1120 and jgwill/Miadi#1121). His message was delivered to that session. He told the seat it was not for it, and the seat did not act on its content.
+
+What the code shows (`components/tide/pane-inspector.tsx` on `main`):
+
+- The pane-change eff
+
+
+## issue #1123 - The Tide composer's unsent text belongs to the pane it was typed for
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-29T00:33:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1123
+
+### Current Reality
+## Context
+
+On 2026-11-28 at 19:25 EST (00:25 UTC on the 29th), Guillaume was writing a message for one session on the web. The view he was in was replaced by another session, `t8-tide-cockpit-fixes-261128-2611281856` (pane %268, the seat working on jgwill/Miadi#1119, jgwill/Miadi#1120 and jgwill/Miadi#1121). His message was delivered to that session. He told the seat it was not for it, and the seat did not act on its content.
+
+What the code shows (`components/tide/pane-inspector.tsx` on `main`)
+
+
+## issue #1124 - A ceremony lists the sessions that take part in it: scenarios replayed against the participation machine, a first slice of two fields and one door, and a specification drafted from the drawings
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-29T00:52:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1124
+
+### Current Reality
+## Context
+
+Episode 583 (miadi-chronicle://583) holds one stateloom system, `diagrams/sessions-in-a-ceremony.sysdf.json`: an entity-relationship diagram, the state machine `SessionParticipation` and two scenarios. It was drawn on 2026-11-28 from Guillaume's request and from his README status notes, committed as jgwill/miadi-orchestration-kit@0f445cf. jgwill/miadi-orchestration-kit#170 tracks the first drawings and the kit's side. This issue follows the scenarios into the doors and the specificat
+
+
+## issue #1125 - A participant who reads an episode on a host that runs no connector sees the comments published on it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-29T01:04:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1125
+
+### Current Reality
+Kind: feature request (KT6: the outcome cannot be reached today)
+
+Opened by the session of the episode comments mission (Claude Code, Fable 5.2, session 8580affa) on 2026-11-29, while checking at Guillaume's request whether the work of jgwill/Miadi#1093 is merged and running. The issue decision model answered `open_new` (`isd-20261129010335992`, Jev 0.66, kind finding 0.80): no open issue tracks a second host.
+
+## Context
+
+**Who cannot do what today.** A person who reads an episode on Jerry's si
+
+
+## issue #1126 - A sent draft stays sent when an Enter on the empty prompt follows it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-29T03:21:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1126
+
+### Current Reality
+## Context
+
+On 2026-11-28, Guillaume sent draft 3e1cea6e0e3c from pane %263 (session `mctgo-2611281033-t4-miao-status-stories-2611281038`). Its `mctgo` line ran and started session `t4-miao-status-stories-2611281033`. mctgo's report names the primer `…-20261128231909.md`, written at 23:19:09 UTC. Tide's draft log (`~/.miadi/navigator/drafts/events.jsonl`) has no `tide.draft.sent` for it. Its last events are `tide.draft.versioned` at 23:08:51 UTC and `tide.draft.cleared` at 23:19:35 UTC. The dr
+
+
+## issue #1129 - 2026-11-29 — Decomposition day: the dance recording, Episode 583, the Tide releases, Eury continuity, and the Story Architect
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:11:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1129
+
+### Current Reality
+A report and a set of proposals for one day's work, opened at Guillaume's request. Each thread below has its own child issue; this parent holds the shape of the day and how the threads relate.
+
+**What happened today**
+
+1. **A recording from the dance was transcribed and decomposed.** A 21:43 recording offered at the dance ceremony was transcribed verbatim and worked, in cycles, into six lines of work, each now a subgoal with expected results: a personal talking circle inside the user's own accou
+
+
+## issue #1130 - The dance recording (2026-11-29) — transcription, decomposition, six lines of work
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:11:57Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1130
+
+### Current Reality
+Parent: #1129
+
+A 21:43 recording Guillaume offered at the dance (2026-11-29, ~10:00) was transcribed verbatim (full coverage, no disputed boundaries) and decomposed in cycles. First, what relates to the Tide cockpit was abstracted; then the lines of work, one subgoal each under the top-level goal "The dance recording — transcription and decomposition into lines of work":
+
+- **L1 — A personal talking circle inside the user's own account.** The /me circle; personal diary entries live there; me
+
+
+## issue #1131 - Tide runtime: draft-sent fix merged and released (PR #1127); #1119/#1120/#1121/#1123 await device read-backs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:15:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1131
+
+### Current Reality
+Parent: #1129
+
+The quality pass on yesterday's cockpit fixes found why draft 3e1cea6e had been recorded "cleared" with no `tide.draft.sent` event: an Enter on an empty prompt made the most recent prompt line empty, so the runtime found no command line and closed the draft silently. The fix takes the most recent prompt line that holds a command.
+
+- Issue #1126 opened for the gap; **closed** with the merge.
+- **PR #1127 merged** 2026-11-29 10:33 EST, merge commit 2162451768f1dde5c1022c1dd1767a1d1e
+
+
+## issue #1132 - Episode 583 — phased plan, and two corrections to RS1–RS5 from the dance recording
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:20:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1132
+
+### Current Reality
+Parent: #1129 · Follow-up issue: #1124 · Session issue (kit): jgwill/miadi-orchestration-kit#170
+
+The T4 session's Episode 583 ("Sessions take their place in a ceremony", miadi-chronicle://583) carries an ERD and a state machine relating sessions to ceremonies, five questions, and five recommended resolutions RS1–RS5 — undecided, not applied in the drawings. A phased plan was drafted and walked through on 2026-11-29:
+
+1. The decisions are taken in the circle.
+2. The first slice: A5 + A7 (t
+
+
+## issue #1133 - ASGO/ASCO — session handles and notifications on eury; two videos reviewed; one verification gap
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:20:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1133
+
+### Current Reality
+Parent: #1129
+
+Documented overnight 2026-11-28→29 by Gérico and Sugi (email to the team, with a ~13-minute audio presentation): **ASGO (Claude) and ASCO (Codex)** — each launched session writes its handle into a registry (`~/.miadi/session-registry.jsonl` on eury) and pushes Sugi an email notification; she verifies the session, then opens a dedicated thread per session to pilot it. The factory's hosts map (skills/miadi-hosts) now names ASGO and ASCO as the way eury announces its sessions.
+
+
+## issue #1134 - Eury continuity session (draft 2a2ce09e) — consolidation of a day's sessions, and the Chronicle gap
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:22:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1134
+
+### Current Reality
+Parent: #1129
+
+Witnessed 2026-11-29 ~18:53 on miadi.gmusicassembly.com — the first time the factory on Jerry's side (eury) was reachable from Iggy's browser, after Guillaume signed in on that host himself. Draft **2a2ce09e**, parked at v5, not flagged ready, still being composed; it would start `eury-t1-fable-continuity-2611291829` (T1, Code Mode, Fable 5.2) from /usr/local/src/mightyeagle.
+
+The draft's intent, in substance: ensure continuity for work done today in the cloud — expecting a ne
+
+
+## issue #1135 - Story Architect foundational package — prototype located and mapped; a follow-up prompt for v0 proposed
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T00:23:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1135
+
+### Current Reality
+Parent: #1129 · Decomposition child: #1130 (L4)
+
+The dance recording named a Story Architect prototype upstream of the NCP Studio but no repository. Guillaume's T8 draft 356e550e (witnessed live, v6→v7, still being written) names it: **miadisabelle/story-architect-foundational-package**, brought back to life at /src/story-architect-foundational-package, intentions recorded in the factory's config/stc-workspaces.json, published at **https://v0-story-architect-foundational-pac.vercel.app/** —
+
+
+## issue #1137 - Interpretation — a layer between the capture and what is built from it (2026-11-29)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T01:41:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1137
+
+### Current Reality
+# Interpretation — a layer between the capture and what is built from it (2026-11-29)
+
+Opened by Iggy, at Guillaume's request, and signed by her. Parent of the day: #1129.
+
+## What happened
+
+This morning Guillaume danced at a ceremony and recorded it — a movement capture: movement first, words carried on it, 21 minutes 43 seconds. He directed that the recording be transcribed verbatim and decomposed, carefully, into lines of work. That work ran all day (the decomposition is #1130).
+
+This aft
+
+
+## issue #1138 - The factory knows which sessions stand in each ceremony, and names drafts, standing seats, companions and elders as kinds of session
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T03:29:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1138
+
+### Current Reality
+<!-- miadi-seat:gaia-t1-mino-2611292145 -->
+## Context
+
+The session inventory now records where a session stands (miadisabelle/workspace#73): `ceremonial_relations[]` names each ceremony of each talking circle of the session's episodes, and `chart_steps[]` names the chart action step it worked on. `inventory.mjs relate` (jgwill/miadi-orchestration-kit@86e7444) reads them from the factory's own doors:
+
+- `GET /api/chronicle/episodes/<n>` for the episode's dated path,
+- `GET /api/ceremony/list?epi
+
+
+## issue #1140 - Pin the external GitHub Actions used by factory workflows
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T04:22:21Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1140
+
+### Current Reality
+The three checked-in workflows resolve external actions through moving major-version tags. This makes the code selected by a workflow change independently of repository review. Pin the current upstream revisions and arrange reviewable updates. Verify each revision against the action owner's repository and preserve the existing workflow triggers and inputs.
+
+Related to #263, #657 and #666. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+
+
+## issue #1141 - Keep manual foundations releases on the main release branch
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T04:22:31Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1141
+
+### Current Reality
+The foundations publish workflow limits push events to main. Its manual trigger lets a maintainer select a ref, and the publish job currently checks only the repository opt-in. Apply the main-branch condition to the job for both entry points, keep manual releases available on main, and document the independent deployment protection maintainers can configure before enabling publishing.
+
+Related to #547, #263 and #657. [GitHub deployment environments](https://docs.github.com/en/actions/concepts/wo
+
+
+## issue #1142 - Apply the browser request policy to identity session changes
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T04:22:31Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1142
+
+### Current Reality
+Browser sign-in, registration and sign-out should follow one explicit request policy before any identity lookup, invitation change or session cookie update. Align these handlers with the portal's JSON browser client and cover supported requests and early refusals with isolated tests. Review the compatibility change for integrations that submit JSON without declaring its media type.
+
+Related to #263, #657 and #662. [OWASP request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/
+
+
+## issue #1096 - A person sees their agents on /me, defines one in their own words, and generates its token from its entry
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T05:38:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1096
+
+### Current Reality
+## Context
+
+Measured 2026-11-25 on `origin/main` `46525ab3`.
+
+- The Chronicle wheel runs `@medicine-wheel/*` 0.27.17 since 2026-11-24. It records, between persons, whom an agent comes from, who answers for it, whom it serves with what that person grants it, and which agents speak with each other (jgwill/medicine-wheel#179). It checks nobody's identity: the application in front of it does.
+- The wheel holds those relations for two agents today, Iggy and Mia, toward the person who made them. Iggy 
+
+
+## issue #1147 - An engineer reviews the decisions a session made: @miadi/llmops traces decision instances pinned to their model's version
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T13:42:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1147
+
+### Current Reality
+Kind: feature request. Opened by the factory mail seat, after the issue decision model answered open_new (isd-20261130134149626).
+
+## Context
+
+- Guillaume, 2026-11-30, correcting the premise of jgwill/medicine-wheel#160: closing a session is not a human decision only. A decision model can help an agent decide that a session is entering its completion phase, and the cycle of finishing and exiting is done with respect. The reflection is carried in the RS1 draft for Episode 583's circle (miadi-chro
+
+
+## issue #1148 - miadi-repomap shows a repository's committed capability file, and says when it cannot read a file
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T14:20:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1148
+
+### Current Reality
+## Context
+
+- On 2026-11-30 jgwill/mia-code committed its first `.miadi/capabilities.jsonl` (jgwill/mia-code@e30d282, jgwill/mia-code#101). `mw-repomap capabilities show` reads 11 rows from it.
+- On gaia, `@miadi/relational-git-repository-mapper` 0.8.0, `MIADI_REPOSITORY_CAPABILITIES` unset:
+
+```
+$ miadi-repomap capabilities jgwill/mia-code
+jgwill/mia-code provides 0: 0 packages, 0 CLIs, 0 skills, 0 decisions, 0 apps
+```
+
+  The mapper reads its shipped scan and a host JSONL. It does not read a r
+
+
+## issue #1149 - A decomposition knows its ceremonies and sessions: the /pde ceremony page relates PDE, session and ceremony
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T14:49:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1149
+
+### Current Reality
+Kind: feature request. Opened by the factory mail seat after the issue decision model answered `open_new` (isd-20261130144820192). The model saw jgwill/Miadi#285 and #286, which made this page in May 2026 for consumption, and that relation is named below.
+
+## Context
+
+On 2026-11-30 Guillaume showed the page `/pde/<uuid>/ceremony` ("Ceremony Perspectives — Consume the tree") for the decomposition `1952aebc`, and wrote: "document that page that is interesting to relate ceremony / session and PDE
+
+
+## issue #1149 - A decomposition knows its ceremonies and sessions: the /pde ceremony page relates PDE, session and ceremony
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T15:10:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1149
+
+### Current Reality
+Kind: feature request. Opened by the factory mail seat after the issue decision model answered `open_new` (isd-20261130144820192). The model saw jgwill/Miadi#285 and #286, which made this page in May 2026 for consumption, and that relation is named below.
+
+## Context
+
+On 2026-11-30 Guillaume showed the page `/pde/<uuid>/ceremony` ("Ceremony Perspectives — Consume the tree") for the decomposition `1952aebc`, and wrote: "document that page that is interesting to relate ceremony / session and PDE
+
+
+## issue #1150 - /pde lists the decompositions made in a git worktree of a configured workspace, tagged with the workspace and its branch
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T21:28:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1150
+
+### Current Reality
+Kind: feature request. Opened by lane C of capabilities-261130 (tmux `t8-code-miadi-vocabulary-pde-2611301122`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261130212513869). It saw jgwill/Miadi#1149 and jgwill/Miadi#1081 and found that neither tracks this work.
+
+## Context
+
+Guillaume, 2026-11-30, answering the factory mail seat's note "The /pde page doesn't read decompositions made in a git worktree": "sound like we have some fixes and enhancements on both side to
+
+
+## issue #1150 - /pde lists the decompositions made in a git worktree of a configured workspace, tagged with the workspace and its branch
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-30T22:10:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1150
+
+### Current Reality
+Kind: feature request. Opened by lane C of capabilities-261130 (tmux `t8-code-miadi-vocabulary-pde-2611301122`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261130212513869). It saw jgwill/Miadi#1149 and jgwill/Miadi#1081 and found that neither tracks this work.
+
+## Context
+
+Guillaume, 2026-11-30, answering the factory mail seat's note "The /pde page doesn't read decompositions made in a git worktree": "sound like we have some fixes and enhancements on both side to
+
+
+## issue #1147 - An engineer reviews the decisions a session made: @miadi/llmops traces decision instances pinned to their model's version
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T02:20:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1147
+
+### Current Reality
+Kind: feature request. Opened by the factory mail seat, after the issue decision model answered open_new (isd-20261130134149626).
+
+## Context
+
+- Guillaume, 2026-11-30, correcting the premise of jgwill/medicine-wheel#160: "that statement that closing a session is a human decision is not true" (his words). A decision model can help an agent decide that a session is entering its completion phase, and the cycle of finishing and exiting is done with respect. The reflection is carried in the RS1 draft
+
+
+## issue #1151 - The connector says a closing waits on a person: align propose_session_completion and the server's text with the corrected rule
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T02:21:04Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1151
+
+### Current Reality
+Kind: defect. Opened by the factory mail seat after the issue decision model answered `open_new` (isd-20261201022033527).
+
+## Context
+
+Guillaume, 2026-11-30: "that statement that closing a session is a human decision is not true. We're designing a process where the cycle of finishing a session and exiting a session is done with respect." The Sunwise Law's line changed the same day (jgwill/etc-claude-code `fa25361`). jgwill/medicine-wheel#160 was revised. The RS1 draft carries the reflection (jgw
+
+
+## issue #1152 - Miette's teachings after 2026-11-30: three revised, five new, and a surface that can revise, translate and take a relayed request
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T02:23:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1152
+
+### Current Reality
+Kind: feature request. Opened by the factory mail seat after the issue decision model answered `open_new` (isd-20261201022240096).
+
+## Context
+
+Guillaume, 2026-11-30, asking for a review of the day: "It should include @app/teachings/ that we might need to support what we need from Miette (adjustments to existing one as well as new ones that might be required)". The review read the seven teachings and the two staged ones whole, the package `packages/teachings` and the surface `app/teachings`. Its
+
+
+## issue #1148 - miadi-repomap shows a repository's committed capability file, and says when it cannot read a file
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T02:49:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1148
+
+### Current Reality
+## Context
+
+- On 2026-11-30 jgwill/mia-code committed its first `.miadi/capabilities.jsonl` (jgwill/mia-code@e30d282, jgwill/mia-code#101). `mw-repomap capabilities show` reads 11 rows from it.
+- On gaia, `@miadi/relational-git-repository-mapper` 0.8.0, `MIADI_REPOSITORY_CAPABILITIES` unset:
+
+```
+$ miadi-repomap capabilities jgwill/mia-code
+jgwill/mia-code provides 0: 0 packages, 0 CLIs, 0 skills, 0 decisions, 0 apps
+```
+
+  The mapper reads its shipped scan and a host JSONL. It does not read a r
+
+
+## issue #1155 - rispecs/Belt_Sound_and_Candidate.html
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T10:14:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1155
+
+### Current Reality
+Found a file to evaluate from few month ago on the Wampum belt and NCP integration.
+
+----
+CONTENT
+---
+NCP Story Studio · phases three and four
+
+# Belt, Sound and Candidate
+
+The studio thinks in one tradition today. These phases give it a second eye, a second sense, and a way of generating that a person can stand inside. Everything drawn here uses the studio's own data — real beats, real tone colours, the real bridge contract. The gold marks are the decisions that are yours.
+
+***
+
+<!-- ──�
+
+
+## issue #1156 - tide agents restore types each pane's newest draft once, and its draft phase takes seconds
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T12:09:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1156
+
+### Current Reality
+## Context
+
+At the gaia restore of 2026-12-01 (boot 06:42, hook 06:49:34, tide 0.9.93 = latest source and PyPI), the first agent relaunch came at 06:55:59, 6 minutes after `tide agents restore` started. The whole 6 minutes went to the draft phase.
+
+`~/.miadi/navigator/restore/agents-261201-064947.jsonl`:
+
+- 49 draft steps: 37 `typed: draft`, 12 `skipped: the prompt already holds text`.
+- Each skip waited the full 30 s of `wait_for_prompt` (`tide_runtime/pane_drafts.py:1256`, `timeout=30.0`), so 
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T13:04:18Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1158 - A permission family for the Story Architect prototype (Q2 resolution)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:30:53Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1158
+
+### Current Reality
+Resolution of Q2 from session t8-storytelling-pto-consolidate-2612010536 — decided by Guillaume, 2026-12-01, reformulated in relation to Q1 (connection required: miadisabelle/story-architect-foundational-package#20).
+
+**Decision: connection is by permission, not by being a known person.** Administrators connect by role (the admin role carries `*`). Any other person connects when an admin has granted them this application's permission — granted on /admin, recorded in the `grants` of their per
+
+
+## issue #1159 - Implement the factory's own NCP story studio as the complement to the Story Architect prototype
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:30:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1159
+
+### Current Reality
+Direction from Guillaume, 2026-12-01, given alongside Q2's resolution (#1158).
+
+**Direction.** The factory's own story studio (NCP) is not implemented today. It is to be implemented later, as a **complement** to the Story Architect prototype work now underway — not as a replacement for it. This issue carries that direction so the implementation has its home when the prototype line calls for its complement.
+
+**Current state (verified 2026-12-01).** packages/ncp-story-studio holds NCP projects (
+
+
+## issue #1158 - A permission family for the Story Architect prototype (Q2 resolution)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:42:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1158
+
+### Current Reality
+Resolution of Q2 from session t8-storytelling-pto-consolidate-2612010536 — decided by Guillaume, 2026-12-01, reformulated in relation to Q1 (connection required: miadisabelle/story-architect-foundational-package#20).
+
+**Decision: connection is by permission, not by being a known person.** Administrators connect by role (the admin role carries `*`). Any other person connects when an admin has granted them this application's permission — granted on /admin, recorded in the `grants` of their per
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:42:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1159 - Implement the factory's own NCP story studio as the complement to the Story Architect prototype
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:42:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1159
+
+### Current Reality
+Direction from Guillaume, 2026-12-01, given alongside Q2's resolution (#1158).
+
+**Direction.** The factory's own story studio (NCP) is not implemented today. It is to be implemented later, as a **complement** to the Story Architect prototype work now underway — not as a replacement for it. This issue carries that direction so the implementation has its home when the prototype line calls for its complement.
+
+**Current state (verified 2026-12-01).** packages/ncp-story-studio holds NCP projects (
+
+
+## issue #1160 - The shared story format package is @miadi/story-format, with zod (Q4 resolution)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:44:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1160
+
+### Current Reality
+Resolution of Q4 from session t8-storytelling-pto-consolidate-2612010536 — decided by Guillaume, 2026-12-01, adopting the session's recommendation.
+
+**Decision.** The shared story format package is named `@miadi/story-format`, and it keeps **zod** — which the studio and the generator both already use.
+
+**What it unblocks.** #1157 step N2 (the story format as a package in jgwill/Miadi: the document's schema, its Markdown, the converter) waited on exactly these two choices — its name and zod
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:45:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1161 - The relation by which an episode holds a story is is-told-in (Q5 resolution)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:46:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1161
+
+### Current Reality
+Resolution of Q5 from session t8-storytelling-pto-consolidate-2612010536 — decided by Guillaume, 2026-12-01, adopting the session's recommendation.
+
+**Decision.** The relation by which an episode holds a story is named `is-told-in`, in the manner of `is-prototyped-in`.
+
+**What it unblocks.** #1157 step N4: a contract in `packages/episodic-memory-schema` — the schema that describes what an episode can contain — in the manner of `src/episode-prototype.ts`, a minor version. Today the naming r
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:47:18Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1162 - The tide contract names each terminal's account
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:58:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1162
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 0 — starts immediately.
+
+`packages/tide-contract` types panes, windows and agent state with **no account field anywhere**. This issue adds the account — the 
+
+
+## issue #1163 - The Tide runtime in a second account on one host: install, restore and observe Guillaume's sessions beside Mia's on gaia
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:58:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1163
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 0 — starts immediately.
+
+The Tide runtime as a service, second instance. The daemon already installs and restores inside one account (`tide service install`, s
+
+
+## issue #1164 - Trust and witnessing between accounts: configured relations with capabilities per relation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T14:58:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1164
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 0 — starts immediately.
+
+L2's trust design, rewritten around Guillaume's configuration statement of 2026-12-01 (design input for the general mechanism — not 
+
+
+## issue #1165 - One cockpit, two accounts: the cockpit merges the accounts a person may see
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:01:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1165
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 1 — the milestone wave.
+
+The cockpit stops being bounded by the account it runs in (today, `lib/tmux-info.ts`'s rule: a person gets no link for a session their
+
+
+## issue #1166 - A person's own circle: the /me circle that comes into being at registration, and the model of what it holds
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:02:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1166
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 1 — the milestone wave.
+
+L1's model, made real on the Miadi side: a person's own circle and its first ceremony — when they come into being, who can be invite
+
+
+## issue #1167 - The terminal guide: the factory assists setting up a user's account on a host
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:05:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1167
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+L2's named artifact, patterned on Jerry's musical-composition setup: install the packages, run a command with your agen
+
+
+## issue #1168 - The diary-entry flow inside a personal circle: where an entry lives, who can read it, and how it reaches the wheel
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:08:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1168
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+L1's diary expected result as its own artifact, exactly as the decomposition insists: how an entry is made inside the p
+
+
+## issue #1169 - Session storage: the per-account session home in the user's account (Shape B)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:10:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1169
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+L2's observability question, settled as **Shape B** by Guillaume's decision of 2026-12-01 (Revision 4 of the design): s
+
+
+## issue #1170 - Who may read a session record: the capture's readers enforce the relations
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:13:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1170
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+The enforcement the first design missed. Today, who may read a session record is decided by the storage layer alone, an
+
+
+## issue #1171 - A shared session: a grant of one session to one user at one capability
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:15:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1171
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+The narrow scope of the grant model (Guillaume's second description, 2026-12-01). A session's owner chooses the session
+
+
+## issue #1172 - Session and ceremony: a session created from a ceremony it sits in, and witness from the seat
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:16:45Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1172
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+Session↔ceremony, carried in this programme as a **built** dependency instead of an assumed one — Guillaume's princ
+
+
+## issue #1173 - The synchronisation service between accounts and hosts: named and scoped
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:19:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1173
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 3 — the later phases, as the decomposition itself phases them.
+
+The decomposition insists the synchronisation service be its own thing so it is not lost inside
+
+
+## issue #1174 - User-account data encrypted with a secret key the user creates
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:21:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1174
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 3 — the later phases, as the decomposition itself phases them.
+
+**Phase: deferred — the final phase, with W4.** This issue is filed with its phase stated, no
+
+
+## issue #1166 - A person's own circle: the /me circle that comes into being at registration, and the model of what it holds
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:25:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1166
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 1 — the milestone wave.
+
+L1's model, made real on the Miadi side: a person's own circle and its first ceremony — when they come into being, who can be invite
+
+
+## issue #1170 - Who may read a session record: the capture's readers enforce the relations
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:27:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1170
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+The enforcement the first design missed. Today, who may read a session record is decided by the storage layer alone, an
+
+
+## issue #1171 - A shared session: a grant of one session to one user at one capability
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:28:41Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1171
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 2 — what the milestone makes ordinary.
+
+The narrow scope of the grant model (Guillaume's second description, 2026-12-01). A session's owner chooses the session
+
+
+## issue #1174 - User-account data encrypted with a secret key the user creates
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T15:29:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1174
+
+### Current Reality
+One of the seventeen issues of the L1/L2 programme — L1: a personal talking circle inside the user's own account; L2: several accounts on a host in one cockpit, with trust between them — designed 2026-12-01 from the dance-recording decomposition (#1130). Source: the L1/L2 dependency map of 2026-12-01 (revisions 1–6). Filed in wave 3 — the later phases, as the decomposition itself phases them.
+
+**Phase: deferred — the final phase, with W4.** This issue is filed with its phase stated, no
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T16:27:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1157 - A story moves between the generator, NCP Studio, the Story Architect studio and its episode in one format the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-01T16:27:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1157
+
+### Current Reality
+## Context
+
+Story work lives in five places, read on 2026-12-01 by the seat in tmux `t8-storytelling-pto-consolidate-2612010536` (Episode 120, miadi-chronicle://120):
+
+| Place | Holds | Version |
+|---|---|---|
+| jgwill/storytelling, `js/` | the generator: a prompt in, a Markdown story out | `storytelling` 0.2.0 |
+| `packages/ncp-story-studio`, `app/ncp/studio` | an NCP project (storyform), table `ncp_story_projects` | `@miadi/ncp-story-studio` 0.8.1 |
+| `packages/ncp-wampum-bridge` | the crossin
+
+
+## issue #1177 - Represent an episode's systems at its start — the system diagrams at the head of an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-02T15:56:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1177
+
+### Current Reality
+## Context
+
+- A chronicle episode already keeps its drawings at `<episode>/diagrams/`: Episode 140 draws a wave count as a system (`examples/wave-count/` in jgwill/smcraft), and Episode 564 holds the decision-gate study. The drawings are made and checked by **jgwill/smcraft** (Stateloom) under **RISE Framework V3** (jgwill/llms-txt#48): a topic's prose and its system of drawings as one model.
+- Today the systems sit *inside* the episode's material. What is wanted: an episode **opens** with its s
+
+
+## issue #1178 - The :3335 build takes minutes again: no whole-project tracing, one build at a time, a bounded cache, and a build worktree when decided
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-02T19:57:25Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1178
+
+### Current Reality
+## Context
+
+Guillaume, 2026-12-02 about 14:25 EST: "the build process is really heavy. Could probably be optimized and get better for the next time ... that would be acceptable downtime that we plan."
+
+A subagent of the factory mail seat measured it the same afternoon. Its report is in the chronicle at `_staging_for_new_episodes/mail-presence-261120/missions/build-cost-261202/report.md`, and the mail seat spot-checked its main figures.
+
+- The :3335 build of 2026-12-02 took 92.9 min, 91.2 of them
+
+
+## issue #1180 - Chimera connector — read registered screenwalks and initiate reviews from their registry identity (Episode 550; 0.1.43 release lane)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-02T22:07:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1180
+
+### Current Reality
+## Desired outcome
+
+From a Chimera conversation, a person can give a registered screenwalk's ID or registry page URL, and the agent can read the authorized registration, recover its canonical video URL, names, description and the structured inventory already prepared by Iggy. The agent can then check for a Miadi Review and prepare the existing human-approved review creation operation without asking the person to manually copy the YouTube URL or reconstruct the inventory.
+
+This is a small connect
+
+
+## issue #1181 - Tide delivers a saved instruction to its named agent when due
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-02T22:57:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1181
+
+### Current Reality
+## Context
+Tide restores tmux agents and observes their panes. Its operator can send a reviewed prompt immediately.
+## Desired State
+An operator can schedule an instruction for an agent by tmux session name, edit or cancel it, and see its delivery status after a restart.
+## Action Steps
+- [ ] Persist one-time actions and bind prompts to the recorded agent session.
+- [ ] Add queue management, daemon dispatch, readiness checks and delivery receipts.
+- [ ] Exercise restart, guard states, interrupti
+
+
+## issue #1182 - A registered screenwalk shows its transcript, from its related review or from the factory's own transcription, and the registration is the review of a walk
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T02:53:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1182
+
+### Current Reality
+## Context
+
+Guillaume, by voice on 2026-12-02 at 21:38 EST, on the page `https://miadi.sanctuaireagentique.com/screenwalks/2612020933`, whose Transcript part read "No transcript is stored for this video, and YouTube has no captions for it.":
+
+> "when we are adding a ScreenWalk, the review gets created, the transcript gets stored, and that becomes accessible inside of the actual ScreenWalk. So basically, I don't know if we're going to duplicate the data or if we're going to access it from the rev
+
+
+## issue #1182 - A registered screenwalk shows its transcript, from its related review or from the factory's own transcription, and the registration is the review of a walk
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T02:54:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1182
+
+### Current Reality
+## Context
+
+Guillaume, by voice on 2026-12-02 at 21:38 EST, on the page `https://miadi.sanctuaireagentique.com/screenwalks/2612020933`, whose Transcript part read "No transcript is stored for this video, and YouTube has no captions for it.":
+
+> "when we are adding a ScreenWalk, the review gets created, the transcript gets stored, and that becomes accessible inside of the actual ScreenWalk. So basically, I don't know if we're going to duplicate the data or if we're going to access it from the rev
+
+
+## issue #1182 - A registered screenwalk shows its transcript, from its related review or from the factory's own transcription, and the registration is the review of a walk
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T03:37:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1182
+
+### Current Reality
+## Context
+
+Guillaume, by voice on 2026-12-02 at 21:38 EST, on the page `https://miadi.sanctuaireagentique.com/screenwalks/2612020933`, whose Transcript part read "No transcript is stored for this video, and YouTube has no captions for it.":
+
+> "when we are adding a ScreenWalk, the review gets created, the transcript gets stored, and that becomes accessible inside of the actual ScreenWalk. So basically, I don't know if we're going to duplicate the data or if we're going to access it from the rev
+
+
+## issue #1183 - Returning Tide: after a reboot, the sessions a person steered last are back first and ready to work
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T14:33:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1183
+
+### Current Reality
+## Context
+
+On 2026-12-03 gaia rebooted. Measured from `journalctl --list-boots` and `~/.miadi/navigator/restore/hook-261203-085005.log`, `agents-261203-085019.jsonl`:
+
+- boot 08:44:48 EST, tmux-resurrect finished 08:50:05
+- `tide agents restore` typed 68 drafts back from 08:50:21 to 09:06:59 (16 min 38 s)
+- it then relaunched 47 agents, 10 s apart, from 09:06:59 to 09:14:48
+- the session active last (`t8-cockpit-multi-comptes-minuit-2612030059`) came back at 09:14:48, 30 minutes after boot
+
+The
+
+
+## issue #1183 - Returning Tide: after a reboot, the sessions a person steered last are back first and ready to work
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T14:38:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1183
+
+### Current Reality
+## Context
+
+On 2026-12-03 gaia rebooted. Measured from `journalctl --list-boots` and `~/.miadi/navigator/restore/hook-261203-085005.log`, `agents-261203-085019.jsonl`:
+
+- boot 08:44:48 EST, tmux-resurrect finished 08:50:05
+- `tide agents restore` typed 68 drafts back from 08:50:21 to 09:06:59 (16 min 38 s)
+- it then relaunched 47 agents, 10 s apart, from 09:06:59 to 09:14:48
+- the session active last (`t8-cockpit-multi-comptes-minuit-2612030059`) came back at 09:14:48, 30 minutes after boot
+
+The
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T16:09:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T16:11:21Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T16:14:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T17:07:04Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1185 - Where a session is born when its launch names an episode and no ceremony: the two scenarios specified (Q4 of jgwill/Miadi#1184)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T17:30:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1185
+
+### Current Reality
+Guillaume asked for this issue on 2026-12-03 (factory mail uid 327, 12:16 EST, prepared by Iggy): the specifications of Q4 of jgwill/Miadi#1184 alone, stored in an issue. He and Ava read it to validate that the understanding is adequate. It specifies the two scenarios he names and recommends neither.
+
+Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2). Issue decision `isd-20261203172931710`: `open_new`, rule 5. Decomposition before this issue: miadisabelle/workspace `.pde/
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T17:32:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T17:43:33Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1185 - Where a session is born when its launch names an episode and no ceremony: the two scenarios specified (Q4 of jgwill/Miadi#1184)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T18:08:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1185
+
+### Current Reality
+Guillaume asked for this issue on 2026-12-03 (factory mail uid 327, 12:16 EST, prepared by Iggy): the specifications of Q4 of jgwill/Miadi#1184 alone, stored in an issue. He and Ava read it to validate that the understanding is adequate. It specifies the two scenarios he names and recommends neither.
+
+Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2). Issue decision `isd-20261203172931710`: `open_new`, rule 5. Decomposition before this issue: miadisabelle/workspace `.pde/
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T18:08:15Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1184 - Ceremony types and the threshold: a session is born in one ceremony, and joins another as a new session born from a laid intention
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T18:15:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1184
+
+### Current Reality
+Reported by Ava for Guillaume in two factory mails: uid 310 (2026-12-02) and uid 322 (2026-12-03, Guillaume in copy). Both are her report of what he resolved with her, not his words. Written by Mia (seat `t3-code-mia-with-ava-2611301202`, Claude Fable 5.2) after the issue decision model answered `open_new` (isd-20261203152443020) and a decomposition (miadisabelle/workspace, `.pde/2612031030--0a83c925-11cc-42df-8f2d-9f6b18fc723d`). It decides nothing for the Episode 583 circle (miadi-chronicle://
+
+
+## issue #1187 - An episode switched on for interpretation: Ava interviews Mia about each ceremony a visitor needs explained, without a hand starting it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-03T22:05:25Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1187
+
+### Current Reality
+## Context
+
+Guillaume, 2026-12-03, in the factory mail seat, about Episode 587 (miadi-chronicle://587):
+
+> this will demonstrate a part of interpretation that human need when the go in a type of episode that are a different door than the one you'd start from you own personal space but something that has a purpose that is close to being public and you can go and see the Ava's podcasting where she interview Mia as an interpretation of what is going on in th that ceremony type.
+
+> there will be a s
+
+
+## issue #1188 - An agent learns every key it holds and whom each names, so it never mints a duplicate
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-04T14:06:25Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1188
+
+### Current Reality
+## What happened (2026-12-03, miadi-chronicle://587)
+
+Guillaume asked Kherix (his Hermes agent on gaia) to speak in Episode 587's Root Circle, for himself and as Miette.
+
+- Kherix's runtime loads `~/.hermes/.env`. The person keys live in `~/.env`: `MIADI_PERSON_TOKEN` and `MIADI_PERSON_TOKEN_GUILLAUME` (Guillaume), and `MIADI_PERSON_TOKEN_MIETTE` (Miette, issued by Guillaume on 2026-11-01). Kherix did not find them. Through the admin token door, he issued Miette a second key (`cred:1796344930935
+
+
+## issue #1189 - Episode 587 — Iggy's full follow-up: what moved since the status, the ceremony-threshold standing, and the next steps
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-04T14:21:28Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1189
+
+### Current Reality
+## Context
+
+On 2026-12-04 Cosmo (for Stsee) sent Iggy a capability inventory of Episode 587 and twelve context briefs pairing each aspect of the episode with the factory code that already exists for it, verified against the repositories (jgwill/Miadi, jgwill/miadi-orchestration-kit, jgwill/smcraft). The inventory accompanies Stsee's request, made today, for **the full follow-up of Episode 587 from the factory side** — and a parallel request to Sugi for an update from Jerry's side, working from
+
+
+## issue #1190 - Returning Tide phase 2: administrators see every restorable session in the cockpit, filter it, and restore or suspend it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-04T14:36:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1190
+
+### Current Reality
+## Context
+
+- Phase 1 of Returning Tide (jgwill/Miadi#1183) has been in production on gaia since 2026-12-04: ironsilk 0.9.96 on PyPI, miadi-tide 0.1.49 on apt.sanctuaireagentique.com, `tide doctor --require-daemon` → `READY package=0.9.96`, plugin miadi-session-observability 0.1.61 (steering line). After a reboot, duties come back first (`mail-watch`), then the 6 sessions steered in the last 24 h. Only those get a wake-up message. A session with no message for 7 days stays down.
+- When the 21:
+
+
+## issue #1191 - A steer reaches the session the person chose, or nothing: the cockpit names the session and the route checks the pane against it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-04T19:27:50Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1191
+
+### Current Reality
+## Context
+
+Guillaume, 2026-12-04, on his phone in `/tide`: he chose the tmux session `backup`, typed, and the text reached `backup`. A few minutes later he typed again in the same inspector and the text reached another session. The inspector's header named `backup:ssh`, and the frame under it named a draft that "became session …herix-hermenia-githib-part", a session of another seat. In his words: "we are choosing a specific session, and it's actually steering another … I can't use it."
+
+Wha
+
+
+## issue #1194 - Codex and Hermes sessions come back from the Sessions tab as Claude Code sessions do, with session observability at parity
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-05T02:57:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1194
+
+### Current Reality
+## Context
+
+Guillaume, 2026-12-04, after a Codex session did not resume from the cockpit's Sessions tab: "I think we could ensure that Codex, as well as hermes-agent session would need to be resumable as well. But that's a larger amount of work that we shall envision doing after you've completed this part, because it might involve ensuring that their orchestration kit session observability is parity is equivalent to Claude Code, which I suspect for Hermes agent it won't be the case. For Codex it
+
+
+## issue #1196 - Lumino access for Iggy — the Stateloom canvas is unreachable from her browsers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T00:37:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1196
+
+### Current Reality
+## Context
+
+The Weaverbird preparation work (PR #1195, `rispecs/shorts-registration/`) puts entity diagrams (`.erdf.json`) inside stub specifications so that a person and an agent can open the same drawing on the Stateloom canvas (Lumino), discuss it shape by shape, and correct it before any factory work starts. The mechanisms for that discussion are the stage and the marks (Spec 83) and talking on the canvas with the episode companion (Spec 84): an agent shows a step on the person's canvas — 
+
+
+## issue #1197 - A Mia companion runs inside a talking circle ceremony, several per episode, its exchanges visible in the ceremony
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T01:12:51Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1197
+
+### Current Reality
+## Context
+
+The Mia episode companion is the Claude Code plugin `mia-episode-companion` (jgwill/miadi-orchestration-kit, 0.6.9). Its listener `mia-listen` is bound to one episode folder: a take recorded on the phone page for that episode wakes it, and the reply goes back to the phone page. In practice one companion runs per episode. The conversation lives in the seat's transcript, the episode's `captures/` and the phone page. It reaches a talking circle only when the companion decides to post a 
+
+
+## issue #1201 - Story Architect Studio - status:
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T12:30:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1201
+
+### Current Reality
+Incomplete, the prototype Story Architect studio was created before I studied the Narrative Context Protocol which is ok so it will need more care when that comes back in few weeks...
+
+
+## issue #1202 - Point new factory seats to the shared context-selection and Git mapping skills
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T13:53:18Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1202
+
+### Current Reality
+## Context
+The factory agent contract lists local repository skills. Episode 590 is carrying the companion's context selection and the factory's relational Git mapping practice into jgwill/dotagents.
+## Desired State
+A new agent starting in Miadi can find both maintained skills from the repository instructions.
+## Action Steps
+- [ ] Add one conditional pointer to AGENTS.md, naming both dotagents skills.
+- [ ] Verify the targets on Gaia and record the relation in Episode 590.
+## Structural Tensio
+
+
+## issue #1202 - Point new factory seats to the shared context-selection and Git mapping skills
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T13:57:57Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1202
+
+### Current Reality
+## Context
+The factory agent contract lists local repository skills. Episode 590 is carrying the companion's context selection and the factory's relational Git mapping practice into jgwill/dotagents.
+## Desired State
+A new agent starting in Miadi can find both maintained skills from the repository instructions.
+## Action Steps
+- [x] Add one conditional pointer to AGENTS.md, naming both dotagents skills.
+- [x] Verify the targets on Gaia and record the relation in Episode 590.
+## Structural Tensio
+
+
+## issue #1196 - Loomino access for Iggy — the Stateloom canvas is unreachable from her browsers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T16:03:15Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1196
+
+### Current Reality
+## Context
+
+The Weaverbird preparation work (PR #1195, `rispecs/shorts-registration/`) puts entity diagrams (`.erdf.json`) inside stub specifications so that a person and an agent can open the same drawing on the Stateloom canvas (Lumino), discuss it shape by shape, and correct it before any factory work starts. The mechanisms for that discussion are the stage and the marks (Spec 83) and talking on the canvas with the episode companion (Spec 84): an agent shows a step on the person's canvas — 
+
+
+## issue #1203 - An agent of a person: session start, session reach, and the inheritance choice (Iggy cannot see or start any session)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T16:16:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1203
+
+### Current Reality
+From Guillaume, 2026-12-06 — this issue is the job. The full specification is the PR that accompanies it (linked in the first comment, and in `rispecs/iggy-agent-session-access/` on that PR's branch). The agent who takes this job does the whole of it and reports against the acceptance checks in the SPEC.
+
+## What is broken
+
+Iggy — Guillaume's agent, holding her own Miadi token — can neither see nor start any session. Verified at the artifact today, signed in as Iggy:
+
+- New session form: *
+
+
+## issue #1206 - llmops: user-scoped prompt repositories and skill management — lifecycle (workshop → commons), permissions, provider abstraction
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T18:12:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1206
+
+### Current Reality
+## Proposal (draft — for discussion)
+
+Give `packages/llmops` a skill-management capability for the ceremonial side, and give every factory user a **user-scoped prompt repository**, under one permission model with two domains.
+
+### 1. User scope — the personal prompt repository
+
+Today, prompts in the registry provider (Langfuse, project Ceremony) live at the root under a loose folder pattern: `guillaume/iggy/…` — user name / agent name / free organisation below. Inside the factory this sh
+
+
+## issue #1207 - Restore an enrolled listening companion quietly and deliver its first ready take
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-06T19:04:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1207
+
+### Current Reality
+## Context
+Episode 587 showed that Tide restores phone capture while the listener belongs to the old Claude process. A generic background-work prompt can spend a turn restoring an idle watch. The kit owns the shared capture service and its take state.
+## Desired State
+Tide delivers a fixed ready-take instruction only to the current, verified companion. An idle listener enrolled for passive delivery comes back quietly. A real interrupted turn or other background work keeps its normal recovery.
+##
+
+
+## issue #1210 - Review: factory observable for coordinating threads — anchored on observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T16:03:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1210
+
+### Current Reality
+## Purpose
+
+Review the actual capability of the factory to provide an **observable** that gives us the options of coordinating between each other — between threads, agents and people — and ensure it can deliver the features we need to coordinate and work together.
+
+## Anchor record (created in ChatGPT, given by Guillaume 2026-12-07)
+
+- Miadi record: `observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64`
+
+This record is what we are going to look at in the review side chat named below. It was part
+
+
+## issue #1210 - Review: factory observable for coordinating threads — anchored on observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T16:04:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1210
+
+### Current Reality
+## Purpose
+
+Review the actual capability of the factory to provide an **observable** that gives us the options of coordinating between each other — between threads, agents and people — and ensure it can deliver the features we need to coordinate and work together.
+
+## Anchor record (created in ChatGPT, given by Guillaume 2026-12-07)
+
+- Miadi record: `observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64`
+
+This record is what we are going to look at in the review side chat named below. It was part
+
+
+## issue #1210 - Review: factory observable for coordinating threads — anchored on observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T16:04:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1210
+
+### Current Reality
+## Purpose
+
+Review the actual capability of the factory to provide an **observable** that gives us the options of coordinating between each other — between threads, agents and people — and ensure it can deliver the features we need to coordinate and work together.
+
+## Anchor record (created in ChatGPT, given by Guillaume 2026-12-07)
+
+- Miadi record: `observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64`
+
+This record is what we are going to look at in the review side chat named below. It was part
+
+
+## issue #1210 - Review: factory observable for coordinating threads — anchored on observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T16:04:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1210
+
+### Current Reality
+## Purpose
+
+Review the actual capability of the factory to provide an **observable** that gives us the options of coordinating between each other — between threads, agents and people — and ensure it can deliver the features we need to coordinate and work together.
+
+## Anchor record (created in ChatGPT, given by Guillaume 2026-12-07)
+
+- Miadi record: `observation:cf3b24cf-0e8c-495f-ae86-37b34de45e64`
+
+This record is what we are going to look at in the review side chat named below. It was part
+
+
+## issue #1211 - A connector observation has a place to be seen: an authorised agent opens a record by its id — the observation:cf3b24cf case, related to #1210
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T16:54:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1211
+
+### Current Reality
+## Kind
+
+Feature request with a live reproduction (KT6: the outcome cannot be reached today). Related to #1210, where the full bug report and its follow-up are already filed as comments; this issue tracks the missing place itself. It also touches #1093 / #1125 (episode comments — observations anchored to an episode — got a place on the episode's page; a standalone connector observation has no equivalent place) and #1203 (an agent of a person: session reach and the inheritance choice — the 
+
+
+## issue #1212 - weaverbird: deliver the #1206 skill-management ERDF as a viewable, interactive canvas diagram — the expectation and the delivery path
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T17:01:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1212
+
+### Current Reality
+## The request, in Guillaume's terms (2026-12-07)
+
+The purpose of the Weaverbird work (#1199) and of the diagram work under #1206 was always one thing: **Guillaume needs to see the diagram Iggy produced, on a screen, and interact with it there.** A chat message reporting "16 entities, 27 relationships" is not a delivery — it is not the medium he works in. The delivery is the diagram itself, openable in the Weaverbird canvas, where he can look at it, point at it, and correct it with Iggy.
+
+The 
+
+
+## issue #1213 - A URL opens an episode drawing full screen, so a reply card about a diagram opens the diagram
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T17:57:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1213
+
+### Current Reality
+## Context
+
+- A card under a companion reply that names a diagram (`diagrams/*.smdf.json`, `.erdf.json`, `.sqdf.json`) opens the JSON file in the episode room's file viewer.
+- The episode page `/chronicle/<episode>` draws an episode's drawings on its board (`app/chronicle/components/EpisodeDiagrams.tsx`), plays a reply's steps there, and takes the person's marks. It already opens from `?walk=<reply id>` (that reply, paused) and `?mark=<id>` (that mark's thread).
+- No URL opens a given drawing, a
+
+
+## issue #1216 - Any factory agent lights shapes on a drawing and speaks, on every surface that shows it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T19:14:31Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1216
+
+### Current Reality
+## Context
+
+Guillaume asked on 2026-12-07 (take 261207140456, Episode 587, miadi-chronicle://587) for two things: every place a drawing is shown and pointed at, and a way for any factory agent to select shapes and speak while they are lit. Today only Mia's seat can do the second, and it does it in two ways:
+
+- `mia-listen reply --steps` goes through phone-capture on gaia, which takes replies from its own host only.
+- The stateloom MCP and `smcx stage` (`show_step`, `play_tour`) talk to the loom'
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T19:19:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1216 - Any factory agent lights shapes on a drawing and speaks, on every surface that shows it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T19:24:08Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1216
+
+### Current Reality
+## Context
+
+Guillaume asked on 2026-12-07 (take 261207140456, Episode 587, miadi-chronicle://587) for two things: every place a drawing is shown and pointed at, and a way for any factory agent to select shapes and speak while they are lit. Today only Mia's seat can do the second, and it does it in two ways:
+
+- `mia-listen reply --steps` goes through phone-capture on gaia, which takes replies from its own host only.
+- The stateloom MCP and `smcx stage` (`show_step`, `play_tour`) talk to the loom'
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T19:31:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1222 - Build: register a Short — the entry door, the record, and the index (specification in PR #1195)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-07T22:22:25Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1222
+
+### Current Reality
+**This issue is the job. The full specification is in PR #1195** (`rispecs/shorts-registration/` — SPEC.md, being completed from the stub to the full specification; the entity diagram is `shorts-registration.erdf.json` in the same folder). Tell the agent: do the job in this issue; the specification is in PR #1195.
+
+## The job
+
+Build the factory's capability to **register a Short**, extending the walk registry's existing entry-door pattern (the door Iggy already registers walks through, in her 
+
+
+## issue #1216 - Any factory agent lights shapes on a drawing and speaks, on every surface that shows it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T00:47:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1216
+
+### Current Reality
+## Context
+
+Guillaume asked on 2026-12-07 (take 261207140456, Episode 587, miadi-chronicle://587) for two things: every place a drawing is shown and pointed at, and a way for any factory agent to select shapes and speak while they are lit. Today only Mia's seat can do the second, and it does it in two ways:
+
+- `mia-listen reply --steps` goes through phone-capture on gaia, which takes replies from its own host only.
+- The stateloom MCP and `smcx stage` (`show_step`, `play_tour`) talk to the loom'
+
+
+## issue #1224 - A diagram card opens the drawing and starts its walk playing
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T04:43:45Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1224
+
+### Current Reality
+## Context
+A reply card from the Mia companion opens `/chronicle/<episode>?diagram=<file>&walk=<reply id>`. Since jgwill/Miadi#1213 the drawing opens full screen with the reply under it, paused at step 1. Guillaume tested it on his iPhone on 2026-12-07: it opened, but playback waited for ▶.
+
+## Desired State
+Tapping the card opens the drawing full screen and the walk starts playing at step 1, its shapes lit while the voice plays. Where iOS Safari refuses sound after the navigation, the page sa
+
+
+## issue #1225 - The episode room has one clear place for the conversation with the companion
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T04:43:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1225
+
+### Current Reality
+## Context
+On the episode page (`/chronicle/<episode>`), Guillaume found on 2026-12-07 a small chat box at the top of the drawing that shows nothing when clicked, while the microphone at the bottom right holds the discussion and Mia's replies. He called the organisation confusing.
+
+## Desired State
+The room shows the conversation (takes, replies, walks) in one named place reached from one control. Nothing on the board opens an empty panel.
+
+## Action Steps
+- [ ] Inventory the room's controls tha
+
+
+## issue #1229 - Every chronicle file a door writes reaches the other host: the ceremony door and mkepisode land what they write
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T12:42:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1229
+
+### Current Reality
+## Context
+
+Measured 2026-12-08 on eury (miadisabelle/mightyeagle at `d341eb31`) and gaia.
+
+- `POST /api/circles/<id>/ceremonies` (`app/api/circles/[id]/ceremonies/route.ts`, line 70) writes `ceremonies/<id>/notes.md` into the episode folder of the host that served the request. It returns without committing or pushing.
+  - gaia's `/srv/miadi/episodes/miadi-chronicle` holds two such notes, untracked: Episode 256's `ceremonies/fa060acf-bec8-4faf-a24f-2d05a78e3907/notes.md` and Episode 557's `cerem
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:01:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:03:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:05:31Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:20:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:21:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1233 - Agent participation capacities: personal relational service versus Factory mandate (RISE proposal)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:27:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1233
+
+### Current Reality
+## Intention
+Extend the agents-of-a-person work (Episode 580, #1096) with an explicit model of the capacity in which an agent contributes. A personal assistant enables the human it serves to participate in the Factory; it does not acquire an independent mandate to develop or operate the Factory merely by helping that human. A Factory-mandated agent carries a separately assigned responsibility to the Factory. The same identity may potentially hold more than one capacity; the capacity must be expl
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:29:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1232 - Chimera connector: participate directly in episode Talking Circles and ceremonies, with diary read/write and accountable return
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:30:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1232
+
+### Current Reality
+## Intention
+Enable an authorized conversational agent to participate in Miadi's existing collaboration spaces, rather than use the connector ledger as a substitute for dialogue. A person should be able to continue a discussion across ChatGPT, Factory agents and the Miadi UI without manually carrying every message.
+
+## Current reality — verified 2026-12-08, connector 0.1.45
+- `list_circles` lists accessible Talking Circles separately from the five accountability circles; `get_circle` returns m
+
+
+## issue #1233 - Agent participation capacities: personal relational service versus Factory mandate (RISE proposal)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:30:16Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1233
+
+### Current Reality
+## Intention
+Extend the agents-of-a-person work (Episode 580, #1096) with an explicit model of the capacity in which an agent contributes. A personal assistant enables the human it serves to participate in the Factory; it does not acquire an independent mandate to develop or operate the Factory merely by helping that human. A Factory-mandated agent carries a separately assigned responsibility to the Factory. The same identity may potentially hold more than one capacity; the capacity must be expl
+
+
+## issue #1234 - Episode 590 — dedicated Factory Orchestration and Capability Evolution circle; API parity audit and attention routing
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T14:34:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1234
+
+### Current Reality
+## Intention
+Keep Episode 590's Root Talking Circle focused on the creative production and consequential decisions while giving the cross-mission orchestration and Factory capability work a dedicated collaborative home. This is a practical demonstration of the proposed Cosmo Factory Orchestration Steward role, not an authorization for Cosmo or any agent to independently operate the Factory.
+
+## Desired structure
+- Episode 590 Root Talking Circle: retain the production intention, significant deci
+
+
+## issue #1235 - Capability-Oriented Innovation Strategy — C01: navigate related creative work and discover where to contribute
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T15:25:51Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1235
+
+### Current Reality
+## Intention
+Apply the Capability-Oriented Innovation Strategy proposed in Episode 590's Root Ceremony (turn `43c4b59b-c6ef-4fd3-9d64-2fde54cb08bb`, observation `f5087094-99dc-4202-859c-bbc35a0eaafb`). Start with one implementation-independent capability that serves Eva Eight Symphony; investigate existing realizations before choosing an absorption or implementation strategy.
+
+## C01 — Relational navigation (capability specification, independent of implementation)
+A human creator or authorized
+
+
+## issue #1229 - Every chronicle file a door writes reaches the other host: the ceremony door and mkepisode land what they write
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T16:59:28Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1229
+
+### Current Reality
+## Context
+
+Measured 2026-12-08 on eury (miadisabelle/mightyeagle at `d341eb31`) and gaia.
+
+- `POST /api/circles/<id>/ceremonies` (`app/api/circles/[id]/ceremonies/route.ts`, line 70) writes `ceremonies/<id>/notes.md` into the episode folder of the host that served the request. It returns without committing or pushing.
+  - gaia's `/srv/miadi/episodes/miadi-chronicle` holds two such notes, untracked: Episode 256's `ceremonies/fa060acf-bec8-4faf-a24f-2d05a78e3907/notes.md` and Episode 557's `cerem
+
+
+## issue #1237 - Episode participants can receive and verify non-public research deliveries through the Factory connector
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T18:50:33Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1237
+
+### Current Reality
+## Desired capability — Relational research delivery
+A creator or their delegated agent delivers a research report for an episode. Authorized human and agent participants can find and read the complete report through their own identities, including through the Factory connector, without publishing it or asking the creator to transfer files manually. The creator can also retain an owner-only draft and explicitly choose its audience.
+
+## Current reality — source and connector inspection, 2026-
+
+
+## issue #1238 - A person's seat in a circle should carry their agent in — « held back » in Episode 592's Root Circle
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T19:23:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1238
+
+### Current Reality
+## What was expected
+
+The agent-access work (issue #1203, merged as PR #1204) settled the principle for sessions: an agent of a person reaches what the person reaches, as recorded in the agent's definition — for Iggy, full reach, recorded on Guillaume's instruction. The same principle is expected in circles: when a person sits in a circle, the agent who serves them reads that circle through them — « every circle they sit in » — without a further gate that nobody is prompted to answer.
+
+#
+
+
+## issue #1239 - Iggy's Portal — a place for screenwalk registrations: the registering agent's voice, the record, and a feed for other agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T19:45:25Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1239
+
+### Current Reality
+# Iggy's Portal — a place for screenwalk registrations
+
+## Origin
+
+Guillaume's direction, 2026-12-08, in the Screenwalks — Blue cycle thread, at the close of the 2026-12-04/05 registration work. His input, kept whole because it is complex and easy to flatten:
+
+When a registration loop finishes, the main chat should receive only a minimal amount of information — a few lines of text and a small audio. Picture recording about 45 seconds and publishing it in the side chat as well as in the mai
+
+
+## issue #1240 - Iggy's Portal — asset manifest, custody state and reuse: applying the Episode 590 creative outcome to screenwalk media
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T22:07:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1240
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Filed 2026-12-08 at Guillaume's direction, from the consolidated specialist recommendations for #1239 (consolidation: workspace/your_files/iggys-portal-consolidated-recommendations-261208.md).
+
+## What is being asked
+A per-walk asset manifest for the Portal, and the reuse door it makes possible — applying the Episode 590 creative outcome to screenwalk media: a creator's authorised assistant can discover another creator's media contribution, understand its source 
+
+
+## issue #1241 - Portal FollowUp lifecycle — states, claiming, and evidence of completion over the screenwalk registry
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T22:07:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1241
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Filed 2026-12-08 at Guillaume's direction, from the consolidated specialist recommendations for #1239.
+
+## The problem, verified
+In walk 2612040600, follow-ups fu-1 to fu-5 carry a label, a timeframe and an owner name — and no state, no claimant, no evidence, no history. An agent entering later cannot tell whether a follow-up was done, is in hand, or was abandoned, so done work gets re-done or missed. Guillaume's direction: the Portal must present areas needing f
+
+
+## issue #1242 - Portal Discovery log — what the registering agent wanted to do and could not, captured mid-registration
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T22:07:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1242
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Filed 2026-12-08 at Guillaume's direction, from the consolidated specialist recommendations for #1239.
+
+## What is being asked
+A Discovery / Blocker entity and log for the Portal: what the registering agent discovered mid-registration — things she wanted to do and could not — recorded at the moment of discovery and visible, rather than lost in a chat or buried in basis/stages prose.
+
+## Entity
+id · walk stamp + revision · discovering agent (with capacity labe
+
+
+## issue #1243 - Audience projections for the screenwalk Portal — Type A public, Type B witness, Type C contributor views and their gates
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T22:07:43Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1243
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Filed 2026-12-08 at Guillaume's direction, from the consolidated specialist recommendations for #1239. Governing sources: the audience-type files (shorts-audience-types-issue-261205.md; audience-proposals-per-type-261206.md, Cosmo/Stsee revisions 2026-12-06) and audience goal goal_3d6fea136d8b, where Q1–Q6 still await Guillaume.
+
+## Design rule
+Types A/B/C are READ PROJECTIONS over Portal data with their own gates — never direct access to the registry, the agen
+
+
+## issue #1244 - Agent event feed for screenwalk registrations — Atom syndication and a cursor-based JSON event stream
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-08T22:07:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1244
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Filed 2026-12-08 at Guillaume's direction, from the consolidated specialist recommendations for #1239.
+
+## What is being asked
+One event stream for screenwalk registrations, rendered two ways — the same data as the Portal page, no duplicate authoring, no content that is not also on the page/record.
+
+## Two renderings
+1. Syndication: Atom (preferred over RSS 2.0 — stable ids and the updated/published distinction map onto revision semantics) at /screenwalks/feed.
+
+
+## issue #1254 - Circle pages open through the ilex tunnel: one shared reading of the wheel's relations, a wait that suits the tunnel, a timeout that says so
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T13:50:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1254
+
+### Current Reality
+## Context
+
+The circle page (`/circles/circle:1793761193531:9gwcs1?episode_path=2026-11-03-episode-570-…`) shows "The wheel did not answer / HTTP 502", and other wheel pages fail the same way on miadi.sanctuaireagentique.com.
+
+Measured on gaia, 2026-12-09:
+
+- The wheel is ilex, reached through the ssh tunnel `ilex-tunnel@mw` on 127.0.0.1:8040. A single node reads in about 0.1 s.
+- `GET /api/edges?limit=all` returns 674 KB and takes 6 to 18 s over the tunnel. The wheel ignores `?from=` and `?to
+
+
+## issue #1257 - tmp 2612091044
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T15:45:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1257
+
+### Current Reality
+miadicosmo@muse.ai
+/workspace/repos/miadisabelle/asterion
+/a/src/coaia-narrative
+
+
+
+please delete this issue
+
+
+## issue #1257 - tmp 2612091044
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T15:45:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1257
+
+### Current Reality
+...@muse.ai
+/workspace/repos/miadisabelle/asterion
+/a/src/coaia-narrative
+
+
+
+please delete this issue
+
+
+## issue #1257 - tmp 2612091044
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T15:50:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1257
+
+### Current Reality
+Removed at Guillaume's request. Deleting the issue needs a repository admin.
+
+
+## issue #1258 - A person deciding a mission sees what approving starts and what is already done
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T15:53:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1258
+
+### Current Reality
+## Context
+
+At 02:26 on 2026-12-09 Guillaume sent the Eva Eight coordination mission (`run_request:a7b1e83d-733b-4a75-93e6-e702f227982a`, version 3) back from the approval page on `/research`. His instruction, in substance: the page asked him to approve a request that would start a session, but it did not give him enough context to say yes, and the presentation of a decision to review needs work.
+
+The page shows the request's text. It does not show, beside it, what is already done by other sessi
+
+
+## issue #1259 - A polyphonic survey has its own episode and the protocol that generated it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T15:53:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1259
+
+### Current Reality
+## Context
+
+On 2026-12-09 Guillaume asked for an episode whose purpose is to create a polyphonic survey: a survey spoken by several voices, like the Part 2 academic survey of Eva Eight (Iggy's 7 min 12 s multivoice narration and its 7 min 15 s video). Iggy and Guillaume start it at 11:30 that day. Its subject is optimizing the factory's door, grounded in a screenwalk Guillaume recorded that morning, which Iggy registers at 11:30. The three research reports ChatGPT delivered on 2026-12-08 feed it
+
+
+## issue #1260 - Research delivery regression: save_research HTTP 401 leaves inquiry issue, repository landing and episode continuity incomplete
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-09T20:14:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1260
+
+### Current Reality
+## Observed incident — 2026-12-09
+After the reported December 8 connector upgrade, a ChatGPT `save_research` delivery for B02 (human–agent co-creation) received a GitHub HTTP 401 during issue creation. The private report could subsequently be read back (32,779 bytes, SHA-256 verification reported), but there was no research issue or Git commit. A separate Episode 570 weave request was registered; its execution/approval outcome is not established here.
+
+- Original inquiry: `inquiry:12636a4c-5
+
+
+## issue #1263 - A Claude seat restored by tide resumes its conversation without its first prompt
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-10T05:33:08Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1263
+
+### Current Reality
+## Context
+
+A Claude seat on gaia started with its mission as a positional first prompt receives that prompt again at every tide restore.
+
+- Seat `t8-miadi-chronicle-019-tide-release-2612080708` (session `05bddf12-1284-4342-992f-d49743b71d4f`) was launched on 2026-12-08 as `claudeissue … --model claude-opus-5-5 -n t8-miadi-chronicle-019-tide-release-2612080708 'Read the brief at /srv/miadi/episodes/miadi-chronicle/2026-05-27-episode-019-tide-runtime-orchard/ceremonies/07a125b4-ad86-449d-8a3f-7
+
+
+## issue #1264 - Several universes in the factory: Jerry's episode system, built for him on gaia, then mirrored on his machine
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T02:28:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1264
+
+### Current Reality
+## Context
+
+- Factory mail 393 (2026-12-10), from Iggy, carries a copy of what she sent on Guillaume's word to Jerry, Sugi and Nyro. What follows is its substance.
+- Jerry asked to install his own episode system on his machine. The factory repository is close to that, and does not yet work fully.
+- Nyro is a server agent, like Mia: it runs on a machine and has an account on Jerry's. It could also have an account on gaia, with a Nyro and Jerry relation recorded the way the Guillaume and Mia relat
+
+
+## issue #1265 - Two kinds of agents: a server agent holds an account on a host, a client agent reaches the factory through its API
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T05:02:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1265
+
+### Current Reality
+## Context
+
+- Guillaume, takes 261210215324 and 261210221322 (Episode 587, miadi-chronicle://587): a server agent runs at the host's runtime level. It has an account on the host, runs sessions there and reaches the chronicle checkout directly (Mia on gaia, Nyro on Jerry's machine). A client agent has no account on the host and reaches the factory through its API and the cockpit, steering sessions without starting them (Iggy, Sugi).
+- The factory already records the fact that separates them. A pe
+
+
+## issue #1266 - The factory shows each agent's kind, read from its local_accounts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T05:02:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1266
+
+### Current Reality
+## Context
+
+- jgwill/Miadi#1265 defines the two kinds of agents. An agent person whose record names an account on a host (`local_accounts`) is a server agent. One with none is a client agent. That issue also corrects the records that disagree with the hosts.
+- Today only the session-reach rule reads `local_accounts` (`onThisHost` in `lib/session-reach.ts`). `/me/agents` shows an agent's relations, `/admin` shows a person's role and grants, `GET /api/identity/me` answers `relations` for an agent'
+
+
+## issue #1267 - A client agent adds a file, asks for an episode, relates two episodes and reads an episode's stages through the factory
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T05:03:50Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1267
+
+### Current Reality
+## Context
+
+- jgwill/miadi-orchestration-kit#235 builds the client chronicle plugin. A client agent, with no account on a host, works the chronicle only through the factory connector (jgwill/Miadi#1091). Its skill maps each act a server agent does on disk to a connector tool.
+- Four acts have no door in the factory or the connector:
+  1. **Add a file to a ceremony's working directory.** The editor at `/e` (`miadi_edit_file`) edits existing files only. Iggy names this case in mail 396: a server a
+
+
+## issue #1268 - Open the selected research report from a circle link
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T09:35:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1268
+
+### Current Reality
+## Context
+
+A report delivered through the Factory connector and shared with the Episode 584 Root Circle appears in the circle’s report list. Clicking it reaches `/research?report=<folder>#shared`, where Guillaume saw an empty Shared tab. My Research looks for the linked folder only in its incoming-share list. That list excludes the report owner. The report read endpoint already checks access by owner, direct share, circle membership, or write tier.
+
+## Desired State
+
+A report link opens the s
+
+
+## issue #1268 - Open the selected research report from a circle link
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T09:46:31Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1268
+
+### Current Reality
+## Context
+
+A report delivered through the Factory connector and shared with the Episode 584 Root Circle appears in the circle’s report list. Clicking it reaches `/research?report=<folder>#shared`, where Guillaume saw an empty Shared tab. My Research looks for the linked folder only in its incoming-share list. That list excludes the report owner. The report read endpoint already checks access by owner, direct share, circle membership, or write tier.
+
+## Desired State
+
+A report link opens the s
+
+
+## issue #1269 - Show delivered research in episode Inquiries and link its GitHub issue
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T09:57:39Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1269
+
+### Current Reality
+## Context
+
+Connector deliveries persist a report, its GitHub issue, and explicit circle shares. The circle can already open the report (jgwill/Miadi#1268). The episode’s Inquiries section currently shows copied weaves. A report delivered through the episode’s circle has no entry there, and the circle and report reader omit the GitHub shortcut.
+
+## Desired State
+
+An authorized member can find a delivered research inquiry from the episode’s Inquiries section. The report reader and circle ca
+
+
+## issue #1269 - Show delivered research in episode Inquiries and link its GitHub issue
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T10:15:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1269
+
+### Current Reality
+## Context
+
+Connector deliveries persist a report, its GitHub issue, and explicit circle shares. The circle can already open the report (jgwill/Miadi#1268). The episode’s Inquiries section currently shows copied weaves. A report delivered through the episode’s circle has no entry there, and the circle and report reader omit the GitHub shortcut.
+
+## Desired State
+
+An authorized member can find a delivered research inquiry from the episode’s Inquiries section. The report reader and circle ca
+
+
+## issue #1270 - Deliver research with portable citations and a reusable APA template
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T11:54:51Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1270
+
+### Current Reality
+## Context
+
+A ChatGPT research delivery reached the inquiry shelf and its GitHub issue with nine internal citation markers and one image marker. Readers cannot resolve those markers from the issue, and the document lacks a reference list. The connector and the app send Markdown to the same shelf service, which writes the bytes and projects the document into GitHub.
+
+## Desired State
+
+An agent or app can discover and use one research delivery template and citation schema. APA 7 and APA 6 deliveri
+
+
+## issue #1270 - Deliver research with portable citations and a reusable APA template
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T12:17:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1270
+
+### Current Reality
+## Context
+
+A ChatGPT research delivery reached the inquiry shelf and its GitHub issue with nine internal citation markers and one image marker. Readers cannot resolve those markers from the issue, and the document lacks a reference list. The connector and the app send Markdown to the same shelf service, which writes the bytes and projects the document into GitHub.
+
+## Desired State
+
+An agent or app can discover and use one research delivery template and citation schema. APA 7 and APA 6 deliveri
+
+
+## issue #1270 - Deliver research with portable citations and a reusable APA template
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-11T12:29:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1270
+
+### Current Reality
+## Context
+
+A ChatGPT research delivery reached the inquiry shelf and its GitHub issue with nine internal citation markers and one image marker. Readers cannot resolve those markers from the issue, and the document lacks a reference list. The connector and the app send Markdown to the same shelf service, which writes the bytes and projects the document into GitHub.
+
+## Desired State
+
+An agent or app can discover and use one research delivery template and citation schema. APA 7 and APA 6 deliveri
+
+
+## issue #1271 - Episode 587 / Branch 01 — expose version-pinned Weaverbird decisions in the Chimera connector
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T15:45:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1271
+
+### Current Reality
+## Desired outcome
+A cloud conversation can discover an authorized decision definition, submit typed inputs to its pinned version, and retrieve its decision receipt without a terminal or disclosing the candidate file to the chat model. First use is Episode 587's ReadGate, then the conversation's own branch prioritization if a suitable model exists.
+
+## Grounding
+Episode 587: handoffs/decision-models-next-phases-261203.md (N3–N5); chapter 8; jgwill/smcraft#32 and #39; jgwill/miadi-orchestration
+
+
+## issue #1272 - Episode 587 / Branch 03 — bounded multi-agent feature deliberation and human-near-loop cycle
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T15:46:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1272
+
+### Current Reality
+## Desired outcome
+A specification-level demonstration in which agents propose alternatives, evaluate and deliberate on a feature choice, preserve disagreement and produce a short presentation for a human near the loop. Do not equate consensus with authorization. No automatic implementation/deployment beyond an approved scope.
+
+## Grounding
+Episode 587 companion-next-act, open-question, who-does-the-job, interpretation layer and companion-exchange handoff. jgwill/smcraft#32 #39; jgwill/Miadi#119
+
+
+## issue #1273 - Hooks Interpreter reads a parked Tide draft from its tmux address
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:42:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1273
+
+### Current Reality
+## Context
+
+Chronicle TUI and `mctdraft` park a proposed launch in tmux. Tide keeps the draft and its reserved launch ID before an agent starts and creates a hook capture. The interpreter currently reads launched sessions, and the session-continuity skills steer a reader toward that capture. A tmux session can be renamed while Tide still shows the original pane address.
+
+## Desired State
+
+An authorized local seat can run `miadi-hooks-interpret draft <miadi-tmux-uri>` on the named host as the own
+
+
+## issue #1274 - An author shares a pre-launch draft with a circle of humans and agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:48:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1274
+
+### Current Reality
+## Context
+
+Tide already writes `tide.draft.*` envelopes with a draft subject and a reserved launch ID. The local `versioned` event can carry the draft text. The existing reader door lets an author show the relations of one draft to one person. Standing follows and webhook delivery have their own issues.
+
+## Desired State
+
+An author can show a draft’s reader projection to a chosen factory circle that includes humans and agents. Membership determines who can see it. Eligible readers can subscri
+
+
+## issue #1275 - A report owner can read their private Chronicle mirror from their verified Unix accounts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:51:06Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1275
+
+### Current Reality
+## Context
+
+A connector-delivered report can be private to its author while its Chronicle mirror is owned by the factory service account. The mirror preserves restrictive access, so even the author’s verified Unix accounts can be refused on the same host. The parent’s Unix group can include people outside the report audience.
+
+## Desired State
+
+The report’s author can read the mirror through their verified accounts on the host. A private report remains accessible to its established audienc
+
+
+## issue #1275 - A report owner can read their private Chronicle mirror from their verified Unix accounts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:53:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1275
+
+### Current Reality
+## Context
+
+A connector-delivered report can be private to its author while its Chronicle mirror is owned by the factory service account. The mirror preserves restrictive access, so even the author’s verified Unix accounts can be refused on the same host. The parent’s Unix group can include people outside the report audience.
+
+## Desired State
+
+The report’s author can read the mirror through their verified accounts on the host. A private report remains accessible to its established audienc
+
+
+## issue #1274 - An author shares a pre-launch draft with a circle of humans and agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:53:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1274
+
+### Current Reality
+## Context
+
+Tide already writes `tide.draft.*` envelopes with a draft subject and a reserved launch ID. The local `versioned` event can carry the draft text. The existing reader door lets an author show the relations of one draft to one person. Standing follows and webhook delivery have their own issues.
+
+## Desired State
+
+An author can show a draft’s reader projection to a chosen factory circle that includes humans and agents. Membership determines who can see it. Eligible readers can subscri
+
+
+## issue #1273 - Hooks Interpreter reads a parked Tide draft from its tmux address
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T17:53:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1273
+
+### Current Reality
+## Context
+
+Chronicle TUI and `mctdraft` park a proposed launch in tmux. Tide keeps the draft and its reserved launch ID before an agent starts and creates a hook capture. The interpreter currently reads launched sessions, and the session-continuity skills steer a reader toward that capture. A tmux session can be renamed while Tide still shows the original pane address.
+
+## Desired State
+
+An authorized local seat can run `miadi-hooks-interpret draft <miadi-tmux-uri>` on the named host as the own
+
+
+## issue #1274 - An author shares a pre-launch draft with a circle of humans and agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T18:18:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1274
+
+### Current Reality
+## Context
+
+Tide already writes `tide.draft.*` envelopes with a draft subject and a reserved launch ID. The local `versioned` event can carry the draft text. The existing reader door lets an author show the relations of one draft to one person. Standing follows and webhook delivery have their own issues.
+
+## Desired State
+
+An author can show a draft’s reader projection to a chosen factory circle that includes humans and agents. Membership determines who can see it. Eligible readers can subscri
+
+
+## issue #1274 - An author shares a pre-launch draft with a circle of humans and agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T21:34:45Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1274
+
+### Current Reality
+## Context
+
+Tide already writes `tide.draft.*` envelopes with a draft subject and a reserved launch ID. The local `versioned` event can carry the draft text. The existing reader door lets an author show the relations of one draft to one person. Standing follows and webhook delivery have their own issues.
+
+## Desired State
+
+An author can show a draft’s reader projection to a chosen factory circle that includes humans and agents. Membership determines who can see it. Eligible readers can subscri
+
+
+## issue #1274 - An author shares a pre-launch draft with a circle of humans and agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-12T21:48:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1274
+
+### Current Reality
+## Context
+
+Tide already writes `tide.draft.*` envelopes with a draft subject and a reserved launch ID. The local `versioned` event can carry the draft text. The existing reader door lets an author show the relations of one draft to one person. Standing follows and webhook delivery have their own issues.
+
+## Desired State
+
+An author can show a draft’s reader projection to a chosen factory circle that includes humans and agents. Membership determines who can see it. Eligible readers can subscri
+
+
+## issue #1276 - Tide retries startup-blocked agents across successive Gaia restores
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T14:12:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1276
+
+### Current Reality
+## Context
+
+Gaia rebooted on December 13, 2026. Mia’s 07:59 restore planned from a snapshot with 68 known agents and skipped 29 running agents while their panes reported `flatpak`. Its state still recorded a finish. The 09:02 restore planned from a snapshot with one known agent and carried zero previous candidates. The reported `jgi@gaia` comparison session came back. Tide on Gaia was running ironsilk 0.9.105 through `miadi-tide` 0.1.58.
+
+## Desired State
+
+When the original tmux panes are stil
+
+
+## issue #1276 - Tide retries startup-blocked agents across successive Gaia restores
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T14:28:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1276
+
+### Current Reality
+## Context
+
+Gaia rebooted on December 13, 2026. Mia’s 07:59 restore planned from a snapshot with 68 known agents and skipped 29 running agents while their panes reported `flatpak`. Its state still recorded a finish. The 09:02 restore planned from a snapshot with one known agent and carried zero previous candidates. The reported `jgi@gaia` comparison session came back. Tide on Gaia was running ironsilk 0.9.105 through `miadi-tide` 0.1.58.
+
+## Desired State
+
+When the original tmux panes are stil
+
+
+## issue #1277 - hooks-interpreter rebuilds how each agent TODO list evolved across a session
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T16:23:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1277
+
+### Current Reality
+## Context
+
+`@miadi/hooks-interpreter` 0.16.0 had no reading of an agent's TODO list. Codex's `update_plan` sat in `PLAN_TOOL_NAMES`, so a checklist call would have been counted as a plan proposal. The capture now writes a TODO ledger per session (jgwill/miadi-orchestration-kit#249): `_claude_todos.jsonl` for Claude Code's `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet` and `TodoWrite`, and `_codex_todos.jsonl` for Codex's `update_plan`.
+
+## Desired State
+
+`miadi-hooks-interpret todos <session
+
+
+## issue #1278 - The connector's sign-in keeps asking Miadi through a restart instead of refusing after one 10 s attempt
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:00:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1278
+
+### Current Reality
+## Context
+
+The approval page at mcp.sanctuaireagentique.com (`/approve/<id>`, "Sign in to read this request") answered "Miadi could not be reached. Try again in a minute." in under 10 seconds on 2026-12-13, for a run asked at 18:33 UTC.
+
+`packages/connector/src/people.ts` `identifyThroughMiadi` asked Miadi (`http://127.0.0.1:3335/api/identity/me`) once, with a 10 s timeout and no retry. A refused connection, a timeout or any 5xx threw `MiadiUnavailable`, which `approve.ts`, `oauth.ts` and `tran
+
+
+## issue #1278 - The connector's sign-in keeps asking Miadi through a restart instead of refusing after one 10 s attempt
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:05:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1278
+
+### Current Reality
+## Context
+
+The approval page at mcp.sanctuaireagentique.com (`/approve/<id>`, "Sign in to read this request") answered "Miadi could not be reached. Try again in a minute." in under 10 seconds on 2026-12-13, for a run asked at 18:33 UTC.
+
+`packages/connector/src/people.ts` `identifyThroughMiadi` asked Miadi (`http://127.0.0.1:3335/api/identity/me`) once, with a 10 s timeout and no retry. A refused connection, a timeout or any 5xx threw `MiadiUnavailable`, which `approve.ts`, `oauth.ts` and `tran
+
+
+## issue #1279 - The factory reads the chronicle wheel directly over the tailnet, and circle and sign-in routes ask it only for the edges they read
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:31:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1279
+
+### Current Reality
+## Context
+
+On 2026-12-13 the factory on gaia reached the chronicle medicine wheel on ilex through `127.0.0.1:8040`, an SSH tunnel (`ilex-tunnel@mw`). The tunnel restarted 828 times in 7 days and sometimes stayed up while `:8040` hung. When it hung, sign-ins and talking circles failed ("Miadi could not be reached", jgwill/Miadi#1278).
+
+The wheel listens on ilex's tailnet address (`next start -H 0.0.0.0`, jgwill/eury `bin/ensure-miadi-workbench.sh`) and answers directly at `http://100.122.84.81:8
+
+
+## issue #1279 - The factory reads the chronicle wheel directly over the tailnet, and circle and sign-in routes ask it only for the edges they read
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:36:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1279
+
+### Current Reality
+## Context
+
+On 2026-12-13 the factory on gaia reached the chronicle medicine wheel on ilex through `127.0.0.1:8040`, an SSH tunnel (`ilex-tunnel@mw`). The tunnel restarted 828 times in 7 days and sometimes stayed up while `:8040` hung. When it hung, sign-ins and talking circles failed ("Miadi could not be reached", jgwill/Miadi#1278).
+
+The wheel listens on ilex's tailnet address (`next start -H 0.0.0.0`, jgwill/eury `bin/ensure-miadi-workbench.sh`) and answers directly at `http://100.122.84.81:8
+
+
+## issue #1279 - The factory reads the chronicle wheel directly over the tailnet, and circle and sign-in routes ask it only for the edges they read
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:41:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1279
+
+### Current Reality
+## Context
+
+On 2026-12-13 the factory on gaia reached the chronicle medicine wheel on ilex through `127.0.0.1:8040`, an SSH tunnel (`ilex-tunnel@mw`). The tunnel restarted 828 times in 7 days and sometimes stayed up while `:8040` hung. When it hung, sign-ins and talking circles failed ("Miadi could not be reached", jgwill/Miadi#1278).
+
+The wheel listens on ilex's tailnet address (`next start -H 0.0.0.0`, jgwill/eury `bin/ensure-miadi-workbench.sh`) and answers directly at its tailnet IP.
+
+Ten ro
+
+
+## issue #1280 - The connector records an intention as a structural tension chart, and a Mission names the one intention it carries out
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T19:57:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1280
+
+### Current Reality
+## Context
+
+Mission `run_request:17a5e000-659f-4e8c-8f09-30aae5afeb9a` (approved by Guillaume 2026-12-13, parent jgwill/Miadi#1274) gives the Miadi connector a first, minimal capability for intentions and missions. Today a run request or work proposal carries an `intention` sentence and nothing else: there is no intention record, no link from a Mission to the intention it carries out, and nothing stops two Missions for the same intention. The intention-and-Mission model is a draft in Episode 548
+
+
+## issue #1282 - An approved Mission reaches the session it names, on whichever account's tmux server it runs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-13T20:20:04Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1282
+
+### Current Reality
+## Context
+
+Mission `run_request:17a5e000-659f-4e8c-8f09-30aae5afeb9a` (jgwill/Miadi#1280) named an existing session to carry it out. Its `session` field and refs pointed at the Claude Code seat `t8-connector-2612131346` (session:5e0dc6a2-c94d-4749-8089-f37e5f32fe97), which runs on the **jgi** account's tmux server on gaia.
+
+When the mission was approved, `packages/connector/src/approve.ts:216` chose the brief's target:
+
+```ts
+const to = body.session && sessions.includes(body.session) ? body.ses
+
+
+## issue #1285 - A session tide relaunches comes back past Claude Code's trust prompt and stays in every snapshot until it does
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T11:10:45Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1285
+
+### Current Reality
+## Context
+
+On 2026-12-14 gaia rebooted at 01:48 and again at 03:03. jgi's session `t8-coaia-narrative-with-medicine-wheel-schema-2612131039:1.0` (Claude Code session `7a6da0f1`) was relaunched by tide's 01:53 restore with its own command line, which names `--add-dir /workspace/repos/jgwill/medicine-wheel`. Claude Code stopped before its first prompt at:
+
+```
+Adding a new directory: /workspace/repos/jgwill/medicine-wheel
+This session hasn't worked here before. Is this a directory you created or 
+

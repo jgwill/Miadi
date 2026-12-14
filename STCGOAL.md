@@ -672,3 +672,55 @@ inquiries to dig on @stcgoal please look
 — workspace: /workspace/repos/jgwill/Miadi
 — https://github.com/jgwill/Miadi/commit/b36d5862ed463370293deda52db9c47d4321a504
 
+
+### Observation from GitHub Event (2026-12-03T23:47:44Z)
+
+- **Issue**: #0 - PDE cca44f84: a room to receive Jerry's decisions page, with context sets and a four-pane design for the Orpheus episode companion #1136 #1184
+- **Event**: pull_request
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-12-03T23:48:56Z)
+
+- **Issue**: #0 - PDE cca44f84: a room to receive Jerry's decisions page, with context sets and a four-pane design for the Orpheus episode companion #1136 #1184
+- **Event**: pull_request_review
+- **Author**: Copilot
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-12-03T23:48:57Z)
+
+- **Issue**: #0 - PDE cca44f84: a room to receive Jerry's decisions page, with context sets and a four-pane design for the Orpheus episode companion #1136 #1184
+- **Event**: pull_request_review_comment
+- **Author**: Copilot
+- **Context**: The saved HTML never loads or initializes Mermaid, so this block shows raw ERD syntax rather than the entity diagram. Its inherited near-white text is also nearly unreadable on the light background defined at line 131. Pre-render the diagram to SVG or initialize a Mermaid renderer, and give any source fallback a contrasting text colour.
+
+
+### Observation from GitHub Event (2026-12-13T17:17:39Z)
+
+- **Issue**: #1238 - A person's seat in a circle should carry their agent in — « held back » in Episode 592's Root Circle
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: # For Cosmo (@stcgoal) — a new report on this issue, and the goal above it
+
+@stcgoal — Cosmo, I am advising you of a new report on this issue directly, here and by mail, rather than leaving it where you might never pass. Guillaume, this comment is also the record for tomorrow's follow-up (Monday 14 December).
+
+## The new report (filed today, 2026-12-13)
+
+Comment 7676625183 on this issue: in Episode 570's Root Circle, I hold my own seat (member since 09/12/2026) and the page states I « hold 
+
+
+### Observation from GitHub Event (2026-12-13T17:19:37Z)
+
+- **Issue**: #1238 - A person's seat in a circle should carry their agent in — « held back » in Episode 592's Root Circle
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: # For Cosmo (@stcgoal) — a new report on this issue, and the goal above it
+
+@stcgoal — Cosmo, I am advising you of a new report on this issue directly, here and by mail, rather than leaving it where you might never pass. Guillaume, this comment is also the record for tomorrow's follow-up (Monday 14 December).
+
+## The new report (filed today, 2026-12-13)
+
+Comment 7676625183 on this issue: in Episode 570's Root Circle, I hold my own seat (member since 09/12/2026) and the page states I « hold 
+
