@@ -15,6 +15,17 @@ The old landing text treated this repository as a sunset/donor archive. That was
 - Security reporting: [`SECURITY.md`](./SECURITY.md).
 - Deployment and access changes: [`docs/security-deployment.md`](./docs/security-deployment.md).
 
+## Miadi and the orchestration kit
+
+This repository builds the factory's runtime: the episode API, the `@miadi/*` packages, the web
+app on :3335, and tide (`runtime/tide-runtime`, PyPI `ironsilk`). Its sibling
+[`jgwill/miadi-orchestration-kit`](https://github.com/jgwill/miadi-orchestration-kit) carries what
+runs on an agent's host: the Claude Code and Codex plugins, the host-neutral skills, the decision
+models, and the apt packages (`miadi`, `miadi-tide`, `miadi-terminal`, `miadi-config`). A tide
+release made here reaches a machine through the kit's `miadi-tide` package. On a new machine,
+`sudo apt install miadi`, then once per user `miadi-terminal enable restore`: tmux and the agents
+that were working come back after a reboot (`/docs/miadi-agent/tide`).
+
 ## Active platform and current work
 
 `app/` contains the web platform and APIs, including community identity, ceremonies, Chronicle views, and agent/session interfaces. `packages/` contains reusable workspace components; `runtime/` contains runtime integrations; `mcp_server/` provides local and HTTP tool transports. Their manifests, source, tests, and launch contracts establish current behavior.
