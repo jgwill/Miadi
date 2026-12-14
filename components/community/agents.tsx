@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TokenDialog } from "@/components/community/token-dialog";
-import { api, type AgentDetail, type AgentRelations, type Person, type PersonAgent, type PersonStatus, type Said, type SeesCircles, type SessionChoice, type Token } from "@/lib/community/client";
+import { agentKindLabel, api, type AgentDetail, type AgentRelations, type Person, type PersonAgent, type PersonStatus, type Said, type SeesCircles, type SessionChoice, type Token } from "@/lib/community/client";
 
 const ICON = { flex: "0 0 auto" } as const;
 type Changed = () => void | Promise<void>;
@@ -581,7 +581,10 @@ export function AgentCard({ agent, me, manages, onChanged }: { agent: PersonAgen
     <li id={agentAnchor(agent.id)} className={`scroll-mt-16 rounded-[10px] border ${open ? "border-foreground/40" : ""}`}>
       <div className="flex min-h-10 items-center gap-2 rounded-t-[10px] bg-muted/40 py-[3px] pl-2.5 pr-[3px]">
         <SeatState status={agent.status} />
-        <Link href={`/people/${encodeURIComponent(agent.id)}`} className="flex min-h-[34px] min-w-0 flex-1 items-center font-medium underline underline-offset-4" title={`${agent.name}: its page`}><span className="truncate">{agent.name}</span></Link>
+        <div className="min-w-0 flex-1">
+          <Link href={`/people/${encodeURIComponent(agent.id)}`} className="flex min-h-[34px] items-center font-medium underline underline-offset-4" title={`${agent.name}: its page`}><span className="truncate">{agent.name}</span></Link>
+          {agent.kind && <p className="miadi-facts break-words font-mono text-xs text-muted-foreground">{agentKindLabel(agent.kind)}</p>}
+        </div>
         <Button variant="ghost" size="icon" className={action} aria-expanded={open === "all"} aria-controls={panel} aria-label={open === "all" ? `Close all the relations of ${agent.name}` : `All the relations of ${agent.name}`} title={open === "all" ? "Close all its relations" : "All its relations"} onClick={() => toggle("all")}><ChevronDown aria-hidden size={16} strokeWidth={1.9} className={open === "all" ? "rotate-180" : ""} style={ICON} /></Button>
         {agent.can.relate && <Button variant="ghost" size="icon" className={action} aria-expanded={open === "say"} aria-controls={panel} aria-label={open === "say" ? `Close the form that says a relation of ${agent.name}` : `Say a relation of ${agent.name}`} title={open === "say" ? "Close the form" : "Say a relation"} onClick={() => toggle("say")}><PenLine aria-hidden size={16} strokeWidth={1.9} style={ICON} /></Button>}
         {agent.can.tokens && (

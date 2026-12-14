@@ -51,6 +51,11 @@ const C_BO = "circle:test:bo" // Bo is the facilitator it names; Ada is a member
 const C_ELSE = "circle:test:else" // Bo's; Ada does not sit in it
 
 const T0 = "2026-11-24T12:00:00.000Z"
+const LOCAL_ACCOUNTS = [
+  { host: "eury", user: "fixture" },
+  { host: "gaia", user: "fixture" },
+  { host: "eury", user: "second" },
+]
 const person = (id, name, role, extra = {}) => ({ id, name, type: id.startsWith("node:agent:") ? "agent" : "human", metadata: { kind: "person", role, api_access: false, ...extra }, created_at: T0, updated_at: T0 })
 const circle = (id, name, facilitator_id) => circleNode({ id, name, intention: `what ${name} is for`, facilitator_id }, T0)
 const ceremony = (id, circle_id, participants) => ({ id, type: "talking_circle", direction: "east", participants, medicines_used: [], intentions: ["to talk"], timestamp: T0, circle_id })
@@ -62,13 +67,13 @@ async function reset() {
   globalThis.__kinshipWheel = {
     nodes: new Map(
       [
-        person(ADA, "Ada", "ceremony_facilitator", { grants: ["define_agents"] }),
+        person(ADA, "Ada", "ceremony_facilitator", { grants: ["define_agents"], local_accounts: [{ host: "gaia", user: "ada-fixture" }] }),
         person(BO, "Bo", "ceremony_facilitator"),
         person(NOOR, "Noor", "participant"),
         person(CY, "Cy", "participant"),
         person(GUILLAUME, "Guillaume", "admin"),
         person(IGGY, "Iggy", "participant"),
-        person(PIP, "Pip", "participant"),
+        person(PIP, "Pip", "participant", { local_accounts: LOCAL_ACCOUNTS }),
         person(WREN, "Wren", "participant"),
         person(SCOUT, "Scout", "participant"),
         person(KEEPER, "Keeper", "admin"),
@@ -173,6 +178,8 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
   assert.deepEqual(body.agents.map((a) => a.name), ["Iggy", "Keeper", "Lark", "Pip", "Wren"])
   assert.deepEqual(body.can, { define: true })
   const [iggy, keeper, lark, pip, wren] = body.agents
+  assert.deepEqual(iggy.kind, { name: "client", hosts: [] })
+  assert.deepEqual(pip.kind, { name: "server", hosts: ["eury", "gaia"] })
   // Lark only serves Ada: she reads its relations, and may neither relate it nor hold its token.
   assert.deepEqual(lark.can, { relate: false, tokens: false, generate: false })
   assert.equal(iggy.gave_rise_to.words, "I made Iggy one winter.")
@@ -224,6 +231,47 @@ test("one agent reads back to a person related to it, and to nobody else", async
   assert.equal((await agentRoute.GET(req("GET", `/api/identity/agents/${BO}`, tokens.guillaume), at(BO))).status, 404)
   assert.equal((await agentRoute.GET(req("GET", "/api/identity/agents/node:agent:test:nobody", tokens.guillaume), at("node:agent:test:nobody"))).status, 404)
   assert.equal((await agentRoute.GET(req("GET", `/api/identity/agents/${C_ADA}`, tokens.guillaume), at(C_ADA))).status, 404)
+})
+
+// ── Agent kind from the person's record ────────────────────────────────────
+
+test("agentKind reads distinct hosts in record order and recognizes legacy agents (jgwill/Miadi#1266)", async () => {
+  const { agentKind } = await importRoute("lib/session-reach.ts")
+  const agent = { being: "agent", role: "participant" }
+  assert.deepEqual(agentKind({ ...agent, local_accounts: LOCAL_ACCOUNTS }), { name: "server", hosts: ["eury", "gaia"] })
+  assert.deepEqual(agentKind(agent), { name: "client", hosts: [] })
+  assert.deepEqual(agentKind({ ...agent, local_accounts: [] }), { name: "client", hosts: [] })
+  assert.equal(agentKind({ being: "human", role: "participant", local_accounts: LOCAL_ACCOUNTS }), null)
+  assert.deepEqual(agentKind({ being: "human", role: "companion_ai" }), { name: "client", hosts: [] })
+})
+
+test("identity/me returns kind for agents and omits it for humans and shared credentials (jgwill/Miadi#1266)", async () => {
+  for (const [credential, expected] of [
+    [tokens.pip, { name: "server", hosts: ["eury", "gaia"] }],
+    [tokens.iggy, { name: "client", hosts: [] }],
+    [tokens.ada, undefined],
+    [WRITER, undefined],
+  ]) {
+    const response = await meRoute.GET(req("GET", "/api/identity/me", credential))
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(Object.hasOwn(body, "kind"), expected !== undefined)
+    assert.deepEqual(body.kind, expected)
+  }
+})
+
+test("the admin person detail gives kind only for agents (jgwill/Miadi#1266)", async () => {
+  for (const [id, expected] of [
+    [PIP, { name: "server", hosts: ["eury", "gaia"] }],
+    [IGGY, { name: "client", hosts: [] }],
+    [ADA, undefined],
+  ]) {
+    const response = await personRoute.GET(req("GET", `/api/identity/people/${id}`, tokens.guillaume), at(id))
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(Object.hasOwn(body, "kind"), expected !== undefined)
+    assert.deepEqual(body.kind, expected)
+  }
 })
 
 // ── 2. A person defines an agent ────────────────────────────────────────────

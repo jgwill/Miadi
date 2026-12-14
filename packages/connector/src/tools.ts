@@ -648,9 +648,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     wrap(async (_args: Record<string, never>, extra) => {
       const { person, auth } = who(extra, "none");
       let fresh: string[] | undefined;
-      const miadiUp = await miadi.get(person.token, "/api/identity/me").then(
-        (me: any) => {
+      let kind: unknown;
+      const miadiUp = await miadi.get<{ permissions?: unknown; kind?: unknown }>(person.token, "/api/identity/me").then(
+        (me) => {
           if (Array.isArray(me?.permissions)) fresh = me.permissions.map(String);
+          kind = me?.kind;
           return "reachable";
         },
         (e: unknown) => (e instanceof MiadiError && e.status === 0 ? "unavailable" : "reachable"),
@@ -687,7 +689,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           decision_required: false,
           independent_of_public_import: true,
         },
-        signed_in_as: { person_id: person.id, name: person.name, role: person.role ?? null, miadi_api_tier: person.api_tier, via: auth.clientId },
+        signed_in_as: { person_id: person.id, name: person.name, role: person.role ?? null, miadi_api_tier: person.api_tier, via: auth.clientId, ...(kind != null ? { kind } : {}) },
         scopes: auth.scopes,
         can_contribute: auth.scopes.includes(SCOPE_CONTRIBUTE),
         services: {

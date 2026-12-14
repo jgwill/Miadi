@@ -19,7 +19,7 @@ import { OutputLanguageSelect } from "@/components/community/output-language-sel
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
-import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
+import { agentKindLabel, api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
 import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
 
 type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
@@ -117,7 +117,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
     return <Card><CardHeader className="pb-2"><CardTitle className="text-base">{loading ? "Asking the wheel…" : "Nobody selected"}</CardTitle></CardHeader></Card>;
   }
 
-  const { person, tokens, circles: seated } = detail;
+  const { person, kind, tokens, circles: seated } = detail;
   const self = person.id === meId;
   const seatedIds = new Set(seated.map((c) => c.circle_id));
   const live = tokens.filter((t) => !t.revoked_at);
@@ -146,8 +146,9 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
     <Card data-person-detail={person.id}>
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <CardTitle className="text-base">{person.name}{self && <span className="ml-1 text-xs font-normal text-muted-foreground">(you)</span>}</CardTitle>
+            {kind && <p className="miadi-facts break-words font-mono text-xs text-muted-foreground">{agentKindLabel(kind)}</p>}
             <CardDescription className="flex flex-wrap items-center gap-1.5 pt-1">
               <Badge variant="secondary">{ROLE_GLYPH[person.role]} {ROLE_LABELS[person.role]}</Badge>
               <Badge variant="outline" className={person.status === "active" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>{person.status === "active" ? "Active" : "Deactivated"}</Badge>
