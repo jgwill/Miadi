@@ -230,7 +230,8 @@ def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
         args = ["--plugin-dir", "/k", "-n", "t2", line, "--resume", "9641541e-8103-47fa-90f0-98e526ac54f7",
                 "--dangerously-skip-permissions"]
         assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
-    assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]
+    # The person's own first prompt is in the conversation already (jgwill/Miadi#1263).
+    assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2"]
 
 
 def test_the_first_prompts_a_restore_writes_are_never_sent_again() -> None:
@@ -244,3 +245,32 @@ def test_the_first_prompts_a_restore_writes_are_never_sent_again() -> None:
 
 def test_a_session_named_slash_plan_keeps_its_name() -> None:
     assert strip_resume_flags(["-n", "/plan"]) == ["-n", "/plan"]
+
+
+def test_a_first_prompt_given_as_a_plain_word_is_not_sent_again_on_resume() -> None:
+    # The seat of jgwill/Miadi#1263: launched with its brief as a plain word, it received it at every restore.
+    kit = "/workspace/repos/jgwill/miadi-orchestration-kit/claude"
+    own = ["--plugin-dir", f"{kit}/miadi-chronicle-episode-kit", "--plugin-dir", f"{kit}/ava-companion",
+           "--model", "claude-opus-5-5", "-n", "t8-miadi-chronicle-019-tide-release-2612080708"]
+    brief = "Read the brief at /srv/miadi/episodes/x/brief-261208.md and carry it out, step 1 to step 8."
+    sid = "05bddf12-1284-4342-992f-d49743b71d4f"
+    launchers = [*_launchers(), *build_launchers(
+        parse_aliases("alias claudeissue='MIADI_LAUNCH_ALIAS=x MIADI_SESSION_ISSUE=1 claude '"), {})]
+    for argv in (["claude", *own, brief], ["claude", *own, brief, "--resume", sid]):
+        agent = {"session_id": sid, "launch_alias": "claudeissue", "argv": argv}
+        assert resume_argv(agent, launchers)[0] == ["claudeissue", *own, "--resume", sid]
+        assert resume_argv({"session_id": sid, "argv": argv}, [])[0] == ["claude", *own, "--resume", sid]
+
+
+def test_an_option_keeps_the_words_claude_gives_it() -> None:
+    # A switch takes no word, so the word after it is the first prompt.
+    assert strip_resume_flags(["--dangerously-skip-permissions", "fix it", "--verbose"]) == [
+        "--dangerously-skip-permissions", "--verbose"]
+    # A list takes every word up to the next option, as claude reads it.
+    assert strip_resume_flags(["--add-dir", "/a", "/b", "--mcp-config", "x.json", "y.json", "-n", "t", "go"]) == [
+        "--add-dir", "/a", "/b", "--mcp-config", "x.json", "y.json", "-n", "t"]
+    # Any other option takes one word, an option this table does not know included.
+    assert strip_resume_flags(["--model", "haiku", "--some-new-option", "v", "--effort=high", "prompt"]) == [
+        "--model", "haiku", "--some-new-option", "v", "--effort=high"]
+    # A name, even one that reads like a prompt or a launcher, stays.
+    assert strip_resume_flags(["--remote-control", "t1 x", "-n", "/plan"]) == ["--remote-control", "t1 x", "-n", "/plan"]

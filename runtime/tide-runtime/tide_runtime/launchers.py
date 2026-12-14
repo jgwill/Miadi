@@ -226,29 +226,67 @@ def strip_resume_flags(args: list[str], names: frozenset[str] | set[str] = froze
     first prompt: from 2026-11-05 the restores typed a kept draft back and then the resume after
     it, and agents received ``claudeissue`` as a prompt at every restore while their command line
     grew by one copy of itself, to 322 words for one session by 2026-11-06.
+
+    Nor a first prompt given as a plain word (``claude -n <name> "<prompt>"``): a word that is no
+    option's value is that prompt. A finished seat launched that way received its brief again at
+    every restore from 2026-12-09 (jgwill/Miadi#1263). Which words an option
+    takes follows claude's own options: none for a switch, every word up to the next option for a
+    list (``--add-dir a b``), one for any other, so an option this table does not know keeps its value.
     """
     kept: list[str] = []
+    takes = 0  # words the option before may still take: 0 none, 1 one, -1 every word up to the next option
     index = 0
     while index < len(args):
         arg = args[index]
         if arg == "--":
             break
-        after_name_flag = bool(kept) and kept[-1] in _NAME_FLAGS
+        is_option = arg.startswith("-") and arg != "-"
+        after_name_flag = not is_option and takes != 0 and bool(kept) and kept[-1] in _NAME_FLAGS
         if names and not after_name_flag and starts_a_command(arg, names):
             break
         if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")) or (
                 _BRIEFING.match(arg) and not after_name_flag):
+            takes = 0 if is_option or takes == 1 else takes
             index += 1
             continue
         if arg in _FLAGS_WITH_VALUE:
             has_value = index + 1 < len(args) and not args[index + 1].startswith("-")
             if has_value and names and starts_a_command(args[index + 1], names):
                 break
+            takes = 0
             index += 2 if has_value else 1
             continue
-        kept.append(arg)
+        if is_option:
+            kept.append(arg)
+            takes = _words_taken(arg)
+        elif takes:
+            kept.append(arg)
+            takes = 0 if takes == 1 else takes
+        # else: the first prompt, which the conversation already holds
         index += 1
     return kept
+
+
+# claude's options that take no value, and those that take every word up to the next option
+# (claude --help, Claude Code 2.1.346). Any other option takes one word.
+_CLAUDE_SWITCHES = frozenset({
+    "--allow-account-switch", "--allow-dangerously-skip-permissions", "--ax-screen-reader", "--bg",
+    "--background", "--bare", "--brief", "--chrome", "-c", "--continue", "--dangerously-skip-permissions",
+    "--desktop", "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections", "--fork-session",
+    "--forward-subagent-text", "-h", "--help", "--ide", "--include-hook-events", "--include-partial-messages",
+    "--no-chrome", "--no-session-persistence", "-p", "--print", "--replay-user-messages", "--restricted",
+    "--safe-mode", "--strict-mcp-config", "--tmux", "--verbose", "-v", "--version",
+})
+_CLAUDE_LISTS = frozenset({
+    "--add-dir", "--allowedTools", "--allowed-tools", "--disallowedTools", "--disallowed-tools", "--betas",
+    "--file", "--mcp-config", "--tools",
+})
+
+
+def _words_taken(option: str) -> int:
+    if "=" in option or option in _CLAUDE_SWITCHES:
+        return 0
+    return -1 if option in _CLAUDE_LISTS else 1
 
 
 @dataclass(frozen=True)
