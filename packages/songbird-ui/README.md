@@ -5,12 +5,12 @@ React surface for a Songbird take, from `@miadi/songbird`.
 | Export | What it is |
 |---|---|
 | `PianoRoll` | The roll of a sung take: a row per pitch sung, a block per note (green in tune, amber off by more than 15 cents, its cents in the tooltip), ghosts where alignment moved a note, beat lines when a grid applied, and an optional playhead. |
-| `SongbirdTakeCard` | The whole take: its files and key, notes and length, the roll, ▶ Play take (triangle tones) and 🔊 Voice, where the take stands, the singer's written note, and the host's actions. |
+| `SongbirdTakeCard` | The whole take: its files and key, notes and length, the roll, ▶ Play take (triangle tones) and ♫ Voice, each turning to ■ Stop while it plays, where the take stands, the singer's written note, the host's actions (`expanded` for one that opens part of the card), and `unfold`, a host's plan drawn inside the card. |
 | `clockOf`, `placementOf` | `75.4` → `1:15`; the sentence saying where a take stands. |
 | `LiveNoteLane` | While a phrase is sung: a REC mark, the last notes that held (the newest brightest), the time sung. |
 | `useLivePitch(stream, { keep })` | The notes heard on a microphone stream through `@miadi/songbird` `listenToPitch`, oldest first; empty while the stream is null. |
 | `usePitchSession(stream, { keep })` | What a session of singing says, through `listenToPitch`'s `onRead`: the level, the pitch heard, the trail of notes that held, the twelve-class histogram, the probable key, notes, seconds, and `quiet`. It keeps its readings when the stream goes and adds a new stream's to them, until `clear()`. |
-| `SongbirdPractice({ session })` | gmtermux's Songbird page as one panel: `PitchTuner` (signal bar, note, Hz, flat-to-sharp bar), `NoteTrail`, `KeyPanel`, `NoteHistogram`, `PitchStats`. Each is exported alone. |
+| `SongbirdPractice({ session, recording })` | gmtermux's Songbird page as one panel: `PitchTuner` (state line, signal bar with the take's gate, note, Hz, flat-to-sharp bar, quiet warning), `NoteTrail`, `KeyPanel`, `NoteHistogram`, `PitchStats`. Each is exported alone. |
 | `@miadi/songbird-ui/styles.css` | The card, the roll and the lane dressed, 44 px controls. Import it once. |
 
 ```tsx
@@ -63,3 +63,13 @@ peaked at −32 dBFS and its take kept one note of 28 (ava005, 2026-12-14). The
 tuner hears such a voice down to RMS 0.002 so it can say so; the trail still
 counts notes from 0.005, as gmtermux did. Class names start with `sbpt-` (the
 tuner) and `sbps-` (the session).
+
+Since 0.3.0 the tuner opens with a state line, `tunerState(listening, recording)`:
+a pulsing dot and "Listening" (`--sbtc-on`, default `#6cc28a`), a red dot and
+"Recording 0:04" when the host passes `recording` (seconds of the take), or a
+dashed ring and "Microphone off", where the last note stays but dims. The signal
+bar marks the take's gate (`gate`, default 0.01, −40 dBFS). Under the tuner one
+line reads "Loudest −30 dBFS · a take needs −40", and becomes the warning "⚠ Too
+quiet: −42 dBFS · come closer" in the same place, so nothing below it moves; a
+hidden `role="status"` gives screen readers the full sentence once. The empty
+part of both bars is `--sbtc-track`, edged by `--sbtc-track-edge`.

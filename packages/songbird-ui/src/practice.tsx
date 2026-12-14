@@ -164,43 +164,72 @@ export interface PitchTunerProps {
   session: Pick<PitchSession, "listening" | "level" | "peak" | "quiet" | "current">
   /** A note within this many cents is in tune. Default 5, as the page's tuner. */
   inTuneCents?: number
+  /** Seconds of the take being recorded; the state line then says Recording. */
+  recording?: number | null
+  /** The level a take needs, marked on the signal bar and named in the quiet warning. Default 0.01. */
+  gate?: number
 }
 
-/** The signal bar, the note heard, its frequency, and the flat-to-sharp bar. */
-export function PitchTuner({ session, inTuneCents = 5 }: PitchTunerProps) {
+/** What the microphone is doing, as a dot and words: recording, listening, or off. */
+export function tunerState(listening: boolean, recording?: number | null): { state: "recording" | "listening" | "off"; words: string } {
+  if (listening && recording !== undefined && recording !== null) return { state: "recording", words: `Recording ${clockOf(recording)}` }
+  if (listening) return { state: "listening", words: "Listening" }
+  return { state: "off", words: "Microphone off" }
+}
+
+/** The state line, the signal bar with the take's gate marked, the note heard, its frequency, the flat-to-sharp bar, and the quiet warning. */
+export function PitchTuner({ session, inTuneCents = 5, recording, gate = 0.01 }: PitchTunerProps) {
   const { listening, level, peak, quiet, current } = session
   const width = levelPercent(level)
   const band = width > 80 ? "high" : width > 40 ? "mid" : "low"
   const inTune = current ? Math.abs(current.cents) <= inTuneCents : false
+  const { state, words } = tunerState(listening, recording)
+  // A reading left from before the microphone closed is shown dim, so it is never taken for a live one.
+  const live = Boolean(listening && current)
   return (
-    <div className={listening ? "sbpt sbpt-listening" : "sbpt"} data-songbird-tuner>
+    <div className={`sbpt sbpt-is-${state}`} data-songbird-tuner data-state={state}>
+      <div className="sbpt-state">
+        <span className="sbpt-dot" aria-hidden="true" />
+        <span>{words}</span>
+      </div>
       <div className="sbpt-signal" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={width}>
         <div className={`sbpt-level sbpt-${band}`} style={{ width: `${width}%` }} />
+        <div className="sbpt-gate" style={{ left: `${levelPercent(gate)}%` }} title={`A take needs ${dbfsOf(gate)} dBFS`} />
       </div>
-      <div className={current ? "sbpt-note sbpt-heard" : "sbpt-note"} aria-live="polite">
-        {current ? current.name : "—"}
-      </div>
+      <div className={live ? "sbpt-note sbpt-heard" : "sbpt-note"}>{current ? current.name : "—"}</div>
       <div className="sbpt-hz">{current ? `${current.hz.toFixed(1)} Hz` : " "}</div>
-      <div className="sbpt-cents" aria-label={current ? `${current.cents >= 0 ? "+" : ""}${current.cents} cents` : "no note"}>
+      <div className="sbpt-cents" role="img" aria-label={current ? `${current.name}, ${current.cents >= 0 ? "+" : ""}${current.cents} cents` : "no note"}>
         <div className="sbpt-center" />
-        <div className={current ? (inTune ? "sbpt-indicator sbpt-in" : "sbpt-indicator sbpt-off") : "sbpt-indicator"} style={{ left: `${current ? centsPosition(current.cents) : 50}%` }} />
+        <div className={live ? (inTune ? "sbpt-indicator sbpt-in" : "sbpt-indicator sbpt-off") : "sbpt-indicator"} style={{ left: `${current ? centsPosition(current.cents) : 50}%` }} />
       </div>
-      <div className="sbpt-cents-labels">
+      <div className="sbpt-cents-labels" aria-hidden="true">
         <span>♭ flat</span>
         <span>♯ sharp</span>
       </div>
-      {quiet ? (
-        <div className="sbpt-quiet" role="status" data-songbird-quiet>
-          Quiet: the loudest sound is {dbfsOf(peak)} dBFS. Come closer to the phone, or the take will lose notes.
-        </div>
-      ) : null}
+      {/* One line, always in place, so nothing under the tuner moves when the warning comes and goes. */}
+      <div className="sbpt-quiet-slot">
+        {quiet ? (
+          <div className="sbpt-quiet" data-songbird-quiet aria-hidden="true">
+            {"\u26A0\uFE0E"} Too quiet: {dbfsOf(peak)} dBFS · come closer
+          </div>
+        ) : (
+          <div className="sbpt-loudness" aria-hidden="true">
+            {listening && peak > 0 ? `Loudest ${dbfsOf(peak)} dBFS · a take needs ${dbfsOf(gate)}` : `A take needs ${dbfsOf(gate)} dBFS`}
+          </div>
+        )}
+        {/* Mounted before its words, so a screen reader announces the warning when it arrives, and only the warning. */}
+        <span className="sbpt-sr" role="status">
+          {quiet ? `Too quiet: the loudest sound is ${dbfsOf(peak)} dBFS, and a take needs ${dbfsOf(gate)}. Come closer to the microphone.` : ""}
+        </span>
+      </div>
     </div>
   )
 }
 
 /** The notes that held, oldest first, the newest marked. */
-export function NoteTrail({ notes, empty = "Practice or capture to see the notes." }: { notes: readonly Pick<LiveNote, "name">[]; empty?: string }) {
-  const last = notes.length - 1
+export function NoteTrail({ notes, empty = "Practice or capture to see the notes.", live = true }: { notes: readonly Pick<LiveNote, "name">[]; empty?: string; live?: boolean }) {
+  // The newest note is marked only while the microphone is open, so a trail left over never looks live.
+  const last = live ? notes.length - 1 : -1
   return (
     <div className="sbps-panel" data-songbird-trail>
       <div className="sbps-label">Note trail</div>
@@ -210,7 +239,7 @@ export function NoteTrail({ notes, empty = "Practice or capture to see the notes
         ) : (
           notes.map((note, i) => (
             <span key={`${i}-${note.name}`}>
-              {i > 0 ? <span className="sbps-arrow" aria-hidden="true"> ▸ </span> : null}
+              {i > 0 ? <span className="sbps-arrow" aria-hidden="true">▸</span> : null}
               <span className={i === last ? "sbps-note sbps-newest" : "sbps-note"}>{note.name}</span>
             </span>
           ))
@@ -280,15 +309,17 @@ export interface SongbirdPracticeProps {
   session: PitchSession
   /** Words for the trail before anything was heard. */
   empty?: string
+  /** Seconds of the take being recorded, while one is; the tuner's state line says Recording. */
+  recording?: number | null
 }
 
 /** The whole session as the page showed it: the tuner, the trail, the key, the distribution and the numbers. */
-export function SongbirdPractice({ session, empty }: SongbirdPracticeProps) {
-  const active = session.current ? ((session.current.midi % 12) + 12) % 12 : null
+export function SongbirdPractice({ session, empty, recording }: SongbirdPracticeProps) {
+  const active = session.listening && session.current ? ((session.current.midi % 12) + 12) % 12 : null
   return (
     <div className="sbps" data-songbird-practice>
-      <PitchTuner session={session} />
-      <NoteTrail notes={session.trail} empty={empty} />
+      <PitchTuner session={session} recording={recording} />
+      <NoteTrail notes={session.trail} empty={empty} live={session.listening} />
       <div className="sbps-row">
         <KeyPanel reading={session.key} />
         <NoteHistogram histogram={session.histogram} active={active} />

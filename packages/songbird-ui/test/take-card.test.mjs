@@ -135,3 +135,42 @@ test("clockOf and placementOf", () => {
   assert.equal(placementOf({ attachedTo: "My Song", mid: "x.mid", voice: "x.m4a" }), "In recordings, and attached to “My Song”")
   assert.equal(placementOf({ attachedTo: "", mid: "", voice: "" }), "")
 })
+
+test("the roll is laid out at the width of its box, so a phone sees the whole take (critic U27)", async () => {
+  const observers = []
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; observers.push(this) }
+    observe() {}
+    disconnect() { this.gone = true }
+  }
+  try {
+    const view = await mount(createElement(PianoRoll, { notes: PHRASE }))
+    const svg = () => view.container.querySelector("svg")
+    assert.match(svg().getAttribute("viewBox"), /^0 0 560 /, "560 until the box is measured")
+    assert.equal(svg().style.minWidth, "", "no minimum width to scroll past")
+    await view.run(() => observers[0].callback([{ contentRect: { width: 316 } }]))
+    assert.match(svg().getAttribute("viewBox"), /^0 0 316 /)
+    const right = Math.max(...[...view.container.querySelectorAll("rect.sbtc-block")].map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width"))))
+    assert.ok(right <= 316, `the last note ends inside the box (${right})`)
+    await view.unmount()
+    assert.equal(observers[0].gone, true)
+  } finally {
+    delete globalThis.ResizeObserver
+  }
+})
+
+test("a host's unfold is drawn inside the card, whose border turns, and an opener says whether it is open", async () => {
+  const view = await mount(createElement(SongbirdTakeCard, {
+    take: take(),
+    actions: [{ label: "✓ Keep it", kind: "keep", expanded: true, onClick() {} }],
+    unfold: createElement("p", { id: "plan" }, "It cannot be undone."),
+  }))
+  const card = view.container.querySelector(".sbtc")
+  assert.ok(card.classList.contains("sbtc-unfolded"))
+  assert.equal(card.querySelector(".sbtc-unfold #plan").textContent, "It cannot be undone.")
+  assert.equal(card.querySelector(".sbtc-keep").getAttribute("aria-expanded"), "true")
+  await view.update(createElement(SongbirdTakeCard, { take: take(), actions: [{ label: "Go", onClick() {} }] }))
+  assert.ok(!view.container.querySelector(".sbtc").classList.contains("sbtc-unfolded"))
+  assert.equal(view.container.querySelector(".sbtc-plain").hasAttribute("aria-expanded"), false)
+  await view.unmount()
+})

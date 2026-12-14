@@ -7,6 +7,7 @@
  * `--sbtc-record` (the playhead).
  */
 
+import { useEffect, useRef, useState } from "react"
 import { layoutTake, TOP_PAD, BOTTOM_PAD, type LayoutBlock, type LayoutNote, type TakeLayout } from "@miadi/songbird"
 
 export interface PianoRollProps {
@@ -15,7 +16,7 @@ export interface PianoRollProps {
   rawNotes?: readonly LayoutNote[]
   bpm?: number
   aligned?: boolean
-  /** viewBox width. Default 560. */
+  /** viewBox width before the roll measures its box, and where it cannot (no ResizeObserver). Default 560. */
   width?: number
   /** Seconds into the take; the playhead is hidden when absent. */
   playhead?: number | null
@@ -28,11 +29,26 @@ export interface PianoRollProps {
 const mono = { fontFamily: "ui-monospace, Menlo, monospace" }
 
 export function PianoRoll({ notes, rawNotes, bpm, aligned, width = 560, playhead = null, onNote, label = "Piano roll of the sung take" }: PianoRollProps) {
-  const layout: TakeLayout = layoutTake(notes, { width, ...(rawNotes ? { rawNotes } : {}), ...(bpm ? { bpm } : {}), aligned: !!aligned })
+  // The roll is laid out at the width of its box, so a phone sees the whole take at the labels' own size,
+  // never a 480-wide drawing cut by a scroll it does not show (critic U27, 2026-12-14).
+  const box = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<number | null>(null)
+  useEffect(() => {
+    const element = box.current
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver
+    if (!element || !Observer) return
+    const observer = new Observer((entries) => {
+      const measured = Math.round(entries[0]?.contentRect.width ?? 0)
+      if (measured >= 200) setFit(measured)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const layout: TakeLayout = layoutTake(notes, { width: fit ?? width, ...(rawNotes ? { rawNotes } : {}), ...(bpm ? { bpm } : {}), aligned: !!aligned })
   const playheadX = typeof playhead === "number" && playhead >= 0 && playhead <= layout.duration ? layout.labelPad + playhead * layout.px : null
   return (
-    <div className="sbtc-roll">
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={label} style={{ minWidth: 480 }}>
+    <div className="sbtc-roll" ref={box}>
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={label} style={{ display: "block", width: "100%", height: "auto" }}>
         {layout.rows.map((row) => (
           <g key={`row-${row.midi}`}>
             <line x1={layout.labelPad} y1={row.y} x2={layout.width} y2={row.y} stroke="var(--sbtc-edge, rgba(148,163,184,0.15))" strokeWidth={1} />

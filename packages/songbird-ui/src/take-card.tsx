@@ -20,6 +20,8 @@ export interface TakeCardAction {
   kind?: string
   onClick: (context: { note: string }) => void
   disabled?: boolean
+  /** Set when the action opens part of the card (a plan before a discard): `aria-expanded`. */
+  expanded?: boolean
 }
 
 export interface SongbirdTakeCardProps {
@@ -36,6 +38,8 @@ export interface SongbirdTakeCardProps {
   onNoteChange?: (note: string) => void
   /** Web Audio, injectable for a host or a test. Default the browser's. */
   createAudioContext?: () => AudioContext
+  /** A host's unfold, drawn at the card's foot inside its border, which turns to the accent: a discard's plan and its confirm. */
+  unfold?: ReactNode
 }
 
 type AudioContextCtor = new () => AudioContext
@@ -63,7 +67,7 @@ export function placementOf(take: Pick<SongbirdTake, "attachedTo" | "mid" | "voi
 
 const hzOf = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 
-export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, voiceUrl, onNoteChange, createAudioContext }: SongbirdTakeCardProps) {
+export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, voiceUrl, onNoteChange, createAudioContext, unfold }: SongbirdTakeCardProps) {
   const [playing, setPlaying] = useState<"take" | "voice" | null>(null)
   const [playhead, setPlayhead] = useState<number | null>(null)
   const [note, setNote] = useState("")
@@ -190,7 +194,7 @@ export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, 
   const placement = placementOf(take)
 
   return (
-    <div className="sbtc">
+    <div className={unfold ? "sbtc sbtc-unfolded" : "sbtc"}>
       <div className="sbtc-head">
         <span className="sbtc-title">{take.mid ? `${take.mid}  +  ${take.voice}` : take.voice}</span>
         {take.key ? <span className="sbtc-key">{take.key + (take.keyConfidence ? ` · ${take.keyConfidence}%` : "")}</span> : null}
@@ -209,12 +213,12 @@ export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, 
       <div className="sbtc-actions">
         {notes.length ? (
           <button type="button" className={`sbtc-btn sbtc-play${playing === "take" ? " playing" : ""}`} onClick={playTake}>
-            ▶ Play take
+            {playing === "take" ? "■ Stop the take" : "\u25B6\uFE0E Play take"}
           </button>
         ) : null}
         {take.voice ? (
           <button type="button" className={`sbtc-btn sbtc-voice${playing === "voice" ? " playing" : ""}`} onClick={playVoice}>
-            🔊 Voice
+            {playing === "voice" ? "■ Stop the voice" : "♫ Voice"}
           </button>
         ) : null}
         <span className="sbtc-spacer" />
@@ -223,6 +227,7 @@ export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, 
             key={i}
             type="button"
             className={`sbtc-btn sbtc-${action.kind || "plain"}`}
+            {...(action.expanded === undefined ? {} : { "aria-expanded": action.expanded })}
             disabled={action.disabled}
             onClick={() => action.onClick({ note: note.trim() })}
           >
@@ -244,6 +249,7 @@ export function SongbirdTakeCard({ take, bpm, aligned, actions = [], noteField, 
           }}
         />
       ) : null}
+      {unfold ? <div className="sbtc-unfold">{unfold}</div> : null}
     </div>
   )
 }

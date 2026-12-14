@@ -22,6 +22,7 @@ export {
   centsPosition,
   dbfsOf,
   levelPercent,
+  tunerState,
   usePitchSession,
   type PitchSession,
   type PitchTunerProps,
