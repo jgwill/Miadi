@@ -41,7 +41,23 @@ answers: a prompt's body, a trace's input or output, a key.
 after the trace, and one child per observation given, each with its metadata as one attribute per
 key. It then writes each score, whose value is a number, a category or true/false. With a `traceId`
 (32 hex characters) every id is made from it, so the same record sent again writes the same trace
-and the same scores. No input and no output is sent.
+and the same scores.
+
+Since 0.6.0 an observation may also carry what a model's work needs, each field optional:
+
+| field | sent as |
+|---|---|
+| `key` | the observation's id is made from the trace id and the key, whatever its place in the list; `parent` names it |
+| `type` | `span` (default), `generation`, `tool`, `agent` or `event` |
+| `parent` | the `key` of the observation it hangs under; default the root. An unknown key, a shared key or a loop is refused before anything is sent |
+| `input`, `output` | the observation's input and output |
+| `model` | `langfuse.observation.model.name` and `gen_ai.request.model` |
+| `usage` | `{ input, output, cache_read_input_tokens, cache_creation_input_tokens }` as usage details and GenAI token counts |
+| `prompt` | `{ name, version }`, linked by the provider |
+
+The record itself may carry `type`, `input`, `output` and `prompt` for the root. Input and output are
+sent only where the record gives them: the caller decides what text leaves. An observation without
+`key` keeps the id it had before 0.6.0.
 
 `readTrace(domain, traceId)` reads back what the provider kept, as metadata: one entry per
 observation id, and the scores through the v3 list (the v2 list on a server that has no v3). It

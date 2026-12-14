@@ -267,6 +267,36 @@ npx @miadi/llmops decisions trace <id or address> --dry-run # what would be sent
 npx @miadi/llmops decisions trace <id or address> --verify  # send it, then print what the provider kept
 ```
 
+## A session's trace (0.8.0)
+
+`@miadi/llmops/session-trace` (Node only) turns an agent's session into one trace record:
+
+- the session's `assembly.session-trace.v1` record (session name, host, account, team, agent,
+  engine, the origin prompt's sha256), and
+- the seat's reviewed statements: the phases of the work (`key`, `name`, `start`, `end`,
+  `input`, `output`, `metadata`, a `parent` phase), the events that reached the seat, the model
+  calls summed per phase (`model`, `usage`, `calls`), scores, and the origin prompt's version
+  (`prompts/<session>`).
+
+`sessionTraceRecord(session, statements)` gives the record `LangfuseWriter.writeTrace` takes (from
+`@miadi/tracing-langfuse` 0.6.0): the root is the session (`agent`), each phase hangs under the
+root or under the phase it names, events and model calls under their phase. Every text passes
+`reviewedText`, which refuses a host path, a key prefix, a media file name, an empty text and one
+longer than 1500 characters. The origin prompt is cited by sha256, never copied.
+
+`sessionTraceKey(name)` is the one place the trace key lives: the trace id is the first 32 hex
+characters of the sha256 of the session name, and the provider's session id is the name. A
+different key is passed as `{ key }`.
+
+```
+llmops send <session-trace.json> <statements.json> [--domain creative|ceremony|eng] [--record] [--send]
+```
+
+Without `--send` it prints what would be written (`dryRun`, the trace id, its `miadi-tracing:`
+address, the observations by type) and nothing leaves the host. `--record` prints the whole
+record. `--send` writes it with the domain's keys (`llmops domains`). A refused text stops it
+before anything is built, and names the field.
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered

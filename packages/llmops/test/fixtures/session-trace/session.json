@@ -1,0 +1,14 @@
+{
+  "schema": "assembly.session-trace.v1",
+  "session": "a4-example-seat",
+  "host": "eury",
+  "account": "gmusic",
+  "team": "A4",
+  "agent": "nyro",
+  "tool": "claude",
+  "launch": { "started_at": "2026-12-14T12:06:08-05:00" },
+  "first_message": { "sha256": "2eacc85be72d3d92dbdaf18be6118b99b1e3c84ab91381a0ffd43449480bd97e", "bytes": 2252 },
+  "handles": { "claude_session_id": "767895f7-d65a-441b-851f-98bd09f345d7" },
+  "transcript": { "first_at": "2026-12-14T17:06:20.000Z", "last_at": "2026-12-14T17:22:51.000Z" },
+  "alive": true
+}

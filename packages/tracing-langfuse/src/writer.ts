@@ -47,12 +47,40 @@ export interface TraceRecord {
   endedAt?: Date
 }
 
-/** One observation of a trace written whole: a named step and what is known about it. No input, no output. */
+/** What an observation is, in the provider's types. */
+export type TraceObservationType = "span" | "generation" | "tool" | "agent" | "event"
+
+/** The tokens a model call used. */
+export interface TraceObservationUsage {
+  input?: number
+  output?: number
+  cache_read_input_tokens?: number
+  cache_creation_input_tokens?: number
+}
+
+/**
+ * One observation of a trace written whole: a named step and what is known about it. Every field
+ * but `name` is optional, so a record written before 0.6.0 writes the same observation with the
+ * same id. Input and output are sent only when given: the caller reviews what leaves.
+ */
 export interface TraceObservationRecord {
   name: string
   metadata?: Record<string, unknown>
   startedAt?: Date
   endedAt?: Date
+  /** A stable key, unique in the trace. Given, the observation's id is made from the trace id and this key, and `parent` can name it. */
+  key?: string
+  /** Default `span`. */
+  type?: TraceObservationType
+  /** The `key` of the observation this one hangs under. Default: the root. */
+  parent?: string
+  input?: unknown
+  output?: unknown
+  /** The model a `generation` called. */
+  model?: string
+  usage?: TraceObservationUsage
+  /** The prompt version the observation used, so the provider links it. */
+  prompt?: { name: string; version: number }
 }
 
 /** A score on a trace: a number, a category or a yes/no. */
@@ -76,6 +104,13 @@ export interface ObservedTraceRecord {
   tags?: string[]
   startedAt?: Date
   endedAt?: Date
+  /** The root observation's type. Default `span`. */
+  type?: TraceObservationType
+  /** The trace's input and output, on the root. Sent only when given. */
+  input?: unknown
+  output?: unknown
+  /** The prompt version the trace started from, linked on the root. */
+  prompt?: { name: string; version: number }
   observations: TraceObservationRecord[]
   scores?: TraceScoreRecord[]
 }
@@ -132,6 +167,19 @@ const typedAttr = (key: string, value: unknown) =>
 const metadataAttrs = (prefix: string, metadata: Record<string, unknown> | undefined) =>
   Object.entries(metadata ?? {}).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => typedAttr(`${prefix}.${k}`, v))
 const tagsAttr = (tags: string[]) => ({ key: "langfuse.trace.tags", value: { arrayValue: { values: tags.map((t) => ({ stringValue: t })) } } })
+/** The prompt version an observation used: the provider links the two by name and version. */
+const promptAttrs = (prompt: { name: string; version: number } | undefined) =>
+  prompt ? [attr("langfuse.observation.prompt.name", prompt.name), { key: "langfuse.observation.prompt.version", value: { intValue: String(prompt.version) } }] : []
+/** A model call's tokens, as the provider's usage details and as the OpenTelemetry GenAI counts. */
+const usageAttrs = (usage: TraceObservationUsage | undefined) => {
+  if (!usage) return []
+  const counts = Object.fromEntries(Object.entries(usage).filter(([, v]) => typeof v === "number" && Number.isFinite(v)))
+  return [
+    attr("langfuse.observation.usage_details", counts),
+    ...(typeof counts.input === "number" ? [typedAttr("gen_ai.usage.input_tokens", counts.input)] : []),
+    ...(typeof counts.output === "number" ? [typedAttr("gen_ai.usage.output_tokens", counts.output)] : []),
+  ]
+}
 
 /** The first `bytes` bytes of the sha256 of a text, in hex: an id that the same text gives again. */
 async function idFrom(text: string, bytes: number): Promise<string> {
@@ -262,9 +310,10 @@ export class LangfuseWriter {
 
   /**
    * Write one trace made of several observations, then its scores. The trace is one request: a
-   * root observation named after the trace, and one child per observation given, each with its
-   * metadata. With a `traceId`, every id is made from it, so the same record sent again writes
-   * the same trace and the same scores. Nothing is sent as input or output.
+   * root observation named after the trace, and one observation per one given, each under the
+   * root or under the observation its `parent` names. With a `traceId`, every id is made from it,
+   * so the same record sent again writes the same trace and the same scores. Input, output, model,
+   * usage and prompt are sent only where the record gives them.
    */
   async writeTrace(domain: TracingDomain, record: ObservedTraceRecord): Promise<WrittenTrace> {
     const traceId = record.traceId ?? hex(16)
@@ -286,22 +335,59 @@ export class LangfuseWriter {
       kind: 1,
       startTimeUnixNano: nanos(started),
       endTimeUnixNano: nanos(ended),
-      attributes: [...shared, attr("langfuse.observation.type", "span"), ...metadataAttrs("langfuse.trace.metadata", record.metadata)],
+      attributes: [
+        ...shared,
+        attr("langfuse.observation.type", record.type ?? "span"),
+        ...(record.input !== undefined ? [attr("langfuse.trace.input", record.input), attr("langfuse.observation.input", record.input)] : []),
+        ...(record.output !== undefined ? [attr("langfuse.trace.output", record.output), attr("langfuse.observation.output", record.output)] : []),
+        ...promptAttrs(record.prompt),
+        ...metadataAttrs("langfuse.trace.metadata", record.metadata),
+      ],
       status: {},
     }]
-    const observationIds = [rootId]
+    // Every id first, so an observation may name a parent listed after it.
+    const ids: string[] = []
+    const byKey = new Map<string, string>()
     for (const [i, observation] of record.observations.entries()) {
-      const spanId = await idFrom(`${traceId}:${i}:${observation.name}`, 8)
-      observationIds.push(spanId)
+      const spanId = await idFrom(observation.key !== undefined ? `${traceId}:key:${observation.key}` : `${traceId}:${i}:${observation.name}`, 8)
+      if (observation.key !== undefined) {
+        if (byKey.has(observation.key)) throw new LangfuseWriteError(400, `two observations share the key ${observation.key}`)
+        byKey.set(observation.key, spanId)
+      }
+      ids.push(spanId)
+    }
+    const observationIds = [rootId, ...ids]
+    // A chain of parents ends at the root: a loop would hang observations from nothing.
+    const parentOf = new Map(record.observations.filter((o) => o.key !== undefined).map((o) => [o.key as string, o.parent]))
+    for (const start of parentOf.keys()) {
+      const seen = new Set<string>()
+      for (let at: string | undefined = start; at !== undefined; at = parentOf.get(at)) {
+        if (seen.has(at)) throw new LangfuseWriteError(400, `the observations ${[...seen].join(", ")} name each other as parents`)
+        seen.add(at)
+      }
+    }
+    for (const [i, observation] of record.observations.entries()) {
+      const parentSpanId = observation.parent === undefined ? rootId : byKey.get(observation.parent)
+      if (!parentSpanId) throw new LangfuseWriteError(400, `the observation ${observation.name} names a parent no observation has as key: ${observation.parent}`)
+      if (parentSpanId === ids[i]) throw new LangfuseWriteError(400, `the observation ${observation.name} names itself as parent`)
       spans.push({
         traceId,
-        spanId,
-        parentSpanId: rootId,
+        spanId: ids[i],
+        parentSpanId,
         name: observation.name,
         kind: 1,
         startTimeUnixNano: nanos(observation.startedAt ?? started),
         endTimeUnixNano: nanos(observation.endedAt ?? observation.startedAt ?? ended),
-        attributes: [...shared, attr("langfuse.observation.type", "span"), ...metadataAttrs("langfuse.observation.metadata", observation.metadata)],
+        attributes: [
+          ...shared,
+          attr("langfuse.observation.type", observation.type ?? "span"),
+          ...(observation.input !== undefined ? [attr("langfuse.observation.input", observation.input)] : []),
+          ...(observation.output !== undefined ? [attr("langfuse.observation.output", observation.output)] : []),
+          ...(observation.model ? [attr("langfuse.observation.model.name", observation.model), attr("gen_ai.request.model", observation.model)] : []),
+          ...usageAttrs(observation.usage),
+          ...promptAttrs(observation.prompt),
+          ...metadataAttrs("langfuse.observation.metadata", observation.metadata),
+        ],
         status: {},
       })
     }

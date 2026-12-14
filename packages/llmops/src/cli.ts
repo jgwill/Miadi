@@ -8,6 +8,9 @@
  *                                                              the decisions a decision model's runner kept, read-only
  *   llmops decisions trace <id or address> [--home dir] [--ledger name] [--dry-run] [--verify]
  *                                                              send one instance's trace to the Engineering domain
+ *   llmops send <session-trace.json> <statements.json> [--domain d] [--record] [--send]
+ *                                                              a session's trace record from its assembly.session-trace.v1
+ *                                                              record and the seat's reviewed statements; sends only with --send
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
  *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
@@ -20,6 +23,7 @@ import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { parseAddress } from "./address.js"
 import { decisionInstanceTrace, decisionTraceRecord, decisionsOfSession, findDecisionInstance, parseDecisionAddress, readDecisionLedger, readDecisionLedgers, readDecisionTrace, sendDecisionTrace, summarizeDecisionLedger } from "./decisions.js"
+import { sendSessionTrace, sessionTraceRecord, summarizeSessionTrace, UnreviewedText, type AssemblySessionTrace, type ReviewedSession } from "./session-trace.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
@@ -31,6 +35,7 @@ const USAGE = [
   "       llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]",
   "       llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]",
   "       llmops decisions trace <id or address> [--home dir] [--ledger name] [--dry-run] [--verify]",
+  "       llmops send <session-trace.json> <statements.json> [--domain creative|ceremony|eng] [--record] [--send]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
   "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
@@ -122,6 +127,46 @@ function decisions(args: string[]): number | Promise<number> {
   }
   console.log(JSON.stringify(args.includes("--trace") ? decisionInstanceTrace(view) : view))
   return 0
+}
+
+/**
+ * A session's trace: built from its assembly.session-trace.v1 record and the seat's reviewed
+ * statements, printed as a summary (and the whole record with --record). Nothing leaves without
+ * --send, and a text that holds a host path, a key or a media file name stops it before anything is built.
+ */
+async function send(args: string[]): Promise<number> {
+  const valued = new Set(["--domain"])
+  const files = args.filter((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""))
+  if (files.length !== 2) {
+    console.error(USAGE)
+    return 2
+  }
+  const domain = (flag(args, "--domain") ?? "ceremony") as Domain
+  if (!(DOMAINS as readonly string[]).includes(domain)) {
+    console.error(`llmops: no domain ${domain}: ${DOMAINS.join(", ")}`)
+    return 2
+  }
+  let record
+  try {
+    const session = JSON.parse(readFileSync(files[0]!, "utf8")) as AssemblySessionTrace
+    const reviewed = JSON.parse(readFileSync(files[1]!, "utf8")) as ReviewedSession
+    record = sessionTraceRecord(session, reviewed)
+  } catch (error) {
+    console.error(`llmops: ${error instanceof UnreviewedText || error instanceof SyntaxError ? error.message : String(error)}`)
+    return 1
+  }
+  if (args.includes("--record")) console.log(JSON.stringify(record))
+  if (!args.includes("--send")) {
+    console.log(JSON.stringify({ dryRun: true, ...summarizeSessionTrace(domain, record) }))
+    return 0
+  }
+  try {
+    console.log(JSON.stringify({ sent: true, ...(await sendSessionTrace(domain, record, { env: loadTracingEnv() })) }))
+    return 0
+  } catch (error) {
+    console.error(`llmops: ${error instanceof Error ? error.message : String(error)}`)
+    return 1
+  }
 }
 
 async function domains(args: string[]): Promise<number> {
@@ -244,6 +289,7 @@ async function main(argv: string[]): Promise<number> {
     return result.trace || result.rehydrate_with ? 0 : 1
   }
   if (command === "decisions") return decisions(args)
+  if (command === "send") return send(args)
   if (command === "domains") return domains(args)
   if (command === "env") return runAs(args)
   if (command === "episode-video") return episodeVideo(args)

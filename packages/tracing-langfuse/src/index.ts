@@ -279,4 +279,4 @@ function isNotFound(error: unknown): boolean {
 }
 
 export { LangfuseWriteError, LangfuseWriter } from "./writer.js"
-export type { LangfuseWriterOptions, ObservedTraceRecord, PromptDraft, PromptText, TraceObservationRecord, TraceReadBack, TraceRecord, TraceScoreRecord, WrittenTrace } from "./writer.js"
+export type { LangfuseWriterOptions, ObservedTraceRecord, PromptDraft, PromptText, TraceObservationRecord, TraceObservationType, TraceObservationUsage, TraceReadBack, TraceRecord, TraceScoreRecord, WrittenTrace } from "./writer.js"
