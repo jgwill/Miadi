@@ -26,6 +26,7 @@ import {
   type SessionGrantKind,
   type SessionReach,
 } from "@medicine-wheel/community-identity"
+import { isAgentPerson } from "@/lib/agent-kinship"
 import type { ServedPerson, ViewerRelations } from "@/lib/cockpit-accounts"
 import { factoryAccount } from "@/lib/cockpit-accounts"
 import { wheel } from "@/lib/wheel"
@@ -187,6 +188,15 @@ export function statementFrom(raw: unknown): ReachStatement | null {
 export function onThisHost(person: Pick<Person, "local_accounts"> | null | undefined): boolean {
   const host = factoryAccount().host
   return (person?.local_accounts ?? []).some((account) => account.host === host)
+}
+
+export type AgentKind = { name: "server" | "client"; hosts: string[] }
+
+/** Read an agent's kind from its own accounts (jgwill/Miadi#1266). */
+export function agentKind(person: Pick<Person, "being" | "role" | "local_accounts">): AgentKind | null {
+  if (!isAgentPerson(person)) return null
+  const hosts = [...new Set(person.local_accounts?.map((account) => account.host))]
+  return { name: hosts.length ? "server" : "client", hosts }
 }
 
 /**

@@ -15,7 +15,17 @@ import { ClientLists, RECORDING_SINCE, TOOL_ADDED, clientKeyOf, emptyClientTools
 // connector, without ever saying that the client can call a tool.
 
 const ADMIN = "person-token-admin-0123456789abcdef";
-const PEOPLE = { [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] } };
+const SERVER = randomUUID();
+const CLIENT = randomUUID();
+const PEOPLE = {
+  [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
+  [SERVER]: { id: "agent:server", name: "Server fixture", role: "participant", api_tier: "read", permissions: [] },
+  [CLIENT]: { id: "agent:client", name: "Client fixture", role: "participant", api_tier: "read", permissions: [] },
+};
+const nativeKinds = {
+  [SERVER]: { name: "server", hosts: ["eury", "gaia"] },
+  [CLIENT]: { name: "client", hosts: [] },
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NEW = ["get_research_report_template", "get_screenwalk", "list_screenwalks", "request_screenwalk_review", "share_research_artifact", "withdraw_research_share"];
 // What 0.1.47 added: an episode's circles, a circle's ceremonies, reading and contributing to one (jgwill/Miadi#1232).
@@ -41,9 +51,16 @@ const BEFORE_0_1_44 = [
 ];
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-async function fakeFetch(url) {
+async function fakeFetch(url, init) {
   const u = new URL(String(url));
-  if (u.host === "miadi.test") return u.pathname === "/api/identity/me" ? json(200, { person: { id: "person:guillaume" }, permissions: ["*"] }) : json(404, { error: "not_found" });
+  if (u.host === "miadi.test" && u.pathname === "/api/identity/me") {
+    const credential = new Headers(init?.headers).get("authorization")?.slice("Bearer ".length);
+    const person = PEOPLE[credential];
+    if (!person) return json(401, { error: "unauthorized" });
+    const kind = nativeKinds[credential];
+    return json(200, { person: { id: person.id }, permissions: person.permissions, ...(kind ? { kind } : {}) });
+  }
+  if (u.host === "miadi.test") return json(404, { error: "not_found" });
   if (u.host === "reviews.test") return json(404, { error: "not_found" });
   throw new Error(`unexpected ${url}`);
 }
@@ -95,6 +112,12 @@ async function rpc(token, method, params = {}, headers = {}) {
   return { headers: res.headers, result: (await res.json()).result };
 }
 const capabilities = async (token, headers) => JSON.parse((await rpc(token, "tools/call", { name: "get_capabilities", arguments: {} }, headers)).result.content[0].text);
+
+test("get_capabilities copies the caller's kind from native identity (jgwill/Miadi#1266)", async () => {
+  assert.deepEqual((await capabilities(SERVER)).signed_in_as.kind, nativeKinds[SERVER]);
+  assert.deepEqual((await capabilities(CLIENT)).signed_in_as.kind, nativeKinds[CLIENT]);
+  assert.equal(Object.hasOwn((await capabilities(ADMIN)).signed_in_as, "kind"), false);
+});
 
 /** An OAuth sign-in as a remote client makes it, to the access token. */
 async function oauth(personToken, clientName, redirect) {

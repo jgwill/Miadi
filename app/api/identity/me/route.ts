@@ -4,7 +4,8 @@ import { profileLanguageOf } from "@/lib/memory-language";
 import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
-import { agentRelationsNow, isAgentPerson, type AgentRelations } from "@/lib/agent-kinship";
+import { agentRelationsNow, type AgentRelations } from "@/lib/agent-kinship";
+import { agentKind } from "@/lib/session-reach";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
   const gate = await requireIdentity(request, { nobodyIsAnAnswer: new URL(request.url).searchParams.get("anonymous") === "ok" });
   if (gate.response) return gate.response;
   const { person, credential, system } = gate.identity;
+  const kind = system ? null : agentKind(person);
   try {
     // Circles come from the wheel. When it cannot be reached the answer still
     // says who you are, without circles: an outage must not read as signed out.
@@ -51,7 +53,7 @@ export async function GET(request: Request) {
     // circles, a wheel that cannot be reached leaves them out and says so.
     let relationsUnavailable = false;
     const relations: AgentRelations | undefined =
-      !system && isAgentPerson(person)
+      kind
         ? await wheel().kinship.of(person.id).then(
             (reading) => (reading ? agentRelationsNow(reading) : undefined),
             (err: unknown) => {
@@ -75,6 +77,7 @@ export async function GET(request: Request) {
         api_tier: system ? (system === "writer" ? "write" : "read") : await tierOfIdentity(gate.identity),
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
+        ...(kind ? { kind } : {}),
         circles,
         ...(circlesUnavailable ? { circles_unavailable: true } : {}),
         ...(relations ? { relations } : {}),

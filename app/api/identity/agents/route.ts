@@ -3,6 +3,7 @@ import { isRole, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-i
 import { agentsOfPerson, agentRelationsNow, DEFINED_AGENT_ROLE, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
 import { DEFINE_AGENTS_PERMISSION } from "@/lib/community/permissions";
 import { audit, credentials, may, requireIdentity, wheelFailure } from "@/lib/identity";
+import { agentKind } from "@/lib/session-reach";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -27,11 +28,13 @@ export async function GET(request: Request) {
           tokens ? credentials().list(agent.id).then((list) => list.filter((t) => !t.revoked_at).length) : Promise.resolve(undefined),
         ]);
         const seat = personFromNode(node);
+        const kind = seat ? agentKind(seat) : null;
         const own = node?.metadata?.grants;
         // The same rule as POST …/tokens: without manage_people, only for a Participant that holds no permission of its own.
         const plain = seat?.role === DEFINED_AGENT_ROLE && !(Array.isArray(own) && own.length > 0);
         return {
           ...agent,
+          ...(kind ? { kind } : {}),
           // A deactivated agent keeps its relations; its tokens open nothing.
           status: seat?.status === "deactivated" ? "deactivated" : "active",
           can: { relate: manages || agent.gave_rise_to !== undefined || agent.answers_for !== undefined, tokens, generate: tokens && seat?.status !== "deactivated" && (manages || plain) },

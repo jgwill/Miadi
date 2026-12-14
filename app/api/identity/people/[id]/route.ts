@@ -6,6 +6,7 @@ import { audit, auditLog, communityConfig, credentials, personByEmail, personByG
 import { localAccountHolder, localAccountRefusal } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
 import { agentsAnsweredFor } from "@/lib/agent-kinship";
+import { agentKind } from "@/lib/session-reach";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -19,6 +20,7 @@ export async function GET(request: Request, context: RouteContext) {
     const node = await wheel().nodes.get(id);
     const found = personFromNode(node);
     if (!found) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    const kind = agentKind(found);
     // What the role already carries, so the admin page shows those as given by the role.
     const person = { ...found, grants: personGrantsOf(node?.metadata), role_permissions: permissionsFor(found.role, await communityConfig().get()) };
     const [tokens, edges] = await Promise.all([credentials().list(id), wheel().edges.list({ limit: "all" })]);
@@ -27,7 +29,7 @@ export async function GET(request: Request, context: RouteContext) {
     );
     // The agents this person answers for: what an admin weighs before deactivating them, and what is left to decide after.
     const answersFor = await agentsAnsweredFor(id);
-    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role] }, tokens: tokens.map(publicCredential), circles, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role] }, ...(kind ? { kind } : {}), tokens: tokens.map(publicCredential), circles, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/person");
   }
