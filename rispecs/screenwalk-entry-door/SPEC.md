@@ -11,6 +11,7 @@ Carried from `02-intent.md`: one door for a walk's whole life, the record as the
 - `03-amend-by-entry.spec.md`: the door reads an entry for a registered walk as a correction of its record.
 - `04-youtube-title-check.spec.md`: the title is the YouTube title, 100 at most; a creative title of any length has its own field and is noted.
 - `05-episode-gathering.spec.md`: the episode page reads the relations toward it from the records at read time.
+- `09-screenwalk-review-type.spec.md`: a walk's registration becomes a Miadi review of type screenwalk, written by the factory from the registration through a template, published after each write, and read on a Kobo. It replaces D1 and D4 of `08`.
 - `08-walk-transcript-and-review.spec.md`: the registration is where a walk is read, verified by a person and routed to sessions. Its page shows the transcript its related review holds, read through and compared with the digest this host recorded, and a steward's script stores a transcript with no review.
 
 `03` and `04` share one check: both run in `entryProblems` and `proposalProblems` of `@miadi/episodic-memory-schema` (`screenwalk-registration.ts`), the same code for the page, the API and the PATCH route. `05` reads what `03` writes: a correction is seen on the episode page at the next read, with nothing to resynchronise.
