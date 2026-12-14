@@ -86,12 +86,13 @@ def test_the_first_wave_is_capped() -> None:
     assert [step.session_id for step in steps if step.wave] == ["ade6a83d", "c06e9b53"]
 
 
-def test_a_session_cut_off_waits_behind_the_first_wave_unless_it_is_in_it() -> None:
+def test_a_session_cut_off_waits_behind_the_first_wave_unless_it_is_in_it_where_it_starts_first() -> None:
     agents = [sid for sid, _ in _agents(_ordered(briefed="823b9193"))]
     assert agents[:5] == ["ade6a83d", "c06e9b53", "3c023080", "6af891a5", "823b9193"]
+    # In the first wave, the one that was working starts before the idle ones (Guillaume, 2026-12-14, #1285).
     steps = _ordered(briefed="c06e9b53")
-    assert [sid for sid, _ in _agents(steps)][:2] == ["ade6a83d", "c06e9b53"]
-    assert steps[1].briefing  # it keeps its briefing
+    assert [sid for sid, _ in _agents(steps)][:2] == ["c06e9b53", "ade6a83d"]
+    assert steps[0].briefing  # it keeps its briefing
 
 
 def test_memory_is_kept_for_the_first_wave() -> None:

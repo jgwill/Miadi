@@ -1021,6 +1021,17 @@ def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
     return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
 
 
+def from_saved_screen(text: str, saved: str) -> bool:
+    """True when ``text``, read at a prompt, is a draft of an earlier tmux server shown again by the screen
+    tmux-resurrect restored, with what the new shell printed below it, not a person's typing.
+
+    On 2026-12-14 the observer opened jgi's draft of Dec 13 a second time from that screen at 06:53,
+    appended the shell's warnings and banner to it at 06:55 and called it sent at 06:58 when the shell
+    cleared the screen; the restore had skipped the draft itself (jgwill/Miadi#1285)."""
+    saved = saved.rstrip()
+    return bool(saved) and text.rstrip().startswith(saved)
+
+
 def observe(
     store: DraftStore,
     *,
@@ -1051,6 +1062,8 @@ def observe(
     with store.locked() as drafts:
         withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started
                           and d.state in {"withdrawn", "dismissed"}}
+        saved_here = {(d.session, d.window, d.pane): d for d in drafts if d.server_started < started
+                      and d.state in OPEN_STATES and not d.box}
         open_here: dict[str, Draft] = {}
         open_agent: dict[str, Draft] = {}
         for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES
@@ -1108,6 +1121,9 @@ def observe(
                 continue
             if draft is None and pane_id in withdrawn_here and withdrawn_here[pane_id].text == text:
                 continue  # withdrawn or dismissed and still on the screen: not a new draft until it changes
+            saved = saved_here.get((view.session, view.window, view.pane)) if draft is None else None
+            if saved is not None and from_saved_screen(text, saved.text):
+                continue  # the screen tmux restored, the old draft on it: the restore types the draft back
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
                               pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,

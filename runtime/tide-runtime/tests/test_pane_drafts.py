@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import hashlib
 import json
 import os
@@ -407,7 +409,11 @@ def test_a_draft_being_typed_back_is_not_opened_twice_and_an_old_pair_keeps_the_
     pair = DraftStore(tmp_path / "c")
     _observe(pair, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
     (carried,) = waiting(pair, later)
-    _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=2.0, started=later)
+    # The screen tmux restored shows the carried draft: no second draft opens from it (#1285).
+    assert _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=2.0, started=later) == []
+    with pair.locked() as drafts:  # the pair an observer before #1285 opened
+        drafts.append(dataclasses.replace(carried, id="0d0735e6ee8e", server_started=later, pane_id="%9",
+                                          opened_at=2.0, changed_at=2.0, seen_at=2.0))
     mark_restored(pair, [(carried.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
     events = _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9", in_view=False)}, now=4.0, started=later)
     closed = [e for e in events if e["event_type"] == "tide.draft.abandoned"]

@@ -106,6 +106,12 @@ DEFAULT_PACE_SECONDS = 10.0
 # and 6 within 24 h.
 DEFAULT_FIRST_WAVE = 6
 DEFAULT_STEERED_WITHIN_SECONDS = 24 * 3600.0
+# Guillaume, 2026-12-14, after gaia rebooted under a seat mid-turn: the agents that were working come
+# back first, and the idle ones some time later, so a working agent can finish its turn before the rest
+# take the machine. On that boot 27 idle agents relaunched behind 6 of the first wave, at load 60.
+# MIADI_TIDE_IDLE_DELAY_SECONDS sets it; 0 starts them right after (jgwill/Miadi#1285).
+DEFAULT_IDLE_DELAY_SECONDS = 300.0
+WORKING_STATUSES = {"busy", "shell", "waiting"}
 # How long the restore waits for a first-wave agent to show its input box before typing its draft back;
 # the rest wait at the end of the restore.
 FIRST_WAVE_BOX_WAIT = 60.0
@@ -126,6 +132,10 @@ DEFAULT_AGENT_MEMORY_BYTES = 384 * 1024**2
 SNAPSHOT_MAX_AGE_SECONDS = 7 * 24 * 3600  # the snapshot store keeps 7 days
 _SNAPSHOT_SCAN_ROWS = 20000
 STARTUP_WAIT_SECONDS = 30.0
+# How long, over the whole restore, drafts wait for their panes' login shells to reach a prompt. On
+# 2026-12-14 at load 60, jgi's shell still ran its startup (flatpak) when the restore planned at 06:55,
+# and the draft was skipped (jgwill/Miadi#1285).
+DRAFT_SHELL_WAIT_SECONDS = 120.0
 
 Address = tuple[str, int, int]
 
@@ -639,9 +649,10 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
         elif now is None:
             step.create = "window" if step.session in planned else "session"
             planned.add(step.session)
-        elif now.command not in SHELLS:
+        elif now.command in AGENT_BOXES:
             step.action, step.reason = "skip", f"the pane runs {now.command}"
         else:
+            # Another command may be the login shell still starting: execute waits for its prompt.
             step.pane_id = now.pane_id
         steps.append(step)
     return steps
@@ -724,6 +735,15 @@ def briefed_first(steps: list[RestoreStep]) -> list[RestoreStep]:
 def sent_command(step: RestoreStep) -> str:
     """The command typed into the pane: the resume, then the briefing as its first prompt."""
     return f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
+
+
+def working(step: RestoreStep) -> bool:
+    """A relaunch of a session that was working at the cut: a standing duty, a session cut off mid-turn
+    (its wake-up message, sent or held), one only listening (a Mia companion), or one Claude Code called
+    busy, running a shell or waiting at the snapshot."""
+    return step.action in ("relaunch", "type") and (
+        step.wave == "duty" or step.briefing not in ("", "/plan") or bool(step.held) or step.listening
+        or step.status in WORKING_STATUSES)
 
 
 def _lead_rank(step: RestoreStep) -> int:
@@ -818,8 +838,10 @@ def quiet(steps: list[RestoreStep], *, wake_all: bool = False) -> list[RestoreSt
 
 def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
     """After ``briefed_first``: the standing duties start before every other agent, then the first wave,
-    the one steered last first, each with its own briefing when it was cut off."""
-    first = sorted((step for step in steps if leads(step)), key=lambda step: (_lead_rank(step), -step.steered_at))
+    the ones that were working first, each part the one steered last first, each with its own briefing
+    when it was cut off."""
+    first = sorted((step for step in steps if leads(step)),
+                   key=lambda step: (_lead_rank(step), not working(step), -step.steered_at))
     rest = [step for step in steps if not leads(step)]
     at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
     return rest[:at] + first + rest[at:]
@@ -943,6 +965,8 @@ def execute(
     sleep: Callable[[float], None] = time.sleep,
     record: Callable[[RestoreStep], None] = lambda step: None,
     relaunch_prompt: Callable[[str], bool | None] | None = None,
+    shell_wait: float = DRAFT_SHELL_WAIT_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor.
 
@@ -951,6 +975,16 @@ def execute(
     if any(step.action != "skip" for step in steps):
         sleep(settle)  # let the restored shells print their prompts
     relaunches = 0
+    shell_by: list[float] = []  # one deadline shared by every draft that waits for its shell
+
+    def shell_in(pane_id: str, running: str) -> str:
+        if not shell_by:
+            shell_by.append(clock() + shell_wait)
+        while running not in SHELLS and clock() < shell_by[0]:
+            sleep(0.5)
+            running = current_command(pane_id)
+        return running
+
     for step in steps:
         if step.action == "skip":
             step.done = "skipped"
@@ -976,6 +1010,8 @@ def execute(
                     sleep(pace)
                 # The pane may have started something since the plan was made.
                 running = current_command(step.pane_id)
+                if running not in SHELLS and step.action == "draft" and running not in AGENT_BOXES:
+                    running = shell_in(step.pane_id, running)
                 if running not in SHELLS:
                     step.done = f"skipped: the pane runs {running}"
                     record(step)
@@ -1081,6 +1117,7 @@ def restore(
     duties: list[Duty] | None = None,
     cold_days: float = DEFAULT_COLD_DAYS,
     wake_all: bool = False,
+    idle_delay: float = DEFAULT_IDLE_DELAY_SECONDS,
     messages_of: Callable[[float], dict[str, Steer]] = lambda before: last_steers(before, any_message=True),
     base_before: float | None = None,
     echo: Callable[[str], None] = print,
@@ -1289,7 +1326,8 @@ def restore(
         return pane_command(pane_id) in SHELLS and wait_for_prompt(pane_id, timeout=0) is True
 
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
-                     boxed=boxed, relaunch_prompt=ready if catch_up or guarded_panes else None)
+                     boxed=boxed, relaunch_prompt=ready if catch_up or guarded_panes else None,
+                     idle_delay=0.0 if catch_up else idle_delay)
     for step in done:
         # A silent relaunch told the session nothing: its marker stays, for a restore that wakes it.
         if step.briefing and not step.held and (step.done.startswith("relaunched")
@@ -1371,9 +1409,15 @@ def run_steps(
     boxed: list[Draft] | None = None,
     box_wait: float = 120.0,
     relaunch_prompt: Callable[[str], bool | None] | None = None,
+    idle_delay: float = 0.0,
+    sleep: Callable[[float], None] = time.sleep,
+    run_part: Callable[..., list[RestoreStep]] | None = None,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` with a log beside the others, then move typed drafts onto their new panes,
     then type each agent's draft back into its input box once that agent runs again.
+
+    After the first wave, the agents that were working at the cut start before the idle ones, and the
+    idle ones wait ``idle_delay`` seconds once one that was working started (jgwill/Miadi#1285).
 
     The first wave runs on its own: its agents' drafts are typed back as soon as they show their input
     box, before the rest of the restore begins (jgwill/Miadi#1183)."""
@@ -1417,9 +1461,16 @@ def run_steps(
     boxed = [draft for draft in boxed if draft.agent_session_id not in wave_ids]
 
     def run(part: list[RestoreStep]) -> list[RestoreStep]:
+        if not part:
+            return []
+        if run_part is not None:
+            return run_part(part)
         return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt) if part else []
+                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt)
 
+    idle = [step for step in tail if step.action in ("relaunch", "type") and not working(step)]
+    idle_ids = {id(step) for step in idle}
+    tail = [step for step in tail if id(step) not in idle_ids]
     done = run(head)
     if boxed_first:
         boxes = restore_agent_drafts(store, started, boxed_first, wait=min(box_wait, FIRST_WAVE_BOX_WAIT),
@@ -1428,6 +1479,12 @@ def run_steps(
         boxed += [draft for draft in boxed_first if draft.id in late]  # tried again at the end
         done += [step for step in boxes if step.session_id not in late]
     done += run(tail)
+    worked = [step for step in done if working(step) and step.done.startswith("relaunched")]
+    if idle and worked and idle_delay > 0:
+        echo(f"{len(idle)} agents idle at the cut wait {idle_delay:g} s, so the {len(worked)} that were working "
+             "finish their turn first (MIADI_TIDE_IDLE_DELAY_SECONDS)")
+        sleep(idle_delay)
+    done += run(idle)
     for step in done:
         if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
             release(store, step.session_id, claimed[step.session_id])

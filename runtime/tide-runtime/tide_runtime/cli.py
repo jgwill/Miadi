@@ -626,6 +626,9 @@ def agents_list(as_json: bool) -> None:
 @click.option("--cold-days", type=float, default=7.0, show_default=True, envvar="MIADI_TIDE_COLD_DAYS",
               help="A session sent no message for this many days before the cut stays down (parked);"
                    " `tide agents recovery` lists and opens them. 0 brings every session back.")
+@click.option("--idle-delay", type=float, default=300.0, show_default=True, envvar="MIADI_TIDE_IDLE_DELAY_SECONDS",
+              help="Seconds the agents idle at the cut wait once the ones that were working (a duty, cut off"
+                   " mid-turn, busy) have started, so those finish their turn first. 0 starts them right after.")
 @click.option("--wake-all", is_flag=True, default=False, envvar="MIADI_TIDE_WAKE_ALL",
               help="Send its wake-up message to every session cut off, not only to the duties and the"
                    " first wave.")
@@ -636,8 +639,8 @@ def agents_list(as_json: bool) -> None:
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
                    memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
-                   first_wave: int, steered_within_hours: float, cold_days: float, wake_all: bool,
-                   base_before: str | None) -> None:
+                   first_wave: int, steered_within_hours: float, cold_days: float, idle_delay: float,
+                   wake_all: bool, base_before: str | None) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     The sessions a person steered last, read from Claude Code's prompt history and the capture's
@@ -684,6 +687,7 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             steered_within=steered_within_hours * 3600,
             cold_days=cold_days,
             wake_all=wake_all,
+            idle_delay=max(0.0, idle_delay),
             base_before=base_epoch,
             echo=click.echo,
         )
