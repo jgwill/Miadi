@@ -636,11 +636,15 @@ def agents_list(as_json: bool) -> None:
               help="Catch up a restore a crash cut short: bring back the agents of tide's last snapshot before"
                    " TIME (an ISO time, local when it names no zone) that no restore brought back. Runs under"
                    " the running server whatever its own restore did; types no draft and closes nothing.")
+@click.option("--lead", is_flag=True, default=False,
+              help="The lead pass, started beside tmux-resurrect: relaunch the standing duties, the seats a"
+                   " scheduled prompt waits for and the first wave as soon as each one's pane is back, then stop"
+                   " when the full restore begins (jgwill/Miadi#1287).")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
                    memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
                    first_wave: int, steered_within_hours: float, cold_days: float, idle_delay: float,
-                   wake_all: bool, base_before: str | None) -> None:
+                   wake_all: bool, base_before: str | None, lead: bool) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     The sessions a person steered last, read from Claude Code's prompt history and the capture's
@@ -659,11 +663,32 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
     the previous server did not finish, cut by a second crash, this one also brings back the agents of the
     snapshot that one worked from (jgwill/Miadi#1183). An agent blocked by its pane stays eligible after
     a completed restore while the original pane still exists (jgwill/Miadi#1276).
+
+    `--lead` is started beside tmux-resurrect by the boot (restore-at-start.sh): the duties, the seats a
+    scheduled prompt waits for and the first wave come back as soon as each one's pane is back, and
+    the restore of the post-restore hook skips them (jgwill/Miadi#1287).
     """
-    from tide_runtime.agent_restore import restore
+    from tide_runtime.agent_restore import restore, restore_lead
     from tide_runtime.launchers import load_launchers
 
     config = ctx.obj["config"]
+    if lead:
+        try:
+            restore_lead(
+                get_config_dir(),
+                config.context_log_path.parent / "snapshots.sqlite3",
+                load_launchers,
+                dry_run=dry_run,
+                max_server_age=max_server_age,
+                pace=pace,
+                memory_floor=int(memory_floor_gb * 1024**3),
+                first_wave=first_wave,
+                steered_within=steered_within_hours * 3600,
+                echo=click.echo,
+            )
+        except Exception as error:
+            raise click.ClickException(str(error))
+        return
     base_epoch = None
     if base_before:
         from datetime import datetime

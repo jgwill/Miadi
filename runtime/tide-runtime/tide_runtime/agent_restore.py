@@ -1219,6 +1219,14 @@ def restore(
         if not claim(marker) and not force:
             echo(f"agents already restored for this tmux server ({marker.name})")
             return []
+    # The agents the lead pass already relaunched (``restore_lead``): read once it relaunches none.
+    lead = [] if catch_up else read_lead(state_dir, started)
+    lead_ids = {str(entry["session_id"]) for entry in lead}
+    lead_keys = {(str(entry.get("session")), int(entry.get("window") or 0), int(entry.get("pane") or 0))
+                 for entry in lead}
+    if lead:
+        echo(f"{len(lead)} came back in the lead pass, as soon as their pane was back: "
+             + ", ".join(f"{entry.get('session')}:{entry.get('window')}.{entry.get('pane')}" for entry in lead))
     panes = current_panes()
     store = DraftStore(state_dir)
     drafts = waiting(store, started)
@@ -1295,7 +1303,7 @@ def restore(
         else:
             blocked = {_terminal_key(t) for t in snapshot["terminals"]
                        if isinstance(t.get("agent"), dict) and t["agent"].get("state") == "running"}
-            blocked = {key for key in blocked if key in panes and panes[key].command not in SHELLS}
+            blocked = {key for key in blocked if key in panes and panes[key].command not in SHELLS} - lead_keys
             guarded.update(blocked)
             if blocked and not dry_run and not catch_up:
                 panes = wait_for_startup(panes, blocked)
@@ -1305,9 +1313,14 @@ def restore(
             steers = steers_of(started)
             briefed_plan = brief(plan(snapshot, panes, launchers_loader()), works,
                                  background_of=lambda path, step: background_at_cut(path, step, started))
+            for step in briefed_plan:
+                if step.session_id in lead_ids and step.kind != "draft":
+                    step.action, step.reason = "skip", "relaunched by the lead pass as soon as its pane was back"
+                    step.briefing = ""
             missing = mark_duties(briefed_plan, on_duty)
             awaited = mark_scheduled(briefed_plan, scheduled_of(), cut, within=scheduled_within)
-            planned = mark_steered(briefed_plan, steers, cut, within=steered_within, limit=first_wave)
+            led = sum(1 for entry in lead if entry.get("wave") == "first")
+            planned = mark_steered(briefed_plan, steers, cut, within=steered_within, limit=max(first_wave - led, 0))
             parked = park_cold(planned, messages_of(started) if cold_days > 0 else {}, cut, days=cold_days)
             silent = quiet(planned, wake_all=wake_all)
             agent_steps = steered_first(briefed_first(arrange(planned, room)))
@@ -1390,6 +1403,9 @@ def restore(
             echo(f"{len(superseded)} of them are older than the newest draft at their address: skipped without "
                  "waiting, and dismissed once the newest is typed (jgwill/Miadi#1156)")
     if not steps and not boxed:
+        if not dry_run:
+            for entry in lead:
+                tmux_show_agent(str(entry.get("pane_id") or ""))
         finished([])
         return []
     if dry_run:
@@ -1419,8 +1435,210 @@ def restore(
         watch_for_limit(done, began, echo=echo)
     except (OSError, sqlite3.Error, ValueError) as error:
         echo(f"usage-limit watch not written: {error}")
+    # tmux-resurrect selected each session's saved window after the lead pass had shown its agent.
+    for entry in lead:
+        tmux_show_agent(str(entry.get("pane_id") or ""))
     finished(done)
     return done
+
+
+# The lead pass (jgwill/Miadi#1287). On 2026-12-14 tmux-resurrect made gaia's 121 sessions from 10:25:06 to
+# 10:28:38 and finished at 10:30:43; only then did `tide agents restore` start any agent, so
+# episode-587-mia-companion, whose pane was back at 10:25:16, waited five minutes. `tide agents restore
+# --lead`, started beside resurrect, relaunches the duties, the seats a scheduled prompt waits for and the
+# first wave as soon as each one's pane shows an empty shell prompt. It stops when the full restore begins.
+LEAD_WAIT_SECONDS = 900.0
+LEAD_POLL_SECONDS = 2.0
+# A pane whose prompt tide cannot read (another PS1) is taken as ready once its shell ran this long.
+LEAD_UNKNOWN_PROMPT_SECONDS = 20.0
+LEAD_LOCK_WAIT_SECONDS = 120.0
+
+
+def lead_paths(state_dir: Path, started: float) -> tuple[Path, Path]:
+    """The lead pass's record and its lock, for the tmux server started at ``started``."""
+    folder = state_dir / "restore"
+    return folder / f"lead-{int(started)}.json", folder / f"lead-{int(started)}.lock"
+
+
+class _Lock:
+    """An exclusive flock on ``path``, waited for at most ``wait`` seconds; ``held`` says whether it was got."""
+
+    def __init__(self, path: Path, wait: float = LEAD_LOCK_WAIT_SECONDS,
+                 sleep: Callable[[float], None] = time.sleep):
+        self.path, self.wait, self.sleep, self.handle, self.held = path, wait, sleep, None, False
+
+    def __enter__(self) -> "_Lock":
+        import fcntl
+
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.handle = self.path.open("a")
+        end = time.monotonic() + self.wait
+        while True:
+            try:
+                fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.held = True
+                return self
+            except OSError:
+                if time.monotonic() >= end:
+                    return self
+                self.sleep(0.2)
+
+    def __exit__(self, *exc) -> None:
+        if self.handle is not None:
+            self.handle.close()  # closing releases the flock
+
+
+def read_lead(state_dir: Path, started: float, *, wait: float = LEAD_LOCK_WAIT_SECONDS) -> list[dict]:
+    """The agents the lead pass of this tmux server relaunched, read once it is not relaunching one.
+    Each is ``{"session_id", "session", "window", "pane", "pane_id", "wave"}``."""
+    record, lock = lead_paths(state_dir, started)
+    if not record.exists() and not lock.exists():
+        return []
+    with _Lock(lock, wait):
+        try:
+            data = json.loads(record.read_text())
+        except (OSError, ValueError):
+            return []
+    return [entry for entry in data.get("relaunched", []) if isinstance(entry, dict) and entry.get("session_id")]
+
+
+def lead_ready(pane: PaneNow, first_seen: float, now: float,
+               prompt_of: Callable[[str], bool | None] = lambda pane_id: wait_for_prompt(pane_id, timeout=0)) -> bool:
+    """A pane the lead pass can type into: its shell runs and shows an empty prompt. A restored pane
+    first runs ``cat`` of the screen tmux saved, then its login shell, which prints a banner before
+    the prompt; nothing is typed before the prompt shows."""
+    if pane.command not in SHELLS or pane.command == "sh":  # sh: resurrect's ``cat ...; exec bash``
+        return False
+    seen = prompt_of(pane.pane_id)
+    if seen is None:
+        return now - first_seen >= LEAD_UNKNOWN_PROMPT_SECONDS
+    return seen is True
+
+
+def restore_lead(
+    state_dir: Path,
+    index_path: Path,
+    launchers_loader: Callable[[], list[Launcher]],
+    *,
+    dry_run: bool = False,
+    max_server_age: float = DEFAULT_MAX_SERVER_AGE_SECONDS,
+    pace: float = DEFAULT_PACE_SECONDS,
+    memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
+    first_wave: int = DEFAULT_FIRST_WAVE,
+    steered_within: float = DEFAULT_STEERED_WITHIN_SECONDS,
+    steers_of: Callable[[float], dict[str, Steer]] = last_steers,
+    duties: list[Duty] | None = None,
+    scheduled_of: Callable[[], dict[str, float]] = scheduled_prompts,
+    scheduled_within: float = DEFAULT_SCHEDULED_WITHIN_SECONDS,
+    wait: float = LEAD_WAIT_SECONDS,
+    poll: float = LEAD_POLL_SECONDS,
+    panes_of: Callable[[], dict[Address, PaneNow]] = current_panes,
+    ready: Callable[[PaneNow, float, float], bool] = lead_ready,
+    run: Callable[..., list[RestoreStep]] = execute,
+    available: Callable[[], int] = memory_available,
+    server: Callable[[], tuple[str, float]] = tmux_server,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    echo: Callable[[str], None] = print,
+) -> list[RestoreStep]:
+    """Relaunch the agents that lead a restore while tmux-resurrect still makes the other sessions: the
+    standing duties, the seats a scheduled prompt waits for and the first wave, each as soon as its pane
+    is back and shows an empty shell prompt, the duties first. It never creates a session or a window,
+    types no draft and closes nothing. It stops when they are all back, when ``tide agents restore``
+    begins (its marker), or after ``wait`` seconds; that restore brings back the rest, and those of the
+    lead whose pane never came back. Runs once per tmux server start."""
+    _, started = server()
+    age = max(0.0, time.time() - started - seconds_asleep())
+    marker = state_dir / "restore" / f"agents-{int(started)}.done"
+    record_path, lock_path = lead_paths(state_dir, started)
+    if not dry_run:
+        if age > max_server_age:
+            echo(f"lead pass: tmux started {int(age)} s ago; nothing to lead")
+            return []
+        if marker.exists():
+            echo("lead pass: the restore of this tmux server has begun; nothing to lead")
+            return []
+        if not claim(state_dir / "restore" / f"lead-{int(started)}.claimed"):
+            echo("lead pass: already run for this tmux server")
+            return []
+    snapshot = snapshot_before(index_path, started)
+    if snapshot is None or not any(isinstance(t.get("agent"), dict) for t in snapshot.get("terminals", [])):
+        echo("lead pass: no tide snapshot with agents from before tmux started")
+        return []
+    steps = [step for step in plan(snapshot, {}, launchers_loader()) if step.action == "relaunch"]
+    cut = _iso_epoch(snapshot.get("timestamp")) or started
+    mark_duties(steps, enabled_here(DutyStore(state_dir).read() if duties is None else duties))
+    mark_scheduled(steps, scheduled_of(), cut, within=scheduled_within)
+    mark_steered(steps, steers_of(started), cut, within=steered_within, limit=first_wave)
+    lead = [step for step in steps if leads(step)]
+    if not lead:
+        echo("lead pass: no duty, scheduled prompt or recent steer leads this restore")
+        return []
+    works = interrupted(started)
+    lead = steered_first(brief(lead, works, background_of=lambda path, step: background_at_cut(path, step, started)))
+    echo(f"lead pass: {len(lead)} come back as soon as their pane is back, before tmux finishes its restore: "
+         + ", ".join(f"{step.session}:{step.window}.{step.pane}" for step in lead))
+    if dry_run:
+        for step in lead:
+            echo(json.dumps(shown(step)))
+        return lead
+    record = recorder(state_dir, echo)
+    state = {"server_started": started, "begun_at": time.time(), "finished_at": None, "relaunched": []}
+    with _Lock(lock_path):
+        write_restore_state(record_path, state)
+    waiting_for = list(lead)
+    first_seen: dict[str, float] = {}
+    done: list[RestoreStep] = []
+    began, last_start = time.time(), None
+    end = clock() + wait
+    while waiting_for and clock() < end:
+        with _Lock(lock_path) as lock:
+            if not lock.held or marker.exists():
+                break
+            try:
+                panes = panes_of()
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                panes = {}
+            now = clock()
+            for step in list(waiting_for):
+                pane = panes.get((step.session, step.window, step.pane))
+                if pane is None:
+                    continue
+                first_seen.setdefault(pane.pane_id, now)
+                if not ready(pane, first_seen[pane.pane_id], now):
+                    continue
+                if last_start is not None and now - last_start < pace:
+                    break  # paced like every restore; the next poll takes it
+                if available() < memory_floor:
+                    continue  # the full restore types it at the floor and starts it when memory allows
+                step.pane_id, step.create = pane.pane_id, ""
+                run([step], pace=pace, memory_floor=memory_floor, available=available, record=record,
+                    mark_typed=tmux_mark_typed, show=tmux_show_agent, sleep=sleep)
+                waiting_for.remove(step)
+                if step.done.startswith("relaunched") or step.done == "typed: memory floor":
+                    last_start = clock()
+                    done.append(step)
+                    state["relaunched"].append({"session_id": step.session_id, "session": step.session,
+                                                "window": step.window, "pane": step.pane,
+                                                "pane_id": step.pane_id, "wave": step.wave})
+                    write_restore_state(record_path, state)
+        if waiting_for:
+            sleep(poll)
+    for step in done:
+        if step.briefing and not step.held and step.session_id in works:
+            mark_briefed(works[step.session_id])
+    try:
+        watch_for_limit(done, began, echo=echo)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        echo(f"usage-limit watch not written: {error}")
+    with _Lock(lock_path):
+        write_restore_state(record_path, {**state, "finished_at": time.time()})
+    left = ", ".join(step.session for step in waiting_for)
+    echo(f"lead pass: {len(done)} relaunched" + (f"; left to the restore: {left}" if left else ""))
+    return done
+
+
+LIMIT_WATCH_SECONDS = 12 * 3600.0
 
 
 LIMIT_WATCH_SECONDS = 12 * 3600.0
@@ -1479,6 +1697,32 @@ def accept_trust() -> object:
     return accept_trust_prompts()
 
 
+def recorder(state_dir: Path, echo: Callable[[str], None] = print) -> Callable[[RestoreStep], None]:
+    """Write each step carried out to a log beside the others (``agents-<time>.jsonl``, which
+    ``relaunched_since`` and ``tide agents duty list`` read), note a briefing sent, and say it."""
+    log_dir = state_dir / "restore"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / f"agents-{datetime.now().strftime('%y%m%d-%H%M%S')}.jsonl"
+
+    def record(step: RestoreStep) -> None:
+        data = shown(step)
+        line = json.dumps({"at": datetime.now(timezone.utc).isoformat(), **data})
+        with log_path.open("a") as handle:
+            handle.write(line + "\n")
+        if step.briefing and step.done.startswith("relaunched"):
+            record_briefing(step.session_id, f"{step.session}:{step.window}.{step.pane}", at=time.time())
+        steered = (f"steered {_clock(step.steered_at)} via {step.steer_source}" if step.steered_at else "")
+        label = ", ".join(part for part in (f"duty {step.duty}" if step.duty else "",
+                                            "first wave" if step.wave == "first" else "",
+                                            f"prompt due {_clock(step.scheduled_at)}"
+                                            if step.wave == SCHEDULED else "",
+                                            "silent" if step.held else "", steered) if part)
+        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {f'[{label}] ' if label else ''}"
+             f"{data['command'] or step.reason}")
+
+    return record
+
+
 def run_steps(
     steps: list[RestoreStep],
     state_dir: Path,
@@ -1503,26 +1747,7 @@ def run_steps(
 
     The first wave runs on its own: its agents' drafts are typed back as soon as they show their input
     box, before the rest of the restore begins (jgwill/Miadi#1183)."""
-    log_dir = state_dir / "restore"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_path = log_dir / f"agents-{datetime.now().strftime('%y%m%d-%H%M%S')}.jsonl"
-
-    def record(step: RestoreStep) -> None:
-        data = shown(step)
-        line = json.dumps({"at": datetime.now(timezone.utc).isoformat(), **data})
-        with log_path.open("a") as handle:
-            handle.write(line + "\n")
-        if step.briefing and step.done.startswith("relaunched"):
-            record_briefing(step.session_id, f"{step.session}:{step.window}.{step.pane}", at=time.time())
-        steered = (f"steered {_clock(step.steered_at)} via {step.steer_source}" if step.steered_at else "")
-        label = ", ".join(part for part in (f"duty {step.duty}" if step.duty else "",
-                                            "first wave" if step.wave == "first" else "",
-                                            f"prompt due {_clock(step.scheduled_at)}"
-                                            if step.wave == SCHEDULED else "",
-                                            "silent" if step.held else "", steered) if part)
-        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {f'[{label}] ' if label else ''}"
-             f"{data['command'] or step.reason}")
-
+    record = recorder(state_dir, echo)
     claimed: dict[str, tuple[float, str]] = {}
 
     def hold(step: RestoreStep) -> None:

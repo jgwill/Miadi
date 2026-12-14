@@ -310,6 +310,12 @@ apart, while 16 GiB of memory stays available, in this order:
 
 A session that shows a window of idle shells is switched to the window where its agent came back.
 
+The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
+`tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
+comes back as soon as its pane is back and shows an empty prompt. The post-restore hook's
+`tide agents restore` then skips them and brings back the rest. The lead pass writes
+`restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287).
+
 A session cut off mid-turn is told what it was doing. An agent that had exited
 gets a note on its pane (`tide agents resume` brings it back), and a session with
 no message for 7 days stays down (`tide agents recovery list`). Claude and hermes
