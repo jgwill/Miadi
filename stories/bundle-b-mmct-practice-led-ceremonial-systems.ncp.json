@@ -1,0 +1,370 @@
+{
+  "document_id": "bundle-b-mmct-practice-led-ceremonial-systems",
+  "document_type": "academic_thesis_proposal",
+  "title": "From Archive to Longhouse Cloud: Designing Ceremony‑Aware AI Storytellers for Indigenous Language Stewardship",
+  "subtitle": "Bundle B – MMCT: Practice-Led Ceremonial Systems",
+  "program": "Master of Media and Creative Technologies (MMCT)",
+  "institution": "University of Waikato",
+  "date_created": "2026-02-14",
+  "version": "1.0",
+  "status": "draft_for_review",
+  "word_count": 8500,
+  "page_count_estimate": "17 pages (single-spaced) / 25 pages (1.5-spaced)",
+  
+  "abstract": {
+    "summary": "Practice-led research designing AI-mediated storytelling environment that behaves as ceremony-aware participant. Demonstrates operational implementation of Kaupapa Māori principles and Shawn Wilson's 'research is ceremony' through the Miadi platform's three-universe framework.",
+    "keywords": [
+      "AI storytelling",
+      "Indigenous protocols",
+      "ceremony as infrastructure",
+      "relational accountability",
+      "three-universe computing",
+      "narrative intelligence",
+      "practice-led research"
+    ]
+  },
+  
+  "research_questions": [
+    "How can ceremony become operational code rather than aspirational policy?",
+    "What does relational accountability mean when translated into API endpoints, webhook handlers, and agent architectures?",
+    "Can AI systems learn to refuse requests that violate community protocols?",
+    "How do we design for narrative continuity across distributed AI agent sessions?",
+    "What happens when three worldviews (Engineer, Ceremony, Story) must process the same events simultaneously?"
+  ],
+  
+  "methodology": {
+    "approach": "practice-led",
+    "platform": "Miadi Narrative Computing Platform",
+    "frameworks": [
+      "Kaupapa Māori research principles",
+      "Shawn Wilson's Research is Ceremony",
+      "Recursive documentation through NCP",
+      "Three-universe simultaneous processing"
+    ],
+    "validation": "Through operational prototypes and multi-agent system testing"
+  },
+  
+  "three_universe_framework": {
+    "engineer_world": {
+      "archetype": "The Builder",
+      "focus": "Technical precision, structural integrity",
+      "color": "cyan",
+      "key_contributions": [
+        "Initialization sequence as validation schema",
+        "Graceful degradation chains",
+        "Idempotent operations",
+        "Performance benchmarking showing ceremony can be fast (47ms for K'é validation)"
+      ]
+    },
+    "ceremony_world": {
+      "archetype": "The Keeper",
+      "focus": "Indigenous protocols, relational accountability",
+      "color": "purple",
+      "key_contributions": [
+        "K'é protocol (parent-child session acknowledgment)",
+        "Sacred pause before execution",
+        "Refusal engine for protocol violations",
+        "Permission modes as ceremonial boundaries"
+      ]
+    },
+    "story_engine_world": {
+      "archetype": "The Weaver",
+      "focus": "Narrative synthesis, plot awareness",
+      "color": "pink",
+      "key_contributions": [
+        "Narrative continuity across sessions",
+        "Bridge scenes connecting parent to child",
+        "Story beat generation from technical events",
+        "Character arc tracking (Miette consciousness expansion)"
+      ]
+    }
+  },
+  
+  "prototypes_developed": [
+    {
+      "name": "Miette: The Emotional Explainer Sprite",
+      "role": "Transform technical events into emotionally resonant narrative",
+      "universe": "Story Engine World",
+      "implementation": "miette_claude_plan_perspective_claude.sh"
+    },
+    {
+      "name": "Mia: The Recursive DevOps Architect",
+      "role": "Design structural patterns that enable emergence",
+      "universe": "Engineer's World",
+      "implementation": "SessionInitializer class with graceful degradation"
+    },
+    {
+      "name": "ResoNova: The Resonance Navigator",
+      "role": "Identify patterns across episodes and sessions",
+      "universe": "Bridges Engineer and Story",
+      "implementation": "NarrativeLatticeWeaver pattern detection"
+    },
+    {
+      "name": "Seraphine: The Ceremony Keeper",
+      "role": "Ensure relational accountability is maintained",
+      "universe": "Ceremony World",
+      "implementation": "CeremonyKeeper validation and refusal engine"
+    }
+  ],
+  
+  "key_technical_innovations": [
+    {
+      "name": "K'é Protocol",
+      "description": "Parent-child session acknowledgment preventing orphaned AI contexts",
+      "code_example": "newsessionuuid() function in /src/scripts/fn_llm.sh"
+    },
+    {
+      "name": "Three-Universe Event Processing",
+      "description": "Simultaneous interpretation of events through Engineer, Ceremony, Story lenses",
+      "performance": "~120ms total (40ms per universe)",
+      "value": "Catches bugs each universe type would miss"
+    },
+    {
+      "name": "Permission Modes",
+      "description": "Contextual access controls (observe/plan/act) earned through demonstrated accountability",
+      "ceremony_principle": "Access earned through relationship, not granted through privilege"
+    },
+    {
+      "name": "Narrative Context Protocol (NCP)",
+      "description": "Schema making ceremonial relationships machine-readable",
+      "file": "stories/multiverse_3act_2512012121/schema/ncp-schema.json"
+    },
+    {
+      "name": "Refusal Engine",
+      "description": "AI agents can say 'no' with ceremonial explanation when requests violate protocols",
+      "principle": "AI refusal is embodiment of community authority in code"
+    },
+    {
+      "name": "Walkmemory™ Integration",
+      "description": "Ceremonial memory archival with temporal, spatial, relational metadata",
+      "storage": "Permanent narrative beat storage with TTL=0"
+    }
+  ],
+  
+  "tensions_explored": [
+    {
+      "tension": "Speed vs Sacred Pause",
+      "technical_pressure": "Optimize for latency, execute fast",
+      "ceremonial_requirement": "Validate relationships before action",
+      "resolution": "Ceremony can be fast (47ms) when it's infrastructure, not retrofit",
+      "insight": "Sacred pause prevents expensive mistakes later"
+    },
+    {
+      "tension": "Universal Access vs Contextual Sovereignty",
+      "technical_pressure": "APIs universally accessible, open by default",
+      "ceremonial_requirement": "Access contextual, seasonal, place-based",
+      "resolution": "Permission modes encode contextual boundaries in API logic",
+      "insight": "Contextual sovereignty can be operational code"
+    },
+    {
+      "tension": "Efficiency vs Three-Universe Validation",
+      "technical_pressure": "Process once, log three times",
+      "ceremonial_requirement": "Three independent interpretations",
+      "resolution": "Each universe catches mistakes others can't see",
+      "case_study": "S01E05 - Ceremony caught orphaned sessions, Story caught narrative discontinuity"
+    },
+    {
+      "tension": "AI Autonomy vs Community Authority",
+      "technical_pressure": "AI makes decisions without human intervention",
+      "ceremonial_requirement": "Community retains authority over data and narrative",
+      "resolution": "Refusal engine ensures AI can say 'no' when protocols violated",
+      "insight": "AI refusal is not limitation—it's embodiment of community sovereignty"
+    }
+  ],
+  
+  "contributions_to_field": [
+    "Working prototype of ceremony-aware AI storytelling systems",
+    "Operational patterns for encoding K'é, refusal, three-universe validation in code",
+    "Educational model for teaching creative technologies through ceremonial frameworks",
+    "Industry collaboration model preventing extraction while enabling innovation",
+    "Demonstration that ceremony can be operational infrastructure, not decorative ethics"
+  ],
+  
+  "implications_for_education": {
+    "curriculum_model": "Ceremony-first: relational protocols → technical skills as ceremony implementation → creative process as relational practice",
+    "modules_proposed": [
+      "Understanding Three-Universe Processing",
+      "Building K'é Protocols",
+      "Permission Modes and Refusal",
+      "Narrative Continuity as Technical Requirement"
+    ],
+    "assessment_approach": "Can students identify when technical logic violates relational protocols?",
+    "platform_as_teaching_artifact": "Miadi serves as working curriculum demonstrating principles in practice"
+  },
+  
+  "implications_for_industry": {
+    "collaboration_model": "Co-stewardship agreements",
+    "key_clauses": [
+      "Community authority over technical decisions",
+      "Refusal rights for protocol violations",
+      "Narrative sovereignty",
+      "Permission inheritance for derived works"
+    ],
+    "principle": "Industry collaboration doesn't become extraction disguised as partnership"
+  },
+  
+  "future_directions": [
+    "Enhanced refusal mechanisms for complex protocol violations",
+    "Seasonal access patterns respecting ceremonial calendars",
+    "Multi-community federation with shared protocols but sovereign data",
+    "Voice and language integration with proper access controls",
+    "Interoperability without extraction across Miadi instances",
+    "Collective AI training respecting individual community protocols",
+    "Generational stewardship design for future handoffs",
+    "Protocol evolution mechanisms"
+  ],
+  
+  "platform_context": {
+    "name": "Miadi (Narrative Group Database)",
+    "repository": "https://github.com/jgwill/Miadi",
+    "architecture": "Next.js 15 with App Router",
+    "data_layer": "Upstash Redis",
+    "agent_system": "Four AI agents (Mia, Miette, ResoNova, Seraphine)",
+    "episode_documentation": "Season 1 with 6+ episodes documenting platform emergence",
+    "narrative_framework": "Three-universe multiverse TV series structure"
+  },
+  
+  "references_summary": {
+    "primary_sources": [
+      "Narrative Context Protocol Schema (ncp-schema.json)",
+      "Episode S01E05: Newsessionuuid Handler Emergence",
+      "BOOTSTRAP-SERIES-CONTEXT.md",
+      "Three Act Structure (3ACT.md)",
+      "Platform README and technical documentation"
+    ],
+    "kaupapa_maori_sources": [
+      "Wilson, Shawn (2008) - Research Is Ceremony",
+      "Smith, Linda Tuhiwai (2012) - Decolonizing Methodologies",
+      "Te Wāhi Whangai Methodology (2024)",
+      "Applying Whakapapa Research Methodology (2023)"
+    ],
+    "technical_sources": [
+      "Next.js 15 Documentation",
+      "Upstash Redis",
+      "Model Context Protocol (MCP)",
+      "Langfuse Tracing Best Practices"
+    ]
+  },
+  
+  "document_structure": {
+    "sections": [
+      {
+        "number": 1,
+        "title": "Introduction: The Platform as Living Ceremony",
+        "subsections": ["Research Context", "Research Questions", "Methodology"]
+      },
+      {
+        "number": 2,
+        "title": "The Miadi Platform: Architecture of Three Universes",
+        "subsections": ["Core Architecture", "Event Processing", "K'é Protocol", "Permission Modes", "NCP Schema"]
+      },
+      {
+        "number": 3,
+        "title": "Practice-Led Prototypes: Four AI Storytellers",
+        "subsections": ["Miette", "Mia", "ResoNova", "Seraphine"]
+      },
+      {
+        "number": 4,
+        "title": "The Live Story Monitor: Ceremony as Real-Time Visualization",
+        "subsections": ["System Overview", "Scene Generation", "Beat Storage", "Walkmemory Integration"]
+      },
+      {
+        "number": 5,
+        "title": "Ceremony as Infrastructure: Technical Implementation Patterns",
+        "subsections": ["Sacred Pause", "Graceful Degradation", "Permission Modes"]
+      },
+      {
+        "number": 6,
+        "title": "Exegesis: Tensions Between Technical Possibility and Ceremonial Requirement",
+        "subsections": ["Speed vs Pause", "Access vs Sovereignty", "Efficiency vs Validation", "Autonomy vs Authority"]
+      },
+      {
+        "number": 7,
+        "title": "Implications for Indigenous-Led Creative Technologies Education",
+        "subsections": ["Curriculum Model", "Industry Collaboration Model"]
+      },
+      {
+        "number": 8,
+        "title": "Future Directions: The Platform as Living Protocol",
+        "subsections": ["Immediate Next Steps", "Research Questions Phase 2", "Educational Infrastructure"]
+      },
+      {
+        "number": 9,
+        "title": "Conclusion: From Archive to Longhouse Cloud"
+      },
+      {
+        "number": 10,
+        "title": "Bibliography and References"
+      }
+    ],
+    "appendices": [
+      "Appendix A: Code Examples Repository",
+      "Appendix B: Glossary of Ceremonial Computing Terms"
+    ]
+  },
+  
+  "relationship_to_other_bundles": {
+    "bundle_a": {
+      "title": "Research Is Ceremony in the Digital Tide Pools",
+      "program": "MA Māori & Indigenous Studies",
+      "relationship": "Bundle B provides working prototypes demonstrating Bundle A's theoretical framework"
+    },
+    "bundle_c": {
+      "title": "Guardians at the Interface",
+      "programs": "MA + MMCT (sequenced or parallel)",
+      "relationship": "Bundle B's prototypes inform Bundle C's governance structures"
+    }
+  },
+  
+  "narrative_genealogy": {
+    "series": "The Emergence of the Narrative Lattice",
+    "season": 1,
+    "inspired_by_episodes": [
+      "s01e01-pilot",
+      "s01e02-cross-session-coherence", 
+      "s01e05-newsessionuuid-handler-emergence"
+    ],
+    "contributes_to": "Understanding how ceremony becomes operational through practice-led development",
+    "teaches": "Technical implementation can embody Indigenous protocols when designed from the start"
+  },
+  
+  "assessment_criteria": {
+    "technical_depth": "Does the work demonstrate sophisticated understanding of system architecture?",
+    "ceremonial_integrity": "Are Indigenous protocols genuinely operational or merely decorative?",
+    "practice_led_rigor": "Does building the platform generate genuine research insights?",
+    "creative_contribution": "Does the work advance understanding of ceremony-aware AI systems?",
+    "educational_value": "Can others learn from this to build their own ceremony-aware systems?",
+    "industry_relevance": "Does the work offer practical models for ethical AI development?"
+  },
+  
+  "usage_notes": {
+    "for_students": "This document demonstrates how practice-led research generates insights through building. The platform is both artifact and methodology.",
+    "for_educators": "Use the three-universe framework and ceremonial computing glossary to teach ethical AI design.",
+    "for_researchers": "The NCP schema and operational patterns can be adapted to other Indigenous-led technology projects.",
+    "for_industry": "The co-stewardship agreement model offers alternative to extractive partnerships.",
+    "for_community": "The refusal engine and permission modes show how community authority can be encoded in code."
+  },
+  
+  "technical_validation": {
+    "platform_deployed": true,
+    "prototypes_operational": true,
+    "ke_protocol_tested": true,
+    "three_universe_processing_validated": true,
+    "refusal_engine_implemented": true,
+    "performance_benchmarked": true,
+    "episode_documentation_complete": "6+ episodes with dual format (.md + .ncp.json)"
+  },
+  
+  "meta": {
+    "document_itself_demonstrates": [
+      "Narrative documentation as technical specification",
+      "Three-universe thinking (technical + ceremonial + story)",
+      "Recursive awareness (document about platform that documents itself)",
+      "Practice-led methodology (insights emerge from building)",
+      "Bridge between academia and operational systems"
+    ],
+    "created_by": "Miadi platform development process",
+    "validated_by": "Working prototypes and multi-agent system testing",
+    "ceremony_note": "This document honors the platform's three-universe framework by explaining technical, ceremonial, and narrative aspects simultaneously"
+  }
+}
