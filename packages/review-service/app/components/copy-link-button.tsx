@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Copy } from "lucide-react"
+import { Check, Copy, Link2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
@@ -11,10 +11,13 @@ type CopyLinkButtonProps = {
   value: string
   label: string
   className?: string
+  reader?: boolean
+  copyIcon?: boolean
 }
 
-export function CopyLinkButton({ value, label, className }: CopyLinkButtonProps) {
+export function CopyLinkButton({ value, label, className, reader, copyIcon }: CopyLinkButtonProps) {
   const [copied, setCopied] = useState(false)
+  const Icon = reader && !copyIcon ? Link2 : Copy
 
   useEffect(() => {
     if (!copied) return
@@ -40,12 +43,12 @@ export function CopyLinkButton({ value, label, className }: CopyLinkButtonProps)
       onMouseDown={(event) => event.preventDefault()}
       aria-label={label}
       title={label}
-      className={cn(buttonVariants({ variant: "outline", size: "icon" }), "size-11 sm:size-9", className)}
+      className={reader ? className : cn(buttonVariants({ variant: "outline", size: "icon" }), "size-11 sm:size-9", className)}
     >
       {copied ? (
-        <Check aria-hidden="true" className="text-primary" />
+        <Check size={18} aria-hidden="true" className={reader ? undefined : "text-primary"} />
       ) : (
-        <Copy aria-hidden="true" />
+        <Icon size={reader ? 18 : undefined} aria-hidden="true" />
       )}
     </button>
   )
