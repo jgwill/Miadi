@@ -151,43 +151,38 @@ class NavigatorDaemon:
             self._cleanup_stale(pid_file)
             return
 
-        # Check if the process is live and belongs to us
+        # On a shared host a stale PID can be reused by another account after a reboot.
+        # Check signalling permission before inspecting the process (jgwill/Miadi#691).
         try:
             os.kill(existing_pid, 0)
-            # Alive is not enough: after a reboot the pid can be another program's, or a
-            # thread of one. Only a running tide daemon blocks the start.
-            if not _is_tide_daemon_process(existing_pid):
-                self._cleanup_stale(pid_file)
-                return
-            # Process exists — is it owned by the same user?
-            try:
-                proc_stat = Path(f"/proc/{existing_pid}/status")
-                if proc_stat.exists():
-                    uid_line = [line for line in proc_stat.read_text().splitlines() if line.startswith("Uid:")]
-                    if uid_line:
-                        # "Uid:  real  effective  saved  fs"
-                        proc_uid = int(uid_line[0].split()[1])
-                        if proc_uid != os.getuid():
-                            # Different user — don't block on their PID
-                            self._cleanup_stale(pid_file)
-                            return
-            except OSError:
-                pass
-            # It's a live process owned by this user — refuse start
-            socket_path = str(self._config.daemon_socket_path)
-            error = {
-                "ok": False,
-                "error": {
-                    "code": "daemon_already_running",
-                    "pid": existing_pid,
-                    "socket": socket_path,
-                },
-            }
-            print(json.dumps(error), file=sys.stderr)
-            raise SystemExit(1)
-        except ProcessLookupError:
-            # PID is stale
+        except (ProcessLookupError, PermissionError):
             self._cleanup_stale(pid_file)
+            return
+
+        if not _is_tide_daemon_process(existing_pid):
+            self._cleanup_stale(pid_file)
+            return
+        try:
+            proc_stat = Path(f"/proc/{existing_pid}/status")
+            for line in proc_stat.read_text().splitlines():
+                if line.startswith("Uid:"):
+                    if int(line.split()[1]) != os.getuid():
+                        self._cleanup_stale(pid_file)
+                        return
+                    break
+        except OSError:
+            pass
+
+        error = {
+            "ok": False,
+            "error": {
+                "code": "daemon_already_running",
+                "pid": existing_pid,
+                "socket": str(self._config.daemon_socket_path),
+            },
+        }
+        print(json.dumps(error), file=sys.stderr)
+        raise SystemExit(1)
 
     def _cleanup_stale(self, pid_file: Path) -> None:
         """Remove stale PID + socket files and log the event."""
