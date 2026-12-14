@@ -65,6 +65,12 @@ export interface IntentionContent {
   desired_outcome: string;
   current_reality: string;
   action_steps: string[];
+  /**
+   * The numbers (1 = first) of the action steps that are done, ascending. A done step is a completed
+   * step on the chart (`completionStatus` true), so it reads back as done through the contract.
+   * Versions written before connector 0.1.58 have none.
+   */
+  completed_steps?: number[];
   /** The parent intention's record id. */
   parent: string | null;
   state: IntentionState;
@@ -103,7 +109,8 @@ export function chartRecords(
   const chart = chartEntityName(id);
   const outcome = desiredOutcomeName(id);
   const reality = currentRealityName(id);
-  const steps = c.action_steps.map((text, i) => ({ name: actionStepName(id, i + 1), text }));
+  const done = new Set(c.completed_steps ?? []);
+  const steps = c.action_steps.map((text, i) => ({ name: actionStepName(id, i + 1), text, done: done.has(i + 1) }));
   return [
     {
       type: "entity",
@@ -128,7 +135,7 @@ export function chartRecords(
       name: s.name,
       entityType: ENTITY_TYPES.actionStep,
       observations: [s.text],
-      metadata: { chartId: id, completionStatus: false, createdAt, updatedAt: at },
+      metadata: { chartId: id, completionStatus: s.done, createdAt, updatedAt: at },
     })),
     { type: "relation", from: chart, to: outcome, relationType: RELATION_TYPES.contains },
     { type: "relation", from: chart, to: reality, relationType: RELATION_TYPES.contains },
@@ -191,8 +198,9 @@ export function parentRefusal(id: string, parent: string, intentions: Map<string
 
 /** The fields of an intention that differ between two versions. */
 export function changedFields(before: IntentionContent, after: IntentionContent): string[] {
-  const keys: (keyof IntentionContent)[] = ["label", "desired_outcome", "current_reality", "action_steps", "parent", "state"];
-  return keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  const keys: (keyof IntentionContent)[] = ["label", "desired_outcome", "current_reality", "action_steps", "completed_steps", "parent", "state"];
+  const value = (c: IntentionContent, k: keyof IntentionContent) => (k === "completed_steps" ? (c.completed_steps ?? []) : c[k]);
+  return keys.filter((k) => JSON.stringify(value(before, k)) !== JSON.stringify(value(after, k)));
 }
 
 export const contentOf = (b: IntentionBody): IntentionContent => ({
@@ -200,9 +208,26 @@ export const contentOf = (b: IntentionBody): IntentionContent => ({
   desired_outcome: b.desired_outcome,
   current_reality: b.current_reality,
   action_steps: b.action_steps,
+  completed_steps: b.completed_steps ?? [],
   parent: b.parent,
   state: b.state,
 });
+
+/**
+ * The done steps of a revised list when the steward does not name them: a step stays done when its text
+ * is unchanged, wherever it now stands. A step whose words changed is a new step and starts not done.
+ */
+export function carriedCompletedSteps(before: IntentionContent, nextSteps: string[]): number[] {
+  const doneTexts = new Set((before.completed_steps ?? []).map((n) => before.action_steps[n - 1]).filter((t): t is string => typeof t === "string"));
+  return nextSteps.flatMap((text, i) => (doneTexts.has(text) ? [i + 1] : []));
+}
+
+/** Why a list of done step numbers cannot stand against the steps, or null when it can. */
+export function completedStepsRefusal(steps: number[], count: number): string | null {
+  const outside = steps.filter((n) => n < 1 || n > count);
+  if (outside.length) return `Step ${outside.join(", ")} is not one of this intention's ${count} action steps (1 = first).`;
+  return null;
+}
 
 /** Every version of an intention, oldest first, from the raw ledger: who wrote it, when, and what changed. */
 export function revisionsOf(id: string, raw: ConnectorRecord[]) {
