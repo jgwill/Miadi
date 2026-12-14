@@ -274,3 +274,30 @@ test("stc contract version 2 (@medicine-wheel/ontology-core 0.32.0): the chart n
   // The stored records are unchanged: the Missions are put on the chart when it is read.
   assert.equal(getChartEntity(storeFromRecords(read.chart.records), read.chart.id).metadata.mission, undefined);
 });
+
+test("connector 0.1.58: the steward marks action steps done, they are completed steps on the chart, and an unchanged step stays done when the list is revised", async () => {
+  const i = (await record(STEWARD, { ...CHART, action_steps: ["Write the contract", "Publish it", "Consume it"] })).data;
+  assert.deepEqual(i.chart.action_steps.map((s) => s.done), [false, false, false]);
+
+  const two = await call(STEWARD, "revise_intention", { id: i.id, expected_version: 1, completed_steps: [2, 1, 1], current_reality: "The contract is written and published.", reason: "steps 1 and 2 done" });
+  assert.equal(two.isError, false, JSON.stringify(two.data));
+  assert.deepEqual(two.data.chart.action_steps.map((s) => s.done), [true, true, false], "read back through the contract's isComplete");
+  assert.deepEqual(two.data.revisions[1].changed.sort(), ["completed_steps", "current_reality"]);
+  assert.deepEqual(two.data.chart.problems, []);
+  const stepRecord = two.data.chart.records.find((r) => r.name?.endsWith("_action_1"));
+  assert.equal(stepRecord.metadata.completionStatus, true, "the chart record itself says completed");
+
+  // A new step inserted before them: the unchanged texts keep their done state at their new numbers.
+  const moved = await call(STEWARD, "revise_intention", { id: i.id, action_steps: ["Name the steward", "Write the contract", "Publish it", "Consume it"] });
+  assert.equal(moved.isError, false, JSON.stringify(moved.data));
+  assert.deepEqual(moved.data.chart.action_steps.map((s) => s.done), [false, true, true, false]);
+
+  const outside = await call(STEWARD, "revise_intention", { id: i.id, completed_steps: [5] });
+  assert.equal(outside.data.error, "invalid_steps");
+  assert.match(outside.data.message, /Step 5 is not one of this intention's 4 action steps/);
+
+  const none = await call(STEWARD, "revise_intention", { id: i.id, completed_steps: [] });
+  assert.deepEqual(none.data.chart.action_steps.map((s) => s.done), [false, false, false, false]);
+  const same = await call(STEWARD, "revise_intention", { id: i.id, completed_steps: [] });
+  assert.match(same.data.note, /Nothing differs/);
+});

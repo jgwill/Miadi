@@ -123,7 +123,9 @@ import {
   chartIdOf,
   chartProblems,
   chartRecords,
+  carriedCompletedSteps,
   changedFields,
+  completedStepsRefusal,
   contentOf,
   isIntention,
   missionOf,
@@ -2256,6 +2258,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         desired_outcome: a.desired_outcome,
         current_reality: a.current_reality,
         action_steps: a.action_steps ?? [],
+        completed_steps: [],
         parent: a.parent ?? null,
         state: "open",
       };
@@ -2319,7 +2322,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     {
       title: "Revise an intention",
       description:
-        "Change an intention you steward: its label, outcome, current reality, action steps, parent (null removes it), or its state (open or fulfilled). The intention keeps its id; the new version is written in your name with its time, and read_intention lists every version. A parent that would make the intention its own ancestor is refused. Only its steward revises it, at Miadi's write tier.",
+        "Change an intention you steward: its label, outcome, current reality, action steps, which of its action steps are done (completed_steps), parent (null removes it), or its state (open or fulfilled). A done step is a completed step on its chart; say what it changed in current_reality. The intention keeps its id; the new version is written in your name with its time, and read_intention lists every version. A parent that would make the intention its own ancestor is refused. Only its steward revises it, at Miadi's write tier.",
       inputSchema: {
         id: z.string().regex(INTENTION_ID),
         expected_version: z.number().int().min(1).optional().describe("The version you read. A newer one refuses with stale_version, so a change made since is never overwritten."),
@@ -2327,6 +2330,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         desired_outcome: z.string().min(1).max(6000).optional(),
         current_reality: z.string().min(1).max(6000).optional(),
         action_steps: z.array(z.string().min(1).max(2000)).max(30).optional(),
+        completed_steps: z
+          .array(z.number().int().min(1).max(30))
+          .max(30)
+          .optional()
+          .describe("The numbers (1 = first) of the action steps that are done, as the whole list: [] marks none done. Leave it out to keep them; when action_steps changes, a done step whose words are unchanged stays done."),
         parent: z.string().regex(INTENTION_ID).nullable().optional(),
         state: z.enum(INTENTION_STATES).optional(),
         reason: z.string().max(2000).optional().describe("Why it changes, kept with the version."),
@@ -2350,9 +2358,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         desired_outcome: a.desired_outcome ?? live.body.desired_outcome,
         current_reality: a.current_reality ?? live.body.current_reality,
         action_steps: a.action_steps ?? live.body.action_steps,
+        completed_steps: a.completed_steps
+          ? [...new Set<number>(a.completed_steps)].sort((x, y) => x - y)
+          : a.action_steps
+            ? carriedCompletedSteps(contentOf(live.body), a.action_steps)
+            : (live.body.completed_steps ?? []),
         parent: a.parent === undefined ? live.body.parent : a.parent,
         state: a.state ?? live.body.state,
       };
+      const stepsWhy = completedStepsRefusal(next.completed_steps ?? [], next.action_steps.length);
+      if (stepsWhy) throw new ToolRefusal("invalid_steps", stepsWhy, { action_steps: next.action_steps.length });
       if (next.parent && next.parent !== live.body.parent) {
         const why = parentRefusal(a.id, next.parent, map);
         if (why) throw new ToolRefusal("invalid_parent", why);
