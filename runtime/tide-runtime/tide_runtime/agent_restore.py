@@ -111,6 +111,11 @@ DEFAULT_STEERED_WITHIN_SECONDS = 24 * 3600.0
 # take the machine. On that boot 27 idle agents relaunched behind 6 of the first wave, at load 60.
 # MIADI_TIDE_IDLE_DELAY_SECONDS sets it; 0 starts them right after (jgwill/Miadi#1285).
 DEFAULT_IDLE_DELAY_SECONDS = 300.0
+# Guillaume, 2026-12-14, after the 10:24 reboot: a seat that waits for a prompt a person scheduled
+# (`tide schedule add`) comes back with the first wave, so it is ready when the prompt falls due. A prompt
+# due this long after the cut or sooner, or already overdue, counts. It takes no place among the steered.
+DEFAULT_SCHEDULED_WITHIN_SECONDS = 24 * 3600.0
+SCHEDULED = "scheduled"  # the wave of a seat a pending scheduled prompt waits for
 WORKING_STATUSES = {"busy", "shell", "waiting"}
 # How long the restore waits for a first-wave agent to show its input box before typing its draft back;
 # the rest wait at the end of the restore.
@@ -178,7 +183,9 @@ class RestoreStep:
     started_at: float = 0.0  # when the agent's process started, when the snapshot holds it
     steered_at: float = 0.0  # when a person last sent this session a prompt, before the cut (steering.py)
     steer_source: str = ""  # where that was read: "history" or "ledger"
-    wave: str = ""  # "duty": a standing duty; "first": steered recently. Either comes back before the rest
+    wave: str = ""  # "duty": a standing duty; "scheduled": a prompt is scheduled for it; "first": steered
+    # recently. Each comes back before the rest
+    scheduled_at: float = 0.0  # when the earliest prompt a person scheduled for this session falls due
     duty: str = ""  # the key of the standing duty this session holds (duties.py)
     held: str = ""  # the wake-up message a silent relaunch did not send (``quiet``)
     last_message: float = 0.0  # when anyone but a restore last sent the session a prompt (``park_cold``)
@@ -747,13 +754,57 @@ def working(step: RestoreStep) -> bool:
 
 
 def _lead_rank(step: RestoreStep) -> int:
-    """0 for a standing duty, 1 for the first wave, 2 for every other step."""
-    return {"duty": 0, "first": 1}.get(step.wave, 2)
+    """0 for a standing duty, 1 for a seat a scheduled prompt waits for, 2 for the first wave, 3 for every
+    other step."""
+    return {"duty": 0, SCHEDULED: 1, "first": 2}.get(step.wave, 3)
 
 
 def leads(step: RestoreStep) -> bool:
-    """A relaunch that comes back before the drafts and every other agent: a duty or the first wave."""
-    return step.action == "relaunch" and _lead_rank(step) < 2
+    """A relaunch that comes back before the drafts and every other agent: a duty, a seat a scheduled
+    prompt waits for, or the first wave."""
+    return step.action == "relaunch" and _lead_rank(step) < 3
+
+
+def scheduled_prompts(jobs: list[dict] | None = None) -> dict[str, float]:
+    """The agent session ids that a pending prompt in tide's schedule waits for, each with the time its
+    earliest one falls due. Only a person's ``deliver_prompt`` counts: a ``continue_after_limit`` is the
+    restore's own. A schedule that cannot be read waits for nothing."""
+    if jobs is None:
+        try:
+            from tide_runtime.schedule import Schedule
+            jobs = Schedule().list()
+        except Exception:  # the restore never stops on the schedule
+            return {}
+    due: dict[str, float] = {}
+    for job in jobs:
+        if job.get("kind") != "deliver_prompt" or job.get("status") not in ("pending", "dispatching", "uncertain"):
+            continue
+        target = (job.get("payload") or {}).get("target") or {}
+        session_id = str(target.get("session_id") or "")
+        try:
+            at = float(job.get("due") or 0)
+        except (TypeError, ValueError):
+            continue
+        if session_id:
+            due[session_id] = min(due.get(session_id, at), at)
+    return due
+
+
+def mark_scheduled(steps: list[RestoreStep], prompts: dict[str, float], cut: float, *,
+                   within: float = DEFAULT_SCHEDULED_WITHIN_SECONDS) -> list[RestoreStep]:
+    """Bring back before the first wave every relaunch that a scheduled prompt waits for, due before
+    ``cut`` plus ``within`` or already overdue, the soonest due first. A duty already leads. It takes no
+    place among the steered, and it is never parked nor relaunched silent. Returns the marked steps."""
+    marked: list[RestoreStep] = []
+    for step in steps:
+        if step.kind == "draft" or step.action != "relaunch" or step.wave:
+            continue
+        due = prompts.get(step.session_id)
+        if due is None or due > cut + within:
+            continue
+        step.wave, step.scheduled_at = SCHEDULED, due
+        marked.append(step)
+    return sorted(marked, key=lambda step: step.scheduled_at)
 
 
 def mark_duties(steps: list[RestoreStep], duties: dict[str, Duty]) -> list[Duty]:
@@ -837,11 +888,12 @@ def quiet(steps: list[RestoreStep], *, wake_all: bool = False) -> list[RestoreSt
 
 
 def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
-    """After ``briefed_first``: the standing duties start before every other agent, then the first wave,
+    """After ``briefed_first``: the standing duties start before every other agent, then the seats a
+    scheduled prompt waits for (the soonest due first), then the first wave,
     the ones that were working first, each part the one steered last first, each with its own briefing
     when it was cut off."""
     first = sorted((step for step in steps if leads(step)),
-                   key=lambda step: (_lead_rank(step), not working(step), -step.steered_at))
+                   key=lambda step: (_lead_rank(step), step.scheduled_at, not working(step), -step.steered_at))
     rest = [step for step in steps if not leads(step)]
     at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
     return rest[:at] + first + rest[at:]
@@ -884,6 +936,23 @@ def tmux_create(step: RestoreStep) -> str:
         return _tmux("new-session", "-d", "-s", step.session, "-c", cwd, "-P", "-F", "#{pane_id}").strip()
     target = step.session_ref or f"={step.session}"
     return _tmux("new-window", "-d", "-t", f"{target}:", "-c", cwd, "-P", "-F", "#{pane_id}").strip()
+
+
+def tmux_show_agent(pane_id: str) -> None:
+    """Make the window of an agent just relaunched the one its session shows, when the session shows a
+    window where only shells run. A window the restore creates opens in the background (``new-window -d``):
+    on 2026-12-14 10:31 episode-587-mia-companion's agent came back in window 1 while the session kept
+    showing the idle bash of window 0, and the person read it as not restored. The save then remembered
+    window 0, so every later restore did the same. A window where something else runs stays shown."""
+    try:
+        if _tmux("display-message", "-p", "-t", pane_id, "#{window_active}").strip() == "1":
+            return
+        session = _tmux("display-message", "-p", "-t", pane_id, "#{session_id}").strip()
+        shown = _tmux("list-panes", "-t", f"{session}:", "-F", "#{pane_current_command}").split()
+        if shown and all(command in SHELLS for command in shown):
+            _tmux("select-window", "-t", pane_id)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pass  # the agent runs either way; only the window shown first is left as it was
 
 
 def resume_note(step: RestoreStep) -> str:
@@ -967,11 +1036,13 @@ def execute(
     relaunch_prompt: Callable[[str], bool | None] | None = None,
     shell_wait: float = DRAFT_SHELL_WAIT_SECONDS,
     clock: Callable[[], float] = time.monotonic,
+    show: Callable[[str], None] = lambda pane_id: None,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor.
 
     ``relaunch_prompt`` guards a pane whose shell may be starting or holding input. A guard can
-    return None for panes following the ordinary boot path."""
+    return None for panes following the ordinary boot path. ``show`` is called with the pane of every
+    agent relaunched (``tmux_show_agent``)."""
     if any(step.action != "skip" for step in steps):
         sleep(settle)  # let the restored shells print their prompts
     relaunches = 0
@@ -1055,6 +1126,7 @@ def execute(
                     send(step.pane_id, sent_command(step), True)
                     step.done = "relaunched"
                     relaunches += 1
+                    show(step.pane_id)
             else:
                 note(step.pane_id, resume_note(step))
                 step.done = "noted"
@@ -1074,6 +1146,7 @@ def execute(
             sleep(pace)
             send(step.pane_id, "", True)
             step.done = "relaunched"
+            show(step.pane_id)
             record(step)
         except (OSError, RuntimeError, subprocess.SubprocessError):
             continue
@@ -1094,6 +1167,7 @@ def execute(
             else:
                 send(step.pane_id, sent_command(step), True)
             step.done = "relaunched: second try"
+            show(step.pane_id)
             record(step)
         except (OSError, RuntimeError, subprocess.SubprocessError):
             continue
@@ -1121,6 +1195,8 @@ def restore(
     messages_of: Callable[[float], dict[str, Steer]] = lambda before: last_steers(before, any_message=True),
     base_before: float | None = None,
     echo: Callable[[str], None] = print,
+    scheduled_of: Callable[[], dict[str, float]] = scheduled_prompts,
+    scheduled_within: float = DEFAULT_SCHEDULED_WITHIN_SECONDS,
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran.
 
@@ -1230,6 +1306,7 @@ def restore(
             briefed_plan = brief(plan(snapshot, panes, launchers_loader()), works,
                                  background_of=lambda path, step: background_at_cut(path, step, started))
             missing = mark_duties(briefed_plan, on_duty)
+            awaited = mark_scheduled(briefed_plan, scheduled_of(), cut, within=scheduled_within)
             planned = mark_steered(briefed_plan, steers, cut, within=steered_within, limit=first_wave)
             parked = park_cold(planned, messages_of(started) if cold_days > 0 else {}, cut, days=cold_days)
             silent = quiet(planned, wake_all=wake_all)
@@ -1250,6 +1327,11 @@ def restore(
             for duty in missing:
                 echo(f"standing duty {duty.key}: not restored, snapshot {snapshot.get('timestamp', '')} does not "
                      f"name session {duty.session_id} ({duty.name or '?'})")
+            awaited = [step for step in awaited if step.action == "relaunch"]
+            if awaited:
+                echo(f"{len(awaited)} that a scheduled prompt waits for come back before the first wave, the "
+                     "soonest due first: " + ", ".join(
+                         f"{step.session} (due {_clock(step.scheduled_at)})" for step in awaited))
             wave = [step for step in agent_steps if step.wave == "first" and step.action == "relaunch"]
             if wave:
                 echo(f"{len(wave)} steered by a person in the {steered_within / 3600:g} h before the cut come back "
@@ -1435,6 +1517,8 @@ def run_steps(
         steered = (f"steered {_clock(step.steered_at)} via {step.steer_source}" if step.steered_at else "")
         label = ", ".join(part for part in (f"duty {step.duty}" if step.duty else "",
                                             "first wave" if step.wave == "first" else "",
+                                            f"prompt due {_clock(step.scheduled_at)}"
+                                            if step.wave == SCHEDULED else "",
                                             "silent" if step.held else "", steered) if part)
         echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {f'[{label}] ' if label else ''}"
              f"{data['command'] or step.reason}")
@@ -1466,7 +1550,8 @@ def run_steps(
         if run_part is not None:
             return run_part(part)
         return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt)
+                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt,
+                       show=tmux_show_agent)
 
     idle = [step for step in tail if step.action in ("relaunch", "type") and not working(step)]
     idle_ids = {id(step) for step in idle}

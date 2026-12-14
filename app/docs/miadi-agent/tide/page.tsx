@@ -186,6 +186,10 @@ function TideDocsPage() {
           <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-neutral-300">
             <li>the standing duties, such as the mail watch;</li>
             <li>
+              the sessions that a prompt scheduled with <C>tide schedule</C> waits for, due within 24 hours of
+              the cut or overdue, the soonest due first;
+            </li>
+            <li>
               the sessions a person steered in the 24 hours before the cut, at most 6, those that were
               working first;
             </li>
@@ -197,7 +201,8 @@ function TideDocsPage() {
             </li>
           </ol>
           <p className="text-sm leading-6 text-neutral-300">
-            A session cut off mid-turn is told what it was doing. An agent that had exited gets a note on
+            A session that shows a window of idle shells is switched to the window where its agent came
+            back. A session cut off mid-turn is told what it was doing. An agent that had exited gets a note on
             its pane, and a session with no message for 7 days stays down until{" "}
             <C>tide agents recovery open</C>. Every minute <C>tide-agents-return.timer</C> brings back a
             session cut while tmux kept running and answers the folder trust prompt a resumed session&apos;s

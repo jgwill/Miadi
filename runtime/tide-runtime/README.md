@@ -299,18 +299,22 @@ running are relaunched with their launch alias and `--resume <id>`, 10 seconds
 apart, while 16 GiB of memory stays available, in this order:
 
 1. the standing duties (`tide agents duty list`);
-2. the first wave: the sessions a person steered in the 24 h before the cut, at most 6
+2. the sessions that a prompt in `tide schedule list` waits for, due within 24 h of the cut or
+   overdue, the soonest due first;
+3. the first wave: the sessions a person steered in the 24 h before the cut, at most 6
    (`MIADI_TIDE_FIRST_WAVE`), those that were working first;
-3. the person's unsent drafts, typed back at their prompts;
-4. the other agents that were working: cut off mid-turn, busy, running a shell or waiting;
-5. after `MIADI_TIDE_IDLE_DELAY_SECONDS` (`--idle-delay`, default 300, 0 for no wait), the agents
+4. the person's unsent drafts, typed back at their prompts;
+5. the other agents that were working: cut off mid-turn, busy, running a shell or waiting;
+6. after `MIADI_TIDE_IDLE_DELAY_SECONDS` (`--idle-delay`, default 300, 0 for no wait), the agents
    that were idle, so the working ones finish their turn first.
+
+A session that shows a window of idle shells is switched to the window where its agent came back.
 
 A session cut off mid-turn is told what it was doing. An agent that had exited
 gets a note on its pane (`tide agents resume` brings it back), and a session with
 no message for 7 days stays down (`tide agents recovery list`). Claude and hermes
 resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
-(jgwill/Miadi#691, jgwill/gaia#89, jgwill/Miadi#1285). The boot hook reads
+(jgwill/Miadi#691, jgwill/gaia#89, jgwill/Miadi#1285, jgwill/Miadi#1287). The boot hook reads
 `/etc/miadi/miadi.env`, so the `MIADI_TIDE_*` settings can be set there.
 
 `tide-agents-return.timer` runs `tide agents return --run` every minute. It brings back a
