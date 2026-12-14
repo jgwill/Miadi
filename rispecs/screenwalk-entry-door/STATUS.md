@@ -1,5 +1,9 @@
 # STATUS — the Return
 
+## What is built (2026-12-14), the screenwalk review type
+
+Branch `feat/screenwalk-review-type-261214`, issue jgwill/Miadi#1182. Spec: `09-screenwalk-review-type.spec.md`. The factory side is built and tested: the document, the Kobo template, the publication after each registration write, and the act `/api/screenwalks/registrations/<id>/review`. The review service's typed door is the v0 prompt `packages/review-service/prompts/261214-screenwalk-review-type.md`. Until v0 deploys it, every publication is recorded as `service_not_ready`.
+
 ## What is built (2026-12-02), the walk's transcript and the review of a walk
 
 Branch `feat/screenwalk-review`, merged to main, issue jgwill/Miadi#1182 (continues jgwill/Miadi#1180). Spec: `08-walk-transcript-and-review.spec.md`. Proven on a preview built by `scripts/ops/miadi-lane-build.sh`, against a copy of the chronicle. It reaches :3335 at the mail seat's build at close.

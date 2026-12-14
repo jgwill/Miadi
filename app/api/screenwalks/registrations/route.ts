@@ -24,6 +24,7 @@ import path from "node:path"
 import { noStore } from "@/app/explorer/lib/access"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { identityOf, type Identity } from "@/lib/identity"
+import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
   actorOf,
   amendRefusal,
@@ -136,6 +137,8 @@ export async function POST(request: Request) {
     // A test record keeps no screenwalk record in the episode: its removal leaves the episode as it was.
     const synced = record.test ? null : syncScreenwalkRecord({ episodeDir, episodeFolder: episode }, record)
     const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${record.screenwalk}: registered through the entry door by ${by.name}${record.test ? " (a test record)" : ""}`)
+    // The registration is finished: its review of type screenwalk is published once this answer is sent (jgwill/Miadi#1182).
+    schedulePublish(record, `registered through the entry door by ${by.name}`)
     return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes, ...where, landing, registration: record }, 201)
   } catch (error) {
     return registrationErrorResponse(error)
@@ -199,6 +202,7 @@ async function amendThroughTheDoor(
     const file = saveRegistration(found.episodeDir, next, record.revision)
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name}, revision ${next.revision} (${parts.join(", ")})`)
+    schedulePublish(next, `amended through the entry door by ${by.name}, revision ${next.revision}`)
     return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes, ...where, landing, registration: next })
   } catch (error) {
     if (error instanceof RegistrationError) {

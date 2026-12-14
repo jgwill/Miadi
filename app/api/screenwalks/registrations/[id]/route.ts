@@ -41,6 +41,7 @@ import { randomUUID } from "node:crypto"
 import path from "node:path"
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
+import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
   actorOf,
   amendRefusal,
@@ -365,6 +366,7 @@ export async function POST(request: Request, { params }: Context) {
     const file = saveRegistration(found.episodeDir, next, expected)
     const synced = syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : []), ...(transcriptFile ? [transcriptFile] : [])], subject)
+    schedulePublish(next, subject)
     return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), landing })
   } catch (error) {
     return registrationErrorResponse(error)
@@ -400,6 +402,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const file = saveRegistration(found.episodeDir, next, expected)
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name} (${Object.keys(parts).join(", ")})`)
+    schedulePublish(next, `amended by ${by.name}, revision ${next.revision}`)
     return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), ...where, landing, registration: next })
   } catch (error) {
     return registrationErrorResponse(error)

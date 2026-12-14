@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto"
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
+import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
   actorOf,
   findRegistration,
@@ -59,6 +60,7 @@ export async function POST(request: Request, { params }: Context) {
     const next = addTestimony(found.record, testimony, expected)
     const file = saveRegistration(found.episodeDir, next, expected)
     const landing = await landRegistration([file, stored], `screenwalk ${next.screenwalk}: ${identity.person.name} recorded ${testimony.kind} about round ${round}`)
+    schedulePublish(next, `${identity.person.name} recorded ${testimony.kind} about round ${round}`)
     return noStore({ testimony, revision: next.revision, landing }, 201)
   } catch (error) {
     return registrationErrorResponse(error)
