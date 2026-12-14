@@ -18,7 +18,7 @@ export interface FrameAgent {
   kind?: string
   /** running | exited | lost */
   state?: string
-  /** Claude Code's own word for a running session: busy | idle | shell. */
+  /** A running session's word: busy | idle | shell, from Claude Code's session file or a Codex rollout's last turn. */
   status?: string
   /** When `status` last changed: epoch milliseconds from Claude Code, seconds from a binding line. */
   updated_at?: number | null
@@ -251,6 +251,9 @@ export function draftFrame(
   return null
 }
 
+/** The calls that ask the person a question: Claude Code's, and Codex's (jgwill/Miadi#1194). */
+const ASK_TOOLS = new Set(["AskUserQuestion", "request_user_input", "request_user_input_async"])
+
 /**
  * The frame of one session. `error` is the runtime's reason when it found no
  * dialogue ("no agent session is known for this pane"); `screenBusy` is the
@@ -300,15 +303,16 @@ export function sessionFrame(input: {
   const last = entries.length ? entries[entries.length - 1] : null
   const pending = last?.role === "tools" ? lastOf(last.tools ?? [], (t) => !!t.pending) : null
   const busy = agent.status ? agent.status === "busy" : !!input.screenBusy
-  // Claude Code writes the transcript 6 to 8 seconds after the first prompt: an agent known with
-  // no transcript yet is starting, not missing (jgwill/Miadi#1113).
+  // Claude Code writes the transcript 6 to 8 seconds after the first prompt, Codex its rollout at
+  // the first prompt: an agent known with no transcript yet is starting, not missing
+  // (jgwill/Miadi#1113, jgwill/Miadi#1194).
   if (!entries.length && input.error && /no transcript found/.test(input.error)) {
     return busy
       ? { ...base, state: "working", headline: "Working on its first prompt", detail: "no conversation written yet" }
       : { ...base, state: "your-turn", headline: "Waits for its first prompt", detail: "no conversation written yet" }
   }
 
-  if (pending?.name === "AskUserQuestion") {
+  if (pending && ASK_TOOLS.has(pending.name)) {
     return { ...base, state: "asks", headline: "Asks you a question", waitsOn: "your answer", question: pending.brief || null }
   }
   if (pending?.name === "ExitPlanMode") {

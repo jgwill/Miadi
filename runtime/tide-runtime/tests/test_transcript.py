@@ -343,6 +343,6 @@ def test_a_session_s_dialogue_is_read_by_its_id_without_a_pane(tmp_path: Path) -
 
 def test_an_unknown_session_or_another_agent_kind_answers_an_error(tmp_path: Path) -> None:
     bindings = tmp_path / "terminal_bindings.jsonl"
-    bindings.write_text(json.dumps({"event": "session.start", "agent": "codex", "session_id": SESSION, "cwd": "/x"}) + "\n")
+    bindings.write_text(json.dumps({"event": "session.start", "agent": "hermes", "session_id": SESSION, "cwd": "/x"}) + "\n")
     assert "no session" in session_dialogue("ffffffff", bindings=bindings)["error"]
-    assert session_dialogue(SESSION, bindings=bindings)["error"] == "no transcript reader for codex agents"
+    assert session_dialogue(SESSION, bindings=bindings)["error"] == "no transcript reader for hermes agents"

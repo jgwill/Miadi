@@ -154,18 +154,19 @@ export interface TmuxOrigin {
 }
 
 /**
- * The session's address in the `@miadi/reference-ui` grammar, as a terminal
- * links it: `miadi-tmux://<account>@<host>:<session>`. Null when the origin is
- * unknown (an older server) or the parts are not an address the grammar reads
- * back, so the card never offers to copy something that does not open.
+ * The session's address as the factory cites it: `miadi-tmux://<account>@<host>/<session>`.
+ * The grammar reads `/` and `:` alike, and after `//` only the `/` form is a user, a host and a
+ * path to a URL parser, which reads `:<session>` as a port (packages/inquiry-weave tmux-dsl).
+ * Null when the origin is unknown (an older server) or the parts are not an address the grammar
+ * reads back, so the cockpit never offers to copy something that does not open.
  */
 export function paneTmuxAddress(pane: Pick<PaneData, "session_name" | "account">, origin: TmuxOrigin | null | undefined): string | null {
   const session = pane.session_name?.trim()
   // The pane's own account when it names one: a session of another account is addressed there (jgwill/Miadi#1165).
   const where = pane.account ? { account: pane.account.user, host: pane.account.host } : origin
   if (!where || !session) return null
-  const citation = tmuxCitation({ account: where.account, host: where.host, session })
-  return parseTmuxUri(citation) ? citation : null
+  const parsed = parseTmuxUri(tmuxCitation({ account: where.account, host: where.host, session }))
+  return parsed ? `miadi-tmux://${parsed.account}@${parsed.host}/${parsed.session}` : null
 }
 
 /** A card's discreet action: an icon, no fill until hovered, 28px (34px on a phone). */

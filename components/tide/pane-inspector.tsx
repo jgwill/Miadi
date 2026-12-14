@@ -3,14 +3,14 @@
 import { Fragment, useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { tideAccountAddress } from "@miadi/tide-contract"
-import { DraftChip, HERDR_ACCENT, REACH_ICON, paneTitle } from "./pane-card"
+import { DraftChip, HERDR_ACCENT, REACH_ICON, paneTitle, paneTmuxAddress } from "./pane-card"
 import { reachWords, showsReach } from "@/lib/session-reach-words"
 import type { HostedDraft } from "@/lib/tide-drafts"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, Share2, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -170,14 +170,12 @@ export const PANE_INSPECTOR_CSS = `
 ${SESSION_FRAME_CSS}
 ${DIALOGUE_NAV_CSS}
 .tide-composer__spacer { flex: 1; }
-/* Whose session this is and what the reader may do with it (jgwill/Miadi#1165). A state: dim text, never gold. */
-.tide-reach { display: flex; align-items: flex-start; gap: 8px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #d0d0d0; }
-.tide-reach > svg { flex: 0 0 auto; margin-top: 2px; color: #959595; }
-html[data-tide-keyboard] .tide-reach[data-reach="own"] { display: none; }
-/* While the phone keyboard is up, another person's session keeps saying whose it is, in its short form (critic U37). */
-.tide-reach__short { display: none; }
-html[data-tide-keyboard] .tide-reach[data-reach="full"] .tide-reach__long { display: none; }
-html[data-tide-keyboard] .tide-reach[data-reach="full"] .tide-reach__short { display: inline; }
+/* Whose session this is and what the reader may do with it (jgwill/Miadi#1165): an icon in the header, its
+   sentence on hover and in its panel. A state: dim, never gold. It stays in the header while the phone keyboard is up (critic U37). */
+.tide-trust { color: #959595; }
+.tide-trust__panel { width: min(320px, 86vw); }
+.tide-trust__says { display: flex; align-items: flex-start; gap: 6px; font-family: monospace; font-size: 11px; color: #d0d0d0; }
+.tide-trust__says > svg { flex: 0 0 auto; margin-top: 2px; color: #959595; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
 /* The switch beside the text shows only while the phone keyboard hides the row under it. */
@@ -641,6 +639,26 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const reachSays = showsReach(reach, Boolean(account)) ? reachWords(reach, { account: accountAddress }) : null
   const writes = reachSays?.writes ?? true
   const ReachIcon = reachSays ? REACH_ICON[reachSays.kind] : null
+  // The account is named once: the own seat's sentence already says it (critic U27).
+  const reachLong = reachSays ? `${reachSays.long}${account && !reachSays.long.includes(account) ? ` Account ${account}.` : ""}` : ""
+  // What the factory cites the session by: miadi-tmux://<account>@<host>/<session>.
+  const factoryAddress = target.kind === "tmux" && target.pane.account ? paneTmuxAddress(target.pane, null) : null
+  // Whose session this is and what the reader may do with it, then the share this session will
+  // offer to another account (jgwill/Miadi#1165). Drawn in the trust icon's panel and in the menu.
+  const sharing = target.kind === "tmux" ? (
+    <>
+      <div className="tide-pop__label">sharing</div>
+      {reachSays && ReachIcon && (
+        <div className="tide-pop__note tide-trust__says" data-reach={reachSays.kind}>
+          <ReachIcon size={13} strokeWidth={1.9} aria-hidden />
+          <span>{reachLong}</span>
+        </div>
+      )}
+      <button type="button" className="tide-pop__item tide-pop__item--icon" disabled title="Sharing a session with another account comes here (jgwill/Miadi#1165)">
+        <Share2 size={13} strokeWidth={1.9} aria-hidden /> share with another account · soon
+      </button>
+    </>
+  ) : null
   const accountQuery = account ? `&account=${encodeURIComponent(account)}` : ""
   const ownRecords = !account
   // The pane's human name, if the list knew one. Same ordering rule the cards
@@ -1316,6 +1334,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         {/* The team is changed from its badge: a write, so a witness is drawn none. */}
         {target.kind === "tmux" && ownRecords && writes && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
         {target.kind === "tmux" && ownRecords && <MissionBadge session={session} missions={missions} />}
+        {reachSays && ReachIcon && (
+          <PopMenu label={<ReachIcon {...ICON} />} title={reachLong} ariaLabel={`Trust: ${reachSays.short}`} buttonClassName="tide-icon tide-inspector__tap tide-trust" align="start">
+            {() => <div className="tide-pop__list tide-trust__panel" data-reach={reachSays.kind}>{sharing}</div>}
+          </PopMenu>
+        )}
         {/* This session's prompt holds a draft: said here too, and the way back to it in Drafts. */}
         {target.kind === "tmux" && ownRecords && session && onOpenDraft && (draftHosts?.[session]?.length ?? 0) > 0 && (
           <DraftChip drafts={draftHosts![session]!} onOpen={onOpenDraft} compact />
@@ -1414,9 +1437,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   />
                 </>
               )}
+              {sharing}
               <div className="tide-pop__label">copy</div>
               {target.kind === "tmux" && (
                 <>
+                  {factoryAddress && <CopyChip label="address" value={factoryAddress} title={`Copy ${factoryAddress}`} />}
                   <CopyChip label="pane" value={target.pane.tmux_pane} title="Copy the tmux pane id" />
                   {accountAddress && <CopyChip label="account" value={accountAddress} title="Copy the account this session runs in" />}
                   {annotator.current?.docId() && (
@@ -1625,14 +1650,6 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       {/* Nothing to send with while nobody is signed in, unless words are already typed: they stay
           in reach to copy, since signing in leaves this page (critic U14). */}
       <div className="tide-composer" hidden={signedOut && message.trim().length === 0}>
-        {reachSays && ReachIcon && !annotating && (
-          <div className="tide-reach" role="note" data-reach={reachSays.kind}>
-            <ReachIcon size={14} strokeWidth={1.9} aria-hidden />
-            {/* The account is named once: the own seat's sentence already says it (critic U27). */}
-            <span className="tide-reach__long">{reachSays.long}{account && !reachSays.long.includes(account) ? <> Account <span translate="no">{account}</span>.</> : null}</span>
-            <span className="tide-reach__short">{reachSays.short}{account && !reachSays.short.includes(account) ? <> · <span translate="no">{account}</span></> : null}</span>
-          </div>
-        )}
         {writes && !annotating && message.length >= COUNT_FROM && (
           <div id="tide-steer-count" className="tide-steer-count" data-over={overCap ? "" : undefined}>
             {overCap && <TriangleAlert size={13} strokeWidth={2} aria-hidden style={{ flex: "0 0 auto" }} />}

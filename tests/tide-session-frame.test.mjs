@@ -46,6 +46,15 @@ test("a pending question is what the session waits on, with the question's words
   assert.deepEqual(f.lastHuman, { text: "go", at: "2026-11-16T05:00:00Z" })
 })
 
+test("a question Codex asks is what the session waits on, as Claude Code's is (jgwill/Miadi#1194)", () => {
+  const codex = { kind: "codex", state: "running", status: "idle" }
+  const f = sessionFrame({ agent: codex, entries: [human("share it"), tools({ name: "request_user_input_async", brief: "Who should get local access?", pending: true })] })
+  assert.equal(f.state, "asks")
+  assert.equal(f.question, "Who should get local access?")
+  const starting = sessionFrame({ agent: { kind: "codex", state: "running" }, entries: [], error: "no transcript found: codex writes its session at its first prompt" })
+  assert.equal(starting.headline, "Waits for its first prompt")
+})
+
 test("a plan to approve and a tool waiting for permission are named", () => {
   assert.equal(sessionFrame({ agent: running("idle"), entries: [tools({ name: "ExitPlanMode", brief: "Lift the cap", pending: true })] }).state, "approval")
   const p = sessionFrame({ agent: running("idle"), entries: [tools({ name: "Bash", brief: "Delete the cache", pending: true })] })
