@@ -301,3 +301,19 @@ test("connector 0.1.58: the steward marks action steps done, they are completed 
   const same = await call(STEWARD, "revise_intention", { id: i.id, completed_steps: [] });
   assert.match(same.data.note, /Nothing differs/);
 });
+
+test("connector 0.1.59: a client holding an older tool list sends completed_steps as its JSON text, and it is read as the list it spells", async () => {
+  const i = (await record(STEWARD, { ...CHART, action_steps: ["One", "Two"] })).data;
+  const text = await call(STEWARD, "revise_intention", { id: i.id, completed_steps: "[2]" });
+  assert.equal(text.isError, false, JSON.stringify(text.data));
+  assert.deepEqual(text.data.chart.action_steps.map((s) => s.done), [false, true]);
+  // Text that spells no list is still refused, by the input check, whose answer is plain text.
+  const res = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${STEWARD}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name: "revise_intention", arguments: { id: i.id, completed_steps: "two" } } }),
+  });
+  const refused = (await res.json()).result;
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /completed_steps/);
+});

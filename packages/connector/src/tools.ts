@@ -2330,9 +2330,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         desired_outcome: z.string().min(1).max(6000).optional(),
         current_reality: z.string().min(1).max(6000).optional(),
         action_steps: z.array(z.string().min(1).max(2000)).max(30).optional(),
+        // A client holding a tool list from before 0.1.58 does not know this input and sends it as its
+        // JSON text ("[1,2]"), which the array would refuse. Read that text as the array it spells.
         completed_steps: z
-          .array(z.number().int().min(1).max(30))
-          .max(30)
+          .preprocess(
+            (v) => {
+              if (typeof v !== "string") return v;
+              try {
+                return JSON.parse(v);
+              } catch {
+                return v;
+              }
+            },
+            z.array(z.number().int().min(1).max(30)).max(30),
+          )
           .optional()
           .describe("The numbers (1 = first) of the action steps that are done, as the whole list: [] marks none done. Leave it out to keep them; when action_steps changes, a done step whose words are unchanged stays done."),
         parent: z.string().regex(INTENTION_ID).nullable().optional(),
