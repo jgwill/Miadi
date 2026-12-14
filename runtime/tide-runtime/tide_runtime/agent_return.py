@@ -276,6 +276,122 @@ def on_credits_dialog(screen: str) -> bool:
     return CREDITS_DIALOG in tail and "Enter to confirm" in tail and bool(SWITCH_CHOSEN.search(tail))
 
 
+# Claude Code asks before a resumed session works in a directory its --add-dir names and it has not
+# worked in (seen in 2.1.346 on gaia, 2026-12-14):
+#   Adding a new directory:
+#   /workspace/repos/jgwill/medicine-wheel
+#   This session hasn't worked here before. Is this a directory you created or one you trust?
+#   ❯ No, start without it
+#     Yes, add it
+#   enter to confirm · esc to exit
+# and, for the folder it starts in, "Is this a project you created or one you trust?" with
+# "Yes, I trust this folder" first. Nothing runs until a person answers, so a session tide relaunched
+# waited there (jgwill/Miadi#1285).
+ADD_DIR_PROMPT = "Adding a new directory:"
+ADD_DIR_ASKS = "hasn't worked here before"
+ADD_DIR_YES = re.compile(r"^\s*❯\s*Yes, add it\s*$", re.M)
+ADD_DIR_NO = re.compile(r"^\s*❯\s*No, start without it\s*$", re.M)
+FOLDER_YES = re.compile(r"^\s*❯\s*(?:1\.\s*)?Yes, (?:I trust this folder|proceed)\b", re.M)
+FOLDER_ASKS = ("one you trust?", "Do you trust the files in this folder")
+
+
+def _foot(screen: str, lines: int = 24) -> str:
+    return "\n".join(screen.splitlines()[-lines:])
+
+
+def add_dir_prompt(screen: str) -> str | None:
+    """The directory Claude Code asks about when the foot of ``screen`` is its add-directory prompt,
+    with the path's wrapped lines joined; None otherwise."""
+    tail = _foot(screen)
+    if ADD_DIR_PROMPT not in tail or ADD_DIR_ASKS not in tail or "enter to confirm" not in tail.lower():
+        return None
+    after = tail.split(ADD_DIR_PROMPT, 1)[1]
+    path = "".join(line.strip() for line in after.split("This session", 1)[0].splitlines())
+    return path.rstrip("/") or None
+
+
+def folder_prompt(screen: str) -> bool:
+    """The foot of ``screen`` is Claude Code's trust prompt for the folder it starts in, the yes chosen."""
+    tail = _foot(screen)
+    return (ADD_DIR_PROMPT not in tail and any(words in tail for words in FOLDER_ASKS)
+            and bool(FOLDER_YES.search(tail)))
+
+
+def _pane_claude(pane: str) -> tuple[list[str], str]:
+    """The command line and working folder of the claude running in ``pane``, or ([], "")."""
+    from tide_runtime.pane_agents import _cmdline, claude_in_pane, process_children
+
+    out = subprocess.run(["tmux", "display-message", "-p", "-t", pane, "#{pane_pid}"],
+                         capture_output=True, text=True, timeout=5).stdout.strip()
+    if not out.isdigit():
+        return [], ""
+    pid = claude_in_pane(int(out), process_children())
+    if pid is None:
+        return [], ""
+    try:
+        cwd = os.readlink(f"/proc/{pid}/cwd")
+    except OSError:
+        cwd = ""
+    return _cmdline(pid, Path("/proc")), cwd
+
+
+def _tmux_key(pane: str, key: str) -> None:
+    subprocess.run(["tmux", "send-keys", "-t", pane, key], check=True, timeout=10)
+
+
+def accept_trust_prompts(*, panes: Callable[[], list[tuple[str, str]]] | None = None,
+                         screen_of: Callable[[str], str | None] | None = None,
+                         claude_of: Callable[[str], tuple[list[str], str]] = _pane_claude,
+                         key: Callable[[str, str], None] = _tmux_key, own: str | None = None,
+                         sleep: Callable[[float], None] = time.sleep, rounds: int = 6,
+                         dry: bool = False) -> list[tuple[str, str, str]]:
+    """Answer Claude Code's trust prompts in each agent pane where the answer is already the person's:
+    "Yes, add it" for a directory the session's own command line adds with ``--add-dir``, and "Yes, I
+    trust this folder" for the folder a session it resumes runs in. A directory the command line does
+    not name is left for a person. Guillaume, 2026-12-14: a session "stuck in a trust prompt" should
+    be part of our process to accept (jgwill/Miadi#1285). Returns (pane, session, directory) answered."""
+    from tide_runtime import agent_open as ao
+    from tide_runtime.pane_agents import claude_add_dirs, claude_session_of
+
+    panes = panes or agent_panes
+    screen_of = screen_of or ao.pane_screen
+    own = os.environ.get("TMUX_PANE", "") if own is None else own
+    answered: list[tuple[str, str, str]] = []
+    for pane, name in panes():
+        if pane == own:
+            continue
+        for _ in range(rounds):  # one prompt per directory: a line with two new ones asks twice
+            screen = screen_of(pane) or ""
+            directory = add_dir_prompt(screen)
+            folder = directory is None and folder_prompt(screen)
+            if directory is None and not folder:
+                break
+            argv, cwd = claude_of(pane)
+            if not claude_session_of(argv):
+                break  # not a session tide or a person resumes: its prompt is a person's
+            if folder:
+                resumes = any(arg in ("--resume", "-r") or arg.startswith("--resume=") for arg in argv)
+                if not resumes or not cwd or cwd.rstrip("/") not in screen:
+                    break
+                directory = cwd.rstrip("/")
+            elif directory not in claude_add_dirs(argv):
+                break
+            answered.append((pane, name, directory))
+            if dry:
+                break
+            target = ao.checked_pane(pane)
+            if not folder:
+                if ADD_DIR_NO.search(_foot(screen)):
+                    key(target, "Down")
+                    sleep(0.3)
+                if not ADD_DIR_YES.search(_foot(screen_of(pane) or "")):
+                    answered.pop()
+                    break  # the choice did not move to the yes: press nothing blind
+            key(target, "Enter")
+            sleep(1.5)
+    return answered
+
+
 def agent_panes() -> list[tuple[str, str]]:
     """Each tmux pane that runs Claude Code: (pane id, session name)."""
     out = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{pane_current_command}\t#{session_name}"],

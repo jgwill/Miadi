@@ -191,6 +191,95 @@ def running_agent(pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR, proc: Path
     }
 
 
+# Claude Code writes ``~/.claude/sessions/<pid>.json`` and runs its SessionStart hook only once its
+# startup prompts are answered: a resume whose ``--add-dir`` names a repository the session has not
+# worked in waits at "Adding a new directory … Yes, add it" with neither. jgi's coaia session waited
+# there from its 01:53 relaunch on 2026-12-14, the 03:02 snapshot named the pane with no agent, and the
+# 03:03 boot did not bring it back (jgwill/Miadi#1285). Its command line still names the session.
+CLAUDE_SESSION_FLAGS = frozenset({"--resume", "-r", "--session-id"})
+
+
+def claude_session_of(argv: list[str]) -> str:
+    """The session a claude command line opens (``--resume <id>``, ``-r <id>``, ``--session-id <id>``,
+    or ``--flag=<id>``), else ``""``. ``--resume`` alone opens a picker and names none."""
+    for index, arg in enumerate(argv):
+        name, equals, value = arg.partition("=")
+        if name not in CLAUDE_SESSION_FLAGS:
+            continue
+        if equals:
+            return value if value and not value.startswith("-") else ""
+        if index + 1 < len(argv) and argv[index + 1] and not argv[index + 1].startswith("-"):
+            return argv[index + 1]
+    return ""
+
+
+def claude_add_dirs(argv: list[str]) -> list[str]:
+    """The directories a claude command line adds with ``--add-dir`` (each value up to the next flag)."""
+    found: list[str] = []
+    index = 0
+    while index < len(argv):
+        name, equals, value = argv[index].partition("=")
+        if name == "--add-dir":
+            if equals:
+                found.append(value)
+            else:
+                index += 1
+                while index < len(argv) and not argv[index].startswith("-"):
+                    found.append(argv[index])
+                    index += 1
+                continue
+        index += 1
+    return [path.rstrip("/") or "/" for path in found if path]
+
+
+def claude_in_pane(pane_pid: int, children: dict[int, list[int]], proc: Path = Path("/proc")) -> int | None:
+    """The pane's own process or its nearest descendant that runs claude, or None."""
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH + 1):
+        for pid in frontier:
+            if runs_program(pid, "claude", proc):
+                return pid
+        frontier = [child for parent in frontier for child in sorted(children.get(parent, []))]
+        if not frontier:
+            return None
+    return None
+
+
+def claude_from_command_line(pane_pid: int, children: dict[int, list[int]],
+                             proc: Path = Path("/proc")) -> dict | None:
+    """A claude whose command line names its session but which Claude Code has not registered yet:
+    running, waiting at a startup prompt (jgwill/Miadi#1285)."""
+    if pane_pid <= 0:
+        return None
+    pid = claude_in_pane(pane_pid, children, proc)
+    if pid is None:
+        return None
+    argv = _cmdline(pid, proc)
+    session_id = claude_session_of(argv)
+    if not session_id:
+        return None
+    try:
+        cwd = os.readlink(proc / str(pid) / "cwd")
+    except OSError:
+        cwd = ""
+    name = ""
+    for flag, value in zip(argv, argv[1:]):
+        if flag in ("-n", "--name"):
+            name = value
+    return {
+        "kind": "claude",
+        "state": "running",
+        "session_id": session_id,
+        "name": name,
+        "pid": pid,
+        "cwd": cwd,
+        "argv": argv,
+        "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+        "code_mode": _environ_value(pid, CODE_MODE_ENV, proc).lower() in ("1", "true", "yes", "on"),
+        "reason": "starting",
+    }
+
+
 def _epoch(timestamp: str) -> float | None:
     try:
         return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).timestamp()
@@ -411,6 +500,9 @@ class PaneAgentResolver:
             agent = running_agent(pid, self._sessions_dir, self._proc)
             if agent:
                 return self._running_here(agent)
+        waiting = claude_from_command_line(pane_pid, self._children, self._proc)
+        if waiting is not None:
+            return self._running_here(waiting)
         if window is None or pane is None:
             return None
         record = self._bindings.get((session, window, pane))

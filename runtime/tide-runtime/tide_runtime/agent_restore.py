@@ -1352,6 +1352,13 @@ def watch_for_limit(done: list[RestoreStep], since: float, *, echo: Callable[[st
     return len(watches)
 
 
+def accept_trust() -> object:
+    """The trust prompts of relaunched agents whose own command lines answer them (jgwill/Miadi#1285)."""
+    from tide_runtime.agent_return import accept_trust_prompts
+
+    return accept_trust_prompts()
+
+
 def run_steps(
     steps: list[RestoreStep],
     state_dir: Path,
@@ -1416,7 +1423,7 @@ def run_steps(
     done = run(head)
     if boxed_first:
         boxes = restore_agent_drafts(store, started, boxed_first, wait=min(box_wait, FIRST_WAVE_BOX_WAIT),
-                                     record=record)
+                                     record=record, trust=accept_trust)
         late = {step.session_id for step in boxes if step.done.startswith("skipped: its agent did not come back")}
         boxed += [draft for draft in boxed_first if draft.id in late]  # tried again at the end
         done += [step for step in boxes if step.session_id not in late]
@@ -1440,7 +1447,7 @@ def run_steps(
     if typed:
         mark_restored(store, typed, started)
     if boxed:
-        done += restore_agent_drafts(store, started, boxed, wait=box_wait, record=record)
+        done += restore_agent_drafts(store, started, boxed, wait=box_wait, record=record, trust=accept_trust)
     return done
 
 
@@ -1481,8 +1488,11 @@ def restore_agent_drafts(
     type_text: Callable[[str, str], None] = type_into_box,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
+    trust: Callable[[], object] = lambda: None,
 ) -> list[RestoreStep]:
     """Type each agent draft back into its agent's empty input box, once that agent runs again.
+    While it waits it answers the trust prompts the agents' own command lines already answered
+    (``agent_return.accept_trust_prompts``, jgwill/Miadi#1285).
 
     An agent that does not come back within ``wait``, and a box that already holds words, are left
     as they are: the draft waits for the next restore or ``tide drafts restore``."""
@@ -1495,7 +1505,14 @@ def restore_agent_drafts(
         if not draft.agent_session_id:
             steps[draft.id].done = "skipped: no agent session is known for it"
     end = clock() + wait
+    rounds = 0
     while pending:
+        if rounds % 3 == 0:
+            try:
+                trust()
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                pass
+        rounds += 1
         try:
             running = {sid: pane for pane, sid in agents(started)}
         except (OSError, RuntimeError, subprocess.SubprocessError):
