@@ -27,6 +27,8 @@ export interface FactoryReceipt {
   pane_id?: string;
   /** Claude Code session id the runner saw take the line. */
   session_id?: string;
+  /** The local account whose tmux server holds the session, when it is not the runner's own (jgwill/Miadi#1282). */
+  account?: string;
   provider?: string;
   launcher?: string;
   /** The brief file the line pointed the seat at. */
@@ -80,6 +82,7 @@ export function readFactoryReceipts(file: string): FactoryReceipt[] {
       created: r.created === true,
       ...(str(r.pane) ? { pane_id: str(r.pane) } : {}),
       ...(sessionId && UUID.test(sessionId) ? { session_id: sessionId } : {}),
+      ...(str(r.account) ? { account: str(r.account) } : {}),
       ...(str(r.provider) ? { provider: str(r.provider) } : {}),
       ...(str(r.launcher) ? { launcher: str(r.launcher) } : {}),
       ...(str(r.brief) ? { brief: str(r.brief) } : {}),

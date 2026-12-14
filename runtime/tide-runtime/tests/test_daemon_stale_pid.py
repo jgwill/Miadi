@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import errno
+import os
 import subprocess
 import sys
 import threading
@@ -77,8 +79,6 @@ def test_a_running_tide_daemon_still_blocks_the_start(tmp_path: Path) -> None:
 def test_its_own_pid_from_a_previous_run_is_stale(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """2026-10-20: the swarm container restarted, its daemon started at pid 13 again, read 13
     from the pid file the last container left, and refused to start beside itself."""
-    import os
-
     import tide_runtime.daemon as daemon_module
 
     monkeypatch.setattr(daemon_module, "_is_tide_daemon_process", lambda pid: True)
@@ -86,3 +86,21 @@ def test_its_own_pid_from_a_previous_run_is_stale(tmp_path: Path, monkeypatch: p
     (tmp_path / "daemon.pid").write_text(str(os.getpid()))
     daemon._check_single_instance()
     assert not (tmp_path / "daemon.pid").exists()
+
+
+def test_pid_reused_by_another_account_is_stale(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    daemon = _daemon(tmp_path)
+    pid = os.getpid() + 1
+    pid_file = tmp_path / "daemon.pid"
+    socket = tmp_path / "daemon.sock"
+    pid_file.write_text(str(pid))
+    socket.touch()
+
+    def signal_foreign_process(target: int, signal: int) -> None:
+        assert (target, signal) == (pid, 0)
+        raise PermissionError(errno.EPERM, os.strerror(errno.EPERM))
+
+    monkeypatch.setattr(os, "kill", signal_foreign_process)
+    daemon._check_single_instance()
+    assert not pid_file.exists()
+    assert not socket.exists()

@@ -106,7 +106,7 @@ import { registerCeremonyTools } from "./ceremonies.js";
 import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
-import { accountTmux, otherAccountOf, ownAccount } from "./account-door.js";
+import { accountTmux, missionAccountOf, ownAccount } from "./account-door.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { associationOf, missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
@@ -1895,6 +1895,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         // Without a lister the host cannot say which sessions live: unknown, never "absent" (jgwill/Miadi#909).
         tmuxSessions: writeTier ? (ctx.tmuxSessions ?? (ctx.tmux?.listSessions ? () => ctx.tmux!.listSessions!() : undefined)) : undefined,
         accountSessions: writeTier ? (account: string) => (ctx.accountTmux ?? accountTmux)(account).listSessions!() : undefined,
+        ownAccount: ctx.ownAccount ?? ownAccount(),
         paneBusy:
           writeTier && ctx.tmux
             ? (session, paneId) => {
@@ -3373,7 +3374,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       }
       // No transport, no record: a steer that cannot reach a pane uses none of the grant (jgwill/Miadi#909).
       // A run in another account is reached through the host's door to it (jgwill/Miadi#1282).
-      const grantAccount = otherAccountOf(grantRecord.body as Record<string, unknown>, ctx.ownAccount ?? ownAccount());
+      const grantAccount = missionAccountOf(grantRecord, receiptsForRecord(receipts(), grantRecord.id)[0], ctx.ownAccount ?? ownAccount());
       const transport = steeringTransport(grantAccount ? (ctx.accountTmux ?? accountTmux)(grantAccount) : ctx.tmux);
       if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} The steer is unstarted; no attempt was used.`);
       if (grantRecord.approval_state !== "approved") {
@@ -3441,7 +3442,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
       try {
       // A run in another account is steered through the host's door, typed at its prompt: its inbox is not on this account (jgwill/Miadi#1282).
-      const steerAccount = otherAccountOf(grantRecord.body as Record<string, unknown>, ctx.ownAccount ?? ownAccount());
+      const steerAccount = grantAccount;
       const result = await steerSession(
         steerAccount
           ? { tmux: (ctx.accountTmux ?? accountTmux)(steerAccount), stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) }
