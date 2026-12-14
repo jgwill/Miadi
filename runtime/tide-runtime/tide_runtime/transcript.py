@@ -18,6 +18,7 @@ What the dialogue holds, in transcript order:
 
 Tool results, thinking, hook and reminder records, and background task notifications are
 left out. Every field is read defensively: the transcript format is Claude Code's own.
+A Codex session is read from its rollout by ``codex_rollout`` into the same entries.
 """
 
 from __future__ import annotations
@@ -65,12 +66,16 @@ def claude_transcript_path(session_id: str, cwd: str = "", projects_dir: Path = 
 
 
 def _questions(tool_input: dict) -> str:
-    """The question texts of an ``AskUserQuestion`` call, joined, or ``""``."""
+    """The question texts of an ``AskUserQuestion`` call, or of Codex's ``request_user_input``
+    (each question's ``title``), joined, or ``""``."""
     questions = tool_input.get("questions")
     if not isinstance(questions, list):
         return ""
-    texts = [q["question"].strip() for q in questions
-             if isinstance(q, dict) and isinstance(q.get("question"), str) and q["question"].strip()]
+    texts = []
+    for q in questions:
+        text = (q.get("question") or q.get("title")) if isinstance(q, dict) else None
+        if isinstance(text, str) and text.strip():
+            texts.append(text.strip())
     return " · ".join(texts)
 
 
@@ -406,6 +411,15 @@ def _redacted(entry: dict) -> dict:
     return out
 
 
+def _read(kind: str, path: Path, verbatim: bool) -> list[dict]:
+    """The dialogue of a transcript, by the reader of its agent's kind."""
+    if kind == "codex":
+        from tide_runtime.codex_rollout import read_codex_dialogue
+
+        return read_codex_dialogue(path, verbatim=verbatim)
+    return read_dialogue(path, verbatim=verbatim)
+
+
 def _find_pane(target: str):
     """The current pane named by ``%id``, a bare id, or ``session:window.pane``."""
     from tide_runtime.agent_restore import current_panes
@@ -437,19 +451,31 @@ def pane_dialogue(target: str, limit: int = 0, verbatim: bool = False) -> dict:
     result["pane_id"] = pane.pane_id
     agent = PaneAgentResolver(socket_path, started).agent_for(pane.pane_pid, pane.session, pane.window, pane.pane)
     result["agent"] = agent
+    if agent and agent.get("state") == "running" and not agent.get("session_id"):
+        # Codex writes its session, and its first binding line, at its first prompt (jgwill/Miadi#1194).
+        result["error"] = f"no transcript found: {agent.get('kind')} writes its session at its first prompt"
+        return result
     if not agent or not agent.get("session_id"):
         result["error"] = "no agent session is known for this pane"
         return result
-    if (agent.get("kind") or "claude") != "claude":
-        result["error"] = f"no transcript reader for {agent.get('kind')} agents"
+    kind = agent.get("kind") or "claude"
+    if kind not in ("claude", "codex"):
+        result["error"] = f"no transcript reader for {kind} agents"
         return result
-    path = claude_transcript_path(agent["session_id"], str(agent.get("cwd") or ""))
+    if kind == "codex":
+        from tide_runtime.codex_rollout import codex_rollout_path, codex_turn_status
+
+        path = codex_rollout_path(agent["session_id"], str(agent.get("transcript_path") or ""))
+        if path is not None and agent.get("state") == "running":
+            agent.update(codex_turn_status(path))
+    else:
+        path = claude_transcript_path(agent["session_id"], str(agent.get("cwd") or ""))
     if path is None:
         result["error"] = f"no transcript found for session {agent['session_id']}"
         return result
     result["transcript"] = str(path)
     try:
-        entries = read_dialogue(path, verbatim=verbatim)
+        entries = _read(kind, path, verbatim)
     except OSError as error:
         result["error"] = f"transcript unreadable: {error}"
         return result
@@ -475,18 +501,23 @@ def session_dialogue(key: str, limit: int = 0, verbatim: bool = False, bindings:
         return result
     agent = agent_from_binding(last_start(records))
     result["agent"] = {key_: agent.get(key_) for key_ in ("session_id", "kind", "name", "cwd", "launch_alias")}
-    if agent["kind"] != "claude":
+    if agent["kind"] not in ("claude", "codex"):
         result["error"] = f"no transcript reader for {agent['kind']} agents"
         return result
     recorded = next((str(r["transcript_path"]) for r in reversed(records) if r.get("transcript_path")), "")
-    path = Path(recorded) if recorded and Path(recorded).is_file() else claude_transcript_path(
-        session_id, agent["cwd"], **({"projects_dir": projects_dir} if projects_dir else {}))
+    if agent["kind"] == "codex":
+        from tide_runtime.codex_rollout import codex_rollout_path
+
+        path = codex_rollout_path(session_id, recorded)
+    else:
+        path = Path(recorded) if recorded and Path(recorded).is_file() else claude_transcript_path(
+            session_id, agent["cwd"], **({"projects_dir": projects_dir} if projects_dir else {}))
     if path is None:
         result["error"] = f"no transcript found for session {session_id}"
         return result
     result["transcript"] = str(path)
     try:
-        entries = read_dialogue(path, verbatim=verbatim)
+        entries = _read(agent["kind"], path, verbatim)
     except OSError as error:
         result["error"] = f"transcript unreadable: {error}"
         return result

@@ -16,6 +16,8 @@ Two sources, in this order:
    means the agent exited, and anything else means it was lost.
 3. A command line in the pane that names its session (``hermes --resume <id>``,
    ``pi --session <id>``): a resumed hermes writes no binding line until its first turn.
+   A new ``codex``, whose command line names no session, runs with no session id until its
+   first prompt writes one (jgwill/Miadi#1194).
 4. The note a restore leaves on a pane whose agent was not running (the pane option
    ``@miadi-resume``), so an exited agent stays known across restores until it is resumed.
 
@@ -250,10 +252,30 @@ def agent_from_binding(record: dict) -> dict:
     }
 
 
+# Agents that write no session and no binding line until their first prompt: codex 0.174 writes its
+# rollout and runs its SessionStart hook then (gaia, 2026-12-13, jgwill/Miadi#1194).
+STARTS_UNWRITTEN = frozenset({"codex"})
+
+
+def codex_status(agent: dict) -> dict:
+    """A running codex agent with its turn state, ``busy`` or ``idle``, read from its rollout as
+    Claude Code's own session file gives it for claude (jgwill/Miadi#1194)."""
+    if agent.get("kind") != "codex" or not agent.get("session_id"):
+        return agent
+    from tide_runtime.codex_rollout import codex_rollout_path, codex_turn_status
+
+    path = codex_rollout_path(str(agent["session_id"]), str(agent.get("transcript_path") or ""))
+    if path is not None:
+        agent.update({key: value for key, value in codex_turn_status(path).items() if value is not None})
+    return agent
+
+
 def agent_from_command_line(
-    pane_pid: int, children: dict[int, list[int]], proc: Path = Path("/proc"),
+    pane_pid: int, children: dict[int, list[int]], proc: Path = Path("/proc"), *, starting: bool = False,
 ) -> dict | None:
-    """A running agent other than claude whose command line names its session."""
+    """A running agent other than claude whose command line names its session. With ``starting``,
+    an agent of ``STARTS_UNWRITTEN`` whose command line names none: a session it has not written
+    yet, ``session_id`` empty."""
     frontier = [pane_pid]
     for _ in range(_MAX_DEPTH + 1):
         for pid in frontier:
@@ -262,7 +284,23 @@ def agent_from_command_line(
                 if not runs_program(pid, rule.program, proc):
                     continue
                 session_id = rule.session_of(argv)
-                if session_id:
+                if starting and kind in STARTS_UNWRITTEN and not session_id and rule.resume(argv, "-") is not None:
+                    try:
+                        cwd = os.readlink(proc / str(pid) / "cwd")
+                    except OSError:
+                        cwd = ""
+                    return {
+                        "kind": kind,
+                        "state": "running",
+                        "session_id": "",
+                        "name": "",
+                        "pid": pid,
+                        "cwd": cwd,
+                        "argv": argv,
+                        "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+                        "reason": "starting",
+                    }
+                if session_id and not starting:
                     try:
                         cwd = os.readlink(proc / str(pid) / "cwd")
                     except OSError:
@@ -383,11 +421,18 @@ class PaneAgentResolver:
                     and in_pane(pid, pane_pid, self._children)
                     and runs_program(pid, agent["kind"], self._proc)):
                 agent.update(state="running", pid=pid, updated_at=_epoch(agent["at"]))
-                return self._running_here(agent)
+                if agent["kind"] == "codex" and record.get("transcript_path"):
+                    agent["transcript_path"] = str(record["transcript_path"])
+                return self._running_here(codex_status(agent))
         if pane_pid > 0:
             running = agent_from_command_line(pane_pid, self._children, self._proc)
             if running is not None:
-                return self._running_here(running)
+                return self._running_here(codex_status(running))
+            # Before its first prompt a codex has written neither its session nor a binding line. A
+            # process the pane's line names already said what it holds: its session ended.
+            starting = agent_from_command_line(pane_pid, self._children, self._proc, starting=True)
+            if starting is not None and not (record and record.get("pid") == starting["pid"]):
+                return self._running_here(starting)
         if agent is not None:
             return agent
         note = self._notes.get((session, window, pane))
