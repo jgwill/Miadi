@@ -45,7 +45,11 @@ and the same scores. No input and no output is sent.
 
 `readTrace(domain, traceId)` reads back what the provider kept, as metadata: one entry per
 observation id, and the scores through the v3 list (the v2 list on a server that has no v3). It
-answers null for a few seconds after a write.
+answers null for a few seconds after a write. It reads every page of the observation list, 100
+rows at a time. Langfuse lists one row per write of an observation until it merges them: the row
+with the later `updatedAt` is kept, and ids whose rows differ without two distinct timestamps are
+named in `ambiguousObservationIds`. A page that fails after the first throws `LangfuseWriteError`,
+so a partial trace is never returned.
 
 ## The coaia shim
 

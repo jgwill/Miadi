@@ -92,6 +92,8 @@ export interface TraceReadBack {
   traceId: string
   observations: Array<{ id: string; name?: string; type?: string; parentObservationId?: string | null; startTime?: string; traceName?: string; sessionId?: string; tags?: string[]; metadata?: Record<string, unknown> }>
   scores: Array<{ id: string; name?: string; value?: number | string | null; stringValue?: string; dataType?: string; comment?: string }>
+  /** Ids listed more than once whose rows differ and cannot be ordered by `updatedAt`: which write is the latest is not known. */
+  ambiguousObservationIds?: string[]
 }
 
 export class LangfuseWriteError extends Error {
@@ -333,17 +335,44 @@ export class LangfuseWriter {
   /**
    * What the provider kept of a trace: its observations and its scores, as metadata. Null when
    * it holds no observation of that trace, which is also what it answers for a few seconds after
-   * a write. An observation written twice under one id is one observation here.
+   * a write. An observation written twice under one id is one observation here: the row with the
+   * later `updatedAt`. Rows that differ without two distinct timestamps are named in
+   * `ambiguousObservationIds` rather than chosen by list order. Every page is read: a page that
+   * fails after the first throws, so a partial trace is never returned as whole.
    */
   async readTrace(domain: TracingDomain, traceId: string): Promise<TraceReadBack | null> {
     const query = `traceId=${encodeURIComponent(traceId)}&limit=100`
-    const read = await this.call(domain, `/api/public/v2/observations?${query}&fields=core,basic,trace_context,metadata`)
-    if (read.status === 404) return null
-    if (read.status >= 400) throw new LangfuseWriteError(read.status, `reading trace ${traceId} answered ${read.status}`)
-    const data = rec(read.body).data
-    // The provider lists an observation once per write of it: the last row of each id is kept.
+    // The list pages 100 rows at a time on `meta.cursor`; `time` brings `updatedAt` (jgwill/Miadi#1290).
     const byId = new Map<string, Rec>()
-    for (const o of Array.isArray(data) ? data.map(rec) : []) if (o.traceId === traceId) byId.set(String(o.id), o)
+    const ambiguous = new Set<string>()
+    let cursor: string | undefined
+    let page = 0
+    do {
+      page += 1
+      const read = await this.call(domain, `/api/public/v2/observations?${query}&fields=core,basic,time,trace_context,metadata${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)
+      if (read.status === 404 && page === 1) return null
+      if (read.status >= 400) throw new LangfuseWriteError(read.status, `reading trace ${traceId}: page ${page} answered ${read.status}, the read is incomplete`)
+      const data = rec(read.body).data
+      for (const o of Array.isArray(data) ? data.map(rec) : []) {
+        if (o.traceId !== traceId) continue
+        const id = String(o.id)
+        const kept = byId.get(id)
+        if (!kept) {
+          byId.set(id, o)
+          continue
+        }
+        // The provider lists one row per write until it merges them: the later updatedAt wins.
+        // Without two distinct timestamps the latest write is not known: say so, do not guess.
+        const a = typeof kept.updatedAt === "string" ? kept.updatedAt : ""
+        const b = typeof o.updatedAt === "string" ? o.updatedAt : ""
+        if (a && b && a !== b) {
+          if (b > a) byId.set(id, o)
+        } else if (JSON.stringify(kept) !== JSON.stringify(o)) ambiguous.add(id)
+      }
+      const next = rec(rec(read.body).meta).cursor
+      cursor = typeof next === "string" && next ? next : undefined
+      if (page > 1000) throw new LangfuseWriteError(508, `reading trace ${traceId}: more than 1000 pages, the read is incomplete`)
+    } while (cursor)
     const observations = [...byId.values()]
     if (observations.length === 0) return null
     // Scores are read through the v3 list (Langfuse v4 answers 410 for the v2 one). An older
@@ -357,6 +386,7 @@ export class LangfuseWriter {
     const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined)
     return {
       traceId,
+      ...(ambiguous.size ? { ambiguousObservationIds: [...ambiguous].sort() } : {}),
       observations: observations.map((o) => ({
         id: String(o.id),
         ...(text(o.name) ? { name: text(o.name) } : {}),
