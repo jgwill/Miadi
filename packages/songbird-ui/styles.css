@@ -106,3 +106,109 @@
 }
 @keyframes sbll-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .sbll-dot { animation: none; } .sbll-note { transition: none; } }
+
+/*
+ * The tuner and the session (practice.tsx), from gmtermux's Songbird page.
+ * Same custom properties; --sbtc-quiet colours the warning that a voice is too
+ * quiet for the take to keep its notes.
+ */
+.sbps { display: grid; gap: 10px; }
+.sbpt {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px 14px 14px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.22));
+  border-radius: 16px;
+  background: var(--sbtc-surface, rgba(15, 23, 42, 0.38));
+}
+.sbpt-listening { border-color: var(--sbtc-live, #06b6d4); }
+.sbpt-signal {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sbtc-edge, rgba(148, 163, 184, 0.18));
+  overflow: hidden;
+}
+.sbpt-level { height: 100%; border-radius: 3px; transition: width 0.08s linear; }
+.sbpt-low { background: var(--sbtc-live, #06b6d4); }
+.sbpt-mid { background: var(--sbtc-off, #f59e0b); }
+.sbpt-high { background: var(--sbtc-record, #ef4444); }
+.sbpt-note {
+  margin-top: 6px;
+  color: var(--sbtc-faint, #64748b);
+  font-size: clamp(2.6rem, 14vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.sbpt-heard { color: var(--sbtc-text, #e2e8f0); }
+.sbpt-hz { color: var(--sbtc-dim, #94a3b8); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+.sbpt-cents {
+  position: relative;
+  width: min(100%, 320px);
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--sbtc-edge, rgba(148, 163, 184, 0.18));
+}
+.sbpt-center { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--sbtc-dim, #94a3b8); }
+.sbpt-indicator {
+  position: absolute;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--sbtc-faint, #64748b);
+  transition: left 0.08s linear;
+}
+.sbpt-in { background: var(--sbtc-good, #10b981); }
+.sbpt-off { background: var(--sbtc-off, #f59e0b); }
+.sbpt-cents-labels { display: flex; justify-content: space-between; width: min(100%, 320px); color: var(--sbtc-dim, #94a3b8); font-size: 0.75em; }
+.sbpt-quiet {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sbtc-quiet, #ff7b72);
+  border-radius: 8px;
+  color: var(--sbtc-quiet, #ff7b72);
+  font-size: 0.85em;
+  text-align: center;
+}
+.sbps-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+@media (max-width: 520px) { .sbps-row { grid-template-columns: minmax(0, 1fr); } }
+.sbps-panel {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.22));
+  border-radius: 12px;
+  background: var(--sbtc-surface, rgba(15, 23, 42, 0.38));
+  min-width: 0;
+}
+.sbps-label { color: var(--sbtc-dim, #94a3b8); font-size: 0.75em; letter-spacing: 0.04em; text-transform: uppercase; }
+.sbps-dim, .sbps-empty { color: var(--sbtc-dim, #94a3b8); font-size: 0.85em; }
+.sbps-trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sbps-note { color: var(--sbtc-dim, #94a3b8); }
+.sbps-newest { color: var(--sbtc-live, #06b6d4); font-weight: 700; }
+.sbps-arrow { color: var(--sbtc-faint, #64748b); }
+.sbps-key { justify-items: start; }
+.sbps-key-name { color: var(--sbtc-accent, #f59e0b); font-size: 1.4em; font-weight: 700; }
+.sbps-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 3px; height: 82px; }
+.sbps-col { display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; }
+.sbps-bar { width: 100%; max-width: 18px; border-radius: 3px 3px 0 0; background: var(--sbtc-faint, #64748b); }
+.sbps-bar.sbps-on { background: var(--sbtc-live, #06b6d4); }
+.sbps-bar-label { color: var(--sbtc-dim, #94a3b8); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.65em; }
+.sbps-bar-label.sbps-on { color: var(--sbtc-live, #06b6d4); font-weight: 700; }
+.sbps-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sbps-stat {
+  padding: 10px 8px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.22));
+  border-radius: 12px;
+  background: var(--sbtc-surface, rgba(15, 23, 42, 0.38));
+  text-align: center;
+}
+.sbps-value { color: var(--sbtc-text, #e2e8f0); font-size: 1.3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .sbpt-level, .sbpt-indicator { transition: none; }
+}

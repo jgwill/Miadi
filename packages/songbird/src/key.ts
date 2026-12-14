@@ -10,7 +10,7 @@
 
 import { keyOf, NOTE_NAMES, type KeyReading } from "@miadi/ava8-measure/voice"
 
-export { NOTE_NAMES }
+export { NOTE_NAMES, keyOf, type KeyReading }
 
 /**
  * Seconds per live-detector frame (2048 samples at 44100 Hz). A transcribed

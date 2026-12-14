@@ -8,13 +8,15 @@
  * `@miadi/songbird-ui` draws the card.
  */
 
-export { HOP_SECONDS, NOTE_NAMES, centsOffPitch, histogramOfNotes, hzOfMidi, keyFromNotes, type PitchedNote } from "./key.js"
+export { HOP_SECONDS, NOTE_NAMES, centsOffPitch, histogramOfNotes, hzOfMidi, keyFromNotes, keyOf, type KeyReading, type PitchedNote } from "./key.js"
 export { micErrorMessage, openMicrophone, pickRecorderFormat } from "./microphone.js"
 export {
   createNoteSteadier,
   listenToPitch,
   readLiveNote,
+  rmsOf,
   type LiveNote,
+  type LiveRead,
   type NoteSteadier,
   type PitchListener,
   type PitchListenerOptions,

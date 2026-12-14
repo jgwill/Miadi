@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { createNoteSteadier, listenToPitch, readLiveNote } from "../dist/index.js"
+import { createNoteSteadier, listenToPitch, readLiveNote, rmsOf } from "../dist/index.js"
 
 const sine = (hz, sampleRate = 44100, length = 4096, amplitude = 0.4) =>
   Float32Array.from({ length }, (_, i) => amplitude * Math.sin((2 * Math.PI * hz * i) / sampleRate))
@@ -53,4 +53,71 @@ test("listenToPitch reads the stream every interval and stops cleanly", async ()
   assert.deepEqual(heard, ["A4"])
   assert.equal(closed.length, 1)
   assert.equal(listenToPitch({}, () => {}, { createAudioContext: () => { throw new Error("no Web Audio") } }), null)
+})
+
+test("a held note is answered by holding() for every read it holds, and forgotten on a change", () => {
+  const s = createNoteSteadier()
+  s.push(note("A4"))
+  s.push(note("A4"))
+  assert.equal(s.holding(), null, "two reads do not hold yet")
+  s.push(note("A4"))
+  assert.equal(s.holding().name, "A4")
+  s.push(note("A4"))
+  assert.equal(s.holding().name, "A4", "each further read still holds")
+  s.push(null)
+  assert.equal(s.holding(), null)
+  s.push(note("C5"))
+  assert.equal(s.holding(), null)
+})
+
+test("rmsOf is the window's root mean square", () => {
+  assert.equal(rmsOf([]), 0)
+  assert.ok(Math.abs(rmsOf(sine(440, 44100, 4096, 0.4)) - 0.4 / Math.SQRT2) < 0.002)
+})
+
+const fakeContext = (analyser, closed = []) => ({
+  state: "running",
+  sampleRate: 44100,
+  resume: async () => {},
+  close: async () => closed.push(true),
+  createMediaStreamSource: () => ({ connect() {}, disconnect() {} }),
+  createAnalyser: () => analyser,
+})
+
+test("onRead receives every read: the level, a quiet voice under the lane's gate, and the held note", async () => {
+  let amplitude = 0.004
+  const analyser = { fftSize: 0, getFloatTimeDomainData: (into) => into.set(sine(440, 44100, 4096, amplitude)) }
+  const reads = []
+  const joined = []
+  const listener = listenToPitch({}, (n) => joined.push(n.name), { intervalMs: 5, onRead: (r) => reads.push(r), createAudioContext: () => fakeContext(analyser) })
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  amplitude = 0.4
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  listener.stop()
+  const quiet = reads[0]
+  assert.ok(quiet.rms > 0.002 && quiet.rms < 0.005, `a hum at ${quiet.rms}`)
+  assert.equal(quiet.voiced.name, "A4", "the tuner hears the quiet voice")
+  assert.equal(quiet.note, null, "the lane does not count it")
+  assert.equal(quiet.holding, null)
+  const loud = reads.filter((r) => r.note)
+  assert.ok(loud.length >= 3)
+  assert.equal(loud[2].holding.name, "A4")
+  assert.equal(loud.filter((r) => r.joined).length, 1)
+  assert.deepEqual(joined, ["A4"])
+})
+
+test("a browser whose float data is all zeros is read through its byte data after 15 reads", async () => {
+  const wave = sine(440)
+  const analyser = {
+    fftSize: 0,
+    getFloatTimeDomainData: (into) => into.fill(0),
+    getByteTimeDomainData: (into) => {
+      for (let i = 0; i < into.length; i += 1) into[i] = Math.round(128 + wave[i] * 127)
+    },
+  }
+  const heard = []
+  const listener = listenToPitch({}, (n) => heard.push(n.name), { intervalMs: 2, createAudioContext: () => fakeContext(analyser) })
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  listener.stop()
+  assert.deepEqual(heard, ["A4"])
 })
