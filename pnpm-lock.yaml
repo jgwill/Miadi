@@ -1095,6 +1095,12 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/factory-gate:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.7.3
+
   packages/factory-runner: {}
 
   packages/foundations: {}
