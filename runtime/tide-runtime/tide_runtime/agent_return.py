@@ -344,12 +344,15 @@ def accept_trust_prompts(*, panes: Callable[[], list[tuple[str, str]]] | None = 
                          claude_of: Callable[[str], tuple[list[str], str]] = _pane_claude,
                          key: Callable[[str, str], None] = _tmux_key, own: str | None = None,
                          sleep: Callable[[float], None] = time.sleep, rounds: int = 6,
-                         dry: bool = False) -> list[tuple[str, str, str]]:
+                         dry: bool = False, codex: bool | None = None) -> list[tuple[str, str, str]]:
     """Answer Claude Code's trust prompts in each agent pane where the answer is already the person's:
     "Yes, add it" for a directory the session's own command line adds with ``--add-dir``, and "Yes, I
     trust this folder" for the folder a session it resumes runs in. A directory the command line does
     not name is left for a person. Guillaume, 2026-12-14: a session "stuck in a trust prompt" should
-    be part of our process to accept (jgwill/Miadi#1285). Returns (pane, session, directory) answered."""
+    be part of our process to accept (jgwill/Miadi#1285). Codex's hook review is answered by
+    ``accept_codex_hook_reviews`` in the same pass when the panes are the running tmux's (``codex``
+    None) or when ``codex`` is true. Returns (pane, session, directory or "hooks") answered."""
+    codex = panes is None if codex is None else codex
     from tide_runtime import agent_open as ao
     from tide_runtime.pane_agents import claude_add_dirs, claude_session_of
 
@@ -389,6 +392,119 @@ def accept_trust_prompts(*, panes: Callable[[], list[tuple[str, str]]] | None = 
                     break  # the choice did not move to the yes: press nothing blind
             key(target, "Enter")
             sleep(1.5)
+    if codex:
+        answered += accept_codex_hook_reviews(key=key, own=own, sleep=sleep, dry=dry)
+    return answered
+
+
+CODEX_HOOK_REVIEW = re.compile(r"^\s*Hooks need review\s*$", re.M)
+CODEX_TRUST_ALL = re.compile(r"^\s*›\s*2\.\s*Trust all and continue\s*$", re.M)
+
+
+def codex_hook_prompt(screen: str) -> bool:
+    """True when the foot of ``screen`` is Codex's review of new or changed hooks."""
+    foot = _foot(screen)
+    return bool(CODEX_HOOK_REVIEW.search(foot)) and "Trust all and continue" in foot
+
+
+def _hook_source(key: str) -> str:
+    """The source of a ``[hooks.state]`` key, ``<source>:<event>:<group>:<index>``."""
+    parts = key.rsplit(":", 3)
+    return parts[0] if len(parts) == 4 else key
+
+
+def codex_hook_sources(home: Path | None = None) -> tuple[set[str], set[str]]:
+    """(the hook sources the person trusted once, the hook sources Codex runs now) for the account.
+    A source is ``~/.codex/hooks.json`` or ``<plugin>@<marketplace>:hooks/hooks.json`` of an enabled
+    plugin whose cached copy carries hooks."""
+    import tomllib
+
+    home = home or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    try:
+        config = tomllib.loads((home / "config.toml").read_text())
+    except (OSError, ValueError):
+        return set(), {"unreadable config.toml"}
+    state = (config.get("hooks") or {}).get("state") or {}
+    trusted = {_hook_source(key) for key in state}
+    present: set[str] = set()
+    if (home / "hooks.json").is_file():
+        present.add(str(home / "hooks.json"))
+    for name, conf in (config.get("plugins") or {}).items():
+        if "@" not in name or not (isinstance(conf, dict) and conf.get("enabled")):
+            continue
+        plugin, market = name.split("@", 1)
+        if any((home / "plugins" / "cache" / market / plugin).glob("*/hooks/hooks.json")):
+            present.add(f"{name}:hooks/hooks.json")
+    return trusted, present
+
+
+def _pane_codex(pane: str) -> list[str]:
+    """The command line of the codex running in ``pane``, or []."""
+    from tide_runtime.pane_agents import _cmdline, process_children
+
+    out = subprocess.run(["tmux", "display-message", "-p", "-t", pane, "#{pane_pid}"],
+                         capture_output=True, text=True, timeout=5).stdout.strip()
+    if not out.isdigit():
+        return []
+    children, todo, seen = process_children(), [int(out)], set()
+    while todo:
+        pid = todo.pop()
+        if pid in seen:
+            continue
+        seen.add(pid)
+        argv = _cmdline(pid, Path("/proc"))
+        if any(Path(arg).name in ("codex", "codex.js") for arg in argv[:2]):
+            return argv
+        todo.extend(children.get(pid, []))
+    return []
+
+
+def codex_panes() -> list[tuple[str, str]]:
+    """Each tmux pane that runs Codex: (pane id, session name)."""
+    out = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{pane_current_command}\t#{session_name}"],
+                         capture_output=True, text=True, timeout=10).stdout
+    return [(pane, name) for pane, command, name in (line.split("\t", 2) for line in out.splitlines() if line.count("\t") == 2)
+            if command == "codex" and re.match(r"^%[0-9]+$", pane)]
+
+
+def accept_codex_hook_reviews(*, panes: Callable[[], list[tuple[str, str]]] = codex_panes,
+                              screen_of: Callable[[str], str | None] | None = None,
+                              codex_of: Callable[[str], list[str]] = _pane_codex,
+                              sources: Callable[[], tuple[set[str], set[str]]] = codex_hook_sources,
+                              key: Callable[[str, str], None] = _tmux_key, own: str | None = None,
+                              sleep: Callable[[float], None] = time.sleep,
+                              dry: bool = False) -> list[tuple[str, str, str]]:
+    """Answer "Trust all and continue" in Codex's review of new or changed hooks, in a pane where Codex
+    resumes a session and every hook source it runs is one the person trusted before: a plugin update
+    changed the hooks the person already trusted. A source never trusted is left for a person. A
+    Codex plugin's new version asks every Codex seat this again, and each relaunched seat waited
+    there after the reboot of 2026-12-14 10:24 (jgwill/Miadi#1285). Returns (pane, session, "hooks")."""
+    from tide_runtime import agent_open as ao
+
+    screen_of = screen_of or ao.pane_screen
+    own = os.environ.get("TMUX_PANE", "") if own is None else own
+    answered: list[tuple[str, str, str]] = []
+    known: tuple[set[str], set[str]] | None = None
+    for pane, name in panes():
+        if pane == own or not codex_hook_prompt(screen_of(pane) or ""):
+            continue
+        if "resume" not in codex_of(pane):
+            continue  # a session a person starts: the review is theirs
+        known = known or sources()
+        trusted, present = known
+        if not present or not present <= trusted:
+            continue  # a hook source the person never trusted
+        answered.append((pane, name, "hooks"))
+        if dry:
+            continue
+        target = ao.checked_pane(pane)
+        key(target, "Down")
+        sleep(0.4)
+        if not CODEX_TRUST_ALL.search(_foot(screen_of(pane) or "")):
+            answered.pop()
+            continue  # the choice did not move to "Trust all": press nothing blind
+        key(target, "Enter")
+        sleep(1.5)
     return answered
 
 
