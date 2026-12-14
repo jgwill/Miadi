@@ -58,6 +58,7 @@ from tide_runtime.scene import (
 from tide_runtime.service import (
     MIADI_TIDE_INSTALL,
     PRUNE_TIMER,
+    RETURN_TIMER,
     SERVICE_NAME,
     systemctl_user,
     packaged_service_path,
@@ -2650,14 +2651,16 @@ def _systemctl_or_fail(*args: str) -> None:
 
 @service.command("install")
 @click.option("--now", is_flag=True, default=False,
-              help="Start the daemon and the prune timer now as well.")
+              help="Start the daemon and the two timers now as well.")
 def service_install(now: bool) -> None:
-    """Enable the daemon and its store prune timer, the units miadi-tide ships."""
+    """Enable the daemon, its store prune timer and the timer that brings back cut agents and answers
+    a relaunched session's trust prompt: the units miadi-tide ships (jgwill/Miadi#1285)."""
     packaged = _packaged_unit()
     _systemctl_or_fail("daemon-reload")
-    _systemctl_or_fail("enable", *(["--now"] if now else []), SERVICE_NAME, PRUNE_TIMER)
+    _systemctl_or_fail("enable", *(["--now"] if now else []), SERVICE_NAME, PRUNE_TIMER, RETURN_TIMER)
     started = "Enabled and started" if now else "Enabled"
-    console.print(f"[green]✓[/green] {started} [cyan]{SERVICE_NAME}[/cyan] ({packaged}) and [cyan]{PRUNE_TIMER}[/cyan]")
+    console.print(f"[green]✓[/green] {started} [cyan]{SERVICE_NAME}[/cyan] ({packaged}), "
+                  f"[cyan]{PRUNE_TIMER}[/cyan] and [cyan]{RETURN_TIMER}[/cyan]")
     if not now:
         console.print("[dim]Start with:[/dim] tide service start")
 
@@ -2698,9 +2701,10 @@ def service_status() -> None:
 
 @service.command("uninstall")
 def service_uninstall() -> None:
-    """Disable the daemon and its prune timer; the package keeps its units."""
-    _systemctl_or_fail("disable", "--now", SERVICE_NAME, PRUNE_TIMER)
-    console.print(f"[green]✓[/green] Disabled [cyan]{SERVICE_NAME}[/cyan] and [cyan]{PRUNE_TIMER}[/cyan]")
+    """Disable the daemon and its two timers; the package keeps its units."""
+    _systemctl_or_fail("disable", "--now", SERVICE_NAME, PRUNE_TIMER, RETURN_TIMER)
+    console.print(f"[green]✓[/green] Disabled [cyan]{SERVICE_NAME}[/cyan], [cyan]{PRUNE_TIMER}[/cyan] "
+                  f"and [cyan]{RETURN_TIMER}[/cyan]")
 
 
 # ---------------------------------------------------------------------------

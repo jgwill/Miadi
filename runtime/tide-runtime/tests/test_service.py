@@ -41,12 +41,14 @@ def test_user_service_path_honors_xdg_config_home(tmp_path: Path, monkeypatch) -
     assert user_service_path() == tmp_path / "config" / "systemd" / "user" / "tide-runtime.service"
 
 
-def test_install_enables_the_packaged_daemon_and_prune_timer(packaged: Path) -> None:
+def test_install_enables_the_packaged_daemon_and_both_timers(packaged: Path) -> None:
+    """The agents-return timer comes with the daemon: without it a relaunched session waits at its
+    trust prompt (jgwill/Miadi#1285)."""
     result, calls = _run(["service", "install", "--now"])
     assert result.exit_code == 0, result.output
     assert calls == [
         ("daemon-reload",),
-        ("enable", "--now", "tide-runtime.service", "tide-store-prune.timer"),
+        ("enable", "--now", "tide-runtime.service", "tide-store-prune.timer", "tide-agents-return.timer"),
     ]
     assert not user_service_path().exists(), "no unit is written: the package ships it"
 
@@ -70,7 +72,7 @@ def test_a_user_unit_that_overrides_the_packaged_one_is_refused(packaged: Path) 
 def test_uninstall_disables_and_keeps_the_package_units(packaged: Path) -> None:
     result, calls = _run(["service", "uninstall"])
     assert result.exit_code == 0, result.output
-    assert calls == [("disable", "--now", "tide-runtime.service", "tide-store-prune.timer")]
+    assert calls == [("disable", "--now", "tide-runtime.service", "tide-store-prune.timer", "tide-agents-return.timer")]
     assert packaged.exists()
 
 

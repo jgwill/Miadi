@@ -117,6 +117,21 @@ def test_limit_dialog_is_read_at_the_foot_of_the_pane():
     assert not usage_limit.limit_dialog("%0", QUOTED)
 
 
+# Claude Code 2.1.346, Episode 587's companion on gaia, 2026-12-14 (jgwill/Miadi#1285).
+DIALOG_2_1_346 = """  ⎿  You've hit your weekly limit · resets Dec 14, 4am (America/Toronto)
+  What do you want to do?
+  ❯ 1. Stop and wait for limit to reset
+    2. Wait here, then continue automatically shortly
+    3. Switch to usage credits
+    4. Upgrade your plan
+  enter to confirm · esc to cancel
+"""
+
+
+def test_limit_dialog_reads_the_lowercase_confirm_line():
+    assert usage_limit.limit_dialog("%0", DIALOG_2_1_346)
+
+
 @pytest.fixture
 def seat(monkeypatch):
     calls = []

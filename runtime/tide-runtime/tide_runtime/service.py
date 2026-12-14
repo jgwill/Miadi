@@ -42,10 +42,14 @@ def user_service_path() -> Path:
 # /usr/bin/tide over the venv the package builds, started by the user units it ships.
 PACKAGED_SERVICE_PATH = Path("/usr/lib/systemd/user") / SERVICE_NAME
 PRUNE_TIMER = "tide-store-prune.timer"
+# Every minute, `tide agents return --run`: brings back an agent cut mid-work while tmux kept running,
+# and answers the trust prompt of a session tide relaunched. An account with the daemon and without it
+# left jgi's relaunched session at that prompt on gaia, 2026-12-14 (jgwill/Miadi#1285).
+RETURN_TIMER = "tide-agents-return.timer"
 MIADI_TIDE_INSTALL = (
     "Install the miadi-tide package (jgwill/miadi-orchestration-kit, packages/miadi/deb): "
     "sudo apt install miadi-tide, from apt.sanctuaireagentique.com. It ships /usr/bin/tide, "
-    f"{SERVICE_NAME} and {PRUNE_TIMER}."
+    f"{SERVICE_NAME}, {PRUNE_TIMER} and {RETURN_TIMER}."
 )
 
 

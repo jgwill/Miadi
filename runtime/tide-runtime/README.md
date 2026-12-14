@@ -53,7 +53,7 @@ Miadi's `/tide` cockpit) is described in
 # Install: the miadi-tide package (jgwill/miadi-orchestration-kit, packages/miadi/deb)
 # ships /usr/bin/tide, the daemon's unit and its store prune timer
 sudo apt install miadi-tide          # from apt.sanctuaireagentique.com
-tide service install --now           # enable the daemon and the prune timer
+tide service install --now           # enable the daemon, the prune timer and the agents-return timer
 
 # Configure domains
 mkdir -p ~/.miadi/navigator
@@ -477,7 +477,7 @@ runs `/usr/bin/tide daemon --interval 60.0` over the venv the package builds, an
 new `miadi-tide` (RELEASE.md).
 
 ```bash
-tide service install --now     # systemctl --user enable --now tide-runtime.service tide-store-prune.timer
+tide service install --now     # systemctl --user enable --now tide-runtime.service tide-store-prune.timer tide-agents-return.timer
 tide service status            # the unit, then systemctl --user status
 tide service restart
 tide service stop

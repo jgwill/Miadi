@@ -145,7 +145,9 @@ def limit_dialog(pane: str, text: str | None = None) -> bool:
     """The pane shows the usage-limit dialog at its foot (not the same words higher up, in a reply)."""
     lines = [line for line in (pane_text(pane) if text is None else text).splitlines() if line.strip()]
     foot = lines[-12:]
-    return any(_OPTION.match(line) for line in foot) and any(_CONFIRM in line for line in foot)
+    # Claude Code 2.1.346 writes "enter to confirm · esc to cancel": matched as "Esc to cancel", the
+    # dialog went unseen and Episode 587's companion sat in it from Dec 11 past its reset (jgwill/Miadi#1285).
+    return any(_OPTION.match(line) for line in foot) and any(_CONFIRM.lower() in line.lower() for line in foot)
 
 
 def close_dialog(pane: str, wait: float = 3.0) -> bool:
