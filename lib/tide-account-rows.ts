@@ -73,7 +73,10 @@ export function foreignRowTest(rows: readonly AccountRow[], factory: TideAccount
 /** A row as a link can name it: the live inventory's shape. */
 export interface LinkableRow extends AccountRow {
   pane_id: string
+  /** Active in its window. A session of two windows has two such panes, so this alone does not name one. */
   pane_active?: boolean
+  /** The program in the pane's foreground, as tmux names it. */
+  command?: string
 }
 
 /** What a cockpit link names: `?account=<user>@<host>&session=<name>&pane=<id>`. */
@@ -86,10 +89,19 @@ export interface RowLink {
 
 const bare = (paneId: string) => paneId.replace(/^%/, "")
 
+/** The programs that are an agent in a pane, by the name tmux gives the pane's foreground command. */
+const AGENT_PROGRAMS = new Set(["claude", "codex", "hermes", "pi", "omp", "opencode", "copilot", "gemini", "droid"])
+
 /**
- * The row a link names, inside the one account it names and never in another. The pane id
- * answers first, then the session's active pane, then any pane of the session, as the cockpit
- * resolved a link before accounts. An account that is not an address names nothing.
+ * The row a link names, inside the one account it names and never in another. An account that is
+ * not an address names nothing.
+ *
+ * The pane id answers first, unless the link also names a session that is open and the pane is
+ * another session's: tmux numbers its panes again at every start, so after a reboot an old link's
+ * pane id is somebody else's pane. Then the session answers with the pane its agent runs in, and
+ * with its active pane when no agent runs there. On 2026-12-15 a session whose first window was an
+ * empty shell and whose second held its agent opened on the shell: "No agent known yet", and what
+ * the person typed went to the shell.
  */
 export function linkedRow<R extends LinkableRow>(rows: readonly R[], factory: TideAccount | null | undefined, link: RowLink): R | undefined {
   let inAccount: R[]
@@ -103,9 +115,9 @@ export function linkedRow<R extends LinkableRow>(rows: readonly R[], factory: Ti
   }
   const pane = link.pane?.trim()
   const session = link.session?.trim()
-  return (
-    (pane ? inAccount.find((r) => bare(r.pane_id) === bare(pane)) : undefined) ??
-    (session ? inAccount.find((r) => r.session_name === session && r.pane_active) : undefined) ??
-    (session ? inAccount.find((r) => r.session_name === session) : undefined)
-  )
+  const inSession = session ? inAccount.filter((r) => r.session_name === session) : []
+  const named = pane ? inAccount.find((r) => bare(r.pane_id) === bare(pane)) : undefined
+  if (named && (!inSession.length || inSession.includes(named))) return named
+  const agents = inSession.filter((r) => AGENT_PROGRAMS.has(r.command ?? ""))
+  return agents.find((r) => r.pane_active) ?? agents[0] ?? inSession.find((r) => r.pane_active) ?? inSession[0]
 }

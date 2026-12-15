@@ -189,6 +189,31 @@ test("test 2, act: an act on one of the two never reaches the other", async () =
   assert.equal(rowsLib.linkedRow(rows, null, { pane: "%2" })?.session_name, "old-daemon")
 })
 
+test("a link to a session of two windows opens the one its agent runs in", () => {
+  const pane = (session_name, pane_id, command, pane_active = true) => ({ account: FACTORY, session_name, pane_id, command, pane_active })
+  // Episode 587's seat on 2026-12-15: a shell in its first window, its agent in the second, each active in its window.
+  const rows = [
+    pane("episode-587-mia-companion", "%16", "bash"),
+    pane("episode-587-mia-companion", "%17", "claude"),
+    pane("two-shells", "%20", "bash", false),
+    pane("two-shells", "%21", "bash"),
+    pane("codex-seat", "%30", "bash"),
+    pane("codex-seat", "%31", "codex", false),
+  ]
+  const opened = (link) => rowsLib.linkedRow(rows, FACTORY, link)?.pane_id
+  assert.equal(opened({ session: "episode-587-mia-companion" }), "%17")
+  assert.equal(opened({ session: "codex-seat" }), "%31")
+  // No agent in the session: its active pane, as before.
+  assert.equal(opened({ session: "two-shells" }), "%21")
+  // A pane of the session that the link names is opened, agent or not.
+  assert.equal(opened({ session: "episode-587-mia-companion", pane: "%16" }), "%16")
+  // A link from before a reboot: its pane id is another session's now, so the session answers.
+  assert.equal(opened({ session: "episode-587-mia-companion", pane: "%21" }), "%17")
+  assert.equal(opened({ session: "episode-587-mia-companion", pane: "%999" }), "%17")
+  // The session is no longer open: the pane id answers, as before.
+  assert.equal(opened({ session: "closed-session", pane: "%21" }), "%21")
+})
+
 test("no seat and no relation: a signed-in person is listed no session of an account, the factory's included", async () => {
   const reader = fixtureReader({ "guillaume@gaia": [row("guillaume@gaia", "work", "%0")], "ava@gaia": [row("ava@gaia", "diary", "%0")] })
   // Ava holds no relation: of the factory's rows she is listed the one that names no account, and her own account's.
