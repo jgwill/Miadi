@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 
 from tide_runtime import agent_restore
-from tide_runtime.agent_restore import PaneNow, lead_paths, lead_ready, read_lead, restore_lead
+from tide_runtime.agent_restore import PaneNow, RestoreStep, lead_paths, lead_ready, read_lead, restore_lead
+from tide_runtime.pane_drafts import Draft, DraftStore, waiting
 
 from tests.test_returning_tide import CUT, HOUR, LAUNCHERS, PANES, SNAPSHOT, STEERS
 
@@ -78,6 +79,48 @@ def test_the_lead_comes_back_as_its_panes_come_back_the_scheduled_seat_first(tmp
     assert [entry["session_id"] for entry in read_lead(tmp_path, started)] == ran
     record, _ = lead_paths(tmp_path, started)
     assert json.loads(record.read_text())["finished_at"]
+
+
+def test_unsent_words_are_back_in_the_box_as_soon_as_their_agent_is(tmp_path: Path, monkeypatch) -> None:
+    """2026-12-15: episode-587's agent was back at 04:00 and its unsent words were tried at 04:13, after the
+    whole restore, when its person was already writing in the box."""
+    _stub(monkeypatch)
+    started, clock = time.time() - 10, Clock()
+    draft = lambda id, sid: Draft(id=id, text="half a question", state="parked", server_started=started - 900,  # noqa: E731
+                                  pane_id="%1", session="s", window=0, pane=0, cwd="/w", in_view=False, opened_at=1.0,
+                                  changed_at=1.0, seen_at=1.0, box="claude", agent_session_id=sid)
+    store = DraftStore(tmp_path)
+    with store.locked() as drafts:
+        drafts += [draft("mine", "ade6a83d"), draft("other", "not-in-the-lead")]
+    tried: list[tuple[float, list[str]]] = []
+
+    def boxes(store_, started_, due, *, wait, trust):
+        tried.append((clock.now, [d.id for d in due]))
+        done = "typed: agent draft" if clock.now >= 6 else agent_restore.AGENT_NOT_BACK  # it draws its box at 6 s
+        return [RestoreStep(action="agent-draft", session="s", window=0, pane=0, session_id=d.id, name="claude",
+                            state="parked", command=d.text, kind="draft", done=done) for d in due]
+
+    ran, said = _lead(tmp_path, lambda now: dict(PANES), started=started, clock=clock, type_boxes=boxes)
+    assert ran == ["ade6a83d", "c06e9b53"]
+    assert {tuple(ids) for _, ids in tried} == {("mine",)}  # the other is the full restore's
+    assert tried[-1][0] == 6 and clock.now == 6  # nothing waits once the words are back
+    assert any(line.startswith("typed: agent draft") for line in said)
+
+
+def test_a_box_that_never_shows_does_not_hold_the_lead(tmp_path: Path, monkeypatch) -> None:
+    _stub(monkeypatch)
+    started, clock = time.time() - 10, Clock()
+    store = DraftStore(tmp_path)
+    with store.locked() as drafts:
+        drafts.append(Draft(id="mine", text="q", state="parked", server_started=started - 900, pane_id="%1", session="s",
+                            window=0, pane=0, cwd="/w", in_view=False, opened_at=1.0, changed_at=1.0, seen_at=1.0,
+                            box="claude", agent_session_id="ade6a83d"))
+    never = lambda store_, started_, due, **k: [RestoreStep(  # noqa: E731
+        action="agent-draft", session="s", window=0, pane=0, session_id=d.id, name="claude", state="parked",
+        command=d.text, kind="draft", done=agent_restore.AGENT_NOT_BACK) for d in due]
+    _lead(tmp_path, lambda now: dict(PANES), started=started, clock=clock, type_boxes=never)
+    assert clock.now <= agent_restore.FIRST_WAVE_BOX_WAIT + 4
+    assert [d.id for d in waiting(store, started)] == ["mine"]  # left to the full restore
 
 
 def test_a_pane_not_ready_is_waited_for_and_the_pace_holds(tmp_path: Path, monkeypatch) -> None:

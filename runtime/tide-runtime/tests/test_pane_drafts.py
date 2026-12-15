@@ -807,6 +807,29 @@ def test_an_agents_input_box_is_read_and_its_placeholders_menus_and_pastes_are_n
     assert agent_box("no rules at all\n") is None
 
 
+def test_a_line_the_box_broke_is_read_as_one_line_and_a_persons_newline_stays() -> None:
+    from tide_runtime.pane_drafts import agent_box
+
+    # RULE is 40 columns, so a row holds 36. What Claude Code 2.1.347 drew, measured at 120 and 83 columns.
+    assert agent_box(_box("❯\xa0it was steered again, which is not", "  what we want when the server runs", "", "  last")) == \
+        "it was steered again, which is not what we want when the server runs\n\nlast"
+    assert agent_box(_box("❯\xa0read /srv/episode-587-the-threshold-", "  in-practice/handoffs/a.md first")) == \
+        "read /srv/episode-587-the-threshold-in-practice/handoffs/a.md first"
+    assert agent_box(_box("❯\xa0" + "x" * 36, "  " + "x" * 10 + " end")) == "x" * 46 + " end"
+    assert agent_box(_box("❯\xa0- one item", "  - another one")) == "- one item\n- another one"
+
+
+def test_words_are_typed_into_a_box_in_pieces_and_a_newline_never_sends_them() -> None:
+    from tide_runtime.agent_restore import BOX_PIECE, type_into_box
+
+    sent: list[tuple[str, ...]] = []
+    text = "a" * (BOX_PIECE + 5) + "\n\n--flag; then;"
+    type_into_box("%9", text, send=lambda *args: sent.append(args), sleep=lambda s: None)
+    assert [args[-1] for args in sent] == ["a" * BOX_PIECE, "aaaaa", "C-j", "C-j", "--flag; then\\;"]
+    assert all(args[3:5] == ("-l", "--") for args in sent if args[-1] != "C-j")
+    assert not any("Enter" in args for args in sent)
+
+
 def test_last_user_prompt_reads_the_end_of_the_transcript(tmp_path) -> None:
     from tide_runtime.pane_drafts import last_user_prompt
 

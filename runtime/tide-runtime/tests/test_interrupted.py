@@ -132,8 +132,8 @@ def _uses(name: str, tool_id: str = "t1", **tool_input: str) -> dict:
         {"type": "tool_use", "id": tool_id, "name": name, "input": tool_input}]}}
 
 
-def _result(tool_id: str = "t1") -> dict:
-    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": tool_id, "content": "ok"}]}}
+def _result(tool_id: str = "t1", said: str = "ok") -> dict:
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": tool_id, "content": said}]}}
 
 
 MODE_PLAN = {"type": "permission-mode", "permissionMode": "plan"}
@@ -503,10 +503,34 @@ def test_a_bash_listener_is_named_by_its_command_whatever_its_description(tmp_pa
     assert not is_listener({"command": "node mia-listen.mjs status --episode /srv/ep"})
 
 
-def test_a_companion_that_was_only_listening_is_told_nothing(tmp_path: Path) -> None:
+def test_a_task_the_session_stopped_itself_has_ended(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("listen"),
+                       _code_mode_started("repl_1", "python3 watch_mail.py"), _moved_to_background("repl_1", "t1"),
+                       _started("Bash", "toolu_b1", run_in_background=True, description="Watch the build"),
+                       _result("toolu_b1", "Command running in background with ID: t2. Output is being written to: /t2"),
+                       _started("Bash", "toolu_b2", run_in_background=True, description="Watch the mail"),
+                       _result("toolu_b2", "Command running in background with ID: t3. Output is being written to: /t3"),
+                       _started("TaskStop", "repl_s1", task_id="t1"), _started("TaskStop", "toolu_s2", task_id="t2"))
+    assert open_background(path, CUT, since=PROCESS_START) == ("Watch the mail",)
+    assert open_background(path, CUT) == ("Watch the mail",)
+
+
+def test_the_listener_is_named_however_many_launches_came_after_it(tmp_path: Path) -> None:
+    later = [entry for n in range(6) for entry in (_code_mode_started(f"repl_{n}", "sleep 9"),
+                                                   _moved_to_background(f"repl_{n}", f"t{n}"))]
+    path = _transcript(tmp_path, _human("listen"), _code_mode_started("repl_l", LISTEN_COMMAND),
+                       _moved_to_background("repl_l", "tl"), *later)
+    named = open_background(path, CUT, since=PROCESS_START)
+    assert len(named) == 5 and LISTENER in named
+
+
+def test_a_companion_that_had_answered_is_told_nothing(tmp_path: Path) -> None:
     assert first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER,), running=True) == ""
     assert first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER, LISTENER), running=True) == ""
-    other = first_prompt(Turn("bypassPermissions"), None, None, True, (LISTENER, "Wait for the build"), running=True)
+    # It had answered and waited for the person, whatever else it ran: the mail watch beside the listener of
+    # Episode 587's seat had it woken 14 times for nothing (2026-12-15).
+    assert first_prompt(Turn("bypassPermissions"), None, None, True, ("Bash", LISTENER), running=True) == ""
+    other = first_prompt(Turn("bypassPermissions"), None, None, True, ("Wait for the build",), running=True)
     assert other.startswith("You were cut off while background work") and '"Wait for the build"' in other
     cut = first_prompt(Turn("bypassPermissions"), _work(tmp_path), None, True, (LISTENER,), running=True)
     assert cut.startswith("You were cut off while working on my request")  # a reply cut mid-way keeps its line

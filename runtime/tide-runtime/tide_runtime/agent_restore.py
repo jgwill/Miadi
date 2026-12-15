@@ -87,7 +87,7 @@ import tempfile
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, listening_only,
+from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, waits_for_a_take,
                                       mark_briefed, open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
                                       transcript_of, turn_at_cut)
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
@@ -120,6 +120,7 @@ WORKING_STATUSES = {"busy", "shell", "waiting"}
 # How long the restore waits for a first-wave agent to show its input box before typing its draft back;
 # the rest wait at the end of the restore.
 FIRST_WAVE_BOX_WAIT = 60.0
+AGENT_NOT_BACK = "skipped: its agent did not come back with an input box"
 SUPERSEDED = "a newer draft at this address is typed back"
 SEND_TIMEOUT_SECONDS = 30.0
 # Guillaume, 2026-12-03, on the Pro plan: "Sessions that have not been sent any message for about a week
@@ -189,7 +190,7 @@ class RestoreStep:
     duty: str = ""  # the key of the standing duty this session holds (duties.py)
     held: str = ""  # the wake-up message a silent relaunch did not send (``quiet``)
     last_message: float = 0.0  # when anyone but a restore last sent the session a prompt (``park_cold``)
-    listening: bool = False  # its only open background work was its Mia listener: relaunched silent (#1207)
+    listening: bool = False  # its reply had ended and its Mia listener was open: relaunched silent (#1207)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -722,7 +723,7 @@ def brief(
         seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
         background = background_of(transcript, step)
         step.briefing = first_prompt(turn, work, seat, step.bypass, background, running=step.status == SHELL_STATUS)
-        step.listening = not step.briefing and listening_only(background)
+        step.listening = not step.briefing and waits_for_a_take(background)
         if seat is not None:
             seats_to_wake[seat.seat] = step.session
     for step in relaunches:
@@ -749,7 +750,7 @@ def sent_command(step: RestoreStep) -> str:
 
 def working(step: RestoreStep) -> bool:
     """A relaunch of a session that was working at the cut: a standing duty, a session cut off mid-turn
-    (its wake-up message, sent or held), one only listening (a Mia companion), or one Claude Code called
+    (its wake-up message, sent or held), one that waited for a take (a Mia companion), or one Claude Code called
     busy, running a shell or waiting at the snapshot."""
     return step.action in ("relaunch", "type") and (
         step.wave == "duty" or step.briefing not in ("", "/plan") or bool(step.held) or step.listening
@@ -1483,7 +1484,7 @@ def restore(
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
             companions = [step for step in agent_steps if step.listening]
             if companions:
-                echo(f"{len(companions)} were only listening for a take (the Mia listener): relaunched silent, "
+                echo(f"{len(companions)} had answered and waited for a take (the Mia listener): relaunched silent, "
                      "a take in their episode wakes them: " + ", ".join(step.session for step in companions))
             listening = [step for step in briefed if step.status == SHELL_STATUS]
             if listening:
@@ -1543,7 +1544,7 @@ def restore(
 
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
                      boxed=boxed, relaunch_prompt=ready if catch_up or guarded_panes else None,
-                     idle_delay=0.0 if catch_up else idle_delay)
+                     idle_delay=0.0 if catch_up else idle_delay, back_already=lead_ids)
     for step in done:
         # A silent relaunch told the session nothing: its marker stays, for a restore that wakes it.
         if step.briefing and not step.held and (step.done.startswith("relaunched")
@@ -1656,6 +1657,7 @@ def restore_lead(
     run: Callable[..., list[RestoreStep]] = execute,
     available: Callable[[], int] = memory_available,
     server: Callable[[], tuple[str, float]] = tmux_server,
+    type_boxes: Callable[..., list[RestoreStep]] | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     echo: Callable[[str], None] = print,
@@ -1663,7 +1665,10 @@ def restore_lead(
     """Relaunch the agents that lead a restore while tmux-resurrect still makes the other sessions: the
     standing duties, the seats a scheduled prompt waits for and the first wave, each as soon as its pane
     is back and its shell waits at an empty prompt, the duties first. It never creates a session or a
-    window, types no draft and closes nothing. Only an agent seen running in its pane is recorded as
+    window and closes nothing. The words a person had left unsent in the input box of one of these agents
+    are typed back as soon as it shows its box: on 2026-12-15 that waited for the end of the full restore,
+    13 minutes after the agent was back, when its person was already writing in the box. It types no other
+    draft. Only an agent seen running in its pane is recorded as
     relaunched (jgwill/Miadi#1299). It stops when they are all back, when ``tide agents restore`` begins
     (its marker), or after ``wait`` seconds; that restore brings back the rest, those of the lead whose pane
     never came back and those whose agent did not start. Runs once per tmux server start."""
@@ -1712,7 +1717,19 @@ def restore_lead(
     unstarted: list[RestoreStep] = []
     began, last_start = time.time(), None
     end = clock() + wait
-    while waiting_for and clock() < end:
+    type_boxes = type_boxes or restore_agent_drafts
+    store = DraftStore(state_dir)
+    leading = {step.session_id for step in lead}
+    boxed = [draft for draft in waiting(store, started) if draft.kind == "agent"
+             and draft.agent_session_id in leading]
+
+    def boxes_due() -> list[Draft]:
+        """The unsent words of the agents relaunched so far, while one may still be drawing its box."""
+        back = {step.session_id for step in done}
+        recent = last_start is not None and clock() - last_start < FIRST_WAVE_BOX_WAIT
+        return [draft for draft in boxed if draft.agent_session_id in back] if recent else []
+
+    while (waiting_for or boxes_due()) and clock() < end:
         with _Lock(lock_path) as lock:
             if not lock.held or marker.exists():
                 break
@@ -1746,7 +1763,15 @@ def restore_lead(
                                                 "window": step.window, "pane": step.pane,
                                                 "pane_id": step.pane_id, "wave": step.wave})
                     write_restore_state(record_path, state)
-        if waiting_for:
+            due = boxes_due()
+            if due:
+                typed = [step for step in type_boxes(store, started, due, wait=0.0, trust=accept_trust)
+                         if not step.done.startswith(AGENT_NOT_BACK)]
+                for step in typed:
+                    record(step)
+                settled = {step.session_id for step in typed}
+                boxed = [draft for draft in boxed if draft.id not in settled]
+        if waiting_for or boxes_due():
             sleep(poll)
     for step in done:
         if step.briefing and not step.held and step.session_id in works:
@@ -1773,7 +1798,7 @@ def limit_watches(done: list[RestoreStep], since: float) -> list[dict]:
     (jgwill/Miadi#1207, phase 2). A restore that starts many seats at once can meet the account's usage
     limit: a seat started then opens Claude Code's usage-limit dialog and never continues by itself. The
     watch (``scheduled_prompt.prepare_continue``) tells such a seat once, after the reset, to continue;
-    it ends without typing when the seat replied. A silent relaunch (held, or only listening) is not
+    it ends without typing when the seat replied. A silent relaunch (held, or waiting for a take) is not
     watched: nothing is sent to it, and a take wakes a companion through the capture service."""
     from tide_runtime.interrupted import transcript_of
     from tide_runtime.scheduled_prompt import continue_text
@@ -1860,6 +1885,7 @@ def run_steps(
     box_wait: float = 120.0,
     relaunch_prompt: Callable[[str], bool | None] | None = None,
     idle_delay: float = 0.0,
+    back_already: set[str] | None = None,
     sleep: Callable[[float], None] = time.sleep,
     run_part: Callable[..., list[RestoreStep]] | None = None,
 ) -> list[RestoreStep]:
@@ -1870,7 +1896,8 @@ def run_steps(
     idle ones wait ``idle_delay`` seconds once one that was working started (jgwill/Miadi#1285).
 
     The first wave runs on its own: its agents' drafts are typed back as soon as they show their input
-    box, before the rest of the restore begins (jgwill/Miadi#1183)."""
+    box, before the rest of the restore begins (jgwill/Miadi#1183). So are those of ``back_already``, the
+    agents the lead pass brought back."""
     record = recorder(state_dir, echo)
     claimed: dict[str, tuple[float, str]] = {}
 
@@ -1888,7 +1915,7 @@ def run_steps(
 
     split = max((i for i, step in enumerate(steps) if leads(step)), default=-1) + 1
     head, tail = steps[:split], steps[split:]
-    wave_ids = {step.session_id for step in head if leads(step)}
+    wave_ids = {step.session_id for step in head if leads(step)} | (back_already or set())
     boxed = boxed or []
     boxed_first = [draft for draft in boxed if draft.agent_session_id in wave_ids]
     boxed = [draft for draft in boxed if draft.agent_session_id not in wave_ids]
@@ -1909,7 +1936,7 @@ def run_steps(
     if boxed_first:
         boxes = restore_agent_drafts(store, started, boxed_first, wait=min(box_wait, FIRST_WAVE_BOX_WAIT),
                                      record=record, trust=accept_trust)
-        late = {step.session_id for step in boxes if step.done.startswith("skipped: its agent did not come back")}
+        late = {step.session_id for step in boxes if step.done.startswith(AGENT_NOT_BACK)}
         boxed += [draft for draft in boxed_first if draft.id in late]  # tried again at the end
         done += [step for step in boxes if step.session_id not in late]
     done += run(tail)
@@ -1958,13 +1985,28 @@ def agents_now(started: float, *, commands: set[str] | None = AGENT_BOXES) -> li
     return found
 
 
-def type_into_box(pane_id: str, text: str) -> None:
-    """Put words in an agent's input box, never with Enter: typed when they are one line, pasted
-    (bracketed) when they hold newlines, so a newline never sends them."""
-    if "\n" in text:
-        tmux_paste(pane_id, text)
-    else:
-        _tmux("send-keys", "-t", pane_id, "-l", text)
+BOX_PIECE = 120  # characters typed at once into an agent's input box
+BOX_PIECE_GAP = 0.03
+
+
+def type_into_box(pane_id: str, text: str, *, send: Callable[..., object] = _tmux,
+                  sleep: Callable[[float], None] = time.sleep) -> None:
+    """Type words into an agent's input box as a person does, never with Enter: in short pieces, with
+    Ctrl-J for a newline, which adds a line to the box and sends nothing.
+
+    Pasted, or typed at once, more than about 800 characters or a few lines show in Claude Code's box as
+    "[Pasted text #1 +3 lines]": the person cannot go on from their words there, and tide cannot read
+    them for the next restore (measured on Claude Code 2.1.347, 2026-12-15)."""
+    for number, line in enumerate(text.split("\n")):
+        if number:
+            send("send-keys", "-t", pane_id, "C-j")
+            sleep(BOX_PIECE_GAP)
+        for at in range(0, len(line), BOX_PIECE):
+            piece = line[at:at + BOX_PIECE]
+            if piece.endswith(";"):
+                piece = piece[:-1] + "\\;"  # tmux reads a last ";" as the end of its command
+            send("send-keys", "-t", pane_id, "-l", "--", piece)
+            sleep(BOX_PIECE_GAP)
 
 
 def restore_agent_drafts(
@@ -2038,7 +2080,7 @@ def restore_agent_drafts(
             break
         sleep(2.0)
     for draft in pending:
-        steps[draft.id].done = "skipped: its agent did not come back with an input box"
+        steps[draft.id].done = AGENT_NOT_BACK
     for step in steps.values():
         record(step)
     return list(steps.values())

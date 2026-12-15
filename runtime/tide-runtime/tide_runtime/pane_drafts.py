@@ -108,6 +108,7 @@ import shlex
 import socket
 import subprocess
 import time
+import unicodedata
 from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
@@ -915,6 +916,33 @@ def _undimmed(line: str) -> str:
     return "".join(out)
 
 
+BOX_MARGIN = 4  # the columns of a Claude Code box that hold no words (measured on 2.1.347 at 120 and 83)
+_FIRST_PIECE = re.compile(r"[^\s-]*-+(?=\S)|\S+")  # what a box can break a line after: a word, or its first hyphen
+
+
+def _cells(text: str) -> int:
+    """The columns a text takes in a terminal."""
+    return sum(0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in "WF" else 1
+               for char in text)
+
+
+def _unwrapped(rows: list[str], width: int) -> str:
+    """The words of a box's rows, a row the box broke itself joined to the next. Claude Code breaks a long
+    line where its next word does not fit, so a row whose next word would have fitted ends with the
+    person's own newline. Read as a newline each, the breaks came back as line ends after a restore."""
+    text = rows[0] if rows else ""
+    for before, row in zip(rows, rows[1:]):
+        piece = _FIRST_PIECE.match(row)
+        glue = " "
+        if before.endswith("-") and not before.endswith(" -"):
+            glue = ""  # broken inside a word, after its hyphen
+        elif before and row and _cells(before) >= width and _cells(before.split(" ")[-1] + row.split(" ")[0]) > width:
+            glue = ""  # a word longer than the box, broken at its edge
+        wrapped = bool(before and piece) and _cells(before) + len(glue) + _cells(piece.group()) > width
+        text += (glue if wrapped else "\n") + row
+    return text
+
+
 def agent_box(screen: str) -> str | None:
     """The text in Claude Code's input box, from ``capture-pane -e -J``: "" for an empty box, None
     when no input box is on the screen (a menu, a dialog) or its words are not readable (a paste
@@ -938,7 +966,8 @@ def agent_box(screen: str) -> str | None:
         # as the person's words and typed back after every reboot (jgwill/Miadi#1299).
         return None
     rows = [first[2:]] + [row[2:] if row.startswith("  ") else row.lstrip(" ") for row in region[1:]]
-    text = "\n".join(row.replace("\xa0", " ").rstrip() for row in rows).strip("\n").rstrip()
+    text = _unwrapped([row.replace("\xa0", " ").rstrip() for row in rows],
+                      _cells(plain[rules[-1]].rstrip()) - BOX_MARGIN).strip("\n").rstrip()
     if _PASTED.search(text):
         return None
     return text

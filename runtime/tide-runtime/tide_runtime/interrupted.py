@@ -43,12 +43,16 @@ sessions these are: ``shell`` is a session whose reply ended while a shell of it
 (``SHELL_STATUS``, kept in tide's snapshot). Such a session is always woken, and its launches are
 read from the start of its process, whatever was asked after them (jgwill/Miadi#869).
 
-A Mia companion that was only listening is not woken (jgwill/Miadi#1207). Its one open launch is the
+A Mia companion that had finished its reply is not woken (jgwill/Miadi#1207). Its open launch is the
 companion's listener (``mia-listen.mjs await``, named ``LISTENER``), and the wake-up made it reload its
 whole conversation to start the listener again and say nothing was left: on 2026-12-06 one such wake cost
 about 9% of a five-hour window, and gaia reboots several times a night. It relaunches silent, and the
-capture service wakes it when a take arrives in its episode. A session cut mid-reply, or with any other
-background work open, keeps its line. In code mode a shell command is recorded as a Bash call with an
+capture service wakes it when a take arrives in its episode. Until 2026-12-15 any other shell open beside
+the listener still woke it: the seat of Episode 587 kept a mail watch, and was woken 14 times to say that
+nothing was left, at about 200,000 tokens a time. Its listener says it had finished and was waiting for a
+person, so that decides now, whatever else ran: a watch it left stays down until the person is back. A
+session cut mid-reply keeps its line. A task the session stopped itself (``TaskStop``) has ended: no
+notification names its end, only the call does. In code mode a shell command is recorded as a Bash call with an
 id ``repl_…`` and no ``run_in_background``: one that moved to the background has a ``backgroundTaskId`` in
 its result, and its end names that id. Before 2026-12-06 tide read neither, so every code-mode seat with a
 shell got the line without names.
@@ -82,6 +86,8 @@ _TURN_TAIL_BYTES = 1024 * 1024
 PLAN_TOOL = "ExitPlanMode"
 QUESTION_TOOL = "AskUserQuestion"
 _FINISHED_TASK = re.compile(r"<tool-use-id>((?:toolu|repl)_[\w-]+)</tool-use-id>")
+# A Bash launch's result names its task: "Command running in background with ID: bx7k2. …"
+_TASK_ID = re.compile(r"\bwith ID: ([\w-]+)")
 _BACKGROUND_WINDOW_SECONDS = 24 * 3600
 _BACKGROUND_NAMED = 5
 # Claude Code's status for a session whose reply ended while a shell it started still runs. A week
@@ -252,9 +258,19 @@ def is_listener(tool_input: dict) -> bool:
     return bool(_LISTENER_COMMAND.search(str(tool_input.get("command") or "")))
 
 
-def listening_only(background: tuple[str, ...]) -> bool:
-    """True when the only background work a session left open is its Mia listener."""
-    return bool(background) and all(name == LISTENER for name in background)
+def waits_for_a_take(background: tuple[str, ...]) -> bool:
+    """True when the Mia listener is among the work a session left open: a companion that had answered
+    and was waiting for the person, whatever else it left running."""
+    return LISTENER in background
+
+
+def _task_id(entry: dict, content: object) -> str:
+    """The id of the background task a launch's result names, as ``TaskStop`` takes it, or ""."""
+    result = entry.get("toolUseResult")
+    if isinstance(result, dict) and result.get("backgroundTaskId"):
+        return str(result["backgroundTaskId"])
+    match = _TASK_ID.search(str(content))
+    return match.group(1) if match else ""
 
 
 def _backgrounded(entry: dict) -> bool:
@@ -282,6 +298,7 @@ def open_background(transcript: Path, cut_at: float, since: float | None = None)
     floor = since if whole else cut_at - _BACKGROUND_WINDOW_SECONDS
     finished: set[str] = set()
     launched_async: set[str] = set()
+    stopped: set[str] = set()  # the tasks the session stopped itself, read before their launch
     found: list[str] = []
     for entry in _last_entries(transcript, _SESSION_TAIL_BYTES if whole else _TURN_TAIL_BYTES):
         kind = entry.get("type")
@@ -304,7 +321,7 @@ def open_background(transcript: Path, cut_at: float, since: float | None = None)
             for part in content or []:
                 if not isinstance(part, dict) or part.get("type") != "tool_result":
                     continue
-                if part.get("is_error"):
+                if part.get("is_error") or _task_id(entry, part.get("content")) in stopped:
                     finished.add(str(part.get("tool_use_id")))
                 elif ("Async agent launched" in str(part.get("content")) or "ackgrounded" in str(part.get("content"))
                       or _backgrounded(entry)):
@@ -314,13 +331,19 @@ def open_background(transcript: Path, cut_at: float, since: float | None = None)
                 if not isinstance(part, dict) or part.get("type") != "tool_use" or str(part.get("id")) in finished:
                     continue
                 tool_input = part.get("input") or {}
+                if part.get("name") == "TaskStop":
+                    stopped.add(str(tool_input.get("task_id") or tool_input.get("shell_id") or "?"))
+                    continue
                 launched = str(part.get("id")) in launched_async
                 if (part.get("name") == "Monitor"
                         or (part.get("name") == "Bash" and (tool_input.get("run_in_background") or launched))
                         or (part.get("name") in ("Agent", "Task") and launched)):
                     found.append(LISTENER if part.get("name") in ("Bash", "Monitor") and is_listener(tool_input)
                                  else " ".join(str(tool_input.get("description") or part.get("name")).split())[:80])
-    return tuple(found[:_BACKGROUND_NAMED])
+    named = found[:_BACKGROUND_NAMED]
+    if LISTENER in found and LISTENER not in named:  # it decides whether the session is woken
+        named[-1] = LISTENER
+    return tuple(named)
 
 
 def transcript_of(session_id: str, cwd: str) -> Path:
@@ -396,8 +419,8 @@ def first_prompt(turn: Turn, work: Work | None, seat: PlanSeat | None = None, by
     named = "; ".join(f'"{task}"' for task in background)
     named = f": {named}" if named else ""
     if work is None:
-        if listening_only(background):
-            return ""  # a companion waiting for a take: the capture service wakes it (jgwill/Miadi#1207)
+        if waits_for_a_take(background):
+            return ""  # a companion that had answered: the capture service wakes it (jgwill/Miadi#1207)
         return (f"You were cut off while background work you started was still running{named}. It ended with the "
                 "machine. Start again what still matters or finish what it was for, and if nothing does, say so "
                 "in one line.") if background or running else ""

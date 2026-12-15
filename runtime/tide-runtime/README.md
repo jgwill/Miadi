@@ -314,7 +314,11 @@ The first two parts do not wait for tmux to finish its restore. `restore-at-star
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
 comes back as soon as its pane is back and its login shell waits at its prompt. The post-restore
 hook's `tide agents restore` then skips them and brings back the rest. The lead pass writes
-`restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287).
+`restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287). The words a
+person had left unsent in the input box of one of these agents are typed back as soon as its box shows,
+in pieces and with Ctrl-J for a newline, so they can go on writing them. A Mia companion that had
+answered and was waiting for a take comes back silent, whatever else it left running; one cut in the
+middle of a reply is told to continue (jgwill/Miadi#1207).
 
 A restore types a relaunch only into a shell that waits for a key: read from `/proc`, it sleeps on
 its terminal, holds its foreground and runs no child, for 1.5 s. A login shell at boot can run its
