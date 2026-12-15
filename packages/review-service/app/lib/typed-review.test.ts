@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { TypedError, typedInfo, typedRefusal, validateTyped } from "./typed-review"
+import { TypedError, typedInfo, typedRefusal, validateTyped, withoutLeadingTitle } from "./typed-review"
 
 const body = {
   type: "screenwalk",
@@ -19,6 +19,23 @@ const body = {
   edit_url: "https://miadi.sanctuaireagentique.com/screenwalks/2612101406",
   by: { kind: "agent", name: "Miadi Factory" },
 }
+
+describe("typed review title rendering", () => {
+  it("removes an equal leading H1 after skipping blank lines", () => {
+    expect(withoutLeadingTitle("\n  \n# Exact title\n\nBody", "Exact title"))
+      .toBe("\n  \n\nBody")
+  })
+
+  it("keeps a different H1", () => {
+    expect(withoutLeadingTitle("# Other title\n\nBody", "Exact title"))
+      .toBe("# Other title\n\nBody")
+  })
+
+  it("leaves markdown without a leading H1 unchanged", () => {
+    const markdown = "Intro\n\n# Exact title"
+    expect(withoutLeadingTitle(markdown, "Exact title")).toBe(markdown)
+  })
+})
 
 describe("typed review contract", () => {
   it("normalizes server-owned revision and visibility metadata", () => {

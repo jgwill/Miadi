@@ -43,6 +43,8 @@ describe("typed review persistence", () => {
     const [queries] = mocks.transaction.mock.calls[0]
     expect(queries).toHaveLength(2)
     expect(queries[1].values).toContain(content)
+    expect(queries[1].strings.join(" ")).toContain("t.video_id IS NOT NULL")
+    expect(queries[1].strings.join(" ")).toContain("t.video_id IS DISTINCT FROM")
   })
 
   it("returns a conflict for stale and already-taken subjects", async () => {

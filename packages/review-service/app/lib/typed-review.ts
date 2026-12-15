@@ -46,3 +46,14 @@ export function typedRefusal(data: unknown) {
   const info = typedInfo(data)
   return info ? {error:factoryMessage, edit_url:info.edit_url} : null
 }
+
+export function withoutLeadingTitle(markdown: string, title: string) {
+  const lines = markdown.split(/\r?\n/)
+  const firstContentLine = lines.findIndex(line => line.trim().length > 0)
+  if (firstContentLine < 0) return markdown
+
+  const match = lines[firstContentLine].match(/^#\s+(.+?)\s*#*\s*$/)
+  if (!match || match[1].trim() !== title.trim()) return markdown
+  lines.splice(firstContentLine, 1)
+  return lines.join("\n")
+}

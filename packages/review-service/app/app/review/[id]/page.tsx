@@ -25,7 +25,7 @@ import { SlidersHorizontal } from "lucide-react"
 import { transcriptProvenanceLine } from "@/lib/transcript-metadata"
 import { stripMarkdownComments } from "@/lib/markdown-comments"
 import { mayReadReview } from "@/lib/review-visibility"
-import { typedInfo } from "@/lib/typed-review"
+import { typedInfo, withoutLeadingTitle } from "@/lib/typed-review"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -371,9 +371,14 @@ export default async function ReviewPage({
   const requested = Number(v)
   const current =
     versions.find((ver) => ver.version === requested) ?? versions[0]
+  const currentTyped = typedInfo(current.data)
+  const shownTitle = current.title ?? review.title ?? "Untitled review"
+  const markdownForPage = typed && currentTyped
+    ? withoutLeadingTitle(current.markdown, shownTitle)
+    : current.markdown
 
   const [{ markdown: body, views }, self] = await Promise.all([
-    prepare(current.markdown),
+    prepare(markdownForPage),
     referenceResolver(`miadi-review:${review.id}`),
   ])
   const holders = referenceHolders(self)
@@ -402,7 +407,7 @@ export default async function ReviewPage({
         <ReviewReaderToolbar id={review.id} videoId={review.video_id} hasTranscript={Boolean(review.transcript)} markdown={current.markdown} canEdit={hasPortalSession} />
         <p className="miadi-eyebrow">{typed ? `${typed.type} review` : "Miadi Review"}</p>
         <h1 className="miadi-title text-balance">
-          {current.title ?? review.title ?? "Untitled review"}
+          {shownTitle}
         </h1>
 
         <p className="miadi-meta">
@@ -417,10 +422,9 @@ export default async function ReviewPage({
           ) : null}
         </p>
 
-        {typed ? (
+        {typed && currentTyped ? (
           <p className="miadi-meta">
-            Written by the Miadi Factory from its subject, revision {typed.subject_revision}
-            {" · "}{formatDate(current.created_at)}
+            Written by the Miadi Factory from {currentTyped.subject}, revision {currentTyped.subject_revision}.
           </p>
         ) : null}
         {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
