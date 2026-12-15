@@ -14,6 +14,7 @@ import { identityOf } from "@/lib/identity"
 import { actorOf, amendRefusal, findRegistration, identityGate, isRegistrant, registryRights } from "@/lib/screenwalk-registry"
 import { ledgerOf, publishedReviewOf, publishMode, publishScreenwalkReview, requestFor } from "@/lib/screenwalk-review-publish"
 import { reviewServiceBase } from "@/app/chronicle/lib/artefactRef"
+import { reviewReady } from "@/lib/screenwalk-review"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -46,6 +47,8 @@ export async function GET(request: Request, { params }: Context) {
     screenwalk: found.record.screenwalk,
     revision: found.record.revision,
     mode: publishMode(),
+    // True once the registration is submitted for review: a write then writes the review on its own.
+    ready: reviewReady(found.record),
     test: found.record.test === true,
     review: reviewId ? { id: reviewId, ref: `miadi-review://${reviewId}`, url: `${base}/review/${reviewId}` } : null,
     attempts: ledgerOf(found.record.screenwalk).slice(-10),

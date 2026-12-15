@@ -16,6 +16,7 @@ import {
   documentDigest,
   ownReviewRelation,
   publishOutcome,
+  reviewReady,
   reviewToAdopt,
   screenwalkReviewDocument,
   screenwalkReviewRequest,
@@ -76,7 +77,7 @@ test("the document is built from the registration, never from a model's reading 
   assert.deepEqual(doc.open_items.map((s) => s.label), ["Integrate MusicXML"], "a routed item is not open")
   assert.deepEqual(doc.decided, ["Sent on: Extend weaverbird, set as a follow-up (jgwill/Miadi#1)."])
   assert.equal(doc.counts.checked, 1)
-  assert.match(doc.next_act.text, /decides the names/)
+  assert.match(doc.next_act.text, /^\d+ items? waits? for a decision on where/, "the next act is the work the walk revealed, not the naming")
   assert.equal(doc.video.video_id, "t4Yo8-jUFwo")
   assert.equal(doc.episode.address, "miadi-chronicle://257")
 })
@@ -93,7 +94,7 @@ test("the review's own relation is left out, so relating to it does not change w
 })
 
 test("the template gives a page with the five parts, readable without the video, colour or a click", () => {
-  assert.deepEqual(templateName(TEMPLATE), { type: "screenwalk", version: 1 })
+  assert.deepEqual(templateName(TEMPLATE), { type: "screenwalk", version: 2 })
   const page = renderTemplate(TEMPLATE, screenwalkReviewDocument(walk(), CTX))
   for (const heading of ["## What it was for", "## What it showed, in order", "## What was decided", "## What stays open", "## The next act"]) assert.ok(page.includes(heading), heading)
   assert.ok(page.startsWith("# The Studio and the Witness\n"))
@@ -120,7 +121,7 @@ test("the request: the typed door, the filled page, the digest, and the review t
   assert.equal(req.body.subject_revision, 3)
   assert.equal(req.body.adopt, REVIEW, "the review the registration already relates to is adopted, not duplicated")
   assert.equal(req.body.data_sha256, documentDigest(req.body.data))
-  assert.deepEqual(req.body.template, { type: "screenwalk", version: 1 })
+  assert.deepEqual(req.body.template, { type: "screenwalk", version: 2 })
   assert.equal(req.body.edit_url, CTX.pageUrl)
   assert.ok(req.body.markdown.includes("## The next act"))
   assert.equal(screenwalkReviewRequest({ record: walk({ relations: [] }), ctx: CTX, visibility: "private", template: TEMPLATE }).body.adopt, undefined)
@@ -150,4 +151,20 @@ test("the registration is related to its review once", () => {
   assert.deepEqual(relation, { id: `review-${REVIEW}`, kind: "correlates", target: `miadi-review://${REVIEW}`, label: "Its screenwalk review", by: "Miadi Factory", at: "2026-12-14T20:00:00Z" })
   assert.equal(ownReviewRelation(walk(), REVIEW, "2026-12-14T20:00:00Z"), null, "already held")
   assert.equal(reviewToAdopt(walk()), REVIEW)
+})
+
+test("the first review waits until the registration is submitted for review; approval is not needed", () => {
+  const draft = walk({ rounds: [{ round: 1, at: "2026-12-11T03:06:52.815Z", by: { kind: "person", name: "Iggy" }, submitted: false, state: "open", proposal: { title: "The Studio and the Witness" } }] })
+  assert.equal(draft.status, "proposed")
+  assert.equal(reviewReady(draft), false, "the agent is still writing it")
+  assert.equal(walk().status, "needs_review")
+  assert.equal(reviewReady(walk()), true, "submitted: its review is written now")
+  for (const status of ["approved", "approved_with_changes"] as const) assert.equal(reviewReady({ status }), true)
+  assert.equal(reviewReady({ status: "rejected" }), false)
+})
+
+test("only the walk's own review is adopted, never a review the walk relates to otherwise", () => {
+  const other = "0f6c1a52-7c1e-4a8e-9a3b-5d2e8f1c0a11"
+  assert.equal(reviewToAdopt(walk({ relations: [{ id: "discussed-review", kind: "reviews", target: `miadi-review://${other}`, by: "Iggy", at: "2026-12-11" }] })), null)
+  assert.equal(reviewToAdopt(walk({ relations: [{ id: "discussed-review", kind: "reviews", target: `miadi-review://${other}`, by: "Iggy", at: "2026-12-11" }, { id: `review-${REVIEW}`, kind: "correlates", target: `miadi-review://${REVIEW}`, by: "Miadi Factory", at: "2026-12-14" }] })), REVIEW)
 })

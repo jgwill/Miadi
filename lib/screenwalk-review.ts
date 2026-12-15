@@ -164,12 +164,13 @@ export function screenwalkReviewDocument(record: ScreenwalkRegistration, ctx: Do
   const openQuestions = k.questions.map((q) => ({ text: q.text, ...(q.at ? { at: q.at } : {}) }))
   const items = Object.values(counts.checked).reduce((n, p) => n + p.total, 0)
   const checkedItems = Object.values(counts.checked).reduce((n, p) => n + p.checked, 0)
-  const nextAct = !approved
-    ? "A person decides the names of this walk: approve them, approve them with changes, or reject them."
-    : counts.routing.awaiting
-      ? `${counts.routing.awaiting} item${counts.routing.awaiting === 1 ? " waits" : "s wait"} for a decision on where ${counts.routing.awaiting === 1 ? "it goes" : "they go"}: a follow-up, a circle, an agent or work.`
-      : items - checkedItems
-        ? `${items - checkedItems} item${items - checkedItems === 1 ? " waits" : "s wait"} to be checked against the video by a person.`
+  // The next act is the work the walk revealed. Naming the walk comes last: its approval is not needed to go on.
+  const nextAct = counts.routing.awaiting
+    ? `${counts.routing.awaiting} item${counts.routing.awaiting === 1 ? " waits" : "s wait"} for a decision on where ${counts.routing.awaiting === 1 ? "it goes" : "they go"}: a follow-up, a circle, an agent or work.`
+    : items - checkedItems
+      ? `${items - checkedItems} item${items - checkedItems === 1 ? " waits" : "s wait"} to be checked against the video by a person.`
+      : !approved
+        ? "A person decides the names of this walk: approve them, approve them with changes, or reject them."
         : "Nothing waits on this walk."
   const models = [...new Set(k.prompts.map((p) => p.ran?.model).filter((m): m is string => !!m))]
   const readBy = k.prompts.length ? `${k.prompts.length} question set${k.prompts.length === 1 ? "" : "s"}${models.length ? ` answered by ${models.join(", ")}` : ""}` : "no question set it records"
@@ -306,13 +307,28 @@ export function visibilityOf(record: Pick<ScreenwalkRegistration, "extensions">,
   return hostDefault === "private" ? "private" : "link"
 }
 
-/** The first review the registration relates to (`miadi-review://<uuid>`): the one a first publication adopts. */
+/**
+ * The review the registration names as its own (relation `review-<uuid>` to `miadi-review://<uuid>`): the one a
+ * first publication adopts. A relation to another review (one this walk discusses, say) is never adopted.
+ */
 export function reviewToAdopt(record: Pick<ScreenwalkRegistration, "relations">): string | null {
   for (const r of record.relations) {
     const m = REVIEW_TARGET.exec(r.target.trim())
-    if (m) return m[1].toLowerCase()
+    if (m && r.id.toLowerCase() === ownReviewRelationId(m[1])) return m[1].toLowerCase()
   }
   return null
+}
+
+/**
+ * The statuses in which a registration is finished and waits for, or has had, a person's review. The factory
+ * writes the walk's review from then on, without waiting for an approval. While `proposed` (a round kept as a
+ * draft, `submit: false`) the agent is still writing it; after a rejection a new proposal is awaited.
+ */
+export const REVIEW_READY_STATUSES = ["needs_review", "approved", "approved_with_changes"] as const
+
+/** True when the registration's review may be written for the first time. */
+export function reviewReady(record: Pick<ScreenwalkRegistration, "status">): boolean {
+  return (REVIEW_READY_STATUSES as readonly string[]).includes(record.status)
 }
 
 export interface ReviewRequestInput {
@@ -329,7 +345,7 @@ export function screenwalkReviewRequest(input: ReviewRequestInput) {
   const name = templateName(input.template)
   if (!name || name.type !== SCREENWALK_REVIEW_TYPE) throw new Error("The screenwalk template's first line does not name it: {{! review template: screenwalk, version <n> }}.")
   const markdown = renderTemplate(input.template, data)
-  // Sent whenever the registration relates to a review: the service adopts it only when no review holds this subject yet.
+  // Sent when the registration names its own review: the service adopts it only when no review holds this subject yet.
   const adopt = reviewToAdopt(input.record)
   return {
     method: "PUT" as const,

@@ -29,6 +29,7 @@ import {
   ownReviewRelation,
   ownReviewRelationId,
   publishOutcome,
+  reviewReady,
   screenwalkReviewRequest,
   visibilityOf,
   type PublishOutcome,
@@ -138,6 +139,8 @@ async function relateToReview(screenwalk: string, reviewId: string): Promise<Led
 
 export interface PublishOptions {
   reason: string
+  /** Sent by a registration write, not by a person: the first review waits until the registration is ready (`reviewReady`). */
+  automatic?: boolean
   dryRun?: boolean
   env?: NodeJS.ProcessEnv
   fetchImpl?: typeof fetch
@@ -164,6 +167,9 @@ async function publishNow(screenwalk: string, options: PublishOptions) {
   const found = findRegistration(screenwalk)
   if (!found) return { published: false as const, reason: "no registration answers to that id" }
   if (found.record.test) return { published: false as const, reason: "a test record is never published" }
+  if (options.automatic && !reviewReady(found.record) && !publishedReviewOf(found, env)) {
+    return { published: false as const, waiting: true as const, reason: `its registration is ${found.record.status}: the review is written once the registration is submitted for review` }
+  }
   let request: ReturnType<typeof requestFor>
   try {
     request = requestFor(found, env)
@@ -216,7 +222,7 @@ export function schedulePublish(record: { screenwalk: string; test?: true }, rea
   try {
     after(async () => {
       try {
-        await publishScreenwalkReview(record.screenwalk, { reason, env })
+        await publishScreenwalkReview(record.screenwalk, { reason, env, automatic: true })
       } catch (error) {
         console.error("screenwalk review not published", { screenwalk: record.screenwalk, error: (error as Error).message })
       }
