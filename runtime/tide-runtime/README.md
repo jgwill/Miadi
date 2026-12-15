@@ -361,6 +361,9 @@ without Enter. Emptied without clearing, a line taller than its pane is drawn ag
 readline, and those rows were read as the draft: the observer refuses such a reading, and the repair
 takes such a draft back to its last version read whole. A draft without anything a screen put in it
 is never changed.
+A pane resized by a client attaching draws its line again, and rows of the longer drawing before stay
+below the cursor: when the text from the cursor on repeats words the draft already holds, the draft
+ends at the cursor.
 
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
 drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it

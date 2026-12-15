@@ -588,6 +588,7 @@ class PaneView:
     pane_pid: int = 0
     session_created: float = 0.0
     machine: tuple[str, ...] = ()  # lines tide typed or noted for this pane: never a person's draft
+    cursor: tuple[int, int] = (-1, -1)  # column and row of the pane's cursor; (-1, -1) unknown
 
 
 class DraftStore:
@@ -800,17 +801,18 @@ def list_panes(focused: set[str] | None = None) -> dict[str, PaneView]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
                      "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
                      "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}",
-                     "#{session_created}", "#{" + TYPED_OPTION + "}", "#{" + RESUME_OPTION + "}"])
+                     "#{session_created}", "#{cursor_x}", "#{cursor_y}",
+                     "#{" + TYPED_OPTION + "}", "#{" + RESUME_OPTION + "}"])
     panes: dict[str, PaneView] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 14:
+        if len(parts) != 16:
             continue
         try:
             seen = in_view(parts[6] == "1", parts[7] == "1", int(parts[8] or 0), parts[9], focused)
             panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
                                        seen, parts[9], int(parts[10] or 0), float(parts[11] or 0),
-                                       machine_lines(parts[12], parts[13]))
+                                       machine_lines(parts[14], parts[15]), (int(parts[12] or -1), int(parts[13] or -1)))
         except ValueError:
             continue
     return panes
@@ -1396,6 +1398,26 @@ def repair_panes(store: DraftStore, changed: list[dict], startup: set[str], *, s
     return done
 
 
+def without_stale_rows(text: str, after: str) -> str:
+    """``text`` without its end ``after``, what the screen shows from the cursor on, when ``after``
+    repeats words the text already holds: rows a longer drawing left below the line when readline drew
+    it again (a client attached and resized the pane). mia's 1ce75c2eba1a, 2026-12-15 04:27: the person
+    typed at "...complicated things g", and the rows below it from the drawing before were read on."""
+    tail = "".join(after.split())
+    if len(tail) < 20:
+        return text
+    flat = "".join(text.split())
+    if not flat.endswith(tail) or tail not in flat[:-len(tail)]:
+        return text
+    keep, count = len(flat) - len(tail), 0
+    for index, char in enumerate(text):
+        if not char.isspace():
+            count += 1
+            if count == keep:
+                return text[:index + 1]
+    return text
+
+
 def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
     return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
 
@@ -1428,6 +1450,7 @@ def observe(
     read_team: Callable[[str], tuple[str, str] | None] = session_team,
     declare_team: Callable[[str, str, str], None] = declare_session_team,
     waiting_of: Callable[[int], bool] | None = None,
+    read_rows: Callable[[str], str] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -1441,6 +1464,7 @@ def observe(
     prompt = prompt or prompt_pattern()
     read_box = read_box or read_agent_box
     waiting_of = waiting_of or shell_waiting
+    read_rows = read_rows or (lambda pane_id: _tmux("capture-pane", "-p", "-t", pane_id))
     events: list[dict] = []
     with store.locked() as drafts:
         withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started
@@ -1487,6 +1511,14 @@ def observe(
             text = draft_from_screen(screen, prompt)
             if text is None or redrawn(text):
                 continue  # no prompt, or rows readline drew again: neither is what the line holds
+            if text.strip() and view.cursor[1] >= 0 and (draft is None or text != draft.text):
+                try:
+                    rows = read_rows(pane_id).split("\n")
+                except (OSError, RuntimeError, subprocess.SubprocessError):
+                    rows = []
+                column, row = view.cursor
+                if row < len(rows):
+                    text = without_stale_rows(text, "\n".join([rows[row][column:], *rows[row + 1:]]))
             if not text.strip():
                 if draft:
                     try:

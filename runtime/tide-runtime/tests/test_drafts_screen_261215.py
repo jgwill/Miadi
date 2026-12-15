@@ -294,3 +294,21 @@ def test_a_redrawn_draft_goes_back_to_its_last_version_cleaned(tmp_path: Path) -
     store = _store(tmp_path, _draft("0c3aa1a28505", redraw))
     changed = repair(store, STARTUP, now=6.0, history=[("0c3aa1a28505", version), ("0c3aa1a28505", redraw)])
     assert [e["after"] for e in changed] == [T7 + ' "yesterday\nmore and the end"']
+
+
+def test_rows_a_longer_drawing_left_below_the_cursor_are_not_the_draft(tmp_path: Path) -> None:
+    from tide_runtime.pane_drafts import without_stale_rows
+
+    line = T7 + ' "the QR code opens the wrong tmux but I see episode-587 in the list but clearly the content'
+    typed = line + " and when I type, not working; bring online something that works, no PR g"
+    stale = " tmux but I see episode-587 in the list but clearly the content"
+    assert without_stale_rows(typed + stale, stale) == typed
+    assert without_stale_rows(typed + " and the words after", " and the words after") == typed + " and the words after"
+    store = _store(tmp_path, _draft("1ce75c2eba1a", line, "%61"))
+    rows = [P + typed[:70], typed[70:] + stale]
+    view = PaneView("mctgo-2612150328", 0, 0, "%61", "bash", "/a/src/Miadi-18", True, pane_pid=4100,
+                    cursor=(len(typed[70:]), 1))
+    observe(store, server_started=STARTED, panes={"%61": view}, now=10.0, prompt=PROMPT,
+            read_screen=lambda pane, lines: P + typed + stale + "\n", read_rows=lambda pane: "\n".join(rows),
+            session_id_of=lambda v: "", waiting_of=lambda pid: True)
+    assert [d.text for d in store.read()] == [typed]
