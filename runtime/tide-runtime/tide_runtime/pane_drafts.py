@@ -32,7 +32,11 @@ from Guillaume's draft 47c20735a816, Episode 548 PT1). A draft is in one of thes
   2026-10-31 a bin-scripts reload ran ``npm install -g`` in the foreground while readline kept
   Guillaume's 1170-character draft, and tide closed it as sent (found by the T2 seat). The draft
   waits until the prompt comes back, and what the prompt then shows decides.
-- cleared: the prompt is empty again and the draft did not run.
+- cleared: the prompt is empty again and the draft did not run. Words tide typed back into an agent's
+  box are cleared only by a person: when the box is empty and no key was pressed in that session since,
+  the draft stays ``parked`` and tide types it once more (``retype_lost``). At the restart of 2026-12-15
+  10:23 the box of Episode 587's companion lost its words within 34 s, with nobody attached, and they
+  were recorded as cleared (jgwill/Miadi#1300).
 - abandoned: its pane closed with the draft unsent.
 - restored: tmux started again and the restore typed it back, without Enter, at the prompt
   of the pane at the same address, created when the tmux save had missed it. The draft keeps
@@ -548,6 +552,7 @@ class Draft:
     agent_session_id: str = ""  # that agent's session: a restore types the words back into it
     declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
     box_shown: str = ""  # what the screen showed of a folded box when its whole text was read, "" for one read whole
+    lost_at: float = 0.0  # when words tide typed back left the box with nobody at its keys, on this tmux server
 
     @property
     def address(self) -> str:
@@ -1088,8 +1093,21 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
         if draft is None:
             return []
         sent = draft.agent_session_id and _same(last_user_prompt(draft.agent_session_id), draft.text)
+        if not sent and draft.restores and not key_pressed(view.pane_id, draft.changed_at):
+            if draft.reason == LOST:
+                return []  # said already: retype_lost types it once more
+            if draft.lost_at:
+                return [_lost_again(store, draft, now)]
+            draft.state, draft.reason, draft.lost_at = "parked", LOST, now
+            return [store.emit(draft, "parked", now)]
         return _close(store, draft, "sent" if sent else "cleared", now)
     events: list[dict] = []
+    if draft is not None and draft.reason == LOST:
+        if text == draft.text:
+            draft.reason = ""
+        else:  # the person writes something else there: both are kept
+            events.append(_lost_again(store, draft, now))
+            draft = None
     if draft is None:
         try:
             sid = agent_session_of(view)
@@ -1111,6 +1129,38 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
         draft.state, draft.reason = state, reason
         events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
     return events
+
+
+LOST = "its box lost the words and nobody pressed a key there: tide types them once more"
+LOST_AGAIN = "its box lost the words: they wait for the next restore"
+RETYPE_AFTER_SECONDS = 60.0  # the agent has finished starting by then, whatever emptied its box
+
+
+def _lost_again(store: "DraftStore", draft: "Draft", now: float) -> dict:
+    """Detach the draft from its pane, as ``unstarted`` does: the next restore, or ``tide drafts restore``,
+    types it back, and what the person writes in that box meanwhile is a draft of its own."""
+    draft.state, draft.reason = "parked", LOST_AGAIN
+    event = store.emit(draft, "parked", now)
+    draft.pane_id = ""
+    return event
+
+
+def key_pressed(pane_id: str, since: float) -> bool:
+    """Whether a person may have pressed a key in this pane's session since then: a client there now with
+    a later key than its own attaching, or one that came after then and left. True when tmux cannot say.
+    tmux counts whole seconds."""
+    try:
+        pane, attached, last = _tmux("display-message", "-p", "-t", pane_id,
+                                     "#{pane_id}\t#{session_attached}\t#{session_last_attached}").rstrip("\n").split("\t")
+        if pane != pane_id:
+            return True
+        if int(attached or 0):
+            clients = [[int(value or 0) for value in line.split("\t")] for line in
+                       _tmux("list-clients", "-t", pane_id, "-F", "#{client_activity}\t#{client_created}").splitlines()]
+            return not clients or any(key >= int(since) and key > came + 1 for key, came in clients)
+        return int(last or 0) >= int(since)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return True
 
 
 def _whole_box(view: PaneView, shown: str, words: str) -> str | None:
@@ -1659,7 +1709,7 @@ def observe(
                 events += _version(store, draft, now)
         if not only_pane:
             for draft in [*open_here.values(), *open_agent.values()]:
-                if draft.pane_id not in panes and draft.state in OPEN_STATES:
+                if draft.pane_id and draft.pane_id not in panes and draft.state in OPEN_STATES:
                     events += _close(store, draft, "abandoned", now, reason="its pane closed")
             for draft in drafts:
                 if draft.server_started < started and draft.state in OPEN_STATES \
@@ -1828,6 +1878,8 @@ def claim(store: DraftStore, draft_id: str, pane_id: str, server_started: float,
         for draft in drafts:
             if draft.id == draft_id:
                 before = (draft.server_started, draft.state)
+                if draft.server_started != server_started:
+                    draft.lost_at = 0.0
                 draft.server_started, draft.pane_id, draft.state, draft.seen_at = server_started, pane_id, "restoring", now
                 return before
     return None

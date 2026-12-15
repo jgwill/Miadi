@@ -41,6 +41,7 @@ from pathlib import Path
 from tide_runtime.audit import AuditLogger
 from tide_runtime import clock
 from tide_runtime.schedule import Schedule
+from tide_runtime import agent_restore
 from tide_runtime import draft_judge
 from tide_runtime import pane_drafts
 from tide_runtime.config import NavigatorConfig, load_config, save_config
@@ -367,6 +368,7 @@ class NavigatorDaemon:
                 if pane_drafts.wakes_context(events):
                     self._context_wake.set()
                 await asyncio.to_thread(pane_drafts.due, store, server_started=started)
+                await asyncio.to_thread(agent_restore.retype_lost, store, started)
             except Exception as error:
                 self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
             # Look again at the interval, or within a second of a hook touching the wake file.

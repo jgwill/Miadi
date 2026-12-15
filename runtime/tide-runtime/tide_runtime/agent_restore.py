@@ -93,8 +93,8 @@ from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION, SHELL_WAITS, shell_waiting  # noqa: F401
-from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
-                                      mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
+from tide_runtime.pane_drafts import (AGENT_BOXES, LOST, RETYPE_AFTER_SECONDS, Draft, DraftStore,
+                                      claim as claim_draft, dismiss as dismiss_draft, mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
                                       waiting)
 from tide_runtime.duties import Duty, DutyStore, briefing_for, enabled_here
 from tide_runtime.steering import Steer, last_steers, record_briefing
@@ -2093,6 +2093,15 @@ def restore_agent_drafts(
     for step in steps.values():
         record(step)
     return list(steps.values())
+
+
+def retype_lost(store: DraftStore, started: float, *, now: float | None = None, **kw: object) -> list[RestoreStep]:
+    """Type back, once, the words a restored box lost with nobody at its keys (``pane_drafts.LOST``,
+    jgwill/Miadi#1300). One look: an agent not ready, or a box that holds words, is left for the next."""
+    now = time.time() if now is None else now
+    lost = [draft for draft in store.read() if draft.box and draft.state == "parked" and draft.reason == LOST
+            and draft.server_started == started and now - draft.lost_at >= RETYPE_AFTER_SECONDS]
+    return restore_agent_drafts(store, started, lost, wait=0.0, **kw) if lost else []  # type: ignore[arg-type]
 
 
 def pane_address(pane_id: str) -> tuple[str, int, int]:

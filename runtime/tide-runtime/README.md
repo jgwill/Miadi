@@ -400,7 +400,10 @@ is `MIADI_ACCOUNT_PERSON` once the account is bound (`~/.miadi/person.env`), els
 of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
 the session when the tmux save missed it. A draft waits up to 120 s for a login shell still
 starting. Until the restore types it back, the old draft on the screen tmux restored is not
-read as a new draft (jgwill/Miadi#1285). The prompt is `user@host:path$ ` with optional `(env)`
+read as a new draft (jgwill/Miadi#1285). Words typed back into an agent's box are cleared only by a
+person: when the box is empty and nobody pressed a key in that session since, tide keeps them, types
+them once more a minute later, and leaves them for the next restore if they go again
+(jgwill/Miadi#1300). The prompt is `user@host:path$ ` with optional `(env)`
 prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
 
 The drafting session is on the team its `mctgo` line names. When the line names a team and the

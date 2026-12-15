@@ -912,6 +912,83 @@ def test_after_its_agent_is_back_the_box_gets_the_words_without_enter(tmp_path) 
     assert steps[0].done == "skipped: its agent did not come back with an input box"
 
 
+def _typed_back(tmp_path, words: str = "my unsent question") -> tuple[DraftStore, float]:
+    """A store whose one draft a restore typed into the box of %9, on the server started at the float."""
+    from tide_runtime.pane_drafts import mark_restored
+
+    store, later = DraftStore(tmp_path), STARTED + 500
+    _observe(store, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: words, agent_session_of=lambda view: "agent-sid")
+    mark_restored(store, [(store.read()[0].id, "%9", "t1-x", 0, 0)], later, now=later + 10)
+    return store, later
+
+
+def test_words_typed_back_that_leave_the_box_with_nobody_at_its_keys_are_typed_once_more(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+    from tide_runtime.agent_restore import retype_lost
+
+    # gaia, 2026-12-15 10:27: typed back at :25, gone at :59, no client attached, recorded as cleared.
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "You were cut off")
+    monkeypatch.setattr(module, "key_pressed", lambda pane, since: False)
+    store, later = _typed_back(tmp_path)
+    boxes = {"%9": ""}
+    look = lambda now: observe(store, now=now, server_started=later, panes={"%9": _claude("%9")}, prompt=PROMPT,
+                               read_screen=lambda pane, lines: "", read_box=lambda pane: boxes[pane],
+                               agent_session_of=lambda view: "agent-sid")
+    pane, typed = PaneNow("t1-x", 0, 0, "%9", "claude", "/w"), []
+    kw = dict(agents=lambda started: [(pane, "agent-sid")], read_box=lambda pane_id: boxes[pane_id],
+              type_text=lambda p, t: typed.append(t), sleep=lambda s: None)
+    assert [(e["event_type"], e["payload"]["reason"]) for e in look(later + 44)] == [("tide.draft.parked", module.LOST)]
+    assert look(later + 46) == []
+    assert retype_lost(store, later, now=later + 60, **kw) == [] and typed == []  # the agent may still be starting
+    assert [s.done for s in retype_lost(store, later, now=later + 110, **kw)] == ["typed: agent draft"]
+    assert typed == ["my unsent question"] and store.read()[0].state == "restored"
+    # Lost a second time: kept for the next restore, and the box is free for what the person writes next.
+    assert [e["payload"]["reason"] for e in look(later + 200)] == [module.LOST_AGAIN]
+    assert retype_lost(store, later, now=later + 400, **kw) == [] and len(typed) == 1
+    boxes["%9"] = "something new"
+    look(later + 500)
+    assert [(d.text, d.state) for d in store.read()] == [("my unsent question", "parked"), ("something new", "parked")]
+    assert "my unsent question" in [d.text for d in waiting(store, later)]
+
+
+def test_words_typed_back_are_cleared_by_a_person_and_kept_beside_what_they_write_instead(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "")
+    pressed = {"%9": True}
+    monkeypatch.setattr(module, "key_pressed", lambda pane, since: pressed[pane])
+    look = lambda store, later, box: observe(
+        store, now=later + 44, server_started=later, panes={"%9": _claude("%9")}, prompt=PROMPT,
+        read_screen=lambda pane, lines: "", read_box=lambda pane: box, agent_session_of=lambda view: "agent-sid")
+    store, later = _typed_back(tmp_path / "a")
+    assert [e["event_type"] for e in look(store, later, "")] == ["tide.draft.cleared"]
+    store, later = _typed_back(tmp_path / "b")
+    pressed["%9"] = False
+    look(store, later, "")
+    look(store, later, "another question")
+    assert [(d.text, d.pane_id) for d in store.read()] == [("my unsent question", ""), ("another question", "%9")]
+    store, later = _typed_back(tmp_path / "c")
+    look(store, later, "")
+    look(store, later, "my unsent question")  # back on the screen by itself: nothing to type
+    assert [d.reason for d in store.read()] == [""]
+
+
+def test_a_key_counts_when_a_client_pressed_one_since_or_came_and_left(monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+
+    def tmux(sessions: str, clients: str = ""):
+        return lambda *args, **kw: sessions if args[0] == "display-message" else clients
+
+    for sessions, clients, pressed in [
+            ("0\t\n", "", False), ("0\t90\n", "", False), ("0\t120\n", "", True),
+            ("1\t90\n", "95\t90\n", False), ("1\t90\n", "95\t90\n130\t90\n", True), ("1\t90\n", "", True),
+            ("1\t120\n", "120\t120\n", False)]:  # opened the session to look, and pressed nothing
+        monkeypatch.setattr(module, "_tmux", tmux("%9\t" + sessions, clients))
+        assert module.key_pressed("%9", 100.7) is pressed, (sessions, clients)
+    monkeypatch.setattr(module, "_tmux", tmux("\t\t\n"))  # what tmux answers for a pane that is gone
+    assert module.key_pressed("%9", 100.7) is True
+
+
 # ---------------------------------------------------------------------------
 # A draft holds an intention: every send completes the line (2026-11-13)
 # ---------------------------------------------------------------------------
