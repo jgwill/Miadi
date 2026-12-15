@@ -35,7 +35,7 @@ export default async function ReviewListPage({
     : "recent"
 
   const [reviews, requestHeaders] = await Promise.all([
-    listReviews(10000, 0, sort),
+    listReviews(10000, 0, sort, false),
     headers(),
   ])
   const baseUrl = getBaseUrl(requestHeaders)

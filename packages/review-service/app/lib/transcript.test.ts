@@ -4,7 +4,8 @@ import { DIGEST_MISMATCH, parseTranscriptProvenance, transcriptDigest, transcrip
 
 const mocks = vi.hoisted(() => ({ sql: vi.fn(), getReview: vi.fn(), generateText: vi.fn(), checkToken: vi.fn() }))
 vi.mock("./db", () => ({ sql: mocks.sql }))
-vi.mock("./reviews-store", () => ({ getReview: mocks.getReview, getVersions: vi.fn(async () => []), getVersion: vi.fn(async () => ({ version: 1 })), deleteReview: vi.fn() }))
+vi.mock("./reviews-store", () => ({ getReview: mocks.getReview, getLatestVersion: vi.fn(async () => null), getVersions: vi.fn(async () => []), getVersion: vi.fn(async () => ({ version: 1 })), deleteReview: vi.fn() }))
+vi.mock("./review-visibility", () => ({ mayReadReview: async () => true }))
 vi.mock("./review", () => ({ googleProvider: () => () => ({}), REVIEW_MODEL: "existing-model" }))
 vi.mock("ai", () => ({ generateText: mocks.generateText }))
 vi.mock("./auth-token", () => ({ checkToken: mocks.checkToken }))

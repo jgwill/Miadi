@@ -11,6 +11,7 @@ import { searchReviews } from "@/lib/review-search"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { ensureDiverSchema } from "@/lib/diver"
 import { ensureWorkflowSchema } from "@/lib/workflow"
+import { typedInfo } from "@/lib/typed-review"
 
 export const metadata = {
   title: "Review Manager | Miadi",
@@ -55,6 +56,7 @@ export default async function ReviewManagePage({
   const requested = query.selected ? await getReview(query.selected) : null
   const selected = requested ?? listItems[0] ?? null
   const latest = selected ? await getLatestVersion(selected.id) : null
+  const typed = typedInfo(latest?.data)
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -95,6 +97,7 @@ export default async function ReviewManagePage({
                     title={review.title ?? "Untitled review"}
                     subtitle={review.video_id ?? review.id}
                     version={review.latest_version}
+                    type={review.review_type}
                     active={review.id === selected?.id}
                     updatedAt={review.updated_at}
                     searchQuery={searchTerm || undefined}
@@ -109,6 +112,15 @@ export default async function ReviewManagePage({
             </aside>
 
         {selected ? (
+          typed ? (
+            <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 text-center">
+              <h2 className="font-serif text-xl font-semibold">Factory-authored review</h2>
+              <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+                This review is written by the factory from its subject. Edit it there.
+              </p>
+              {typed.edit_url && <a className="text-sm text-primary underline underline-offset-4" href={typed.edit_url} target="_blank" rel="noreferrer">Open the subject in the factory</a>}
+            </section>
+          ) : (
           <ReviewManagerEditor
             key={selected.id}
             id={selected.id}
@@ -123,7 +135,8 @@ export default async function ReviewManagePage({
               initialSpeakers={selected.transcript_speakers}
               controls={<ReviewOwnerControls review={selected} manage />}
               />
-            ) : (
+          )
+        ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">
                 <BookOpen className="size-8 text-muted-foreground" aria-hidden="true" />
                 <div>

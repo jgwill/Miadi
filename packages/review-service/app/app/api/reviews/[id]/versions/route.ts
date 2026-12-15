@@ -3,7 +3,8 @@ import { announceReviewCreated } from "@/lib/review-events"
 import { parseReviewSource, type ReviewSource } from "@/lib/review-source"
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
-import { getReview, generateAndStoreVersion } from "@/lib/reviews-store"
+import { getLatestVersion, getReview, generateAndStoreVersion } from "@/lib/reviews-store"
+import { typedRefusal } from "@/lib/typed-review"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
@@ -23,6 +24,8 @@ export async function POST(
   if (!review) {
     return Response.json({ error: "Review not found." }, { status: 404 })
   }
+  const refusal = typedRefusal((await getLatestVersion(id))?.data)
+  if (refusal) return Response.json(refusal, { status: 409 })
 
   let transcript: string | undefined
   let source: ReviewSource | undefined

@@ -17,6 +17,7 @@ import {
   updateReviewVideo,
 } from "@/lib/reviews-store"
 import { extractFirstLineTitle, extractMarkdownTitle } from "@/lib/manual-import"
+import { typedRefusal } from "@/lib/typed-review"
 import { parseVideoId, findVideoIdInText, shortUrl } from "@/lib/youtube"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { attachTranscript } from "@/lib/transcript"
@@ -78,6 +79,11 @@ export async function createReview(formData: FormData) {
 
   if (!videoId) {
     redirect("/review/manage?error=missing-video")
+  }
+  const existingReview = await findReviewByVideoId(videoId)
+  const existingVersion = existingReview ? await getLatestVersion(existingReview.id) : null
+  if (typedRefusal(existingVersion?.data)) {
+    redirect(`/review/manage?selected=${existingReview!.id}&error=typed-review`)
   }
 
   // First line is the title by convention; fall back to any H1, then a default.
@@ -146,20 +152,21 @@ export async function saveReviewEdit(formData: FormData) {
   // Don't create an identical version. If neither the markdown nor the title
   // differ from the current latest version, skip the insert.
   const latest = await getLatestVersion(id)
+  const typedBlock = typedRefusal(latest?.data)
+  if (typedBlock) redirect(`/review/manage?selected=${id}&error=typed-review`)
   const contentUnchanged =
     !!latest &&
     latest.markdown.trim() === markdown.trim() &&
     (latest.title ?? "").trim() === title.trim()
 
-  // Content identical and no URL change -> truly nothing to do.
+  // Content identical and no URL change means there is nothing to save.
   if (contentUnchanged && !newVideoUrl) {
     redirect(
       `/review/manage?selected=${id}&unchanged=${latest!.version}${fullscreenQuery}#editor`,
     )
   }
 
-  // Content identical but the source URL was corrected -> update the row only,
-  // without spending a new version on a metadata-only fix.
+  // A corrected source URL is metadata-only; do not spend a version on it.
   if (contentUnchanged && newVideoUrl && newVideoId) {
     await updateReviewVideo(id, newVideoUrl, newVideoId)
     revalidatePath("/review/manage")
@@ -227,6 +234,13 @@ export async function saveReviewEditInline(formData: FormData): Promise<InlineSa
   }
 
   const latest = await getLatestVersion(id)
+  const typedBlock = typedRefusal(latest?.data)
+  if (typedBlock) {
+    return {
+      tone: "error",
+      message: `${typedBlock.error} ${typedBlock.edit_url ?? ""}`.trim(),
+    }
+  }
   const contentUnchanged =
     !!latest &&
     latest.markdown.trim() === markdown.trim() &&

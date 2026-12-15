@@ -19,7 +19,7 @@ function getBaseUrl(requestHeaders: Headers) {
 }
 
 export default async function ReviewIndexPage() {
-  const [reviews, requestHeaders] = await Promise.all([listReviews(10000), headers()])
+  const [reviews, requestHeaders] = await Promise.all([listReviews(10000, 0, "recent", false), headers()])
   const baseUrl = getBaseUrl(requestHeaders)
 
   return (

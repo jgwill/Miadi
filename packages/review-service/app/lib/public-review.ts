@@ -1,6 +1,8 @@
 import { getReview, getVersions } from "@/lib/reviews-store"
 import type { ReviewRow, ReviewVersionRow } from "@/lib/db"
 import { parseTranscript, transcriptLabels } from "@/lib/transcript-parser"
+import { mayReadReview } from "@/lib/review-visibility"
+import { typedInfo } from "@/lib/typed-review"
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -29,6 +31,10 @@ export async function resolvePublicReview(
   const versions = await getVersions(id)
   if (versions.length === 0) return null
 
+  // Visibility belongs to the latest version, even when a caller asks for an
+  // earlier version URL. Never let version selection bypass a private review.
+  if (!(await mayReadReview(versions[0].data))) return null
+
   const requested = Number(requestedVersion)
   const current =
     versions.find((ver) => ver.version === requested) ?? versions[0]
@@ -40,7 +46,14 @@ export async function resolvePublicReview(
  * Canonical JSON representation of a review for agents and API consumers.
  */
 export function buildReviewJson({ review, versions, current }: ResolvedPublicReview) {
+  const typed = typedInfo(versions[0]?.data)
   return {
+    type: typed?.type ?? null,
+    subject: typed?.subject ?? null,
+    subject_revision: typed?.subject_revision ?? null,
+    visibility: typed?.visibility ?? null,
+    template: typed?.template ?? null,
+    edit_url: typed?.edit_url ?? null,
     id: review.id,
     title: current.title ?? review.title ?? "Untitled review",
     video_id: review.video_id,

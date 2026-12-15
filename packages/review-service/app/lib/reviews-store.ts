@@ -92,6 +92,7 @@ export async function listFeedReviews(kind: string | null, full: boolean) {
     FROM reviews r
     LEFT JOIN review_versions v ON v.review_id = r.id AND v.version = r.latest_version
     WHERE (${kind}::text IS NULL OR r.kind = ${kind})
+      AND v.data->>'type' IS NULL
     ORDER BY r.created_at DESC, r.id DESC
     LIMIT ${full ? null : 10}
   `) as { id: string; kind: string | null; channel: string | null; created_at: string; title: string; opening: string | null }[]
@@ -101,6 +102,7 @@ export async function listReviews(
   limit = 20,
   offset = 0,
   sort: ReviewSort = "recent",
+  includeTyped = true,
 ) {
   // The SELECT is identical across sorts; only ORDER BY differs. We branch on a
   // fixed whitelist of sort values so no user input is ever interpolated into
@@ -109,9 +111,10 @@ export async function listReviews(
     return (await sql`
     SELECT r.id, r.video_url, r.video_id,
     COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
-    r.channel, r.latest_version, r.created_at, r.updated_at
+    r.channel, r.latest_version, latest.data->>'type' AS review_type, r.created_at, r.updated_at
     FROM reviews r
     LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
+    WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
     ORDER BY r.created_at DESC
     LIMIT ${limit} OFFSET ${offset}
     `) as ReviewRow[]
@@ -121,9 +124,10 @@ export async function listReviews(
     return (await sql`
     SELECT r.id, r.video_url, r.video_id,
     COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
-    r.channel, r.latest_version, r.created_at, r.updated_at
+    r.channel, r.latest_version, latest.data->>'type' AS review_type, r.created_at, r.updated_at
     FROM reviews r
     LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
+    WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
     ORDER BY r.created_at ASC
     LIMIT ${limit} OFFSET ${offset}
     `) as ReviewRow[]
@@ -132,9 +136,10 @@ export async function listReviews(
   return (await sql`
   SELECT r.id, r.video_url, r.video_id,
   COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
-  r.channel, r.latest_version, r.created_at, r.updated_at
+  r.channel, r.latest_version, latest.data->>'type' AS review_type, r.created_at, r.updated_at
   FROM reviews r
   LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
+  WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
   ORDER BY r.updated_at DESC
   LIMIT ${limit} OFFSET ${offset}
   `) as ReviewRow[]
@@ -168,7 +173,7 @@ export async function searchReviewsInDb(
         NULLIF(BTRIM(latest.data->>'title'), ''),
         'Untitled review'
       ) AS title,
-      r.channel, r.latest_version, r.created_at, r.updated_at,
+      r.channel, r.latest_version, latest.data->>'type' AS review_type, r.created_at, r.updated_at,
       CASE WHEN r.id::text ILIKE ${pattern} THEN 'id' ELSE 'keyword' END AS matched_on
     FROM reviews r
     LEFT JOIN review_versions latest

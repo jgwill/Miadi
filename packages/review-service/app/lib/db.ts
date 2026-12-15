@@ -6,7 +6,7 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless"
 // on the first query at runtime.
 let _sql: NeonQueryFunction<false, false> | null = null
 
-function getSql(): NeonQueryFunction<false, false> {
+export function getSql(): NeonQueryFunction<false, false> {
   if (!_sql) {
     const url = process.env.DATABASE_URL
     if (!url) throw new Error("DATABASE_URL is not set")
@@ -30,6 +30,7 @@ export type ReviewRow = {
   title: string | null
   channel: string | null
   latest_version: number
+  review_type?: string | null
   created_at: string
   updated_at: string
   /** Only populated by queries that SELECT * (not by list/search). */

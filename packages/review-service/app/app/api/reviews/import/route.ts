@@ -3,7 +3,8 @@ import { announceReviewCreated } from "@/lib/review-events"
 import { checkToken } from "@/lib/auth-token"
 import { extractMarkdownTitle, isNonEmptyMarkdown, MANUAL_IMPORT_MODEL } from "@/lib/manual-import"
 import { getOrigin, reviewPath } from "@/lib/public-url"
-import { importMarkdownVersion } from "@/lib/reviews-store"
+import { findReviewByVideoId, getLatestVersion, importMarkdownVersion } from "@/lib/reviews-store"
+import { typedRefusal } from "@/lib/typed-review"
 import { fetchVideoMeta, parseVideoId } from "@/lib/youtube"
 
 export const runtime = "nodejs"
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
   }
 
   try {
+    const existing = await findReviewByVideoId(videoId)
+    const refusal = existing ? typedRefusal((await getLatestVersion(existing.id))?.data) : null
+    if (refusal) return Response.json(refusal, { status: 409 })
+
     const metadata = await fetchVideoMeta(videoId)
     const title = extractMarkdownTitle(markdown) || metadata?.title || "Manual review"
     const { review, version } = await importMarkdownVersion({

@@ -10,6 +10,7 @@ type ReviewManagerListItemProps = {
   title: string
   subtitle: string
   version: number
+  type?: string | null
   active: boolean
   /** ISO string / Date of the review's last modification. Drives the shown time. */
   updatedAt?: string | Date | null
@@ -42,6 +43,7 @@ export function ReviewManagerListItem({
   title,
   subtitle,
   version,
+  type,
   active,
   updatedAt,
   searchQuery,
@@ -69,6 +71,7 @@ export function ReviewManagerListItem({
         <span className="block truncate font-serif text-sm font-semibold">
           {title}
         </span>
+        {type && <span className="mt-1 w-fit rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{type}</span>}
         <span className="mt-1 block truncate font-mono text-xs">{subtitle}</span>
         <span className="mt-1 flex items-center gap-2 font-mono text-xs">
           <span>v{version}</span>

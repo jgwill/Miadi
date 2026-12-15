@@ -1,5 +1,6 @@
 import { transcriptMetadata } from "@/lib/transcript-metadata"
-import { getReview } from "@/lib/reviews-store"
+import { getLatestVersion, getReview } from "@/lib/reviews-store"
+import { mayReadReview } from "@/lib/review-visibility"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,10 @@ export async function GET(
 
   const review = await getReview(id)
   if (!review) {
+    return new Response("Review not found.", { status: 404, headers })
+  }
+  const latest = await getLatestVersion(id)
+  if (!(await mayReadReview(latest?.data))) {
     return new Response("Review not found.", { status: 404, headers })
   }
 

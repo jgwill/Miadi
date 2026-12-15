@@ -24,6 +24,8 @@ import { OptionsDisclosure } from "@/components/ui/options-disclosure"
 import { SlidersHorizontal } from "lucide-react"
 import { transcriptProvenanceLine } from "@/lib/transcript-metadata"
 import { stripMarkdownComments } from "@/lib/markdown-comments"
+import { mayReadReview } from "@/lib/review-visibility"
+import { typedInfo } from "@/lib/typed-review"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -267,6 +269,11 @@ export async function generateMetadata({
   if (!UUID_RE.test(id)) return { title: "Review not found — Miadi Review" }
   const review = await getReview(id)
   if (!review) return { title: "Review not found — Miadi Review" }
+  const versions = await getVersions(id)
+  const latest = versions[0]
+  if (latest && !(await mayReadReview(latest.data))) {
+    return { title: "Review not found — Miadi Review", robots: { index: false, follow: false } }
+  }
   return {
     title: `${review.title ?? "Review"} — Miadi Review`,
     description: review.title
@@ -317,6 +324,8 @@ export default async function ReviewPage({
     </a>
   )
   const versions = await getVersions(id)
+  const typed = typedInfo(versions[0]?.data)
+  if (typed && !(await mayReadReview(versions[0].data))) notFound()
   if (versions.length === 0) {
     return (
       <div className="miadi-reader mr-auto-dark">
@@ -391,7 +400,7 @@ export default async function ReviewPage({
       <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
       <div className="miadi-wrap">
         <ReviewReaderToolbar id={review.id} videoId={review.video_id} hasTranscript={Boolean(review.transcript)} markdown={current.markdown} canEdit={hasPortalSession} />
-        <p className="miadi-eyebrow">Miadi Review</p>
+        <p className="miadi-eyebrow">{typed ? `${typed.type} review` : "Miadi Review"}</p>
         <h1 className="miadi-title text-balance">
           {current.title ?? review.title ?? "Untitled review"}
         </h1>
@@ -408,6 +417,12 @@ export default async function ReviewPage({
           ) : null}
         </p>
 
+        {typed ? (
+          <p className="miadi-meta">
+            Written by the Miadi Factory from its subject, revision {typed.subject_revision}
+            {" · "}{formatDate(current.created_at)}
+          </p>
+        ) : null}
         {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
         {hasPortalSession && (
           <div className="reader-options">
@@ -455,6 +470,11 @@ export default async function ReviewPage({
             {body}
           </ReactMarkdown>
         </article>
+        {typed?.edit_url ? (
+          <p className="miadi-footer">
+            To correct or add to it, <a href={typed.edit_url} target="_blank" rel="noreferrer">open the walk in the factory</a>.
+          </p>
+        ) : null}
 
         <footer className="miadi-footer">
           review id: <span>{review.id}</span>

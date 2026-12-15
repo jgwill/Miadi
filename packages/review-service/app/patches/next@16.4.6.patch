@@ -1,0 +1,31 @@
+diff --git a/dist/client/components/use-action-queue.js b/dist/client/components/use-action-queue.js
+--- a/dist/client/components/use-action-queue.js
++++ b/dist/client/components/use-action-queue.js
+@@ -51,5 +51,10 @@
+ function dispatchAppRouterAction(action) {
+     if (dispatch === null) {
++        // A server update can arrive on the dev socket before the first router render.
++        if (process.env.NODE_ENV === 'development' && action.type === _routerreducertypes.ACTION_HMR_REFRESH) {
++            window.location.reload();
++            return;
++        }
+         throw new Error('Internal Next.js error: Router action dispatched before initialization.');
+     }
+     dispatch(action);
+diff --git a/dist/esm/client/components/use-action-queue.js b/dist/esm/client/components/use-action-queue.js
+--- a/dist/esm/client/components/use-action-queue.js
++++ b/dist/esm/client/components/use-action-queue.js
+@@ -3,1 +3,1 @@
+-import { ACTION_REFRESH } from './router-reducer/router-reducer-types';
++import { ACTION_HMR_REFRESH, ACTION_REFRESH } from './router-reducer/router-reducer-types';
+@@ -25,5 +25,10 @@
+ export function dispatchAppRouterAction(action) {
+     if (dispatch === null) {
++        // A server update can arrive on the dev socket before the first router render.
++        if (process.env.NODE_ENV === 'development' && action.type === ACTION_HMR_REFRESH) {
++            window.location.reload();
++            return;
++        }
+         throw new Error('Internal Next.js error: Router action dispatched before initialization.');
+     }
+     dispatch(action);
