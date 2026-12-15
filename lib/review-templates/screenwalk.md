@@ -1,4 +1,4 @@
-{{! review template: screenwalk, version 1 }}
+{{! review template: screenwalk, version 2 }}
 {{! Filled by the factory from the walk's registration (lib/screenwalk-review.ts). Read first on a Kobo: no colour, no table, no click needed. Every value is plain text. The page names no revision, so a write that changes nothing a reader sees leaves the review unchanged; the review service shows the revision above the page. }}
 # {{title}}
 
@@ -56,4 +56,4 @@ Note ({{kind}}): {{text}}
 {{/notices}}
 Where this comes from: the registration of {{subject}}, written by {{registered.by}} and read through {{read_by_words}}. {{counts.checked}} of {{counts.items}} items are checked against the video by a person. {{#coverage}}{{coverage.label}}. {{/coverage}}Transcript: {{transcript_words}}.
 
-To correct or add to it, open the walk in the factory: {{page_url}}
+What happens next: the factory rewrites this page each time the walk's registration changes, and the earlier versions stay readable here. The work on what the walk revealed starts from the next act above.
