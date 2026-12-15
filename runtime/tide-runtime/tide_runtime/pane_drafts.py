@@ -547,6 +547,7 @@ class Draft:
     box: str = ""  # the agent whose input box holds it ("claude"), "" for a shell prompt
     agent_session_id: str = ""  # that agent's session: a restore types the words back into it
     declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
+    box_shown: str = ""  # what the screen showed of a folded box when its whole text was read, "" for one read whole
 
     @property
     def address(self) -> str:
@@ -895,6 +896,7 @@ AGENT_BOXES = {"claude"}  # foreground commands whose input box tide reads
 _RULE = re.compile(r"[─━]{10,}")
 _SGR = re.compile(r"\x1b\[([0-9;:]*)m")
 _PASTED = re.compile(r"\[Pasted text #\d+")
+_MORE_ROWS = re.compile(r"[↑↓] \d+ more")  # in the rule over or under a box with rows out of sight
 
 
 def _undimmed(line: str) -> str:
@@ -943,19 +945,55 @@ def _unwrapped(rows: list[str], width: int) -> str:
     return text
 
 
-def agent_box(screen: str) -> str | None:
-    """The text in Claude Code's input box, from ``capture-pane -e -J``: "" for an empty box, None
-    when no input box is on the screen (a menu, a dialog) or its words are not readable (a paste
-    shown as "[Pasted text #1 …]").
-
-    The box is the region between the last two horizontal rules; its first row opens with ``❯``
-    and a no-break space, which is how Claude Code draws the input and not a menu's selection."""
+def _box_rows(screen: str) -> tuple[list[str], str, str] | None:
+    """The rows of Claude Code's input box and the rules over and under it, or None when there is none."""
     lines = screen.split("\n")
     plain = [_SGR.sub("", line) for line in lines]
     rules = [index for index, line in enumerate(plain) if _RULE.search(line)]
     if len(rules) < 2 or rules[-1] - rules[-2] < 2:
         return None
     region = [_undimmed(line) for line in lines[rules[-2] + 1:rules[-1]]]
+    return region, plain[rules[-2]].rstrip(), plain[rules[-1]].rstrip()
+
+
+def folded_box(screen: str) -> tuple[str, str] | None:
+    """A box whose screen shows only part of what it holds: a paste folded into "[Pasted text #1 +44 lines]",
+    or rows scrolled out of sight ("↑ 30 more" in the rule over it). Returns all that is shown, which changes
+    when the box does, and the rows alone. None for any other screen."""
+    found = _box_rows(screen)
+    if found is None:
+        return None
+    region, over, under = found
+    scrolled = [match.group() for match in (_MORE_ROWS.search(over), _MORE_ROWS.search(under)) if match]
+    begins = region[0].lstrip(" ").startswith("❯\xa0")
+    if not begins and not (scrolled and scrolled[0].startswith("↑") and region[0].startswith("  ")):
+        return None
+    if any(row.rstrip() and not row.startswith("  ") for row in region[1:]):
+        return None
+    words = "\n".join([region[0].lstrip(" ")[2:] if begins else region[0][2:], *(row[2:] for row in region[1:])])
+    words = words.replace("\xa0", " ").rstrip()
+    if not scrolled and not _PASTED.search(words):
+        return None
+    return "\n".join([*scrolled, words]), words
+
+
+def read_folded_box(pane_id: str) -> tuple[str, str] | None:
+    return folded_box(capture_styled(pane_id))
+
+
+def agent_box(screen: str) -> str | None:
+    """The text in Claude Code's input box, from ``capture-pane -e -J``: "" for an empty box, None
+    when no input box is on the screen (a menu, a dialog) or it shows only part of its words
+    (``folded_box``).
+
+    The box is the region between the last two horizontal rules; its first row opens with ``❯``
+    and a no-break space, which is how Claude Code draws the input and not a menu's selection."""
+    found = _box_rows(screen)
+    if found is None:
+        return None
+    region, over, under = found
+    if _MORE_ROWS.search(over) or _MORE_ROWS.search(under):
+        return None  # rows out of sight: what shows is not what the box holds
     first = region[0].lstrip(" ")
     if not first.startswith("❯\xa0") and first.rstrip() != "❯":
         return None
@@ -967,7 +1005,7 @@ def agent_box(screen: str) -> str | None:
         return None
     rows = [first[2:]] + [row[2:] if row.startswith("  ") else row.lstrip(" ") for row in region[1:]]
     text = _unwrapped([row.replace("\xa0", " ").rstrip() for row in rows],
-                      _cells(plain[rules[-1]].rstrip()) - BOX_MARGIN).strip("\n").rstrip()
+                      _cells(under) - BOX_MARGIN).strip("\n").rstrip()
     if _PASTED.search(text):
         return None
     return text
@@ -1026,14 +1064,26 @@ def _agent_session_reader(server_started: float) -> Callable[[PaneView], str]:
 
 def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, draft: "Draft | None",
                  started: float, now: float, idle: float, read_box: Callable[[str], str | None],
-                 agent_session_of: Callable[[PaneView], str]) -> list[dict]:
+                 agent_session_of: Callable[[PaneView], str],
+                 read_folded: Callable[[str], tuple[str, str] | None] = lambda pane_id: None,
+                 read_whole: Callable[[PaneView, str, str], str | None] = lambda view, shown, words: None,
+                 ) -> list[dict]:
     """One look at an agent's input box: open, change, park or close its draft. Never a version."""
+    folded = None
     try:
         text = read_box(view.pane_id)
+        if text is None:
+            folded = read_folded(view.pane_id)
+            if folded is None:
+                return []  # no box to read now: a menu, a dialog
+            if draft is not None and draft.box_shown == folded[0]:
+                text = draft.text  # its whole text was read while it looked the same
+            else:
+                text = read_whole(view, *folded)
+                if not text:
+                    return []  # not yet, or an agent tide's editor is not in: what is known stays
     except (OSError, RuntimeError, subprocess.SubprocessError):
         return []
-    if text is None:
-        return []  # no box to read now: a menu, a dialog, a paste placeholder
     if not text.strip():
         if draft is None:
             return []
@@ -1053,6 +1103,7 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
         events.append(store.emit(draft, "opened", now))
     elif text != draft.text:
         draft.text, draft.changed_at = text, now
+    draft.box_shown = folded[0] if folded else ""
     draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
     draft.in_view, draft.seen_at = view.in_view, now
     state, reason = _state(draft, now, idle)
@@ -1060,6 +1111,14 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
         draft.state, draft.reason = state, reason
         events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
     return events
+
+
+def _whole_box(view: PaneView, shown: str, words: str) -> str | None:
+    """The whole text of a folded box, handed over by the agent itself (box_editor)."""
+    from tide_runtime.box_editor import read_whole
+    from tide_runtime.pane_agents import find_agent_pid, process_children
+
+    return read_whole(view.pane_id, shown, words, agent_pid=find_agent_pid(view.pane_pid, process_children()), tmux=_tmux)
 
 
 def _same(a: str | None, b: str) -> bool:
@@ -1480,6 +1539,8 @@ def observe(
     declare_team: Callable[[str, str, str], None] = declare_session_team,
     waiting_of: Callable[[int], bool] | None = None,
     read_rows: Callable[[str], str] | None = None,
+    read_folded: Callable[[str], tuple[str, str] | None] | None = None,
+    read_whole: Callable[[PaneView, str, str], str | None] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -1491,6 +1552,8 @@ def observe(
     started = tmux_server_started() if server_started is None else server_started
     panes = list_panes(focus_for(store, started)) if panes is None else panes
     prompt = prompt or prompt_pattern()
+    if read_folded is None:
+        read_folded = read_folded_box if read_box is None else lambda pane_id: None
     read_box = read_box or read_agent_box
     waiting_of = waiting_of or shell_waiting
     read_rows = read_rows or (lambda pane_id: _tmux("capture-pane", "-p", "-t", pane_id))
@@ -1523,7 +1586,8 @@ def observe(
                 continue  # the restore is typing it back into the agent's box
             if view.command in AGENT_BOXES:
                 events += _observe_box(store, drafts, view, boxed, started, now, idle, read_box,
-                                       agent_session_of or _agent_session_reader(started))
+                                       agent_session_of or _agent_session_reader(started),
+                                       read_folded, read_whole or _whole_box)
                 continue
             if boxed:  # the agent left the pane, and its input box with it
                 events += _close(store, boxed, "abandoned", now, reason="its agent exited")

@@ -323,7 +323,15 @@ comes back as soon as its pane is back and its login shell waits at its prompt. 
 hook's `tide agents restore` then skips them and brings back the rest. The lead pass writes
 `restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287). The words a
 person had left unsent in the input box of one of these agents are typed back as soon as its box shows,
-in pieces and with Ctrl-J for a newline, so they can go on writing them. A Mia companion that had
+in pieces and with Ctrl-J for a newline, so they can go on writing them.
+
+Claude Code shows a paste as `[Pasted text #1 +44 lines]` and keeps its words in memory, and it scrolls a
+box of more rows than fit. `tide agents box-editor on`, run once per account, lets tide save the whole text:
+it names a small editor of tide's in Claude Code's user settings (`env.VISUAL`), and tide asks the agent for
+the box through it, with Ctrl-G, once the box has been still for a few seconds. The box stays as it was, and
+the person's own Ctrl-G still opens their editor. It counts for agents started after it, and a restart then
+types the full text back in place of the placeholder. An attached image is not saved. `off` puts the
+settings back (jgwill/Miadi#1287, Episode 587). A Mia companion that had
 answered and was waiting for a take comes back silent, whatever else it left running; one cut in the
 middle of a reply is told to continue (jgwill/Miadi#1207).
 

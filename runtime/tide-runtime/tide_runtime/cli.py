@@ -720,6 +720,35 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
         raise click.ClickException(str(error))
 
 
+@agents.command("box-editor")
+@click.argument("switch", type=click.Choice(["on", "off", "status"]), default="status")
+def agents_box_editor(switch: str) -> None:
+    """Let tide save the whole text of an agent's input box: a paste Claude Code shows as "[Pasted text #1]", a
+    text longer than the box. A restart types it back in full.
+
+    `on` names an editor of tide's in Claude Code's user settings (env VISUAL). tide asks the agent for the box's
+    text through it, with Ctrl-G. Your own Ctrl-G still opens your editor. It counts for the agents started
+    after it. `off` puts the settings back."""
+    from datetime import datetime
+
+    from tide_runtime import box_editor
+
+    if switch == "on":
+        try:
+            box_editor.turn_on()
+        except (OSError, ValueError) as error:
+            raise click.ClickException(str(error))
+    elif switch == "off" and box_editor.turn_off():
+        click.echo(f"{box_editor.settings_file()}: the editor is taken out")
+        return
+    since = box_editor.on_since()
+    if since is None:
+        click.echo("off: a paste folded in an agent's box is not saved. `tide agents box-editor on` turns it on")
+        return
+    click.echo(f"on since {datetime.fromtimestamp(since):%Y-%m-%d %H:%M}, for the agents started after that "
+               f"({box_editor.settings_file()} names {box_editor.editor_dir() / 'editor.sh'})")
+
+
 @agents.group("duty")
 def agents_duty() -> None:
     """Standing duties: sessions that hold a function of the factory (the mail watch) and come back

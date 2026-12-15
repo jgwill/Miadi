@@ -1987,6 +1987,7 @@ def agents_now(started: float, *, commands: set[str] | None = AGENT_BOXES) -> li
 
 BOX_PIECE = 120  # characters typed at once into an agent's input box
 BOX_PIECE_GAP = 0.03
+BOX_TYPED_MAX = 20_000  # characters: a longer text would take more than seconds to type, and is pasted
 
 
 def type_into_box(pane_id: str, text: str, *, send: Callable[..., object] = _tmux,
@@ -1996,7 +1997,15 @@ def type_into_box(pane_id: str, text: str, *, send: Callable[..., object] = _tmu
 
     Pasted, or typed at once, more than about 800 characters or a few lines show in Claude Code's box as
     "[Pasted text #1 +3 lines]": the person cannot go on from their words there, and tide cannot read
-    them for the next restore (measured on Claude Code 2.1.347, 2026-12-15)."""
+    them for the next restore (measured on Claude Code 2.1.347, 2026-12-15). Past BOX_TYPED_MAX it is pasted
+    all the same: folded on the screen, whole in the box."""
+    if len(text) > BOX_TYPED_MAX:
+        buffer = f"tide-box-{pane_id.lstrip('%')}"
+        for at in range(0, len(text), BOX_PIECE * 100):  # a command line holds so much
+            piece = text[at:at + BOX_PIECE * 100]
+            send("set-buffer", *(("-a",) if at else ()), "-b", buffer, "--", piece)
+        send("paste-buffer", "-p", "-d", "-r", "-b", buffer, "-t", pane_id)
+        return
     for number, line in enumerate(text.split("\n")):
         if number:
             send("send-keys", "-t", pane_id, "C-j")
