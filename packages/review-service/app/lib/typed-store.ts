@@ -21,7 +21,7 @@ export async function publishTyped(p:ReturnType<typeof validateTyped>) {
       WHERE r.id=COALESCE((SELECT id FROM owned), ${p.adopt ?? null}::uuid, (SELECT id FROM reviews WHERE video_id=${p.videoId} ORDER BY updated_at DESC LIMIT 1)) FOR UPDATE OF r
     ), decision AS (
       SELECT CASE WHEN t.id IS NULL THEN CASE WHEN ${p.adopt ?? null}::uuid IS NULL THEN 'created' ELSE 'missing' END
-        WHEN t.data->>'type' IS NULL AND t.video_id IS NOT NULL AND ${p.videoId} IS NOT NULL AND t.video_id IS DISTINCT FROM ${p.videoId} THEN 'taken'
+        WHEN t.data->>'type' IS NULL AND t.video_id IS NOT NULL AND ${p.videoId}::text IS NOT NULL AND t.video_id IS DISTINCT FROM ${p.videoId}::text THEN 'taken'
         WHEN t.data->>'type' IS NULL THEN 'adopted'
         WHEN t.data->>'type' IS DISTINCT FROM ${p.type} OR t.data->>'subject' IS DISTINCT FROM ${p.subject} THEN 'taken'
         WHEN (t.data->>'revision')::bigint > ${p.subject_revision} THEN 'stale'
