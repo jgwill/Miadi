@@ -92,7 +92,7 @@ from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_
                                       transcript_of, turn_at_cut)
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
-from tide_runtime.pane_drafts import TYPED_OPTION
+from tide_runtime.pane_drafts import TYPED_OPTION, SHELL_WAITS, shell_waiting  # noqa: F401
 from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
                                       mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
                                       waiting)
@@ -1012,50 +1012,10 @@ def pane_holds(pane_id: str, text: str) -> bool:
 # end; three shells ran the line minutes late and one lost it to a program its .bashrc ran, while the restore
 # recorded all five as relaunched (jgwill/Miadi#1299). A shell is ready when it waits for a key: it sleeps on
 # its terminal, holds the terminal's foreground and runs no child. That holds for SHELL_SETTLE_SECONDS.
-SHELL_WAITS = {"do_select", "core_sys_select", "do_sys_poll", "poll_schedule_timeout", "n_tty_read",
-               "wait_woken", "do_epoll_wait", "ep_poll"}
 SHELL_SETTLE_SECONDS = 1.5
 AGENT_COMMANDS = {"claude", "codex", "node", "gemini"}  # a pane running one is not a shell still starting
 SHELL_READY_WAIT_SECONDS = 240.0  # how long a restore waits, at most, for its shells before typing anyway
 CONFIRM_WAIT_SECONDS = 20.0  # how long a relaunched agent gets to show in its pane, before one retype
-
-
-def _has_child(pid: int, proc: Path) -> bool:
-    try:
-        return bool((proc / str(pid) / "task" / str(pid) / "children").read_text().split())
-    except OSError:
-        pass
-    for entry in proc.iterdir():
-        if not entry.name.isdigit():
-            continue
-        try:
-            if int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1]) == pid:
-                return True
-        except (OSError, IndexError, ValueError):
-            continue
-    return False
-
-
-def shell_waiting(pid: int, proc: Path = Path("/proc")) -> bool:
-    """True when the shell ``pid`` waits for a key at its prompt: it sleeps on its terminal, holds the
-    terminal's foreground and runs no child. A login shell still in its startup files runs children
-    (conda, git) or runs itself; what is typed then is read late or lost."""
-    if pid <= 0:
-        return False
-    try:
-        fields = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
-        state, pgrp, tpgid = fields[0], fields[2], fields[5]
-    except (OSError, IndexError):
-        return False
-    if state != "S" or pgrp != tpgid:
-        return False
-    try:
-        wchan = (proc / str(pid) / "wchan").read_text().strip()
-    except OSError:
-        wchan = ""
-    if wchan and wchan != "0" and wchan not in SHELL_WAITS:
-        return False
-    return not _has_child(pid, proc)
 
 
 def pane_shell_waiting(pane_id: str) -> bool:
@@ -1250,6 +1210,7 @@ def execute(
                 send(step.pane_id, sent_command(step), False)
                 step.done = "typed: memory floor"
             elif step.action == "tool":
+                shell_settled(step.pane_id)
                 if prompt_ready(step.pane_id) is False:
                     step.done = "skipped: the prompt already holds text"
                     record(step)
@@ -1257,6 +1218,9 @@ def execute(
                 send(step.pane_id, step.command, True)
                 step.done = f"started: {step.kind}"
             elif step.action == "draft":
+                # Typed while .bashrc ran, a draft was echoed above the banner and read back with it
+                # as the draft's words, after every reboot from 2026-12-13 (jgwill/Miadi#1299).
+                shell_settled(step.pane_id)
                 ready = prompt_ready(step.pane_id)
                 if ready is False:
                     step.done = "skipped: the prompt already holds text"

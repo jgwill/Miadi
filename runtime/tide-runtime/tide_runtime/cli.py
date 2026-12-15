@@ -1361,6 +1361,30 @@ def drafts_observe(pane_id: str | None, idle: float) -> None:
         click.echo(f"{event['event_type']:<20} {payload['pane']}  {payload['chars']} chars")
 
 
+@drafts.command("repair")
+@click.option("--dry-run", is_flag=True, default=False, help="Say what would change and touch nothing.")
+def drafts_repair(dry_run: bool) -> None:
+    """Take out of the open drafts what a screen showed around them, and put each back at its prompt.
+
+    A draft read from a restored pane while its login shell was starting holds that shell's banner, a
+    prompt drawn into its line, or an agent's output (jgwill/Miadi#1299). The startup output is measured
+    from a login shell started for this. A draft that holds no line of a person's is dismissed
+    (`tide drafts reopen` undoes it). A repaired draft whose prompt still shows the damaged words gets
+    its line emptied and the clean words pasted back, without Enter."""
+    from tide_runtime.pane_drafts import DraftStore, repair, repair_panes, startup_output
+
+    store = DraftStore(get_config_dir())
+    startup = startup_output()
+    changed = repair(store, startup, dry_run=dry_run)
+    placed = {} if dry_run else repair_panes(store, changed, startup)
+    for entry in changed:
+        after = "dismissed" if entry["after"] is None else f"{len(entry['after'])} chars"
+        click.echo(f"{entry['action']:<9} {entry['id']}  {entry['address']}  {len(entry['before'])} chars -> {after}"
+                   + (f"  ({placed[entry['id']]})" if entry["id"] in placed else ""))
+    click.echo(f"{len(changed)} drafts {'would change' if dry_run else 'changed'}; "
+               f"{len(startup)} lines of startup output measured")
+
+
 @drafts.command("restore")
 @click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
 def drafts_restore(dry_run: bool) -> None:

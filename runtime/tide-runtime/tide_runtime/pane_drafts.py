@@ -199,7 +199,19 @@ def draft_from_screen(screen: str, prompt: re.Pattern[str]) -> str | None:
         if all(line.startswith(CONTINUATION) or line == CONTINUATION.strip() for line in rest):
             return "\n".join([first] + [line[len(CONTINUATION):] for line in rest])
         if _quote_open(first):
-            return "\n".join([first] + rest)
+            # The lines join the draft while its quote stays open. A line after the one that closes it is
+            # output below an old prompt: a line at a prompt never holds a newline outside quotes, since
+            # Enter there runs it. A line holding a prompt is a later prompt the pattern did not match
+            # whole, such as one a resize wrapped: what is above it is no draft (jgwill/Miadi#1299).
+            inside = re.compile(prompt.pattern[1:] if prompt.pattern.startswith("^") else prompt.pattern)
+            if any(inside.search(line) for line in rest):
+                return None
+            joined = first
+            for index_after, line in enumerate(rest):
+                joined += "\n" + line
+                if not _quote_open(joined):
+                    return joined if index_after == len(rest) - 1 else None
+            return joined
         return None
     return None
 
@@ -917,6 +929,12 @@ def agent_box(screen: str) -> str | None:
     first = region[0].lstrip(" ")
     if not first.startswith("❯\xa0") and first.rstrip() != "❯":
         return None
+    if any(row.rstrip() and not row.startswith("  ") for row in region[1:]):
+        # Claude Code indents every row of its box after the first. A row that is not was printed by
+        # something else: a restored pane shows the screen tmux saved, an old box included, and below
+        # it the shell's banner and the agent's start, until the agent draws its own box. That was read
+        # as the person's words and typed back after every reboot (jgwill/Miadi#1299).
+        return None
     rows = [first[2:]] + [row[2:] if row.startswith("  ") else row.lstrip(" ") for row in region[1:]]
     text = "\n".join(row.replace("\xa0", " ").rstrip() for row in rows).strip("\n").rstrip()
     if _PASTED.search(text):
@@ -1017,6 +1035,309 @@ def _same(a: str | None, b: str) -> bool:
     return a is not None and " ".join(a.split()) == " ".join(b.split())
 
 
+# A shell waits for a key at its prompt when it sleeps on its terminal, holds the terminal's foreground
+# and runs no child. A login shell still in its startup files does not: at boot on 2026-12-14 that ran
+# for minutes, and what a pane showed meanwhile (the screen tmux restored, then the banner) was read as
+# a draft and typed back after every reboot (jgwill/Miadi#1299).
+SHELL_WAITS = {"do_select", "core_sys_select", "do_sys_poll", "poll_schedule_timeout", "n_tty_read",
+               "wait_woken", "do_epoll_wait", "ep_poll"}
+
+
+def _has_child(pid: int, proc: Path) -> bool:
+    try:
+        return bool((proc / str(pid) / "task" / str(pid) / "children").read_text().split())
+    except OSError:
+        pass
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            if int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1]) == pid:
+                return True
+        except (OSError, IndexError, ValueError):
+            continue
+    return False
+
+
+def shell_waiting(pid: int, proc: Path = Path("/proc")) -> bool:
+    """True when the shell ``pid`` waits for a key at its prompt: it sleeps on its terminal, holds the
+    terminal's foreground and runs no child. A login shell still in its startup files runs children
+    (conda, git) or runs itself; what is typed then is read late or lost."""
+    if pid <= 0:
+        return False
+    try:
+        fields = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
+        state, pgrp, tpgid = fields[0], fields[2], fields[5]
+    except (OSError, IndexError):
+        return False
+    if state != "S" or pgrp != tpgid:
+        return False
+    try:
+        wchan = (proc / str(pid) / "wchan").read_text().strip()
+    except OSError:
+        wchan = ""
+    if wchan and wchan != "0" and wchan not in SHELL_WAITS:
+        return False
+    return not _has_child(pid, proc)
+
+
+# ---------------------------------------------------------------------------
+# Repairing drafts read from a screen that was no prompt (jgwill/Miadi#1299)
+# ---------------------------------------------------------------------------
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]")
+# What an agent prints. A draft holding it was read from a screen where the line ran and an agent answered.
+AGENT_OUTPUT = ("\x1b]8;", "\u23bf", "/remote-control is active", "\u2714 Update installed", "\u273b ",
+                "esc to interrupt")
+REPAIR_REASON = "the screen around the draft was read with it after a restore; taken out (jgwill/Miadi#1299)"
+REPAIR_DISMISSED = "screen output read as a draft after a restore, not a person's line (jgwill/Miadi#1299)"
+
+
+def startup_output(shell: str | None = None, timeout: float = 60.0) -> set[str]:
+    """The lines a login shell of this account prints before its first prompt (a banner, a motd, a
+    warning), each stripped, three characters or more: one is started in a terminal of its own."""
+    import pty
+    import select
+    import termios
+
+    shell = shell or os.environ.get("SHELL") or "/bin/bash"
+    master, slave = pty.openpty()
+
+    def controlling() -> None:
+        os.setsid()
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
+    try:
+        proc = subprocess.Popen([shell, "-l", "-i", "-c", "true"], stdin=slave, stdout=slave, stderr=slave,
+                                cwd=os.path.expanduser("~"), preexec_fn=controlling, close_fds=True)
+    finally:
+        os.close(slave)
+    chunks: list[bytes] = []
+    end = time.monotonic() + timeout
+    try:
+        while time.monotonic() < end:
+            ready, _, _ = select.select([master], [], [], 0.2)
+            if ready:
+                try:
+                    data = os.read(master, 65536)
+                except OSError:
+                    break  # the shell exited and closed its terminal
+                if not data:
+                    break
+                chunks.append(data)
+            elif proc.poll() is not None:
+                break
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=5)
+        os.close(master)
+    text = ANSI.sub("", b"".join(chunks).decode("utf-8", "replace")).replace("\r", "").replace("\x00", "")
+    return {line.strip() for line in text.split("\n") if len(line.strip()) >= 3}
+
+
+def _until_unquoted_newline(text: str) -> str:
+    """``text`` up to its first newline outside quotes: a line at a prompt never holds one, since Enter
+    there runs it. A backslash before the newline continues the line."""
+    quote, escaped = "", False
+    for index, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if char == quote:
+                quote = ""
+        elif char in "'\"":
+            quote = char
+        elif char == "\n":
+            return text[:index]
+    return text
+
+
+def clean_draft(text: str, startup: set[str], prompt: re.Pattern[str]) -> str | None:
+    """A shell draft's own words with what the screen showed around them taken out, or None when the text
+    holds no line of a person's: it starts with the shell's startup output, or holds an agent's output
+    (the line ran and an agent answered below it).
+
+    From 2026-12-13 the observer read restored panes while their login shells still ran .bashrc: the
+    screen tmux saved showed an old prompt with an open quote, and the banner printed below it was read
+    as the rest of the draft, once more after every reboot. Older reads drew a prompt into the middle of
+    a line and kept lines below a closed quote (jgwill/Miadi#1299)."""
+    text = text.replace("\x00", "")
+    if any(sign in text for sign in AGENT_OUTPUT):
+        return None
+    anywhere = re.compile(prompt.pattern[1:] if prompt.pattern.startswith("^") else prompt.pattern)
+    lines = text.split("\n")
+    drawn = [found for found in anywhere.finditer(lines[0]) if found.start() > 0]
+    if drawn:  # a prompt drawn into the line: the line was drawn again after it
+        lines[0] = lines[0][drawn[-1].end():]
+    output = [line for line in startup if len(line) >= 8]
+    kept: list[str] = []
+    for index, line in enumerate(lines):
+        bare = line.strip()
+        if index and prompt.match(line):
+            break  # a later prompt: the screen below the line
+        if bare and bare in startup:
+            break
+        glued = [line.index(out) for out in output if out in line]
+        if glued:
+            before = line[:min(glued)].rstrip("|_\\/")  # a piece of the same art printed there earlier
+            if before.strip():
+                kept.append(before)
+            break
+        kept.append(line)
+    while kept and not kept[-1].strip():
+        kept.pop()  # the blank line a banner starts with
+    words = _until_unquoted_newline("\n".join(kept))
+    if not words.strip():
+        return None
+    return words.rstrip() + (" " if words != words.rstrip() else "")
+
+
+def foreign_box(text: str, startup: set[str], prompt: re.Pattern[str]) -> bool:
+    """True when the words read from an agent's input box hold what no person types there: an agent's
+    output, a shell's startup output or a shell prompt line (``agent_box`` now refuses such a region)."""
+    if any(sign in text for sign in AGENT_OUTPUT):
+        return True
+    return any(line.strip() in startup or prompt.match(line) for line in text.split("\n") if line.strip())
+
+
+def versioned_texts(store: DraftStore) -> list[str]:
+    """The words of every ``tide.draft.versioned`` event, oldest first."""
+    texts: list[str] = []
+    try:
+        handle = store.events_path.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return texts
+    with handle:
+        for line in handle:
+            if '"tide.draft.versioned"' not in line:
+                continue
+            try:
+                text = (json.loads(line).get("payload") or {}).get("text")
+            except ValueError:
+                continue
+            if isinstance(text, str):
+                texts.append(text)
+    return texts
+
+
+def _overwritten(text: str, startup: set[str]) -> str | None:
+    """The words after a line of startup output printed inside a line of ``text``, over the draft's
+    words ("" when it ends the line), or None when no startup line was printed inside a line."""
+    for out in sorted((line for line in startup if len(line) >= 8), key=len, reverse=True):
+        at = text.find(out)
+        while at > 0:
+            if text[at - 1] != "\n":
+                return text[at + len(out):].split("\n", 1)[0].strip()
+            at = text.find(out, at + 1)
+    return None
+
+
+def recovered(damaged: str, words: str, history: list[str], startup: set[str], prompt: re.Pattern[str]) -> str:
+    """When a line of startup output was printed over the words of a draft, the latest earlier version
+    of it that holds no screen output, if that version holds the words before the overwrite and the
+    words after it: the person's draft as it was. Otherwise ``words``, the words before it."""
+    tail = _overwritten(damaged, startup)
+    stem = words.rstrip()
+    if tail is None or not stem:
+        return words
+    for text in reversed(history):
+        if not text.startswith(stem[:80]) or clean_draft(text, startup, prompt) != text:
+            continue
+        rest = text[len(stem):] if text.startswith(stem) else ""
+        if rest.strip() and tail[:30] in rest:
+            return text
+        return words  # the latest clean version is another state of the draft
+    return words
+
+
+def repair(store: DraftStore, startup: set[str], *, prompt: re.Pattern[str] | None = None, dry_run: bool = False,
+           now: float | None = None, history: list[str] | None = None) -> list[dict]:
+    """Take the screen out of every open shell draft read with it (``clean_draft``), with the words a
+    banner printed over taken back from the draft's history (``recovered``); dismiss one that holds no
+    line of a person's. Returns, for each draft changed, what it was and what it is now."""
+    prompt = prompt or prompt_pattern()
+    now = time.time() if now is None else now
+    history = versioned_texts(store) if history is None else history
+    changed: list[dict] = []
+    with store.locked() as drafts:
+        for draft in drafts:
+            if draft.state not in OPEN_STATES or draft.state == "restoring":
+                continue
+            if draft.box:
+                words = None if foreign_box(draft.text, startup, prompt) else draft.text
+            else:
+                words = clean_draft(draft.text, startup, prompt)
+                if words is not None and words != draft.text:
+                    words = recovered(draft.text, words, history, startup, prompt)
+            if words == draft.text or (words is not None and words.rstrip() == draft.text.rstrip()):
+                continue  # no screen in it: the spaces at its end are the line's own
+            changed.append({"id": draft.id, "state": draft.state, "address": draft.address,
+                            "pane_id": draft.pane_id, "server_started": draft.server_started,
+                            "before": draft.text, "after": words, "box": bool(draft.box),
+                            "action": "dismissed" if words is None else "cleaned"})
+            if dry_run:
+                continue
+            if words is None:
+                _close(store, draft, "dismissed", now, reason=REPAIR_DISMISSED, by="tide")
+                continue
+            draft.text, draft.changed_at, draft.reason = words, now, REPAIR_REASON
+            _version(store, draft, now)
+            store.emit(draft, "repaired", now, by="tide", by_kind="agent")
+    return changed
+
+
+def repair_panes(store: DraftStore, changed: list[dict], startup: set[str], *, server_started: float | None = None,
+                 panes: dict[str, PaneView] | None = None, read_screen: Callable[[str, int], str] | None = None,
+                 keys: Callable[[str, str], None] | None = None, paste: Callable[[str, str], None] | None = None,
+                 waiting_of: Callable[[int], bool] | None = None, now: float | None = None) -> dict[str, str]:
+    """Put each repaired draft back at the prompt of its pane on the running server, when that shell waits
+    there and its prompt still holds the damaged words: the line is emptied and the clean words pasted,
+    without Enter; a dismissed one only emptied. Returns, per draft id, what was done or why not."""
+    from tide_runtime.agent_restore import tmux_paste
+
+    started = tmux_server_started() if server_started is None else server_started
+    panes = list_panes() if panes is None else panes
+    read_screen = read_screen or capture
+    keys = keys or (lambda pane_id, key: _tmux("send-keys", "-t", pane_id, key))
+    paste = paste or tmux_paste
+    waiting_of = waiting_of or shell_waiting
+    prompt = prompt_pattern()
+    done: dict[str, str] = {}
+    for entry in changed:
+        if entry.get("box"):
+            done[entry["id"]] = "an agent's box, left as it shows"
+            continue
+        view = panes.get(entry["pane_id"]) if entry["server_started"] == started else None
+        if view is None or view.command not in SHELLS:
+            done[entry["id"]] = "not at a prompt of this tmux server"
+            continue
+        if not waiting_of(view.pane_pid):
+            done[entry["id"]] = "its shell is busy"
+            continue
+        # Everything after the last prompt: a pasted draft can hold a newline outside its quotes, which
+        # a paste does not run, so the damaged buffer can span lines no typed line would.
+        lines = read_screen(view.pane_id, SCREEN_LINES).rstrip("\n").split("\n")
+        at = max((index for index, line in enumerate(lines) if prompt.match(line)), default=-1)
+        shown = "\n".join([prompt.sub("", lines[at], count=1)] + lines[at + 1:]) if at >= 0 else ""
+        if not shown or clean_draft(shown, startup, prompt) != clean_draft(entry["before"], startup, prompt):
+            done[entry["id"]] = "its prompt holds other words"
+            continue
+        before = claim(store, entry["id"], view.pane_id, started, now) if entry["after"] is not None else None
+        try:
+            keys(view.pane_id, "C-e")
+            keys(view.pane_id, "C-u")  # readline empties the whole line, newlines inside quotes included
+            if entry["after"] is not None:
+                paste(view.pane_id, entry["after"])
+        finally:
+            if before is not None:
+                release(store, entry["id"], before)
+        done[entry["id"]] = "put back at its prompt" if entry["after"] is not None else "emptied from its prompt"
+    return done
+
+
 def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
     return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
 
@@ -1048,8 +1369,11 @@ def observe(
     agent_session_of: Callable[[PaneView], str] | None = None,
     read_team: Callable[[str], tuple[str, str] | None] = session_team,
     declare_team: Callable[[str, str, str], None] = declare_session_team,
+    waiting_of: Callable[[int], bool] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
+
+    A shell's prompt is read only while the shell waits for a key there (``shell_waiting``).
 
     Drafts of an earlier tmux server are left as they are: they wait for the restore.
     ``only_pane`` observes one pane, as a hook on that pane does. Returns the events written."""
@@ -1058,6 +1382,7 @@ def observe(
     panes = list_panes(focus_for(store, started)) if panes is None else panes
     prompt = prompt or prompt_pattern()
     read_box = read_box or read_agent_box
+    waiting_of = waiting_of or shell_waiting
     events: list[dict] = []
     with store.locked() as drafts:
         withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started
@@ -1093,6 +1418,10 @@ def observe(
                 events += _close(store, boxed, "abandoned", now, reason="its agent exited")
             if view.command not in SHELLS:
                 continue  # a program holds the foreground: the prompt decides when it comes back
+            if view.pane_pid and not waiting_of(view.pane_pid):
+                # Starting (a restored pane shows the screen tmux saved, then .bashrc's banner) or busy:
+                # what the screen shows is no prompt (jgwill/Miadi#1299).
+                continue
             try:
                 screen = read_screen(pane_id, SCREEN_LINES)
             except (OSError, RuntimeError, subprocess.SubprocessError):

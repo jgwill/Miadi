@@ -345,7 +345,18 @@ tide drafts list            # each unsent draft: state, pane, age, length, where
 tide drafts list --json     # the words too
 tide drafts observe         # read every shell prompt now (the daemon does it every 20 s)
 tide drafts restore --dry-run
+tide drafts repair --dry-run  # what a screen left in the open drafts (jgwill/Miadi#1299)
 ```
+
+A shell's prompt is read only while its shell waits for a key there (read from `/proc`, as a restore
+does), and a line whose quote closes ends the draft. From 2026-12-13 to 2026-12-15 the daemon read
+restored panes while their login shells still ran `.bashrc`: an old prompt whose line left a quote
+open, from the screen tmux saved, was joined to the banner printed below it, and the draft with its
+banner was typed back after every reboot. An agent's box was read the same way before the agent
+drew it. `tide drafts repair` takes that out: it measures the account's login output from a login
+shell it starts, cuts each open draft before it, takes back from the draft's versions the words a
+banner was printed over, dismisses a draft that holds no line of a person's, and at each prompt that
+still shows the damaged words empties the line and pastes the clean words, without Enter.
 
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
 drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it

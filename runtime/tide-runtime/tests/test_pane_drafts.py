@@ -43,6 +43,7 @@ def _view(pane_id: str = "%1", command: str = "bash", in_view: bool = True, sess
 
 
 def _observe(store: DraftStore, screens: dict[str, str], panes: dict[str, PaneView], now: float, **kw) -> list[dict]:
+    kw.setdefault("waiting_of", lambda pid: True)  # every shell here waits at its prompt
     return observe(store, server_started=kw.pop("started", STARTED), panes=panes,
                    read_screen=lambda pane_id, lines: screens[pane_id], now=now, prompt=PROMPT,
                    session_id_of=kw.pop("session_id_of", lambda view: ""), **kw)
