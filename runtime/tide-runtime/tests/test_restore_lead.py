@@ -116,14 +116,21 @@ def test_the_lead_runs_once_per_tmux_server_and_never_after_the_restore_began(tm
     assert ran == [] and said == ["lead pass: the restore of this tmux server has begun; nothing to lead"]
 
 
-def test_a_pane_is_ready_once_its_shell_shows_an_empty_prompt() -> None:
-    pane = PaneNow("s", 0, 0, "%1", "bash", "/w")
-    assert lead_ready(pane, 0, 1, prompt_of=lambda pane_id: True)
-    assert not lead_ready(pane, 0, 1, prompt_of=lambda pane_id: False)  # the banner, or text at the prompt
-    assert not lead_ready(PaneNow("s", 0, 0, "%1", "sh", "/w"), 0, 1, prompt_of=lambda pane_id: True)
-    assert not lead_ready(PaneNow("s", 0, 0, "%1", "cat", "/w"), 0, 1, prompt_of=lambda pane_id: True)
-    assert not lead_ready(pane, 0, 5, prompt_of=lambda pane_id: None)  # a prompt tide cannot read
-    assert lead_ready(pane, 0, 25, prompt_of=lambda pane_id: None)
+def test_a_pane_is_ready_once_its_shell_waits_at_an_empty_prompt() -> None:
+    pane = PaneNow("s", 0, 0, "%1", "bash", "/w", pane_pid=42)
+    idle: dict[str, float] = {}
+
+    def ready(now: float, prompt=True, waiting=True, of=pane) -> bool:
+        return lead_ready(of, idle, now, prompt_of=lambda pane_id: prompt, waiting_of=lambda pid: waiting)
+
+    assert not ready(0)  # first seen waiting: it has to hold
+    assert ready(2)
+    assert not ready(3, prompt=False)  # text at the prompt
+    assert ready(4, prompt=None)  # a prompt tide cannot read, from a shell that waits
+    assert not ready(5, waiting=False) and not ready(6)  # still in its startup files: the wait starts over
+    assert ready(8)
+    assert not ready(9, of=PaneNow("s", 0, 0, "%1", "sh", "/w", pane_pid=42))
+    assert not ready(9, of=PaneNow("s", 0, 0, "%2", "cat", "/w", pane_pid=43))
 
 
 def test_the_full_restore_skips_what_the_lead_relaunched_and_keeps_the_first_wave_whole(tmp_path: Path,

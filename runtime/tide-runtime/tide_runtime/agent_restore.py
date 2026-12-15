@@ -320,8 +320,9 @@ def previous_restore(state_dir: Path, started: float, max_age: float = SNAPSHOT_
 
 
 def relaunched_since(log_dir: Path, since: float) -> dict[str, float]:
-    """Session id → when a restore log written since ``since`` shows it relaunched or started."""
-    found: dict[str, float] = {}
+    """Session id → when a restore log written since ``since`` shows it relaunched or started, by the
+    session's latest line: an agent that did not start after its relaunch is not counted (jgwill/Miadi#1299)."""
+    latest: dict[str, tuple[float, bool]] = {}
     for path in log_dir.glob("agents-*.jsonl"):
         try:
             if path.stat().st_mtime < since:
@@ -337,9 +338,11 @@ def relaunched_since(log_dir: Path, since: float) -> dict[str, float]:
             done = str(data.get("done") or "")
             session_id = str(data.get("session_id") or "")
             at = _iso_epoch(data.get("at"))
-            if session_id and at >= since and done.startswith(("relaunched", "started")):
-                found[session_id] = max(at, found.get(session_id, 0.0))
-    return found
+            if not session_id or at < since or not done.startswith(("relaunched", "started", "failed:")):
+                continue
+            if at >= latest.get(session_id, (0.0, False))[0]:
+                latest[session_id] = (at, not done.startswith("failed:"))
+    return {session_id: at for session_id, (at, started) in latest.items() if started}
 
 
 def _terminal_key(terminal: dict) -> tuple[str, int, int]:
@@ -1004,6 +1007,126 @@ def pane_holds(pane_id: str, text: str) -> bool:
         return False
 
 
+# A login shell at boot can take minutes to reach its prompt: on 2026-12-14 at 20:25 gaia's restored panes
+# ran .bashrc for up to 3 min 20 s. The lead pass typed into five of jgi's panes 1 to 2 minutes before that
+# end; three shells ran the line minutes late and one lost it to a program its .bashrc ran, while the restore
+# recorded all five as relaunched (jgwill/Miadi#1299). A shell is ready when it waits for a key: it sleeps on
+# its terminal, holds the terminal's foreground and runs no child. That holds for SHELL_SETTLE_SECONDS.
+SHELL_WAITS = {"do_select", "core_sys_select", "do_sys_poll", "poll_schedule_timeout", "n_tty_read",
+               "wait_woken", "do_epoll_wait", "ep_poll"}
+SHELL_SETTLE_SECONDS = 1.5
+AGENT_COMMANDS = {"claude", "codex", "node", "gemini"}  # a pane running one is not a shell still starting
+SHELL_READY_WAIT_SECONDS = 240.0  # how long a restore waits, at most, for its shells before typing anyway
+CONFIRM_WAIT_SECONDS = 20.0  # how long a relaunched agent gets to show in its pane, before one retype
+
+
+def _has_child(pid: int, proc: Path) -> bool:
+    try:
+        return bool((proc / str(pid) / "task" / str(pid) / "children").read_text().split())
+    except OSError:
+        pass
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            if int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1]) == pid:
+                return True
+        except (OSError, IndexError, ValueError):
+            continue
+    return False
+
+
+def shell_waiting(pid: int, proc: Path = Path("/proc")) -> bool:
+    """True when the shell ``pid`` waits for a key at its prompt: it sleeps on its terminal, holds the
+    terminal's foreground and runs no child. A login shell still in its startup files runs children
+    (conda, git) or runs itself; what is typed then is read late or lost."""
+    if pid <= 0:
+        return False
+    try:
+        fields = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
+        state, pgrp, tpgid = fields[0], fields[2], fields[5]
+    except (OSError, IndexError):
+        return False
+    if state != "S" or pgrp != tpgid:
+        return False
+    try:
+        wchan = (proc / str(pid) / "wchan").read_text().strip()
+    except OSError:
+        wchan = ""
+    if wchan and wchan != "0" and wchan not in SHELL_WAITS:
+        return False
+    return not _has_child(pid, proc)
+
+
+def pane_shell_waiting(pane_id: str) -> bool:
+    """``shell_waiting`` for the shell of a tmux pane."""
+    try:
+        pid = int(_tmux("display-message", "-p", "-t", pane_id, "#{pane_pid}").strip() or 0)
+    except (OSError, RuntimeError, subprocess.SubprocessError, ValueError):
+        return False
+    return shell_waiting(pid)
+
+
+def retype_relaunch(step: RestoreStep, *,
+                    prompt_of: Callable[[str], bool | None] = lambda pane_id: wait_for_prompt(pane_id, timeout=0),
+                    screen: Callable[[str], str] = lambda pane_id: _tmux("capture-pane", "-p", "-J", "-t", pane_id),
+                    send: Callable[[str, str, bool], None] | None = None) -> str:
+    """Type a relaunch again into a shell that waits at its prompt with no agent: "retyped", "entered" when
+    the line is at the prompt and lacked its Enter, or "" when the prompt holds someone else's text."""
+    send = send or tmux_send
+    ready = prompt_of(step.pane_id)
+    if ready is not True:
+        lines = [line for line in screen(step.pane_id).splitlines() if line.strip()]
+        if step.session_id and lines and step.session_id in lines[-1]:
+            send(step.pane_id, "", True)
+            return "entered"
+        if ready is False:
+            return ""
+    send(step.pane_id, sent_command(step), True)
+    return "retyped"
+
+
+def confirm_started(steps: list[RestoreStep], *, current_command: Callable[[str], str],
+                    shell_waits: Callable[[str], bool], retype: Callable[[RestoreStep], str],
+                    record: Callable[[RestoreStep], None], show: Callable[[str], None],
+                    sleep: Callable[[float], None], clock: Callable[[], float],
+                    wait: float = CONFIRM_WAIT_SECONDS) -> None:
+    """Each agent relaunched shows in its pane, or its shell waits at the prompt again and the line is typed
+    once more; one that still does not show ends ``failed: the agent did not start``, which the restore's
+    state keeps for the next restore (``pending_terminals``)."""
+    def started(step: RestoreStep) -> bool:
+        try:
+            return current_command(step.pane_id) not in SHELLS
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            return False
+
+    pending = [step for step in steps if step.action in AGENT_ACTIONS and step.pane_id
+               and step.done.startswith("relaunched")]
+    for attempt in (1, 2):
+        by = clock() + wait
+        while True:
+            pending = [step for step in pending if not started(step)]
+            if not pending or clock() >= by:
+                break
+            sleep(0.5)
+        for step in pending:
+            if attempt == 1 and not step.done.endswith(("retyped", "entered")) and shell_waits(step.pane_id):
+                try:
+                    how = retype(step)
+                except (OSError, RuntimeError, subprocess.SubprocessError):
+                    how = ""
+                if how:
+                    step.done = f"relaunched: {how}"
+                    show(step.pane_id)
+                    record(step)
+                continue
+            if attempt == 2:
+                step.done = "failed: the agent did not start"
+                record(step)
+        if not pending:
+            return
+
+
 def session_commands(target: str) -> list[str]:
     return _tmux("list-panes", "-s", "-t", target, "-F", "#{pane_current_command}").splitlines()
 
@@ -1037,16 +1160,41 @@ def execute(
     shell_wait: float = DRAFT_SHELL_WAIT_SECONDS,
     clock: Callable[[], float] = time.monotonic,
     show: Callable[[str], None] = lambda pane_id: None,
+    shell_waits: Callable[[str], bool] | None = None,
+    shell_ready_wait: float = SHELL_READY_WAIT_SECONDS,
+    retype: Callable[[RestoreStep], str] = retype_relaunch,
+    confirm_wait: float = CONFIRM_WAIT_SECONDS,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` in order; relaunches are paced and stop at the memory floor.
 
     ``relaunch_prompt`` guards a pane whose shell may be starting or holding input. A guard can
     return None for panes following the ordinary boot path. ``show`` is called with the pane of every
-    agent relaunched (``tmux_show_agent``)."""
+    agent relaunched (``tmux_show_agent``). With ``shell_waits`` (``pane_shell_waiting``), a relaunch
+    is typed once its shell waits at its prompt, ``shell_ready_wait`` seconds at most for the whole
+    pass, and each agent relaunched is confirmed in its pane (``confirm_started``, jgwill/Miadi#1299)."""
     if any(step.action != "skip" for step in steps):
         sleep(settle)  # let the restored shells print their prompts
     relaunches = 0
     shell_by: list[float] = []  # one deadline shared by every draft that waits for its shell
+
+    ready_by: list[float] = []  # one deadline shared by every relaunch that waits for its shell
+
+    def shell_settled(pane_id: str) -> bool:
+        if shell_waits is None:
+            return True
+        if not ready_by:
+            ready_by.append(clock() + shell_ready_wait)
+        since = None
+        while True:
+            if shell_waits(pane_id):
+                since = clock() if since is None else since
+                if clock() - since >= SHELL_SETTLE_SECONDS:
+                    return True
+            else:
+                since = None
+            if clock() >= ready_by[0]:
+                return False  # typed anyway; confirm_started types it again when the shell lost it
+            sleep(0.5)
 
     def shell_in(pane_id: str, running: str) -> str:
         if not shell_by:
@@ -1081,7 +1229,9 @@ def execute(
                     sleep(pace)
                 # The pane may have started something since the plan was made.
                 running = current_command(step.pane_id)
-                if running not in SHELLS and step.action == "draft" and running not in AGENT_BOXES:
+                # A login shell's startup runs programs of its own (flatpak at 20:27:59 on 2026-12-14).
+                if running not in SHELLS and running not in AGENT_BOXES | AGENT_COMMANDS and (
+                        step.action == "draft" or (shell_waits is not None and step.action in AGENT_ACTIONS)):
                     running = shell_in(step.pane_id, running)
                 if running not in SHELLS:
                     step.done = f"skipped: the pane runs {running}"
@@ -1090,6 +1240,7 @@ def execute(
             if step.action in AGENT_ACTIONS:
                 if step.create and step.action == "relaunch" and relaunches:
                     sleep(pace)
+                shell_settled(step.pane_id)
                 if relaunch_prompt is not None and relaunch_prompt(step.pane_id) is False:
                     step.done = "skipped: the shell prompt is not empty and ready"
                     record(step)
@@ -1171,6 +1322,9 @@ def execute(
             record(step)
         except (OSError, RuntimeError, subprocess.SubprocessError):
             continue
+    if shell_waits is not None:
+        confirm_started(steps, current_command=current_command, shell_waits=shell_waits, retype=retype,
+                        record=record, show=show, sleep=sleep, clock=clock, wait=confirm_wait)
     return steps
 
 
@@ -1449,8 +1603,6 @@ def restore(
 # first wave as soon as each one's pane shows an empty shell prompt. It stops when the full restore begins.
 LEAD_WAIT_SECONDS = 900.0
 LEAD_POLL_SECONDS = 2.0
-# A pane whose prompt tide cannot read (another PS1) is taken as ready once its shell ran this long.
-LEAD_UNKNOWN_PROMPT_SECONDS = 20.0
 LEAD_LOCK_WAIT_SECONDS = 120.0
 
 
@@ -1502,17 +1654,20 @@ def read_lead(state_dir: Path, started: float, *, wait: float = LEAD_LOCK_WAIT_S
     return [entry for entry in data.get("relaunched", []) if isinstance(entry, dict) and entry.get("session_id")]
 
 
-def lead_ready(pane: PaneNow, first_seen: float, now: float,
-               prompt_of: Callable[[str], bool | None] = lambda pane_id: wait_for_prompt(pane_id, timeout=0)) -> bool:
-    """A pane the lead pass can type into: its shell runs and shows an empty prompt. A restored pane
-    first runs ``cat`` of the screen tmux saved, then its login shell, which prints a banner before
-    the prompt; nothing is typed before the prompt shows."""
-    if pane.command not in SHELLS or pane.command == "sh":  # sh: resurrect's ``cat ...; exec bash``
+def lead_ready(pane: PaneNow, idle_since: dict[str, float], now: float,
+               prompt_of: Callable[[str], bool | None] = lambda pane_id: wait_for_prompt(pane_id, timeout=0),
+               waiting_of: Callable[[int], bool] = shell_waiting) -> bool:
+    """A pane the lead pass can type into: its login shell waits at its prompt (``shell_waiting``) for
+    SHELL_SETTLE_SECONDS, and the prompt holds no text. A restored pane first runs ``cat`` of the screen
+    tmux saved, then its login shell, whose startup ran for minutes at boot on 2026-12-14; the screen
+    alone cannot tell it, since the saved screen can end with an old prompt (jgwill/Miadi#1299).
+    ``idle_since`` keeps, per pane, when its shell was first seen waiting."""
+    if pane.command not in SHELLS or pane.command == "sh" or not waiting_of(pane.pane_pid):
+        idle_since.pop(pane.pane_id, None)  # sh: resurrect's ``cat ...; exec bash``
         return False
-    seen = prompt_of(pane.pane_id)
-    if seen is None:
-        return now - first_seen >= LEAD_UNKNOWN_PROMPT_SECONDS
-    return seen is True
+    if now - idle_since.setdefault(pane.pane_id, now) < SHELL_SETTLE_SECONDS:
+        return False
+    return prompt_of(pane.pane_id) is not False  # False: someone's text at the prompt
 
 
 def restore_lead(
@@ -1533,7 +1688,7 @@ def restore_lead(
     wait: float = LEAD_WAIT_SECONDS,
     poll: float = LEAD_POLL_SECONDS,
     panes_of: Callable[[], dict[Address, PaneNow]] = current_panes,
-    ready: Callable[[PaneNow, float, float], bool] = lead_ready,
+    ready: Callable[[PaneNow, dict[str, float], float], bool] = lead_ready,
     run: Callable[..., list[RestoreStep]] = execute,
     available: Callable[[], int] = memory_available,
     server: Callable[[], tuple[str, float]] = tmux_server,
@@ -1543,10 +1698,11 @@ def restore_lead(
 ) -> list[RestoreStep]:
     """Relaunch the agents that lead a restore while tmux-resurrect still makes the other sessions: the
     standing duties, the seats a scheduled prompt waits for and the first wave, each as soon as its pane
-    is back and shows an empty shell prompt, the duties first. It never creates a session or a window,
-    types no draft and closes nothing. It stops when they are all back, when ``tide agents restore``
-    begins (its marker), or after ``wait`` seconds; that restore brings back the rest, and those of the
-    lead whose pane never came back. Runs once per tmux server start."""
+    is back and its shell waits at an empty prompt, the duties first. It never creates a session or a
+    window, types no draft and closes nothing. Only an agent seen running in its pane is recorded as
+    relaunched (jgwill/Miadi#1299). It stops when they are all back, when ``tide agents restore`` begins
+    (its marker), or after ``wait`` seconds; that restore brings back the rest, those of the lead whose pane
+    never came back and those whose agent did not start. Runs once per tmux server start."""
     _, started = server()
     age = max(0.0, time.time() - started - seconds_asleep())
     marker = state_dir / "restore" / f"agents-{int(started)}.done"
@@ -1587,8 +1743,9 @@ def restore_lead(
     with _Lock(lock_path):
         write_restore_state(record_path, state)
     waiting_for = list(lead)
-    first_seen: dict[str, float] = {}
+    idle_since: dict[str, float] = {}
     done: list[RestoreStep] = []
+    unstarted: list[RestoreStep] = []
     began, last_start = time.time(), None
     end = clock() + wait
     while waiting_for and clock() < end:
@@ -1604,8 +1761,7 @@ def restore_lead(
                 pane = panes.get((step.session, step.window, step.pane))
                 if pane is None:
                     continue
-                first_seen.setdefault(pane.pane_id, now)
-                if not ready(pane, first_seen[pane.pane_id], now):
+                if not ready(pane, idle_since, now):
                     continue
                 if last_start is not None and now - last_start < pace:
                     break  # paced like every restore; the next poll takes it
@@ -1613,9 +1769,13 @@ def restore_lead(
                     continue  # the full restore types it at the floor and starts it when memory allows
                 step.pane_id, step.create = pane.pane_id, ""
                 run([step], pace=pace, memory_floor=memory_floor, available=available, record=record,
-                    mark_typed=tmux_mark_typed, show=tmux_show_agent, sleep=sleep)
+                    mark_typed=tmux_mark_typed, show=tmux_show_agent, sleep=sleep, settle=0.0,
+                    shell_waits=pane_shell_waiting)
                 waiting_for.remove(step)
-                if step.done.startswith("relaunched") or step.done == "typed: memory floor":
+                if step.done.startswith("failed:"):
+                    unstarted.append(step)  # not in the lead's record: the full restore takes it
+                    last_start = clock()
+                elif step.done.startswith("relaunched") or step.done == "typed: memory floor":
                     last_start = clock()
                     done.append(step)
                     state["relaunched"].append({"session_id": step.session_id, "session": step.session,
@@ -1633,7 +1793,7 @@ def restore_lead(
         echo(f"usage-limit watch not written: {error}")
     with _Lock(lock_path):
         write_restore_state(record_path, {**state, "finished_at": time.time()})
-    left = ", ".join(step.session for step in waiting_for)
+    left = ", ".join(step.session for step in waiting_for + unstarted)
     echo(f"lead pass: {len(done)} relaunched" + (f"; left to the restore: {left}" if left else ""))
     return done
 
@@ -1776,7 +1936,7 @@ def run_steps(
             return run_part(part)
         return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
                        mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt,
-                       show=tmux_show_agent)
+                       show=tmux_show_agent, shell_waits=pane_shell_waiting)
 
     idle = [step for step in tail if step.action in ("relaunch", "type") and not working(step)]
     idle_ids = {id(step) for step in idle}

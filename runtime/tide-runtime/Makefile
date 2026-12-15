@@ -1,4 +1,4 @@
-.PHONY: install install-dev test build wheel sdist upload upload-test test-release bump clean prepare-data clean-data
+.PHONY: install install-dev test dev-test dev-build build wheel sdist upload upload-test test-release bump clean prepare-data clean-data
 
 PKG_DATA = tide_runtime/data
 
@@ -14,6 +14,13 @@ install-dev:
 
 test:
 	pytest -v
+
+# the same in a venv kept across reboots, made and refreshed by scripts/dev-env.sh (jgwill/Miadi#1299)
+dev-test:
+	scripts/dev-env.sh test
+
+dev-build:
+	scripts/dev-env.sh build
 
 # ---------------------------------------------------------------------------
 # data assembly (temporary staging into package dir before build)

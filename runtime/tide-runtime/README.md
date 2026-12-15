@@ -312,9 +312,16 @@ A session that shows a window of idle shells is switched to the window where its
 
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
-comes back as soon as its pane is back and shows an empty prompt. The post-restore hook's
-`tide agents restore` then skips them and brings back the rest. The lead pass writes
+comes back as soon as its pane is back and its login shell waits at its prompt. The post-restore
+hook's `tide agents restore` then skips them and brings back the rest. The lead pass writes
 `restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287).
+
+A restore types a relaunch only into a shell that waits for a key: read from `/proc`, it sleeps on
+its terminal, holds its foreground and runs no child, for 1.5 s. A login shell at boot can run its
+startup files for minutes, and a line typed then is read late or lost. Each agent relaunched must then
+show in its pane within 20 s. If its shell waits at the prompt again, the line is typed once more;
+one that still does not start is recorded `failed: the agent did not start` and kept for the next
+restore, never counted as back (jgwill/Miadi#1299).
 
 A session cut off mid-turn is told what it was doing. An agent that had exited
 gets a note on its pane (`tide agents resume` brings it back), and a session with

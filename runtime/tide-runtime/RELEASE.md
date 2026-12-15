@@ -53,7 +53,7 @@ and `make upload` upload as the current user, so on gaia build as yourself and u
 ```bash
 cd runtime/tide-runtime
 python bump.py patch      # writes the version into pyproject.toml and tide_runtime/__init__.py
-make build                # needs `python -m build`; a scratch venv with build installed works
+make dev-test dev-build   # scripts/dev-env.sh: a venv kept in ~/.cache across reboots, Python 3.11+
 sudo -u jgi -H /home/jgi/.local/bin/twine upload --non-interactive \
   dist/ironsilk-<version>-py3-none-any.whl dist/ironsilk-<version>.tar.gz
 
@@ -98,6 +98,7 @@ a daemon that runs anything but `/usr/bin/tide` (skill `miadi-factory-delivery`)
 | `make install` | Install package in development mode |
 | `make install-dev` | Install with dev, controller, daemon, telegram extras |
 | `make test` | Run pytest suite |
+| `make dev-test`, `make dev-build` | The same in the venv `scripts/dev-env.sh` keeps in `~/.cache/miadi/tide-runtime-dev` |
 | `make build` | Build wheel and sdist |
 | `make upload` | Upload to PyPI (requires credentials) |
 | `make upload-test` | Upload to TestPyPI for testing |

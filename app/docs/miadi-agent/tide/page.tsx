@@ -202,8 +202,9 @@ function TideDocsPage() {
           </ol>
           <p className="text-sm leading-6 text-neutral-300">
             The duties, the scheduled seats and the first wave do not wait for tmux to finish: <C>tide agents
-            restore --lead</C> starts beside it and brings each back as soon as its pane shows an empty
-            prompt. A session that shows a window of idle shells is switched to the window where its agent
+            restore --lead</C> starts beside it and brings each back as soon as its shell waits at its
+            prompt. A relaunch counts once its agent runs in the pane; a line the shell lost is typed once
+            more, and a seat that still does not start is kept for the next restore. A session that shows a window of idle shells is switched to the window where its agent
             came back. A session cut off mid-turn is told what it was doing. An agent that had exited gets a note on
             its pane, and a session with no message for 7 days stays down until{" "}
             <C>tide agents recovery open</C>. Every minute <C>tide-agents-return.timer</C> brings back a
