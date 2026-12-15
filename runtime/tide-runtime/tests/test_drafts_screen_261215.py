@@ -312,3 +312,8 @@ def test_rows_a_longer_drawing_left_below_the_cursor_are_not_the_draft(tmp_path:
             read_screen=lambda pane, lines: P + typed + stale + "\n", read_rows=lambda pane: "\n".join(rows),
             session_id_of=lambda v: "", waiting_of=lambda pid: True)
     assert [d.text for d in store.read()] == [typed]
+    stored = _store(tmp_path / "stored", _draft("1ce75c2eba1a", typed + stale, "%61"))  # read so before 0.9.119
+    observe(stored, server_started=STARTED, panes={"%61": view}, now=10.0, prompt=PROMPT,
+            read_screen=lambda pane, lines: P + typed + stale + "\n", read_rows=lambda pane: "\n".join(rows),
+            session_id_of=lambda v: "", waiting_of=lambda pid: True)
+    assert [d.text for d in stored.read()] == [typed]

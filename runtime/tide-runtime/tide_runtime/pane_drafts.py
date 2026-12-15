@@ -1511,7 +1511,7 @@ def observe(
             text = draft_from_screen(screen, prompt)
             if text is None or redrawn(text):
                 continue  # no prompt, or rows readline drew again: neither is what the line holds
-            if text.strip() and view.cursor[1] >= 0 and (draft is None or text != draft.text):
+            if text.strip() and view.cursor[1] >= 0:  # a stale tail already stored reads the same each time
                 try:
                     rows = read_rows(pane_id).split("\n")
                 except (OSError, RuntimeError, subprocess.SubprocessError):
