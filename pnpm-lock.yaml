@@ -219,14 +219,14 @@ importers:
         specifier: workspace:*
         version: link:packages/squares-ui
       '@miadi/stateloom-canvas':
-        specifier: ^0.1.11
-        version: 0.1.11(react@19.2.8)
+        specifier: ^0.1.12
+        version: 0.1.12(react@19.2.8)
       '@miadi/stateloom-protocol':
         specifier: ^0.1.18
         version: 0.1.18
       '@miadi/stateloom-react':
-        specifier: ^0.1.11
-        version: 0.1.11(react@19.2.8)
+        specifier: ^0.1.12
+        version: 0.1.12(react@19.2.8)
       '@miadi/story-format':
         specifier: workspace:*
         version: link:packages/story-format
@@ -3504,8 +3504,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/stateloom-canvas@0.1.11':
-    resolution: {integrity: sha512-beCBolBeTLT1srvFOpU/F/o/DihVHJa+ovTNdiTvNPBOfFDouM0lb6LjQc2DVDoPskKTCVPS6DVTUlYmMbvrEg==}
+  '@miadi/stateloom-canvas@0.1.12':
+    resolution: {integrity: sha512-2MM9Id9sALVDByelPOQW1mU1pZTx6024M9UO5UZMt2a20wjFIMptsepHQ7vXmQOu5eptEKH0XykGOH/WWXWSRw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19
@@ -3518,8 +3518,8 @@ packages:
     resolution: {integrity: sha512-yJpZ/Q1czKyGYlT0KQuVyLLLs/hW9+YgVzNJWF1DNXgEPi51NeY+7IMJKSKTp5bKslNTWiG0iRAYLKi6xKnAPA==}
     engines: {node: '>=20'}
 
-  '@miadi/stateloom-react@0.1.11':
-    resolution: {integrity: sha512-sJKgTvQv0ZDbYEu2ZnzYeoDSuvc+n49pwus/wsrcK0N8qOe4weFN8n3vjhY8neIklBxGqhb8LumDmRAtM+3crA==}
+  '@miadi/stateloom-react@0.1.12':
+    resolution: {integrity: sha512-wR889mznhwkOYdSs+E+wkngCVCD3QXmaGqYK7ihTB8y8+tqPCMb9EWdddQWSnHyjgLU2lpvc5xgJwGBR8I+h+A==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19
@@ -11729,7 +11729,7 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
 
-  '@miadi/stateloom-canvas@0.1.11(react@19.2.8)':
+  '@miadi/stateloom-canvas@0.1.12(react@19.2.8)':
     dependencies:
       '@miadi/stateloom-protocol': 0.1.18
       react: 19.2.8
@@ -11745,7 +11745,7 @@ snapshots:
 
   '@miadi/stateloom-protocol@0.1.18': {}
 
-  '@miadi/stateloom-react@0.1.11(react@19.2.8)':
+  '@miadi/stateloom-react@0.1.12(react@19.2.8)':
     dependencies:
       '@miadi/stateloom-client': 0.1.4
       '@miadi/stateloom-protocol': 0.1.18
