@@ -310,6 +310,13 @@ apart, while 16 GiB of memory stays available, in this order:
 
 A session that shows a window of idle shells is switched to the window where its agent came back.
 
+A companion the restore left out (its person silent for longer than the window), or whose tmux session
+was closed, comes back when it is needed: `tide companion open --episode <N> --run`, which the phone
+service runs for a take nobody listens to, resumes the session the seat last held, from its last binding
+line, on its model and in Code Mode if it ran so. It opens a new one when there is none, when Claude Code
+no longer keeps its transcript, with `--brief` and with `--archive`. Words left unsent in the seat's
+shell are never typed over (jgwill/Miadi#714, Episode 590).
+
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
 comes back as soon as its pane is back and its login shell waits at its prompt. The post-restore

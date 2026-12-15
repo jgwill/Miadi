@@ -2447,7 +2447,9 @@ def companion_open(
     """Leave a companion seat listening on an episode, primed with where it stands.
 
     Dry run by default. The session is episode-<N>-<seat>-companion in the episode vessel.
-    An existing session is re-armed; --archive renames it and opens a new one.
+    An existing session is re-armed; --archive renames it and opens a new one. When that tmux session is
+    gone, or holds only the shell a reboot left, the companion it last held is resumed with what it knows,
+    on its model and in Code Mode if it ran so. --brief opens a new one.
     """
     from tide_runtime.companion import (
         build_companion_plan,

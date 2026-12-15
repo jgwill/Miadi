@@ -23,6 +23,7 @@ from tide_runtime.companion import (
     ARCHIVE_CREATE,
     ARCHIVE_REFUSED,
     CREATE,
+    CREATE_RESUMED,
     REARM_ELSEWHERE,
     REARM_LISTENER,
     REARM_LISTENING,
@@ -33,6 +34,7 @@ from tide_runtime.companion import (
     build_companion_plan,
     build_starter_prompt,
     execute_companion_plan,
+    last_seat_agent,
     listener_presence,
     resolve_episode,
 )
@@ -114,6 +116,7 @@ def _waiter(tmux, agent_of):
 
 
 def _plan(tmp_path: Path, tmux, **kwargs):
+    kwargs.setdefault("last_seat", lambda session, folder: None)
     return build_companion_plan(
         _episode(tmp_path), SEATS["mia"], tmux=tmux,
         last_commit=lambda path: "abc1234 2026-10-03 ep339: a take",
@@ -137,7 +140,7 @@ def test_another_seat_is_an_entry_not_a_command(tmp_path: Path) -> None:
     mino = CompanionSeat(key="mino", launcher="minocompanionyolo", plugin="mino-companion",
                          listener="/mino-listen", session_pattern="episode-{number}-{seat}-companion",
                          presence_dir=lambda: tmp_path)
-    plan = build_companion_plan(_episode(tmp_path), mino, tmux=FakeTmux(),
+    plan = build_companion_plan(_episode(tmp_path), mino, tmux=FakeTmux(), last_seat=lambda session, folder: None,
                                 last_commit=lambda p: "", wheel=lambda f: "registered")
     assert plan.session == "episode-339-mino-companion"
     assert plan.launch.startswith("minocompanionyolo -n episode-339-mino-companion")
@@ -222,6 +225,90 @@ def test_plan_relaunches_with_resume_when_the_pane_holds_only_a_shell(tmp_path: 
                  last_agent=lambda s, w, p: {"state": "exited", "session_id": "4ae4c17d-73ac"})
     assert plan.state == REARM_RELAUNCH
     assert plan.launch == "miacompanionyolo --resume 4ae4c17d-73ac -n episode-339-mia-companion"
+
+
+# --- the seat's last session, when its tmux session or its agent is gone (Episode 590, take 261215050101)
+
+PREVIOUS = {"kind": "claude", "state": "exited", "session_id": "b17c7db0-724b", "code_mode": True,
+            "argv": ["claude", "--plugin-dir", "/kit", "--model", "claude-opus-5-5"]}
+
+
+def test_plan_brings_back_the_companion_that_knows_the_episode(tmp_path: Path) -> None:
+    extra = tmp_path / "code"
+    extra.mkdir()
+    previous = {**PREVIOUS, "argv": [*PREVIOUS["argv"], "--add-dir", str(extra), str(tmp_path / "gone")]}
+    asked = []
+    plan = _plan(tmp_path, FakeTmux(), last_seat=lambda *args: asked.append(args) or previous)
+    assert asked == [("episode-339-mia-companion", plan.episode.path)]
+    assert plan.state == CREATE_RESUMED
+    assert plan.acts
+    assert plan.launch == (
+        "export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; miacompanionyolo --resume b17c7db0-724b "
+        f"-n episode-339-mia-companion --model claude-opus-5-5 --add-dir {extra}; "
+        "unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE")
+    assert "--resume b17c7db0-724b" in plan.commands[0]
+    assert not any("starter prompt" in command for command in plan.commands)
+
+
+def test_a_brief_and_an_archive_open_a_new_companion(tmp_path: Path) -> None:
+    brief = tmp_path / "brief.md"
+    brief.write_text("a mission")
+    assert _plan(tmp_path, FakeTmux(), brief=brief, last_seat=lambda *args: PREVIOUS).state == CREATE
+    assert _plan(tmp_path / "again", FakeTmux(), archive=True, last_seat=lambda *args: PREVIOUS).state == CREATE
+
+
+def test_a_shell_left_by_a_reboot_gets_its_companion_back(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing("bash"), agent_of=lambda pid: None, last_agent=lambda s, w, p: None,
+                 last_seat=lambda *args: PREVIOUS)
+    assert plan.state == REARM_RELAUNCH
+    assert plan.launch.startswith("export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; miacompanionyolo --resume b17c7db0-724b ")
+
+
+def test_a_resumed_companion_listens_and_gets_no_starter_prompt(tmp_path: Path) -> None:
+    tmux = FakeTmux()
+    plan = _plan(tmp_path, tmux, last_seat=lambda *args: PREVIOUS)
+    agent_of = _statuses(None, "idle", "busy", "shell")
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    presence=_listens_once_typed(tmux))
+    assert tmux.calls[0][0] == "new-session"
+    assert tmux.typed() == ["/mia-listen"]
+    assert result.warnings == []
+
+
+def test_words_left_unsent_in_the_seats_shell_are_not_typed_over(tmp_path: Path) -> None:
+    tmux = _existing("bash")
+    plan = _plan(tmp_path, tmux, agent_of=lambda pid: None, last_agent=lambda s, w, p: None,
+                 last_seat=lambda *args: PREVIOUS)
+    agent_of = _statuses("idle")
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    prompt_of=lambda pane_id: False)
+    assert tmux.typed() == []
+    assert "holds unsent words" in result.warnings[0]
+
+
+def test_last_seat_agent_reads_the_last_binding_line_whatever_the_tmux_server(tmp_path: Path) -> None:
+    session, folder = "episode-339-mia-companion", "/srv/ep/2026-339"
+    project = tmp_path / ".claude" / "projects" / "-srv-ep-2026-339"
+    project.mkdir(parents=True)
+
+    def line(session_id: str, name: str = session, agent: str = "claude") -> str:
+        return json.dumps({"at": "2026-12-15T10:00:00Z", "event": "session.start", "agent": agent,
+                           "session_id": session_id, "argv": ["claude", "--model", "claude-opus-5-5"],
+                           "tmux": {"socket": "/tmp/gone", "session": name, "window": 3, "pane": 0}})
+
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text("\n".join([line("older"), line("seat"), line("other", "episode-33-mia-companion"),
+                                   line("codex", agent="codex"), "not json " + session]) + "\n")
+
+    def found(**kwargs):
+        return last_seat_agent(session, folder, path=bindings, home=tmp_path,
+                               **{"elsewhere": lambda session_id: None, **kwargs})
+
+    assert found() is None, "its transcript is gone: --resume would find nothing"
+    (project / "seat.jsonl").write_text("{}\n")
+    assert found()["session_id"] == "seat"
+    assert found()["argv"][-1] == "claude-opus-5-5"
+    assert found(elsewhere=lambda session_id: 42) is None, "it runs in the seat --archive renamed"
 
 
 def test_plan_refuses_to_archive_a_seat_that_still_listens(tmp_path: Path) -> None:

@@ -37,12 +37,15 @@ import yaml
 
 from tide_runtime.pane_agents import (
     CLAUDE_SESSIONS_DIR,
+    agent_from_binding,
+    bindings_path,
+    claude_add_dirs,
     find_agent_pid,
     in_pane,
     process_children,
     running_agent,
 )
-from tide_runtime.launchers import CODE_MODE_ENV
+from tide_runtime.launchers import CODE_MODE_ENV, account_model, claude_in_code_mode
 from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.tmux_session import validate_session_name
 
@@ -289,6 +292,64 @@ def last_agent_in_pane(session: str, window: int, pane: int) -> dict | None:
     return PaneAgentResolver(socket_path, started).agent_for(0, session, window, pane)
 
 
+def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home: Path | None = None,
+                    elsewhere: Callable[[str], int | None] | None = None) -> dict | None:
+    """The agent the seat's tmux session last held, on whichever tmux server and in whichever window, from its
+    last binding line. None when Claude Code no longer keeps its transcript under ``folder``, where
+    ``--resume`` looks for it, or when the session runs somewhere else now (a seat renamed by --archive).
+
+    On 2026-12-15 Episode 590's companion was gone: a restore had left it out, its person silent for over a
+    week, and its shell was then closed. A seat opened for the take that followed would have begun with nothing
+    it had known."""
+    needle = f'"{session}"'.encode()
+    last: dict | None = None
+    try:
+        with (path or bindings_path()).open("rb") as handle:
+            for raw in handle:
+                if needle not in raw:
+                    continue
+                try:
+                    record = json.loads(raw)
+                except ValueError:
+                    continue
+                tmux = record.get("tmux") if isinstance(record, dict) else None
+                if (isinstance(tmux, dict) and tmux.get("session") == session and record.get("session_id")
+                        and str(record.get("agent") or "claude") == "claude"):
+                    last = record
+    except OSError:
+        return None
+    if last is None:
+        return None
+    session_id = str(last["session_id"])
+    project = re.sub(r"[^a-zA-Z0-9]", "-", os.path.realpath(folder))
+    transcript = (home or Path.home()) / ".claude" / "projects" / project / f"{session_id}.jsonl"
+    if not transcript.is_file():
+        return None
+    if elsewhere is None:
+        from tide_runtime.agent_open import running_elsewhere as elsewhere  # agent_open imports this module
+    if elsewhere(session_id):
+        return None
+    return {**agent_from_binding(last), "transcript_path": str(transcript),
+            "argv": [str(arg) for arg in last.get("argv") or []]}
+
+
+def _model_of(argv: list[str]) -> str | None:
+    """The model a seat was started on, when this account still runs it and the launcher accepts its id."""
+    for at, arg in enumerate(argv):
+        value = arg.partition("=")[2] if arg.startswith("--model=") else (
+            argv[at + 1] if arg == "--model" and at + 1 < len(argv) else "")
+        if value and _MODEL_ID.match(value) and account_model(value) == value:
+            return value
+    return None
+
+
+def _shell_prompt(pane_id: str) -> bool | None:
+    """``wait_for_prompt``: False when the shell's prompt holds someone's unsent words."""
+    from tide_runtime.pane_drafts import wait_for_prompt
+
+    return wait_for_prompt(pane_id, 30.0)
+
+
 def listener_presence(seat: CompanionSeat, episode: Episode, pane_pid: int | None,
                       now: float | None = None) -> dict[str, Any]:
     """Whether a listener is armed on this episode, and whether it runs in this seat's pane."""
@@ -319,6 +380,7 @@ def listener_presence(seat: CompanionSeat, episode: Episode, pane_pid: int | Non
 # ---------------------------------------------------------------------------
 
 CREATE = "create"
+CREATE_RESUMED = "create: resume the seat's last session"
 ARCHIVE_CREATE = "archive-then-create"
 REARM_LISTENING = "re-arm: already listening"
 REARM_ELSEWHERE = "re-arm: another seat listens on this episode"
@@ -432,6 +494,7 @@ def build_companion_plan(
     tmux: Tmux | None = None,
     agent_of: Callable[[int], dict | None] | None = None,
     last_agent: Callable[[str, int, int], dict | None] | None = None,
+    last_seat: Callable[[str, str], dict | None] | None = None,
     presence: Callable[..., dict[str, Any]] | None = None,
     last_commit: Callable[[str], str] | None = None,
     wheel: Callable[[str], str] | None = None,
@@ -457,7 +520,30 @@ def build_companion_plan(
         f"type {seat.listener} + Enter, wait until idle",
         "type the starter prompt + Enter, read the pane back",
     ]
+
+    def known() -> dict | None:
+        # The companion that already knows the episode. A brief opens a new one: it is written for a seat
+        # that knows nothing. So does --archive.
+        return (last_seat or last_seat_agent)(session, episode.path) if not archive and brief is None else None
+
+    def resumed(previous: dict) -> str:
+        # As it ran before: on its model, with its directories, in Code Mode (Claude Code refuses to resume
+        # such a session without it).
+        argv = previous.get("argv") or []
+        dirs = add_dirs or [Path(path) for path in claude_add_dirs(argv) if Path(path).is_dir()]
+        return launch_line(seat, session, dirs, resume=previous["session_id"], model=model or _model_of(argv),
+                           code_mode=code_mode or claude_in_code_mode(previous))
+
     if not tmux.exists(session):
+        previous = known()
+        if previous:
+            plan.agent = previous
+            plan.state = CREATE_RESUMED
+            plan.launch = resumed(previous)
+            create[0] = (f"tmux new-session -d -s {session} -c {shlex.quote(episode.path)} "
+                         f"{shlex.quote(pane_command(plan.launch))}")
+            plan.commands = create[:3]
+            return plan
         plan.commands = create
         return plan
 
@@ -502,12 +588,14 @@ def build_companion_plan(
         plan.state = REARM_BUSY
         return plan
 
+    # A shell tmux brought back after a reboot has no binding line on this server: the seat's last one tells.
     previous = last_agent(session, pane["window"], pane["pane"])
+    if not (previous and previous.get("session_id")):
+        previous = known()
     if previous and previous.get("session_id"):
         plan.agent = previous
         plan.state = REARM_RELAUNCH
-        plan.launch = launch_line(seat, session, add_dirs, resume=previous["session_id"], model=model,
-                                  code_mode=code_mode)
+        plan.launch = resumed(previous)
         plan.commands = [
             f"type {plan.launch} + Enter into {pane['pane_id']}",
             f"wait until {seat.key}'s agent is idle",
@@ -637,6 +725,7 @@ def execute_companion_plan(
     agent_of: Callable[[int], dict | None] | None = None,
     waiter: Waiter | None = None,
     presence: Callable[..., dict[str, Any]] | None = None,
+    prompt_of: Callable[[str], bool | None] | None = None,
     ready_timeout: float = 120.0,
     turn_timeout: float = 180.0,
 ) -> CompanionRun:
@@ -654,8 +743,8 @@ def execute_companion_plan(
         tmux.check("rename-session", "-t", f"={plan.session}", plan.archive_name)
         run.note("renamed", to=plan.archive_name)
 
-    launched = plan.state in (CREATE, ARCHIVE_CREATE, REARM_RELAUNCH, REARM_LAUNCH)
-    if plan.state in (CREATE, ARCHIVE_CREATE):
+    launched = plan.state in (CREATE, CREATE_RESUMED, ARCHIVE_CREATE, REARM_RELAUNCH, REARM_LAUNCH)
+    if plan.state in (CREATE, CREATE_RESUMED, ARCHIVE_CREATE):
         if tmux.exists(plan.session):
             raise RuntimeError(f"tmux session already exists: {plan.session}")
         tmux.check("new-session", "-d", "-s", plan.session, "-c", plan.episode.path, pane_command(plan.launch))
@@ -668,6 +757,11 @@ def execute_companion_plan(
         if not pane:
             raise RuntimeError(f"no pane in {plan.session}")
         if plan.state in (REARM_RELAUNCH, REARM_LAUNCH):
+            if (prompt_of or _shell_prompt)(pane["pane_id"]) is False:
+                run.pane_id = pane["pane_id"]
+                run.warnings.append(f"the shell in {plan.session} holds unsent words; nothing was typed over them")
+                run.readback = tmux.capture(pane["pane_id"])
+                return run
             _type(tmux, pane["pane_id"], plan.launch)
             run.note("launched", launch=plan.launch)
     run.pane_id = pane["pane_id"]
