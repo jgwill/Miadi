@@ -16400,3 +16400,160 @@ On 2026-12-14 gaia rebooted at 01:48 and again at 03:03. jgi's session `t8-coaia
 Adding a new directory: /workspace/repos/jgwill/medicine-wheel
 This session hasn't worked here before. Is this a directory you created or 
 
+
+## issue #1286 - tide schedule delivers a prompt cut by the 5-hour limit to its seat after the reset (2026-12-14 10:52 test)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T13:27:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1286
+
+### Current Reality
+## Context
+
+- At 08:11 on 2026-12-14 Guillaume typed a prompt in the Claude seat of tmux session `fork1-doc-t8-tide-fucking-restore-again-2612140603` (account mia, gaia, Claude session `cfb18646-6e90-4d14-83b7-284b9699b56a`). The answer was "You've hit your 5-hour limit · resets 10:50am (America/Toronto)". The prompt is recorded in `/src/_sessiondata/cfb18646-6e90-4d14-83b7-284b9699b56a/_claude_user_inputs.jsonl` and was never answered.
+- At 08:25 the same prompt, verbatim and on one line, was 
+
+
+## issue #1287 - A restored session shows its agent, and a seat waiting on a scheduled prompt comes back first
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T15:54:43Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1287
+
+### Current Reality
+## Context
+
+Gaia rebooted at 10:24 on 2026-12-14. Twenty minutes later, miadi-tmux://mia@gaia:episode-587-mia-companion showed an idle bash prompt, and Guillaume read it as not restored.
+
+What the restore did (`~/.miadi/navigator/restore/hook-261214-103043.log`):
+
+- tmux-resurrect took from 10:25:06 to 10:30:43 to recreate the sessions. `tide agents restore` starts only after it finishes.
+- episode-587-mia-companion was relaunched in the first wave at about 10:31, at `episode-587-mia-companion:1
+
+
+## issue #1287 - A restored session shows its agent, and a seat waiting on a scheduled prompt comes back first
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T16:17:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1287
+
+### Current Reality
+## Context
+
+Gaia rebooted at 10:24 on 2026-12-14. Twenty minutes later, miadi-tmux://mia@gaia:episode-587-mia-companion showed an idle bash prompt, and Guillaume read it as not restored.
+
+What the restore did (`~/.miadi/navigator/restore/hook-261214-103043.log`):
+
+- tmux-resurrect took from 10:25:06 to 10:30:43 to recreate the sessions. `tide agents restore` starts only after it finishes.
+- episode-587-mia-companion was relaunched in the first wave at about 10:31, at `episode-587-mia-companion:1
+
+
+## issue #1289 - A person's factory token writes in a studio outside the factory, checked by a published @miadi/factory-gate
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T18:33:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1289
+
+### Current Reality
+## Context
+
+- The eury studio (Orpheus, `apps/studio` of jgwill/eury) admits a write only with `MIADI_API_TOKEN_WRITER`. Its gate is `apps/studio/lib/gate.ts`, a copy of Miadi's carriers whose header says "E12 (the carriers in a package) replaces both copies".
+- William, 2026-12-14: "I created a Miadi factory token and it does not enable to connect to the /opt/eury/apps/studio". His Android device ilex serves the studio and gets 401 on every write with his own token.
+- The factory already answer
+
+
+## issue #1290 - readTrace reads every page of a trace and keeps the latest write of each observation (@miadi/tracing-langfuse 0.5.0)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T18:39:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1290
+
+### Current Reality
+## Context
+
+- `LangfuseWriter.readTrace` in `@miadi/tracing-langfuse` 0.4.0 (`packages/tracing-langfuse/src/writer.ts`) reads `GET /api/public/v2/observations?…&limit=100` once. A trace with more than 100 observation rows reads back truncated. Because the root is written last, it is usually the row that is lost.
+- Langfuse lists one row per write of an observation until it merges them. The trace `efbcebf9…` listed 178 rows for 95 ids at 17:18 UTC and 95 rows at 18:13 UTC. 0.4.0 keeps the las
+
+
+## issue #1291 - A session becomes one trace record: observations carry a model's work, and llmops send builds it offline (tracing-langfuse 0.6.0, llmops 0.8.0)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T18:48:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1291
+
+### Current Reality
+## Context
+
+- `@miadi/tracing-langfuse` `writeTrace` sends a trace's observations with a name, metadata and timing only: no type, parent, input, output, model, token usage or prompt version. A model's work does not fit in it.
+- Three senders exist, each on its own seat with its own copy of the Langfuse keys: Salix's `send-ceremony-spans.mjs` (Episode 590), and Nyro's `send-session-trace.mjs` and `asgo-statements.py` (A4, `miadi-tmux://gmusic@eury:a4-nairobi-miadi-llmops`). None of them is in a p
+
+
+## issue #1287 - A restored session shows its agent, and a seat waiting on a scheduled prompt comes back first
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T19:39:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1287
+
+### Current Reality
+## Context
+
+Gaia rebooted at 10:24 on 2026-12-14. Twenty minutes later, miadi-tmux://mia@gaia:episode-587-mia-companion showed an idle bash prompt, and Guillaume read it as not restored.
+
+What the restore did (`~/.miadi/navigator/restore/hook-261214-103043.log`):
+
+- tmux-resurrect took from 10:25:06 to 10:30:43 to recreate the sessions. `tide agents restore` starts only after it finishes.
+- episode-587-mia-companion was relaunched in the first wave at about 10:31, at `episode-587-mia-companion:1
+
+
+## issue #1286 - tide schedule delivers a prompt cut by the 5-hour limit to its seat after the reset (2026-12-14 10:52 test)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T19:52:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1286
+
+### Current Reality
+## Context
+
+- At 08:11 on 2026-12-14 Guillaume typed a prompt in the Claude seat of tmux session `fork1-doc-t8-tide-fucking-restore-again-2612140603` (account mia, gaia, Claude session `cfb18646-6e90-4d14-83b7-284b9699b56a`). The answer was "You've hit your 5-hour limit · resets 10:50am (America/Toronto)". The prompt is recorded in `/src/_sessiondata/cfb18646-6e90-4d14-83b7-284b9699b56a/_claude_user_inputs.jsonl` and was never answered.
+- At 08:25 the same prompt, verbatim and on one line, was 
+
+
+## issue #1297 - Songbird in the studio is the instrument gmtermux's page was: a tuner, Practice, the trail, key and distribution, and a warning when the voice is too quiet (songbird 0.2.0, songbird-ui 0.2.0)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-14T22:50:43Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1297
+
+### Current Reality
+## Context
+
+- The person, in `miadi-tmux://mia@eury:coord-gmusic-2612141228` (2026-12-14): Songbird in the studio does not give the same result as the original in gmtermux (`miadisabelle/gmtermux`, `web/pixel/views/songbird.js`). The user experience and UI should be the same or better, and deployed to jgwill/eury on Android.
+- The take analysis is the same in both. gmtermux's Nyro pipeline (`web/lib/nyro/`) and `@miadi/ava8-measure/voice` share the YIN threshold, windows, fixed 0.01 RMS gate and
+
