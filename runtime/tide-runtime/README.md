@@ -356,7 +356,11 @@ banner was typed back after every reboot. An agent's box was read the same way b
 drew it. `tide drafts repair` takes that out: it measures the account's login output from a login
 shell it starts, cuts each open draft before it, takes back from the draft's versions the words a
 banner was printed over, dismisses a draft that holds no line of a person's, and at each prompt that
-still shows the damaged words empties the line and pastes the clean words, without Enter.
+still shows the damaged words empties the line, clears the screen and pastes the clean words,
+without Enter. Emptied without clearing, a line taller than its pane is drawn again row over row by
+readline, and those rows were read as the draft: the observer refuses such a reading, and the repair
+takes such a draft back to its last version read whole. A draft without anything a screen put in it
+is never changed.
 
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
 drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it

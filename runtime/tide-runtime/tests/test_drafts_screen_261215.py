@@ -129,7 +129,7 @@ def test_the_repaired_words_replace_the_damaged_ones_at_the_prompt_without_enter
                         read_screen=lambda pane, lines: screens[pane], keys=lambda pane, key: sent.append((pane, key)),
                         paste=lambda pane, text: sent.append((pane, "paste:" + text)), waiting_of=lambda pid: True)
     assert done == {"57cb77c6e77d": "put back at its prompt", "b0b0b0b0b0b0": "its prompt holds other words"}
-    assert sent == [("%55", "C-e"), ("%55", "C-u"), ("%55", "paste:" + WORDS)]  # no Enter
+    assert sent == [("%55", "C-e"), ("%55", "C-u"), ("%55", "C-l"), ("%55", "paste:" + WORDS)]  # no Enter
     assert {d.id: d.state for d in store.read()} == {"57cb77c6e77d": "parked", "b0b0b0b0b0b0": "parked"}
 
 
@@ -196,14 +196,14 @@ def test_words_a_banner_was_printed_over_come_back_from_the_drafts_history(tmp_p
     overlaid = WORDS + " self-e|_|  |_|_|\\__,_|🧠🌸 always....are stored these definitions ?)"
     edited_later = WORDS + " seen and rewritten since"  # the same draft: its first 80 characters agree
     store = _store(tmp_path, _draft("1c6abffbe869", overlaid), _draft("33af725c2564", WORDS + " try to |_|_|  |_|_|\\__,_|🧠🌸 always....nss"))
-    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[intact, overlaid])}
+    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[("x", intact), ("x", overlaid)])}
     assert changed == {"1c6abffbe869": intact, "33af725c2564": WORDS + " try to "}
     store = _store(tmp_path / "b", _draft("1c6abffbe869", overlaid))
-    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[intact, edited_later])}
+    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[("x", intact), ("x", edited_later)])}
     assert changed == {"1c6abffbe869": WORDS + " self-e"}  # the person changed it since: their last words stand
     older = WORDS + " self-evolving, an older state of the draft without those words"
     store = _store(tmp_path / "c", _draft("1c6abffbe869", overlaid))
-    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[older])}
+    changed = {e["id"]: e["after"] for e in repair(store, STARTUP, now=6.0, history=[("x", older)])}
     assert changed == {"1c6abffbe869": WORDS + " self-e"}  # the words after the overwrite are not in it
 
 
@@ -249,3 +249,48 @@ def test_a_reboot_leaves_no_banner_in_a_draft_on_a_real_tmux_server(tmp_path: Pa
         assert not any("Inquiries" in text or "always" in text for text in texts), texts
     finally:
         subprocess.run(["tmux", "kill-session", "-t", "mctgo-2611220801"], capture_output=True)
+
+
+def test_a_draft_without_screen_output_is_never_repaired_whatever_its_shape(tmp_path: Path) -> None:
+    redrawn = WORDS + ' "\n' + " " * 33 + WORDS + '"\nmore of the person\'s words'  # no banner, no prompt
+    store = _store(tmp_path, _draft("33af725c2564", redrawn))
+    assert repair(store, STARTUP, now=6.0, history=[]) == []
+
+
+def test_a_draft_read_from_redrawn_rows_goes_back_to_its_last_clean_version(tmp_path: Path) -> None:
+    clean = WORDS + ' "\nmiadi-tmux://mia@gaia/t8-bug-memory and the rest of the primer"'
+    garbage = [WORDS + ' "   \n' + " " * 33 + WORDS + ' "\n' + " " * 33 + WORDS + ' "',  # 33af725c2564 at 08:50
+               " " * 33 + WORDS + '\nthe rest of the primer"',  # 5f59917815d2: drawn from the prompt's column
+               " " * 60 + "\n> ^C\n" + WORDS]  # 0c3aa1a28505
+    for index, text in enumerate(garbage):
+        draft_id = f"d{index:011d}"
+        store = _store(tmp_path / str(index), _draft(draft_id, text))
+        history = [(draft_id, clean), (draft_id, text), ("other", WORDS + " something else")]
+        assert [(e["id"], e["after"]) for e in repair(store, STARTUP, now=6.0, history=history)] == [(draft_id, clean)]
+    store = _store(tmp_path / "none", _draft("d99999999999", garbage[0]))
+    assert repair(store, STARTUP, now=6.0, history=[]) == []  # nothing to go back to: left as it is
+
+
+def test_the_observer_does_not_take_redrawn_rows_for_the_draft(tmp_path: Path) -> None:
+    store = _store(tmp_path, _draft("33af725c2564", WORDS + ' and the primer"'))
+    view = PaneView("mctgo-2611220801", 0, 0, "%55", "bash", "/a/src/Miadi-18", False, pane_pid=4100)
+    screen = P + WORDS + ' "\n' + " " * 33 + WORDS + ' "\n'
+    observe(store, server_started=STARTED, panes={"%55": view}, read_screen=lambda pane, lines: screen,
+            now=10.0, prompt=PROMPT, session_id_of=lambda v: "", waiting_of=lambda pid: True)
+    assert [d.text for d in store.read()] == [WORDS + ' and the primer"']
+
+
+T7 = "mctgo T7 t7-event-driven-hooks-core-t2-2611110550"
+
+
+def test_a_prompt_drawn_into_a_later_line_restarts_the_draft_there() -> None:
+    version = T7 + ' "yesterday\nmore\n\x1b[A' + P + T7 + ' "yesterday\nmore and the end"'
+    assert clean_draft(version, STARTUP, PROMPT) == T7 + ' "yesterday\nmore and the end"'
+
+
+def test_a_redrawn_draft_goes_back_to_its_last_version_cleaned(tmp_path: Path) -> None:
+    version = T7 + ' "yesterday\nmore\n\x1b[A' + P + T7 + ' "yesterday\nmore and the end"'
+    redraw = " " * 65 + T7 + ' "yesterday'
+    store = _store(tmp_path, _draft("0c3aa1a28505", redraw))
+    changed = repair(store, STARTUP, now=6.0, history=[("0c3aa1a28505", version), ("0c3aa1a28505", redraw)])
+    assert [e["after"] for e in changed] == [T7 + ' "yesterday\nmore and the end"']

@@ -1168,6 +1168,11 @@ def clean_draft(text: str, startup: set[str], prompt: re.Pattern[str]) -> str | 
     if any(sign in text for sign in AGENT_OUTPUT):
         return None
     anywhere = re.compile(prompt.pattern[1:] if prompt.pattern.startswith("^") else prompt.pattern)
+    head = text.lstrip()[:30]
+    again = [found.end() for found in anywhere.finditer(text)
+             if found.start() > 0 and len(head) >= 20 and text[found.end():].lstrip().startswith(head)]
+    if again:  # the draft drawn again after a prompt, further down: its last drawing is the line
+        text = text[again[-1]:]
     lines = text.split("\n")
     drawn = [found for found in anywhere.finditer(lines[0]) if found.start() > 0]
     if drawn:  # a prompt drawn into the line: the line was drawn again after it
@@ -1195,6 +1200,22 @@ def clean_draft(text: str, startup: set[str], prompt: re.Pattern[str]) -> str | 
     return words.rstrip() + (" " if words != words.rstrip() else "")
 
 
+def screen_in(text: str, startup: set[str], prompt: re.Pattern[str]) -> bool:
+    """True when a shell draft holds what a screen showed and nobody typed: an agent's output, a line
+    of the shell's startup output (alone or printed into a line), or a prompt after its start. Only
+    such a draft is repaired: a draft without it is the person's, whatever its shape."""
+    if any(sign in text for sign in AGENT_OUTPUT) or redrawn(text):
+        return True
+    anywhere = re.compile(prompt.pattern[1:] if prompt.pattern.startswith("^") else prompt.pattern)
+    output = [line for line in startup if len(line) >= 8]
+    for index, line in enumerate(text.split("\n")):
+        if (line.strip() and line.strip() in startup) or any(out in line for out in output):
+            return True
+        if (index and prompt.match(line)) or any(found.start() > 0 for found in anywhere.finditer(line)):
+            return True
+    return False
+
+
 def foreign_box(text: str, startup: set[str], prompt: re.Pattern[str]) -> bool:
     """True when the words read from an agent's input box hold what no person types there: an agent's
     output, a shell's startup output or a shell prompt line (``agent_box`` now refuses such a region)."""
@@ -1203,9 +1224,9 @@ def foreign_box(text: str, startup: set[str], prompt: re.Pattern[str]) -> bool:
     return any(line.strip() in startup or prompt.match(line) for line in text.split("\n") if line.strip())
 
 
-def versioned_texts(store: DraftStore) -> list[str]:
-    """The words of every ``tide.draft.versioned`` event, oldest first."""
-    texts: list[str] = []
+def versioned_texts(store: DraftStore) -> list[tuple[str, str]]:
+    """The draft id and the words of every ``tide.draft.versioned`` event, oldest first."""
+    texts: list[tuple[str, str]] = []
     try:
         handle = store.events_path.open(encoding="utf-8", errors="replace")
     except OSError:
@@ -1215,12 +1236,36 @@ def versioned_texts(store: DraftStore) -> list[str]:
             if '"tide.draft.versioned"' not in line:
                 continue
             try:
-                text = (json.loads(line).get("payload") or {}).get("text")
+                event = json.loads(line)
             except ValueError:
                 continue
+            text = (event.get("payload") or {}).get("text")
             if isinstance(text, str):
-                texts.append(text)
+                texts.append((str((event.get("subject") or {}).get("id") or "").split(":")[-1], text))
     return texts
+
+
+def redrawn(text: str) -> bool:
+    """True when ``text`` was read from rows readline drew again: a line taller than its pane pushed its
+    prompt off the top, and after the line was emptied readline drew its first row again lower down,
+    or from the prompt's column, over rows of spaces (mia's 9 drafts, 2026-12-15 08:33:22)."""
+    lines = text.split("\n")
+    if lines[0].startswith(" " * 8):
+        return True
+    head = lines[0].strip()[:30]
+    return len(head) >= 20 and any(line != line.lstrip() and line.lstrip().startswith(head) for line in lines[1:])
+
+
+def last_clean(draft_id: str, history: list[tuple[str, str]], startup: set[str], prompt: re.Pattern[str]) -> str | None:
+    """The latest version of the draft ``draft_id`` that was not read from redrawn rows, with what a
+    screen put in it taken out."""
+    for owner, text in reversed(history):
+        if owner != draft_id or not text.strip() or redrawn(text):
+            continue
+        words = clean_draft(text, startup, prompt) if screen_in(text, startup, prompt) else text
+        if words and not screen_in(words, startup, prompt):
+            return words
+    return None
 
 
 def _overwritten(text: str, startup: set[str]) -> str | None:
@@ -1235,7 +1280,8 @@ def _overwritten(text: str, startup: set[str]) -> str | None:
     return None
 
 
-def recovered(damaged: str, words: str, history: list[str], startup: set[str], prompt: re.Pattern[str]) -> str:
+def recovered(damaged: str, words: str, history: list[tuple[str, str]], startup: set[str],
+              prompt: re.Pattern[str]) -> str:
     """When a line of startup output was printed over the words of a draft, the latest earlier version
     of it that holds no screen output, if that version holds the words before the overwrite and the
     words after it: the person's draft as it was. Otherwise ``words``, the words before it."""
@@ -1243,7 +1289,7 @@ def recovered(damaged: str, words: str, history: list[str], startup: set[str], p
     stem = words.rstrip()
     if tail is None or not stem:
         return words
-    for text in reversed(history):
+    for _, text in reversed(history):
         if not text.startswith(stem[:80]) or clean_draft(text, startup, prompt) != text:
             continue
         rest = text[len(stem):] if text.startswith(stem) else ""
@@ -1254,7 +1300,7 @@ def recovered(damaged: str, words: str, history: list[str], startup: set[str], p
 
 
 def repair(store: DraftStore, startup: set[str], *, prompt: re.Pattern[str] | None = None, dry_run: bool = False,
-           now: float | None = None, history: list[str] | None = None) -> list[dict]:
+           now: float | None = None, history: list[tuple[str, str]] | None = None) -> list[dict]:
     """Take the screen out of every open shell draft read with it (``clean_draft``), with the words a
     banner printed over taken back from the draft's history (``recovered``); dismiss one that holds no
     line of a person's. Returns, for each draft changed, what it was and what it is now."""
@@ -1268,6 +1314,12 @@ def repair(store: DraftStore, startup: set[str], *, prompt: re.Pattern[str] | No
                 continue
             if draft.box:
                 words = None if foreign_box(draft.text, startup, prompt) else draft.text
+            elif not screen_in(draft.text, startup, prompt):
+                continue
+            elif redrawn(draft.text):
+                words = last_clean(draft.id, history, startup, prompt)
+                if words is None:
+                    continue  # no version of it without the redraw: left as it is
             else:
                 words = clean_draft(draft.text, startup, prompt)
                 if words is not None and words != draft.text:
@@ -1322,13 +1374,19 @@ def repair_panes(store: DraftStore, changed: list[dict], startup: set[str], *, s
         lines = read_screen(view.pane_id, SCREEN_LINES).rstrip("\n").split("\n")
         at = max((index for index, line in enumerate(lines) if prompt.match(line)), default=-1)
         shown = "\n".join([prompt.sub("", lines[at], count=1)] + lines[at + 1:]) if at >= 0 else ""
-        if not shown or clean_draft(shown, startup, prompt) != clean_draft(entry["before"], startup, prompt):
+        seen, wanted = clean_draft(shown, startup, prompt), clean_draft(entry["before"], startup, prompt)
+        # The screen drops the spaces that end a row: the words are compared without them.
+        if not shown or not (_same(shown, entry["before"]) or seen == wanted or (wanted is not None and _same(seen, wanted))):
             done[entry["id"]] = "its prompt holds other words"
             continue
         before = claim(store, entry["id"], view.pane_id, started, now) if entry["after"] is not None else None
         try:
             keys(view.pane_id, "C-e")
             keys(view.pane_id, "C-u")  # readline empties the whole line, newlines inside quotes included
+            # A line taller than the pane pushed its prompt off the top: readline redraws it there and
+            # repeats its first row, and that was read as the draft (mia's 26 panes, 2026-12-15 08:33).
+            # Cleared, the empty prompt starts the screen and the words are drawn below it in order.
+            keys(view.pane_id, "C-l")
             if entry["after"] is not None:
                 paste(view.pane_id, entry["after"])
         finally:
@@ -1427,8 +1485,8 @@ def observe(
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 continue
             text = draft_from_screen(screen, prompt)
-            if text is None:
-                continue
+            if text is None or redrawn(text):
+                continue  # no prompt, or rows readline drew again: neither is what the line holds
             if not text.strip():
                 if draft:
                     try:
