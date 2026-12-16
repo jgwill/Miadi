@@ -899,8 +899,9 @@ function StartForm({
       return
     }
     const abort = new AbortController()
-    // The plan on screen stays while the next is read, so the form does not jump at each key.
-    setStep((was) => ({ kind: "planning", plan: was.kind === "plan" || was.kind === "planning" ? was.plan : undefined }))
+    // The plan on screen stays while the next is read, so the form does not jump at each key. One that
+    // names another account than the field above it does not stay.
+    setStep((was) => ({ kind: "planning", plan: (was.kind === "plan" || was.kind === "planning") && was.plan?.account === account?.address ? was.plan : undefined }))
     const timer = setTimeout(() => {
       void askPlan(body, abort.signal).then((next) => {
         if (next) setStep(next)
@@ -981,7 +982,7 @@ function StartForm({
       </Field>
 
       {account && (
-        <Field icon={KeyRound} label="Account, the one the session runs in" htmlFor="tide-new-account">
+        <Field icon={KeyRound} label="Account the session runs in" htmlFor="tide-new-account">
           <div className="tide-new__box">
             {accounts.length > 1 ? (
               <>
@@ -1197,7 +1198,7 @@ function StartForm({
               {shown.account && (
                 <Line icon={KeyRound}>
                   Account: <span className="tide-new__mono" translate="no" data-tide-new-account={shown.account}>{shown.account}</span>
-                  {shown.account_default ? ", the default of this cockpit" : ", with its process and its files there"}
+                  {shown.account_default ? ", the default of this cockpit" : ", where its agent runs and signs in"}
                 </Line>
               )}
               <Line icon={FolderOpen}>
