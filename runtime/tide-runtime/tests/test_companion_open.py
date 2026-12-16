@@ -312,6 +312,31 @@ def test_last_seat_agent_reads_the_last_binding_line_whatever_the_tmux_server(tm
     assert found(elsewhere=lambda session_id: 42) is None, "it runs in the seat --archive renamed"
 
 
+def test_another_agents_line_in_the_seats_pane_is_not_the_seat(tmp_path: Path) -> None:
+    """Episode 587, 2026-12-16: the reader of the session inventory signed the pane of the seat that had closed."""
+    session, folder = "episode-339-2612161103-orpheus-companion", tmp_path / ("deep-" * 45)
+    folder.mkdir()
+    kept = tmp_path / "projects" / "a-name-claude-code-shortened" / "seat.jsonl"
+    kept.parent.mkdir(parents=True)
+    kept.write_text("{}\n")
+    reader = kept.with_name("reader.jsonl")
+    reader.write_text("{}\n")
+    tmux = {"session": session, "window": 0, "pane": 0}
+    lines = [{"session_id": "seat", "cwd": str(folder), "transcript_path": str(kept), "tmux": tmux, "argv": ["claude"]},
+             {"session_id": "reader", "cwd": str(tmp_path), "transcript_path": str(reader), "tmux": tmux, "argv": []}]
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text("".join(json.dumps(line) + "\n" for line in lines))
+
+    def seat_agent(*args):
+        return last_seat_agent(session, str(folder), path=bindings, home=tmp_path, elsewhere=lambda session_id: None)
+
+    assert seat_agent()["session_id"] == "seat"
+    plan = _plan(tmp_path, _existing("bash"), agent_of=lambda pid: None, last_seat=seat_agent,
+                 last_agent=lambda *args: {"session_id": "reader", "cwd": str(tmp_path / "workspace"), "argv": []})
+    assert plan.state == REARM_RELAUNCH
+    assert "--resume seat" in plan.launch
+
+
 def test_plan_refuses_to_archive_a_seat_that_still_listens(tmp_path: Path) -> None:
     plan = _plan(tmp_path, _existing(), archive=True, agent_of=_statuses("shell"),
                  presence=lambda seat, episode, pane_pid: {"state": "listening", "pid": 5})

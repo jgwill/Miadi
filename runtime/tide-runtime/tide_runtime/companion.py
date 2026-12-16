@@ -346,6 +346,12 @@ def last_agent_in_pane(session: str, window: int, pane: int) -> dict | None:
     return PaneAgentResolver(socket_path, started).agent_for(0, session, window, pane)
 
 
+def _ran_in(record: dict, folder: str) -> bool:
+    """Whether a binding line or a pane's last agent was in the seat's folder. One that names no folder counts."""
+    cwd = str(record.get("cwd") or "")
+    return not cwd or os.path.realpath(cwd) == os.path.realpath(folder)
+
+
 def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home: Path | None = None,
                     elsewhere: Callable[[str], int | None] | None = None) -> dict | None:
     """The agent the seat's tmux session last held, on whichever tmux server and in whichever window, from its
@@ -354,7 +360,10 @@ def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home
 
     On 2026-12-15 Episode 590's companion was gone: a restore had left it out, its person silent for over a
     week, and its shell was then closed. A seat opened for the take that followed would have begun with nothing
-    it had known."""
+    it had known.
+
+    A line from another folder is not the seat's. On 2026-12-16 the reader of the session inventory, started as
+    Orpheus's seat closed, had written one for that pane, and the next take resumed the reader in the seat's place."""
     needle = f'"{session}"'.encode()
     last: dict | None = None
     try:
@@ -368,15 +377,18 @@ def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home
                     continue
                 tmux = record.get("tmux") if isinstance(record, dict) else None
                 if (isinstance(tmux, dict) and tmux.get("session") == session and record.get("session_id")
-                        and str(record.get("agent") or "claude") == "claude"):
+                        and str(record.get("agent") or "claude") == "claude" and _ran_in(record, folder)):
                     last = record
     except OSError:
         return None
     if last is None:
         return None
     session_id = str(last["session_id"])
-    project = re.sub(r"[^a-zA-Z0-9]", "-", os.path.realpath(folder))
-    transcript = (home or Path.home()) / ".claude" / "projects" / project / f"{session_id}.jsonl"
+    # The line names the transcript. Claude Code shortens the name of a long folder's project, as a conversation's.
+    transcript = Path(str(last.get("transcript_path") or ""))
+    if transcript.name != f"{session_id}.jsonl" or not transcript.is_file():
+        project = re.sub(r"[^a-zA-Z0-9]", "-", os.path.realpath(folder))
+        transcript = (home or Path.home()) / ".claude" / "projects" / project / f"{session_id}.jsonl"
     if not transcript.is_file():
         return None
     if elsewhere is None:
@@ -644,7 +656,7 @@ def build_companion_plan(
 
     # A shell tmux brought back after a reboot has no binding line on this server: the seat's last one tells.
     previous = last_agent(session, pane["window"], pane["pane"])
-    if not (previous and previous.get("session_id")):
+    if not (previous and previous.get("session_id") and _ran_in(previous, episode.path)):
         previous = known()
     if previous and previous.get("session_id"):
         plan.agent = previous
