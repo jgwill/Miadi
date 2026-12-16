@@ -208,7 +208,8 @@ export const TEAM_START_CSS = `
 .tide-new__go { position: sticky; bottom: env(safe-area-inset-bottom); z-index: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin: 0 -12px -12px; padding: 10px 12px 12px; background: #1c1c1c; border-top: 1px solid #404040; border-radius: 0 0 10px 10px; }
 .tide-new__open { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px; border: 1px solid #404040; border-radius: 8px; color: #d4a843; font-size: 12.5px; text-decoration: none; }
 .tide-new__start { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d4a843; border-radius: 9px; background: #d4a843; color: #151515; font-size: 13px; font-weight: 700; cursor: pointer; }
-.tide-new__start:hover:not(:disabled) { background: #e8c471; }
+/* Named with miadi-press, whose hover wash would otherwise take the gold from under the words. */
+.tide-new__start.miadi-press:hover:not(:disabled):not(:empty) { background: #e8c471; }
 .tide-new__start:disabled { background: #2a2a2a; border-color: #404040; color: #959595; cursor: default; opacity: 1; }
 .tide-new__lines { display: flex; flex-direction: column; gap: 6px; }
 .tide-new__guide { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 8px; border-radius: 8px; font-size: 12px; color: #d4a843; text-decoration: none; }
@@ -482,10 +483,10 @@ export function TeamStart({
 
       {choices && !chosen && (choices.own_accounts ?? []).length > 0 && (
         <div className="tide-new__waiting" role="group" aria-label="A session in your own account">
-          <div className="tide-new__ask">In your own account: open one to start there, a shell alone or a session on a team</div>
+          <div className="tide-new__ask">{choices.factory_start === false ? "In your own account" : "In your own account: open one to start there, a shell alone or a session on a team"}</div>
           {(choices.own_accounts ?? []).map((address) => (
             // Opening one chooses its account, for the shell here and for the team chosen below.
-            <OwnStart key={address} address={address} open={values.account === address} onOpen={(open) => setValues((v) => ({ ...v, account: open ? address : "" }))} />
+            <OwnStart key={address} address={address} teams={choices.factory_start !== false} open={values.account === address} onOpen={(open) => setValues((v) => ({ ...v, account: open ? address : "" }))} />
           ))}
         </div>
       )}
@@ -575,7 +576,8 @@ type ReachedByLine = { person: { id: string; name: string }; state: string; gran
 /** "A", "A and B", "A, B and C". */
 const listOf = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
 
-function OwnStart({ address, open, onOpen }: { address: string; open: boolean; onOpen: (open: boolean) => void }) {
+function OwnStart({ address, teams, open, onOpen }: { address: string; teams: boolean; open: boolean; onOpen: (open: boolean) => void }) {
+  const closes = teams ? " A session on a team then starts in this cockpit's own account again." : ""
   const [typed, setTyped] = useState("")
   const [minute] = useState(() => sessionMinute())
   const [step, setStep] = useState<OwnStep>({ kind: "idle" })
@@ -644,8 +646,8 @@ function OwnStart({ address, open, onOpen }: { address: string; open: boolean; o
       data-chosen={open ? "true" : undefined}
       aria-expanded={open}
       onClick={() => onOpen(!open)}
-      title={open ? "Close it. A session on a team then starts in this cockpit's own account again." : undefined}
-      aria-label={open ? `Close the new session in your account ${address}. A session on a team then starts in this cockpit's own account again.` : `A new session in your account ${address}`}
+      title={open && closes ? `Close it.${closes}` : undefined}
+      aria-label={open ? `Close the new session in your account ${address}.${closes}` : `A new session in your account ${address}`}
     >
       <KeyRound {...ICON} className="tide-new__end" />
       <span className="tide-new__who">
@@ -951,6 +953,26 @@ function StartForm({
     if (noFolder || !folder.trim()) setMore(true)
   }, [noFolder, folder])
   const modelName = SESSION_MODELS.find((m) => m.id === model)?.name ?? null
+  // What the plan or the start answered beside a plan: shown over Start, where the person just pressed, since the bar covers the end of the plan.
+  const answer = (
+    <>
+      {refused && <Line icon={CircleSlash} warn>{shown?.reason}</Line>}
+      {inUse && session && (
+        <a className="tide-new__open miadi-press" href={startedHref(session, null, elsewhere)}>
+          <SquareTerminal {...ICON} />
+          Open {session} in the cockpit
+        </a>
+      )}
+      {step.kind === "plan" && step.changed && <Line icon={RefreshCw}>The plan changed since it was shown. Read it again.</Line>}
+      {step.kind === "failed" && <Line icon={TriangleAlert} warn>{step.error}</Line>}
+      {step.kind === "failed" && !step.plan && (
+        <button type="button" className="tide-new__retry miadi-press" onClick={() => setReadAgain((n) => n + 1)}>
+          <RotateCw {...ICON} />
+          Read the plan again
+        </button>
+      )}
+    </>
+  )
   // The folded fields as facts, in the words the fields themselves use.
   const facts = [`folder ${folder.trim() || "none yet"}`, agent ?? "a shell alone", ...(agent !== null ? [modelName ?? OWN_MODEL, ...(codeMode ? ["Code Mode"] : []), `Remote Control ${remote ? "on" : "off"}`] : [])]
 
@@ -1195,7 +1217,7 @@ function StartForm({
         <Line icon={CircleDashed}>{session ? "Give it a folder" : "Name it"} and the plan shows here. Nothing starts until you press Start.</Line>
       )}
 
-      {ready && (
+      {ready && (!mayStart || (shown && !refused) || step.kind === "planning" || step.kind === "opening") && (
         <div className="tide-new__plan" data-tide-new-plan="">
           {shown && !refused && (
             <>
@@ -1243,21 +1265,7 @@ function StartForm({
               {shown.primer && <Line icon={MessageSquareText}>Your first prompt is pasted once the agent is ready.</Line>}
             </>
           )}
-          {refused && <Line icon={CircleSlash} warn>{shown?.reason}</Line>}
-          {inUse && session && (
-            <a className="tide-new__open miadi-press" href={startedHref(session, null, elsewhere)}>
-              <SquareTerminal {...ICON} />
-              Open {session} in the cockpit
-            </a>
-          )}
-          {step.kind === "plan" && step.changed && <Line icon={RefreshCw}>The plan changed since it was shown. Read it again.</Line>}
-          {step.kind === "failed" && <Line icon={TriangleAlert} warn>{step.error}</Line>}
-          {step.kind === "failed" && !step.plan && (
-            <button type="button" className="tide-new__retry miadi-press" onClick={() => setReadAgain((n) => n + 1)}>
-              <RotateCw {...ICON} />
-              Read the plan again
-            </button>
-          )}
+          {!mayStart && answer}
           {step.kind === "planning" && !shown && <Line icon={LoaderCircle} spin>Reading the plan…</Line>}
           {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
           {!mayStart && <Line icon={CircleSlash}>Starting a session needs the tide_submit permission, which you do not hold.</Line>}
@@ -1267,12 +1275,13 @@ function StartForm({
       {ready && mayStart && step.kind !== "opening" && (
         <div className="tide-new__go">
           {shown?.bypass && !refused && <Line icon={ShieldAlert} warn>It runs with permissions bypassed: the agent acts without asking.</Line>}
-          {/* Beside the button that was pressed: a start in another account waits for that account's shell. */}
+          {/* Beside the button that was pressed: the wait for another account's shell, and why a start did not happen. */}
           {step.kind === "starting" && elsewhere && (
             <Line icon={LoaderCircle} spin>
-              Starting it in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Its shell takes up to half a minute to come up.
+              Starting it in <span className="tide-new__mono" translate="no">{elsewhere}</span>. It takes ten to thirty seconds, and is given up after a minute and a half.
             </Line>
           )}
+          {answer}
           <button
             type="button"
             className="tide-new__start miadi-press"
