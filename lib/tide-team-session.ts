@@ -99,9 +99,9 @@ export function startAccountOf(accounts: readonly StartAccount[], chosen: string
   return accounts.find((a) => a.address === chosen) ?? accounts.find((a) => a.default) ?? accounts[0] ?? null
 }
 
-/** Whose account it is, and whether it is the default, in a few words: "yours", "Mia's, the default". */
+/** Whose account it is, and whether it is the default, in a few words: "yours", "Mia's, default". */
 export function accountWords(account: StartAccount): string {
-  return [account.own ? "yours" : account.owner ? `${account.owner}'s` : null, account.default ? "the default" : null].filter(Boolean).join(", ")
+  return [account.own ? "yours" : account.owner ? `${account.owner}'s` : null, account.default ? "default" : null].filter(Boolean).join(", ")
 }
 
 /** What the form holds. It outlives a change of team: a person who looks at another team keeps what they typed. */

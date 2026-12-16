@@ -66,9 +66,9 @@ test("the form shows the account chosen while it is offered, else the default, a
   // An account that is no longer offered is never kept without a word: the field shows the default.
   assert.equal(startAccountOf(accounts, "ava@gaia").address, "mia@gaia")
   assert.equal(startAccountOf([], "jgi@gaia"), null)
-  assert.equal(accountWords(accounts[0]), "Mia's, the default")
+  assert.equal(accountWords(accounts[0]), "Mia's, default")
   assert.equal(accountWords(accounts[1]), "yours")
-  assert.equal(accountWords({ address: "mia@gaia", own: false, default: true }), "the default")
+  assert.equal(accountWords({ address: "mia@gaia", own: false, default: true }), "default")
 })
 
 // jgwill/Miadi#1022

@@ -55,6 +55,7 @@ import {
   Trash2,
   TriangleAlert,
   KeyRound,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -140,6 +141,8 @@ const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "
 export const TEAM_START_CSS = `
 .tide-new { display: flex; flex-direction: column; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; color: #d0d0d0; }
 .tide-new__ask { font-size: 13px; color: #d0d0d0; margin: 2px 0 4px; }
+.tide-new__fact { display: flex; align-items: center; min-height: 36px; }
+.tide-new__picked { display: inline-block; margin-right: 6px; vertical-align: -3px; }
 .tide-new__team { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #404040; border-radius: 10px; color: #f9f9f9; text-align: left; cursor: pointer; font: inherit; }
 .tide-new__id { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d0d0d0; }
 .tide-new__who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -479,7 +482,7 @@ export function TeamStart({
 
       {choices && !chosen && (choices.own_accounts ?? []).length > 0 && (
         <div className="tide-new__waiting" role="group" aria-label="A session in your own account">
-          <div className="tide-new__ask">In your own account</div>
+          <div className="tide-new__ask">In your own account: open one to start there, a shell alone or a session on a team</div>
           {(choices.own_accounts ?? []).map((address) => (
             // Opening one chooses its account, for the shell here and for the team chosen below.
             <OwnStart key={address} address={address} open={values.account === address} onOpen={(open) => setValues((v) => ({ ...v, account: open ? address : "" }))} />
@@ -493,10 +496,11 @@ export function TeamStart({
 
       {choices && !chosen && choices.factory_start !== false && (
         <>
-          <div className="tide-new__ask">
+          <div className="tide-new__ask" role="status">
             {elsewhere ? (
               <>
-                Or a session on a team, in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Which team will it work on?
+                <Check {...ICON} className="tide-new__pgo tide-new__picked" />
+                <span className="tide-new__mono" translate="no">{elsewhere}</span> is chosen for a session on a team too. Which team will it work on?
               </>
             ) : (
               "Which team will this session work on?"
@@ -640,7 +644,8 @@ function OwnStart({ address, open, onOpen }: { address: string; open: boolean; o
       data-chosen={open ? "true" : undefined}
       aria-expanded={open}
       onClick={() => onOpen(!open)}
-      aria-label={open ? `Close the new session in your account ${address}` : `A new session in your account ${address}`}
+      title={open ? "Close it. A session on a team then starts in this cockpit's own account again." : undefined}
+      aria-label={open ? `Close the new session in your account ${address}. A session on a team then starts in this cockpit's own account again.` : `A new session in your account ${address}`}
     >
       <KeyRound {...ICON} className="tide-new__end" />
       <span className="tide-new__who">
@@ -932,6 +937,9 @@ function StartForm({
 
   const shown = step.kind === "plan" || step.kind === "starting" || step.kind === "planning" || step.kind === "failed" ? step.plan : undefined
   const refused = shown?.state === "refused"
+  // Whose account the plan names: the plan's own, which is the form's once it is read.
+  const planned = accounts.find((a) => a.address === shown?.account)
+  const whose = planned?.own ? "yours" : planned?.owner ? `${planned.owner}'s` : null
   // The model the plan itself names, so the line says what was read and not what the form holds.
   const planModel = /(?:^|\s)--model\s+(\S+)/.exec(shown?.launch ?? "")?.[1] ?? null
   const startable = step.kind === "plan" || (step.kind === "failed" && Boolean(step.plan))
@@ -982,21 +990,20 @@ function StartForm({
       </Field>
 
       {account && (
-        <Field icon={KeyRound} label="Account the session runs in" htmlFor="tide-new-account">
-          <div className="tide-new__box">
-            {accounts.length > 1 ? (
-              <>
-                <select id="tide-new-account" className="tide-new__select" translate="no" value={account.address} onChange={(e) => set({ account: accounts.find((a) => a.address === e.target.value)?.default ? "" : e.target.value })}>
-                  {accounts.map((a) => (
-                    <option key={a.address} value={a.address}>{[a.address, accountWords(a)].filter(Boolean).join(" · ")}</option>
-                  ))}
-                </select>
-                <ChevronDown {...ICON} className="tide-new__end tide-new__caret" />
-              </>
-            ) : (
-              <output id="tide-new-account" className="tide-new__input">{[account.address, accountWords(account)].filter(Boolean).join(" · ")}</output>
-            )}
-          </div>
+        <Field icon={UserRound} label="Account the session runs in" htmlFor="tide-new-account">
+          {accounts.length > 1 ? (
+            <div className="tide-new__box">
+              <select id="tide-new-account" className="tide-new__select" translate="no" value={account.address} onChange={(e) => set({ account: accounts.find((a) => a.address === e.target.value)?.default ? "" : e.target.value })}>
+                {accounts.map((a) => (
+                  <option key={a.address} value={a.address}>{[a.address, accountWords(a)].filter(Boolean).join(" · ")}</option>
+                ))}
+              </select>
+              <ChevronDown {...ICON} className="tide-new__end tide-new__caret" />
+            </div>
+          ) : (
+            // One account alone is a fact, not a choice.
+            <output id="tide-new-account" className="tide-new__mono tide-new__fact">{[account.address, accountWords(account)].filter(Boolean).join(" · ")}</output>
+          )}
         </Field>
       )}
 
@@ -1196,9 +1203,10 @@ function StartForm({
                 a new tmux session <span className="tide-new__mono">{shown.session}</span> on {choices.host}
               </Line>
               {shown.account && (
-                <Line icon={KeyRound}>
+                <Line icon={UserRound}>
                   Account: <span className="tide-new__mono" translate="no" data-tide-new-account={shown.account}>{shown.account}</span>
-                  {shown.account_default ? ", the default of this cockpit" : ", where its agent runs and signs in"}
+                  {whose ? `, ${whose}` : ""}
+                  {shown.account_default ? ", the default of this cockpit" : shown.agent ? ", where its agent runs and signs in" : ", where its shell runs"}
                 </Line>
               )}
               <Line icon={FolderOpen}>
@@ -1251,11 +1259,6 @@ function StartForm({
             </button>
           )}
           {step.kind === "planning" && !shown && <Line icon={LoaderCircle} spin>Reading the plan…</Line>}
-          {step.kind === "starting" && elsewhere && (
-            <Line icon={LoaderCircle} spin>
-              Starting it in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Its shell takes up to half a minute to come up.
-            </Line>
-          )}
           {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
           {!mayStart && <Line icon={CircleSlash}>Starting a session needs the tide_submit permission, which you do not hold.</Line>}
         </div>
@@ -1264,6 +1267,12 @@ function StartForm({
       {ready && mayStart && step.kind !== "opening" && (
         <div className="tide-new__go">
           {shown?.bypass && !refused && <Line icon={ShieldAlert} warn>It runs with permissions bypassed: the agent acts without asking.</Line>}
+          {/* Beside the button that was pressed: a start in another account waits for that account's shell. */}
+          {step.kind === "starting" && elsewhere && (
+            <Line icon={LoaderCircle} spin>
+              Starting it in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Its shell takes up to half a minute to come up.
+            </Line>
+          )}
           <button
             type="button"
             className="tide-new__start miadi-press"
