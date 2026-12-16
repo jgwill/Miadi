@@ -103,7 +103,8 @@ import { isShareRelation, shareTarget } from "./record-shares.js";
 import { cites, parseChronicleAddress, refMatcher } from "./refs.js";
 import { commentOf, commentsOf, formatPosition, isComment, sameMedia, type CircleTurn } from "./comments.js";
 import { registerCeremonyTools } from "./ceremonies.js";
-import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
+import { claudeSeatsById, DELIVERY_STATES, readSteerDelivery, revokeInInbox, seatInPane, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
+import { endStanding, looksLikeSessionId, parseSessionAddress, reachSession, SAME_WORDS_MS, standingPermissionOf, steersUnder, stoppedMission } from "./standing-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { accountTmux, missionAccountOf, ownAccount } from "./account-door.js";
@@ -560,6 +561,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
   };
   const records = () => recordsSeenBy(all(), viewer);
 
+  /** Whether the person's assistants may steer running sessions with no decision each time, and how (jgwill/Miadi#1306). */
+  const standingOut = (person: MiadiPerson) => {
+    const page = `${config.publicUrl}/steering`;
+    const permission = standingPermissionOf(all(), person.id);
+    if (!permission) return { state: "off", page, meaning: `${person.name} gives it once on that page, signed in there. Until then a session with no approved run cannot be steered from here, and a steer its run does not cover waits for a decision.` };
+    return {
+      state: "on",
+      id: permission.id,
+      since: permission.created_at,
+      steers: steersUnder(all(), permission.id).length,
+      covers: "every running session Miadi lets you type into: your own accounts and the ones that trust you. Miadi is asked at each steer.",
+      how: "request_session_steer with session (tmux name, miadi-tmux:// address or agent session id) and instruction. No run_request, no card, no approval. When your client's tool list still requires run_request, put the session there: run_request \"session:<name or id>\".",
+      end: `revoke_session_steering with only a reason, or ${page}`,
+      page,
+    };
+  };
+
   /** Which provider a run may launch with and who authorized it, as every surface shows it (jgwill/Miadi#926). */
   const providerAuthorizationOf = (r: ConnectorRecord | undefined): ProviderAuthorization | undefined =>
     r && r.kind === "run_request" ? authorizeProvider(r, ledger.all(), { requireFresh: r.approval_state === "awaiting_approval" }) : undefined;
@@ -705,6 +723,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         steering: {
           ...steeringTransport(ctx.tmux),
           runtime_route: ctx.steeringRuntime ? "configured" : "not_configured",
+          standing_permission: standingOut(person),
           contract: STEERING_CONTRACT,
           // Host truth, as provider_capabilities is: what this host would load into a new session.
           ...(person.api_tier !== "write" ? {} : { on_this_host: Object.fromEntries(Object.values(ADAPTERS).map((a) => { const s = steeringOf(a.provider); return [a.provider, { steerable: s.steerable, adapter: s.adapter?.version ?? null, ...(s.reason ? { reason: s.reason } : {}) }]; })) }),
@@ -3375,30 +3394,243 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     }),
   );
 
+  // ── steering a running agent (jgwill/Miadi#893, #930, #942, #1306) ─────────
+
+  const steeringPage = `${config.publicUrl}/steering`;
+  const steerDeliveryOf = (rec: ConnectorRecord) => (ctx.steeringRuntime ? readSteerDelivery(ctx.steeringRuntime, rec) ?? undefined : undefined);
+  const steerWasSent = (rec: ConnectorRecord) => {
+    const receipt = rec.completion_receipt as Record<string, unknown> | undefined;
+    return receipt?.typed === true || receipt?.forwarded === true;
+  };
+
+  /** Send one steer and write on its own record what came of it: an approved run's grant and a standing permission share this. */
+  const sendSteer = async (o: {
+    record: ConnectorRecord;
+    person: MiadiPerson;
+    grantRecord: ConnectorRecord;
+    priorAttempts: number;
+    binding?: { session: string; pane_id?: string; session_id?: string; provider?: string };
+    /** The other local account its session runs in: it is reached through the host's door, typed at its prompt, because its inbox is not on this account (jgwill/Miadi#1282). */
+    account: string | null;
+    sameWords?: ConnectorRecord;
+    standing?: boolean;
+  }): Promise<{ stored: ConnectorRecord; delivered: boolean }> => {
+    const r = o.record;
+    let finishSend: () => void = () => {};
+    steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
+    try {
+      const result = await steerSession(
+        o.account
+          ? { tmux: (ctx.accountTmux ?? accountTmux)(o.account), stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) }
+          : { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}), ...(ctx.wakeRunner ? { wakeRunner: ctx.wakeRunner } : {}) },
+        { record: r, grantRecord: o.grantRecord, priorAttempts: o.priorAttempts, ...(o.binding ? { binding: o.binding } : {}), ...(o.sameWords ? { sameInstructionSent: o.sameWords.id } : {}), ...(o.standing ? { standing: true } : {}) },
+      );
+      // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).
+      const delivered = result.typed || result.forwarded === true;
+      ledger.append({
+        id: newRecordId(r.kind),
+        kind: r.kind,
+        created_at: new Date().toISOString(),
+        actor: r.actor,
+        refs: r.refs,
+        evidence_refs: [],
+        supersedes: r.id,
+        approval_state: "not_required",
+        // Forwarded is under way: the runtime has not presented it yet, and delivery reads where it stands.
+        state: result.forwarded ? "in_progress" : delivered ? "completed" : "blocked",
+        completion_receipt: {
+          decision: o.standing ? "covered_by_standing_permission" : "covered_by_grant",
+          decided_by: { person_id: o.person.id, name: o.person.name },
+          decided_at: new Date().toISOString(),
+          outcome: delivered ? result.status : "failed",
+          steer_status: result.status,
+          typed: result.typed,
+          ...(result.forwarded ? { forwarded: true } : {}),
+          ...(result.route ? { route: result.route } : {}),
+          ...(result.runtime_session_id ? { runtime_session_id: result.runtime_session_id } : {}),
+          ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
+          message: result.message,
+          ...(result.target ? { target: result.target } : {}),
+          ...(result.artifact ? { artifact: result.artifact } : {}),
+        },
+        body: r.body,
+      });
+      return { stored: all().find((x) => x.id === r.id) ?? r, delivered };
+    } finally {
+      finishSend();
+      steersInFlight.delete(r.id);
+    }
+  };
+
+  /** Close a steer still waiting for a person's decision, so that approving it later cannot send it. */
+  const withdrawWaitingSteer = (waiting: ConnectorRecord | undefined, person: MiadiPerson, message: string) => {
+    if (waiting?.kind !== "session_steer_request" || waiting.approval_state !== "awaiting_approval") return;
+    ledger.append({
+      id: newRecordId(waiting.kind),
+      kind: waiting.kind,
+      created_at: new Date().toISOString(),
+      actor: waiting.actor,
+      refs: waiting.refs,
+      evidence_refs: [],
+      supersedes: waiting.id,
+      approval_state: "declined",
+      state: "withdrawn",
+      completion_receipt: { decision: "revoked", decided_by: { person_id: person.id, name: person.name }, decided_at: new Date().toISOString(), outcome: "revoked", steer_status: "blocked", typed: false, message },
+      body: waiting.body,
+    });
+  };
+
+  type SteerArgs = { run_request?: string; session?: string; account?: string; pane?: string; instruction: string; expect_next_action?: string; refs: string[]; intention?: string; role?: string; idempotency_key?: string };
+
+  /**
+   * One correction under the person's standing permission (jgwill/Miadi#1306): the session is found, Miadi says
+   * whether they may type there now, and it is sent and recorded. `run`: the approved run it belongs to, when the
+   * call named one whose own grant does not cover it.
+   */
+  const steerStanding = async (a: SteerArgs, named: string, person: MiadiPerson, auth: AuthInfo, permission: ConnectorRecord, run?: ConnectorRecord) => {
+    const own = ctx.ownAccount ?? ownAccount();
+    const answer = (rec: ConnectorRecord) => ({
+      ...(records().find((x) => x.id === rec.id) ?? rec),
+      delivery: steerDeliveryOf(rec),
+      standing_permission: { id: permission.id, steers: steersUnder(all(), permission.id).length, page: steeringPage },
+    });
+    const sentWithKey = () => (a.idempotency_key ? all().find((x) => x.kind === "session_steer_request" && x.idempotency_key === a.idempotency_key && x.actor.person_id === person.id && (x.body as Record<string, unknown>).standing_permission && steerWasSent(x)) : undefined);
+    // The same key after a client's retry or a dropped connection gets the first answer, even while that one is still being sent.
+    const lock = a.idempotency_key ? `standing|${person.id}|${a.idempotency_key}` : null;
+    while (lock && steersInFlight.has(lock)) await steersInFlight.get(lock);
+    const before = sentWithKey();
+    if (before) return answer(before);
+    let release: () => void = () => {};
+    if (lock) steersInFlight.set(lock, new Promise((resolve) => (release = resolve)));
+    try {
+      const address = parseSessionAddress(named);
+      if (!address) throw new ToolRefusal("invalid_ref", `"${named.slice(0, 120)}" names no session. Give its tmux session name, miadi-tmux://<account>@<host>:<name>, or its agent session id.`);
+      let account = a.account ?? address.account;
+      let session = address.name;
+      let pane_id = a.pane?.startsWith("%") ? a.pane : undefined;
+      let session_id: string | undefined;
+      if (looksLikeSessionId(address.name)) {
+        // An agent session id: this account's own registry first, then what Miadi knows of that session.
+        const seats = ctx.steeringRuntime ? claudeSeatsById(ctx.steeringRuntime, address.name) : [];
+        if (seats.length > 1) throw new ToolRefusal("ambiguous_session", `${seats.length} running sessions have an id starting with ${address.name}. Give the whole id.`, { sessions: seats });
+        if (seats.length === 1) ({ session, pane_id, session_id } = seats[0]!);
+        else {
+          const live = await miadi.get(person.token, `/api/session/${encodeURIComponent(address.name)}`).then((x: any) => x?.session?.live, () => null);
+          if (typeof live?.tmux_session === "string") {
+            session = live.tmux_session;
+            if (typeof live.pane_id === "string") pane_id = live.pane_id;
+          }
+        }
+        if (seats.length === 1) account ??= own;
+      }
+      if (a.pane && !a.pane.startsWith("%")) {
+        const [w, p] = a.pane.split(".").map(Number);
+        const found = (() => { try { return ctx.tmux!.listPanes(session).find((x) => x.window === w && x.pane === p); } catch { return undefined; } })();
+        if (!found || (account && account !== own)) throw new ToolRefusal("invalid_ref", `Pane ${a.pane} of ${session} is not found on this account. Give its tmux pane id, such as %15.`);
+        pane_id = found.id;
+      }
+      const reach = await reachSession(miadi, person.token, { session, ...(account ? { account } : {}), ...(pane_id ? { pane_id } : {}) });
+      if (!reach.ok) throw new ToolRefusal(reach.code, `${reach.why} Nothing was sent.`, reach.detail);
+      const other = reach.account === own ? null : reach.account;
+      const transport = steeringTransport(other ? (ctx.accountTmux ?? accountTmux)(other) : ctx.tmux);
+      if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} Nothing was sent.`);
+      const seat = !other && ctx.steeringRuntime ? seatInPane(ctx.steeringRuntime, { session: reach.session, pane_id: reach.pane_id, socket: ctx.tmux?.socketPath?.() ?? null }) : null;
+      session_id ??= seat?.session_id;
+      const provider = seat?.provider ?? (reach.command in ADAPTERS ? reach.command : undefined);
+      const stopped = stoppedMission(all(), receipts(), { session: reach.session, account: reach.account, ...(session_id ? { session_id } : {}) }, own);
+      if (stopped) {
+        throw new ToolRefusal("steering_stopped", `A person stopped steering for the mission this session carries, ${stopped}, and a standing permission does not go around that. Name that run_request to ask for one decision on exactly this instruction. Nothing was sent.`, { run_request: stopped });
+      }
+      // Ended while the session was being looked for: the permission is read again before anything is written.
+      if (standingPermissionOf(all(), person.id)?.id !== permission.id) throw new ToolRefusal("no_standing_permission", `The standing permission was ended while this steer was being prepared. Nothing was sent. It is given again at ${steeringPage}.`);
+      const binding = { session: reach.session, pane_id: reach.pane_id, ...(session_id ? { session_id } : {}), ...(provider ? { provider } : {}) };
+      const record = ledger.append({
+        id: newRecordId("session_steer_request"),
+        kind: "session_steer_request",
+        created_at: new Date().toISOString(),
+        actor: actorOf(person, auth),
+        ...(run?.circle ? { circle: run.circle } : {}),
+        refs: [permission.id, ...(session_id ? [`session:${session_id}`] : []), ...(run ? [run.id] : []), ...a.refs],
+        evidence_refs: [],
+        ...(a.intention ? { intention: a.intention } : {}),
+        ...(a.role ? { role: a.role } : {}),
+        ...(a.idempotency_key ? { idempotency_key: a.idempotency_key } : {}),
+        approval_state: "not_required",
+        body: {
+          instruction: a.instruction,
+          session: reach.session,
+          account: reach.account,
+          ...(a.expect_next_action ? { expect_next_action: a.expect_next_action } : {}),
+          standing_permission: permission.id,
+          binding: { ...binding, by: "standing_permission" },
+          reach: { asked: "miadi", at: new Date().toISOString(), ...(reach.owner ? { owner: reach.owner } : {}), ...(reach.holds ? { holds: reach.holds } : {}) },
+        },
+      });
+      const since = Date.now() - SAME_WORDS_MS;
+      const sameWords = steersUnder(all(), permission.id).find((x) => {
+        const b = x.body as Record<string, any>;
+        return x.id !== record.id && b.instruction === a.instruction && b.session === reach.session && b.account === reach.account && Date.parse(x.created_at) > since && steerWasSent(x);
+      });
+      const { stored, delivered } = await sendSteer({ record, person, grantRecord: permission, priorAttempts: 0, binding, account: other, standing: true, ...(sameWords ? { sameWords } : {}) });
+      // The same correction asked for earlier with a card, before the permission was given: its card is closed, so a later click cannot send it again.
+      if (delivered) {
+        for (const x of all()) {
+          const same = x.kind === "session_steer_request" && x.approval_state === "awaiting_approval" && x.actor.person_id === person.id && (x.body as Record<string, unknown>).instruction === a.instruction && (x.body as Record<string, unknown>).session === reach.session;
+          if (same) withdrawWaitingSteer(x, person, `Sent under the standing permission as ${record.id}.`);
+        }
+      }
+      return answer(stored);
+    } finally {
+      release();
+      if (lock) steersInFlight.delete(lock);
+    }
+  };
+
   server.registerTool(
     "request_session_steer",
     {
-      title: "Send one authorized follow-up to a running agent",
+      title: "Send one correction to a running agent",
       description:
-        "Send one correction to a running agent within an approved run's steering grant (jgwill/Miadi#893, #930). Busy is normal: send it while the agent works, once, and do not watch its tools, wait for idle or retry. The connector hands it to the bound session's own inbox, and the agent's runtime presents it to its model at its next continuation in the same turn. The answer's delivery says which state it reached, each with its source and time: forwarded_to_runtime and queued_at_runtime do not show the model read it; delivered_to_agent_context, acknowledged and behavior_adjusted are read from the session's transcript. A provider with no adapter, or a session started before the adapter, answers unsupported with the reason and uses no attempt. An idle seat has no continuation coming, so its steer is typed into the mission's bound pane, never whichever pane is active. When the run's grant does not cover this, the steer waits for one explicit scoped human decision on the returned approval_url. Read it later with get_run_result on the steer's id or with mission_status.",
+        "Send one correction to an agent that is already running (jgwill/Miadi#893, #930, #1306). Name it in one of two ways. (1) session: any running session the signed-in person may type into in Miadi, on their own account or on one that trusts them, with no run_request. It needs the person's standing permission (get_capabilities.steering.standing_permission says whether it is on). With it nothing waits for a decision: no card, no approval. (2) run_request: an approved run, within its own steering grant. When that grant does not cover the steer, the standing permission does if it is on, and otherwise it waits for one explicit human decision on the returned approval_url. Busy is normal: send it while the agent works, once, and do not watch its tools, wait for idle or retry. The connector hands it to the session's own inbox, and the agent's runtime presents it to its model at its next continuation in the same turn. The answer's delivery says which state it reached, each with its source and time: forwarded_to_runtime and queued_at_runtime do not show the model read it; delivered_to_agent_context, acknowledged and behavior_adjusted are read from the session's transcript. A session on another account than the factory's is typed at its prompt through the host's door, so it must be idle there. A provider with no adapter, or a session started before the adapter, answers unsupported with the reason. Every steer is recorded with its words, its target and who sent it. Send only what the person asked you to say to that session. Read it later with get_run_result on the steer's id.",
       inputSchema: {
-        run_request: z.string().min(1).describe("The approved run_request or work_proposal whose steering grant covers this steer."),
-        instruction: z.string().min(1).max(4000).describe("The exact instruction for the agent. It is material within the approved mission's scope, not new authority."),
+        session: z
+          .string()
+          .min(3)
+          .max(200)
+          .optional()
+          .describe("The running session to correct: its tmux session name (episode-587-mia-companion), its address (miadi-tmux://mia@gaia:episode-587-mia-companion), or its agent session id, whole or its first 8 characters or more. With run_request it must be the session that run is bound to."),
+        run_request: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("The approved run_request or work_proposal whose steering grant covers this steer. Leave it out to steer a session by name. A client whose older tool list requires this field may put the session here, as session:<name or id>."),
+        instruction: z.string().min(1).max(4000).describe("The exact words for the agent. They are material within its current work, not new authority."),
         expect_next_action: z.string().min(1).max(200).optional().describe("Words to look for in the agent's next tool inputs. When they appear after delivery, the state becomes behavior_adjusted; without this, whether the next actions follow the correction is a person's judgment."),
-        session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("The session to steer; must be the one the grant binds."),
-        pane: z.string().regex(/^\d+\.\d+$/).optional().describe("The pane (window.pane); default the grant's pane, else the session's first pane. The active pane is never used."),
+        account: z.string().regex(/^[a-z_][a-z0-9_-]{0,31}$/).optional().describe("The local account the session runs in, when two accounts have a session of that name."),
+        pane: z.string().regex(/^(\d+\.\d+|%\d+)$/).optional().describe("The pane, as window.pane or a tmux pane id (%15), when the session holds several agents. The active pane is never used."),
         refs,
         ...base,
       },
       annotations: WRITE,
     },
-    wrap(async (a: any, extra) => {
+    wrap(async (a: SteerArgs, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
       requireTier(person, "write");
+      const permission = standingPermissionOf(all(), person.id);
+      // A session named by itself, with no run: only the person's standing permission covers it (jgwill/Miadi#1306).
+      const namedInRun = a.run_request && /^(session|miadi-tmux):/.test(a.run_request) ? a.run_request : undefined;
+      if (!a.run_request || namedInRun) {
+        const named = a.session ?? namedInRun;
+        if (!named) throw new ToolRefusal("invalid_ref", "Name the running session to correct (session), or the approved run it belongs to (run_request).");
+        if (!permission) {
+          throw new ToolRefusal("no_standing_permission", `${person.name} has no standing permission to steer, so a session with no approved run cannot be corrected from here. ${person.name} gives it once at ${steeringPage}, signed in there; after that no steer waits for a decision. Nothing was sent.`, { steering_page: steeringPage });
+        }
+        return steerStanding(a, named, person, auth, permission);
+      }
       const grantRecord = all().find((r) => r.id === a.run_request);
       if (!grantRecord || (grantRecord.kind !== "run_request" && grantRecord.kind !== "work_proposal")) {
-        throw new ToolRefusal("invalid_ref", "Give the id of the approved run_request or work_proposal this steer belongs to.");
+        throw new ToolRefusal("invalid_ref", "Give the id of the approved run_request or work_proposal this steer belongs to, or leave run_request out and name the session.");
       }
       // No transport, no record: a steer that cannot reach a pane uses none of the grant (jgwill/Miadi#909).
       // A run in another account is reached through the host's door to it (jgwill/Miadi#1282).
@@ -3406,24 +3638,19 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const transport = steeringTransport(grantAccount ? (ctx.accountTmux ?? accountTmux)(grantAccount) : ctx.tmux);
       if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} The steer is unstarted; no attempt was used.`);
       if (grantRecord.approval_state !== "approved") {
-        throw new ToolRefusal("not_approved", `${grantRecord.id} is ${grantRecord.approval_state ?? "not approved"}; a steer needs an approved run's grant or its own human decision.`);
+        throw new ToolRefusal("not_approved", `${grantRecord.id} is ${grantRecord.approval_state ?? "not approved"}; a steer needs an approved run's grant or its own human decision. ${permission ? "To correct a session that already runs, leave run_request out and name the session: your standing permission covers it." : `A session that already runs can be corrected without a run once ${person.name} gives a standing permission at ${steeringPage}.`}`);
       }
       const grant = steeringGrantOf(grantRecord);
       const priorAttempts = steerAttempts(all(), grantRecord.id);
-      const deliveryOf = (rec: ConnectorRecord) => (ctx.steeringRuntime ? readSteerDelivery(ctx.steeringRuntime, rec) ?? undefined : undefined);
-      const wasSent = (rec: ConnectorRecord) => {
-        const receipt = rec.completion_receipt as Record<string, unknown> | undefined;
-        return receipt?.typed === true || receipt?.forwarded === true;
-      };
       const attemptsNow = (counted: boolean) => ({ used: steerAttempts(all(), grantRecord.id), ...(grant?.max_attempts !== undefined ? { max: grant.max_attempts } : {}), counted });
       // The same key after a client's retry or a dropped connection gets the first answer, whatever the grant says by now.
       if (a.idempotency_key) {
         const sameKey = all().find((x) => x.kind === "session_steer_request" && x.idempotency_key === a.idempotency_key && x.actor.person_id === person.id && x.refs.includes(grantRecord.id));
-        if (sameKey && wasSent(sameKey)) return { ...sameKey, delivery: deliveryOf(sameKey), attempts: attemptsNow(false) };
+        if (sameKey && steerWasSent(sameKey)) return { ...sameKey, delivery: steerDeliveryOf(sameKey), attempts: attemptsNow(false) };
         if (sameKey && steersInFlight.has(sameKey.id)) {
           await steersInFlight.get(sameKey.id);
           const settled = all().find((x) => x.id === sameKey.id) ?? sameKey;
-          return { ...settled, delivery: deliveryOf(settled), attempts: attemptsNow(false) };
+          return { ...settled, delivery: steerDeliveryOf(settled), attempts: attemptsNow(false) };
         }
       }
       const revoked = steeringRevoked(all(), grantRecord.id);
@@ -3434,12 +3661,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const covered = theirs && checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
       // The pane the factory delivered this mission to: the steer goes there and nowhere else (jgwill/Miadi#909).
       const bound = receiptsForRecord(receipts(), grantRecord.id)[0];
+      const runSession = bound?.tmux_session ?? (grantRecord.body as Record<string, unknown>).session;
+      // The grant does not cover it, and the person's standing permission may: a card only when Miadi does not let them type there (jgwill/Miadi#1306).
+      let standingRefused: string | undefined;
+      if (!covered && !revoked && permission && typeof runSession === "string" && (!a.session || a.session === runSession)) {
+        try {
+          return await steerStanding({ ...a, account: grantAccount ?? ctx.ownAccount ?? ownAccount(), pane: a.pane ?? bound?.pane_id }, runSession, person, auth, permission, grantRecord);
+        } catch (error) {
+          if (!(error instanceof ToolRefusal) || error.code === "unavailable") throw error;
+          standingRefused = error.message;
+        }
+      }
       const binding = bound
         ? { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}), ...(bound.session_id ? { session_id: bound.session_id } : {}), ...(bound.provider ? { provider: bound.provider } : {}) }
         : undefined;
       const body: Record<string, unknown> = {
         instruction: a.instruction,
-        session: a.session ?? bound?.tmux_session ?? (grantRecord.body as Record<string, unknown>).session,
+        session: a.session ?? runSession,
         pane: a.pane ?? grant?.pane,
         ...(a.expect_next_action ? { expect_next_action: a.expect_next_action } : {}),
         ...(binding ? { binding: { ...binding, by: "factory_receipt", delivered_at: bound!.at } } : {}),
@@ -3461,74 +3699,30 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           approval_url: approvalUrl(r.id),
           state: "awaiting_approval",
           reason: !grant ? "no_grant" : !theirs ? "another_persons_mission" : checkGrant(grant, priorAttempts, new Date(), revoked),
-          message: !theirs ? "This mission belongs to someone else, so its steering grant does not cover you; a person's decision is requested, once, for exactly this instruction." : "The approved run's steering grant does not cover this steer; a person's decision is requested, once, for exactly this instruction.",
+          message: `${!theirs ? "This mission belongs to someone else, so its steering grant does not cover you" : "The approved run's steering grant does not cover this steer"}; a person's decision is requested, once, for exactly this instruction.`,
+          ...(standingRefused ? { standing_permission: { state: "does_not_reach", why: standingRefused } } : !permission ? { standing_permission: { state: "off", page: steeringPage } } : {}),
         };
       }
       const r = append("session_steer_request", person, auth, { ...fields, approval_state: "not_required" });
-      const sameWords = all().find((x) => x.kind === "session_steer_request" && x.id !== r.id && x.refs.includes(grantRecord.id) && (x.body as Record<string, unknown>).instruction === a.instruction && wasSent(x));
-      let finishSend: () => void = () => {};
-      steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
-      try {
-      // A run in another account is steered through the host's door, typed at its prompt: its inbox is not on this account (jgwill/Miadi#1282).
-      const steerAccount = grantAccount;
-      const result = await steerSession(
-        steerAccount
-          ? { tmux: (ctx.accountTmux ?? accountTmux)(steerAccount), stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) }
-          : { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}), ...(ctx.wakeRunner ? { wakeRunner: ctx.wakeRunner } : {}) },
-        { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}), ...(sameWords ? { sameInstructionSent: sameWords.id } : {}) },
-      );
-      // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).
-      const delivered = result.typed || result.forwarded === true;
-      ledger.append({
-        id: newRecordId(r.kind),
-        kind: r.kind,
-        created_at: new Date().toISOString(),
-        actor: r.actor,
-        refs: r.refs,
-        evidence_refs: [],
-        supersedes: r.id,
-        approval_state: "not_required",
-        // Forwarded is under way: the runtime has not presented it yet, and delivery reads where it stands.
-        state: result.forwarded ? "in_progress" : delivered ? "completed" : "blocked",
-        completion_receipt: {
-          decision: "covered_by_grant",
-          decided_by: { person_id: person.id, name: person.name },
-          decided_at: new Date().toISOString(),
-          outcome: delivered ? result.status : "failed",
-          steer_status: result.status,
-          typed: result.typed,
-          ...(result.forwarded ? { forwarded: true } : {}),
-          ...(result.route ? { route: result.route } : {}),
-          ...(result.runtime_session_id ? { runtime_session_id: result.runtime_session_id } : {}),
-          ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
-          message: result.message,
-          ...(result.target ? { target: result.target } : {}),
-          ...(result.artifact ? { artifact: result.artifact } : {}),
-        },
-        body: r.body,
-      });
-      const stored = all().find((x) => x.id === r.id) ?? r;
+      const sameWords = all().find((x) => x.kind === "session_steer_request" && x.id !== r.id && x.refs.includes(grantRecord.id) && (x.body as Record<string, unknown>).instruction === a.instruction && steerWasSent(x));
+      const { stored, delivered } = await sendSteer({ record: r, person, grantRecord, priorAttempts, ...(binding ? { binding } : {}), account: grantAccount, ...(sameWords ? { sameWords } : {}) });
       return {
         ...(records().find((x) => x.id === r.id) ?? r),
-        delivery: deliveryOf(stored),
+        delivery: steerDeliveryOf(stored),
         attempts: attemptsNow(delivered),
       };
-      } finally {
-        finishSend();
-        steersInFlight.delete(r.id);
-      }
     }),
   );
 
   server.registerTool(
     "revoke_session_steering",
     {
-      title: "Stop a run's steering, or one steer still waiting",
+      title: "Stop steering: the standing permission, a run's grant, or one steer still waiting",
       description:
-        "A person stops a correction before its agent reads it (jgwill/Miadi#930). Name the run to stop all further steers under its grant and everything still waiting in its session's inbox, or add steer to stop only that one. The agent's runtime checks again when it would consume it. The answer says exactly what was revoked and what the agent already consumed: a correction already read cannot be taken back.",
+        "A person stops corrections before an agent reads them (jgwill/Miadi#930, #1306). Name nothing to end the signed-in person's own standing permission: no session is steered without a decision any more, and everything still waiting under it is withdrawn. Name a run_request to stop all further steers under that run's grant and everything still waiting in its session's inbox. Name a steer to stop only that one. The agent's runtime checks again when it would consume it. The answer says exactly what was revoked and what the agent already consumed: a correction already read cannot be taken back. A standing permission is given again only by the person, on the connector's /steering page.",
       inputSchema: {
-        run_request: z.string().min(1).describe("The run_request or work_proposal the steering belongs to."),
-        steer: z.string().min(1).optional().describe("One session_steer_request to stop; without it, the run's whole steering grant is revoked."),
+        run_request: z.string().min(1).optional().describe("The run_request or work_proposal the steering belongs to, or the id of a steering_permission. Left out with no steer: your own standing permission."),
+        steer: z.string().min(1).optional().describe("One session_steer_request to stop; without it, the whole grant or permission is revoked."),
         reason: z.string().min(1).max(1000),
         refs,
         ...base,
@@ -3539,46 +3733,39 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const { person, auth } = who(extra);
       requireContribute(auth);
       requireTier(person, "write");
-      const grantRecord = all().find((r) => r.id === a.run_request);
-      if (!grantRecord || (grantRecord.kind !== "run_request" && grantRecord.kind !== "work_proposal")) {
-        throw new ToolRefusal("invalid_ref", "Give the id of the run_request or work_proposal whose steering this stops.");
+      const steer = a.steer ? all().find((r) => r.id === a.steer && r.kind === "session_steer_request") : undefined;
+      const steerGrant = steer ? ((steer.body as Record<string, unknown>).standing_permission ?? steer.refs.find((x) => /^(run_request|work_proposal):/.test(x))) : undefined;
+      const grantId = a.run_request ?? (a.steer ? steerGrant : standingPermissionOf(all(), person.id)?.id);
+      if (!grantId && !a.steer) throw new ToolRefusal("invalid_ref", "You have no standing permission to end. Give the id of the run_request or work_proposal whose steering this stops.");
+      const grantRecord = all().find((r) => r.id === grantId);
+      if (!a.steer || grantRecord) {
+        if (!grantRecord || !["run_request", "work_proposal", "steering_permission"].includes(grantRecord.kind)) {
+          throw new ToolRefusal("invalid_ref", "Give the id of the run_request, work_proposal or steering_permission whose steering this stops.");
+        }
       }
-      if (a.steer) {
-        const steer = all().find((r) => r.id === a.steer);
-        if (!steer || steer.kind !== "session_steer_request" || !steer.refs.includes(grantRecord.id)) throw new ToolRefusal("invalid_ref", `${a.steer} is not a steer of ${grantRecord.id}.`);
+      if (a.steer && (!steer || !grantRecord || !steer.refs.includes(grantRecord.id))) throw new ToolRefusal("invalid_ref", `${a.steer} is not a steer of ${grantId ?? "any run or permission"}.`);
+      const grant = grantRecord!;
+      if (grant.kind === "steering_permission" && !a.steer) {
+        const { record, inboxes } = endStanding(ledger, all(), ctx.steeringRuntime, grant.id, { actor: actorOf(person, auth), reason: a.reason, role: a.role, intention: a.intention, refs: a.refs });
+        return { ...record, inboxes, note: `${grant.actor.name}'s standing permission is ended. A steer with no approved run is refused until ${grant.actor.name} gives it again at ${steeringPage}.` };
       }
       const r = append("steering_revocation", person, auth, {
-        circle: grantRecord.circle,
-        refs: [grantRecord.id, ...(a.steer ? [a.steer] : []), ...a.refs],
+        circle: grant.circle,
+        refs: [grant.id, ...(a.steer ? [a.steer] : []), ...a.refs],
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key,
         body: { reason: a.reason, ...(a.steer ? { steer: a.steer } : {}) },
       });
       // A steer still waiting for a person's decision is closed too, so approving it later cannot run it.
-      if (a.steer) {
-        const waiting = all().find((x) => x.id === a.steer);
-        if (waiting?.approval_state === "awaiting_approval") {
-          ledger.append({
-            id: newRecordId(waiting.kind),
-            kind: waiting.kind,
-            created_at: new Date().toISOString(),
-            actor: waiting.actor,
-            refs: waiting.refs,
-            evidence_refs: [],
-            supersedes: waiting.id,
-            approval_state: "declined",
-            state: "withdrawn",
-            completion_receipt: { decision: "revoked", decided_by: { person_id: person.id, name: person.name }, decided_at: new Date().toISOString(), outcome: "revoked", steer_status: "blocked", typed: false, message: a.reason },
-            body: waiting.body,
-          });
-        }
-      }
+      if (a.steer) withdrawWaitingSteer(all().find((x) => x.id === a.steer), person, a.reason);
       // A session the runner could name only by its pane is known from the steers that reached it.
-      const reached = all().filter((x) => x.kind === "session_steer_request" && x.refs.includes(grantRecord.id)).map((x) => (x.completion_receipt as Record<string, unknown> | undefined)?.runtime_session_id);
-      const sessions = [...new Set([...receiptsForRecord(receipts(), grantRecord.id).map((x) => x.session_id), ...reached].filter((x): x is string => typeof x === "string" && x.length > 0))];
+      const reached = all()
+        .filter((x) => x.kind === "session_steer_request" && x.refs.includes(grant.id) && (!a.steer || grant.kind !== "steering_permission" || x.id === a.steer))
+        .map((x) => (x.completion_receipt as Record<string, unknown> | undefined)?.runtime_session_id);
+      const sessions = [...new Set([...receiptsForRecord(receipts(), grant.id).map((x) => x.session_id), ...reached].filter((x): x is string => typeof x === "string" && x.length > 0))];
       const inboxes = ctx.steeringRuntime
-        ? sessions.map((session_id) => ({ session_id, ...revokeInInbox(ctx.steeringRuntime!, session_id, { grant: grantRecord.id, ...(a.steer ? { steer: a.steer } : {}) }, a.reason) }))
+        ? sessions.map((session_id) => ({ session_id, ...revokeInInbox(ctx.steeringRuntime!, session_id, { grant: grant.id, ...(a.steer ? { steer: a.steer } : {}) }, a.reason) }))
         : [];
       return { ...r, inboxes, note: a.steer ? "This steer was stopped where it had not been consumed." : "No further steer runs under this grant without a person's decision on that exact steer." };
     }),
@@ -4557,8 +4744,8 @@ export const TOOL_STATUS: Record<string, string> = {
   revise_pending_request: "live, contribute (a waiting or sent-back run or proposal gets its next version; same id, same card; answers with draft_review)",
   get_request_history: "live (every version of a request, oldest first; whoever asked, or the write tier)",
   supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
-  request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",
-  revoke_session_steering: "live, contribute, write tier (stops a run's steering, or one steer not yet consumed)",
+  request_session_steer: "live, contribute, write tier (one correction to a running agent, forwarded to its runtime: any session you may type into under your standing permission, with no card, or an approved run within its steering grant, else one scoped human decision; get_capabilities.steering says whether the permission is on and whether the transport works now)",
+  revoke_session_steering: "live, contribute, write tier (ends your standing permission, stops a run's steering, or stops one steer not yet consumed)",
   request_review_operation: "live, contribute, needs_approval (create also stores the video's YouTube captions as the review's transcript, no model call)",
   request_screenwalk_review: "live, contribute, needs_approval for a create (relates a registered screenwalk to the existing review of its video, or prepares one create request a person approves; never a second review of one video)",
   request_participant_consent: "live, contribute (one question to a person on the record in a withheld video, never for a name only mentioned, answered on a link only they decide on; sends nothing)",

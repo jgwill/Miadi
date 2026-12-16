@@ -634,7 +634,8 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   }
 }
 
-export function page(title: string, body: string): string {
+/** One page of the connector. `css`: rules only that page needs. */
+export function page(title: string, body: string, css = ""): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
@@ -721,7 +722,7 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
 .wordsLabel{margin-bottom:.1rem}
 blockquote{margin:.2rem 0 .6rem;padding-left:.8rem;border-left:2px solid var(--line);overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){.err{color:#ff8a80}}
-${CAPABILITY_CSS}</style></head><body><main>${body}</main></body></html>`;
+${CAPABILITY_CSS}${css}</style></head><body><main>${body}</main></body></html>`;
 }
 
 function summary(r: ConnectorRecord, o: { intention?: boolean } = {}): string {
@@ -1682,7 +1683,11 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
   // Signed in, the way there stays signed in: the same form as this page.
   const runLabel = run ? `<span class="kind">${TARGET_ICON}mission</span><span class="identity" title="${escapeHtml(run)}">${escapeHtml(run.replace(/^[a-z_]+:/, "").slice(0, 8))}</span>${ARROW_UP_RIGHT_ICON}` : "";
   const toRun = !run ? "" : token ? `<form method="post" action="/approve/${encodeURIComponent(run)}">${hidden}<button class="outbound" type="submit" aria-label="Open the mission this correction belongs to">${runLabel}</button></form>` : `<a class="outbound" href="/approve/${encodeURIComponent(run)}" aria-label="Open the mission this correction belongs to">${runLabel}</a>`;
-  return `<section class="standard steer-delivery${stopped || notFollowed || delivery.overdue ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
+  // Sent under the person's standing permission: the way to the page that shows it and ends it (jgwill/Miadi#1306).
+  const standing = (r.body as Record<string, unknown>).standing_permission;
+  const permissionLabel = `<span class="kind">${KEY_ICON}standing permission</span><span class="identity" title="${escapeHtml(String(standing))}">${escapeHtml(String(standing).replace(/^[a-z_]+:/, "").slice(0, 8))}</span>${ARROW_UP_RIGHT_ICON}`;
+  const toPermission = !standing ? "" : token ? `<form method="post" action="/steering">${hidden}<button class="outbound" type="submit" aria-label="Open the standing permission this correction was sent under">${permissionLabel}</button></form>` : `<a class="outbound" href="/steering" aria-label="Open the standing permission this correction was sent under">${permissionLabel}</a>`;
+  return `<section class="standard steer-delivery${stopped || notFollowed || delivery.overdue ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${toPermission}${again}</section>`;
 }
 
 /** A tool call in the words a person reads: its command when it has one, else its input as recorded. */
@@ -1701,7 +1706,7 @@ const PAST_WORDS: Record<string, string> = {
   queued_at_runtime: "In the session's inbox",
 };
 
-const DELIVERY_WORDS: Record<string, string> = {
+export const DELIVERY_WORDS: Record<string, string> = {
   authorized: "Authorized",
   forwarded_to_runtime: "Handed to the session's inbox",
   queued_at_runtime: "Waiting for the agent's next step",
@@ -1750,17 +1755,19 @@ const SETTLER_WORDS: Record<string, string> = {
   local_agent: "A local agent can settle this from the running system.",
 };
 const TRIANGLE_ALERT_PATHS = `<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>`;
-const svgIcon = (paths: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-const REFRESH_ICON = svgIcon(`<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`);
-const ARROW_UP_RIGHT_ICON = svgIcon(`<path d="M7 7h10v10"/><path d="M7 17 17 7"/>`);
+export const svgIcon = (paths: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+export const REFRESH_ICON = svgIcon(`<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`);
+export const ARROW_UP_RIGHT_ICON = svgIcon(`<path d="M7 7h10v10"/><path d="M7 17 17 7"/>`);
 const TARGET_ICON = svgIcon(`<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>`);
 const CIRCLE_PATHS = `<circle cx="12" cy="12" r="10"/>`;
-const TERMINAL_PATHS = `<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>`;
-const CIRCLE_CHECK_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`;
-const CIRCLE_X_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`;
-const DASHED_PATHS = `<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>`;
+export const TERMINAL_PATHS = `<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>`;
+export const CIRCLE_CHECK_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`;
+export const CIRCLE_X_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`;
+export const DASHED_PATHS = `<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>`;
 const EYE_PATHS = `<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>`;
-const glyph = (label: string, paths: string) => `<svg class="glyph" role="img" aria-label="${label}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+/** lucide KeyRound: a person's standing permission to steer (jgwill/Miadi#1306). */
+export const KEY_ICON = svgIcon(`<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>`);
+export const glyph = (label: string, paths: string) => `<svg class="glyph" role="img" aria-label="${label}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 const ARROW_DOWN_TO_LINE = `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>`;
 const stateLine = (label: string, paths: string, html: string) => `<p class="state">${glyph(label, paths)}<span>${html}</span></p>`;
 

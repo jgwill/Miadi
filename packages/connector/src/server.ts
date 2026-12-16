@@ -20,6 +20,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
+import { registerStandingRoutes } from "./standing-page.js";
 import { registerTranscriptRoutes } from "./transcript-routes.js";
 import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps, page } from "./approve.js";
 import type { FetchCaptions } from "./captions.js";
@@ -49,6 +50,9 @@ export interface ConnectorDeps {
   tmuxSessions?: () => string[];
   /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */
   tmux?: TmuxLike;
+  /** The account this connector runs in, and the host's door to another account's tmux (jgwill/Miadi#1282); tests inject theirs. */
+  ownAccount?: string;
+  accountTmux?: (account: string) => TmuxLike;
   /** Provider discovery probes (jgwill/Miadi#893); tests inject fakes. */
   providersProbe?: DiscoveryProbe;
   /** A provider's configured default model and a Jev decider (jgwill/Miadi#913); tests inject fakes. */
@@ -146,7 +150,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     legacyHeaders: false,
     handler: (_req, res) => void res.status(429).type("html").send(page("Too many tries", `<h1>Too many failed tries</h1><p>Too many requests from this address failed, usually with a token Miadi did not recognise. Try again in 15 minutes. Nothing was approved or changed by a try that failed.</p>`)),
   });
-  app.use(["/approve", "/records"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
+  app.use(["/approve", "/records", "/steering"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
   app.use("/mcp", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));
   app.post("/authorize/confirm", confirmLimit, express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
     provider.confirm(req, res).catch(next);
@@ -164,6 +168,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     tmuxSessions: deps.tmuxSessions,
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
+    ...(deps.ownAccount ? { ownAccount: deps.ownAccount } : {}),
+    ...(deps.accountTmux ? { accountTmux: deps.accountTmux } : {}),
     ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
     ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     ...(deps.captions ? { captions: deps.captions } : {}),
@@ -178,6 +184,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   registerApprovalRoutes(app, approvalDeps);
   registerTranscriptRoutes(app, approvalDeps, config.publicUrl);
   registerProviderPolicyRoutes(app, approvalDeps);
+  registerStandingRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir, config.decisionTokenTtl);
   approvalDeps.consentLink = (id) => `${config.publicUrl}/consent/${encodeURIComponent(id)}?k=${decisionTokens.consentKey(id)}`;
   registerConsentRoutes(app, approvalDeps, (id, key) => decisionTokens.consentKeyOk(id, key));
@@ -234,6 +241,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       jevAdapter: deps.jevAdapter,
       draftReview,
       steerSettleMs: deps.steerSettleMs,
+      ...(deps.ownAccount ? { ownAccount: deps.ownAccount } : {}),
+      ...(deps.accountTmux ? { accountTmux: deps.accountTmux } : {}),
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
       ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
       ...(deps.clones ? { clones: deps.clones } : {}),
@@ -278,6 +287,7 @@ Every tool is offered on every connection. A client that loads tools on demand s
 
 Rules every tool keeps:
 - Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.
+- To correct a session that already runs, call request_session_steer with session and the person's words. Under the person's standing permission (get_capabilities.steering.standing_permission) it is sent at once, with no card and no approval. When your tool list still requires run_request, put the session there: \`session:<name>\`.
 - Requests (runs, work proposals, review operations, Deep Diver, review-to-episode links, inquiry-to-episode weaves, session completion) are recorded as awaiting_approval. Nothing runs, publishes or closes until a person decides. After making a request, call show_decisions: it shows the request as a card in the conversation, where the person decides with their own click (or follows its approval page). Never claim a decision the card has not reported. The person may approve, approve with changes (their instructions are carried into what runs), send it back for revision with instructions (approval_state revision_requested; read the instructions with get_run_result and revise it in place with revise_pending_request), or decline.
 - A new or revised run or work proposal answers with draft_review: the aspects of the mission standard to revise, each with why, the question to settle and who can settle it. Read it before show_decisions. It carries no verdict, it advises and blocks nothing, and next_action says what to do. Answer what your conversation holds, ask the person the rest, then revise. preferences lists the person's standing preferences for you to apply. Fill delivery with the one exact place the result lands, and person_words with the person's own words, verbatim, for anything credited to them.
 - A mission is revised, never re-requested: to change a run or work proposal that still awaits a decision, call revise_pending_request with its id and the version you read (expected_version). It keeps one id, one approval page and one card; get_request_history shows every version. A new request_authorized_run or propose_work is for a new mission only. Requests made earlier as separate versions are joined with supersede_pending_requests, naming their exact ids, only when the person names or confirms them.

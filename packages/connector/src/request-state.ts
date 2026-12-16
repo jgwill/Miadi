@@ -93,6 +93,7 @@ const CHOICE_WORDS: Record<string, string> = {
   request_revision: "Sent back for revision",
   decline: "Declined",
   covered_by_grant: "Covered by the approved run's steering grant",
+  covered_by_standing_permission: "Covered by the person's standing permission to steer",
   superseded: "Superseded by a later version",
 };
 
@@ -200,7 +201,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     return finish({ ...base, stage: "sent_back", standing: "waiting", decision, label: "Sent back for revision" }, lines);
   }
   // A grant-covered steer runs without its own decision: its authorization is
-  // the approved run's steering grant, which the receipt names.
+  // the approved run's steering grant or the person's standing permission, which the receipt names.
   const approved = record.approval_state === "approved" || (record.approval_state === "not_required" && record.kind === "session_steer_request");
   if (!approved) return null;
 

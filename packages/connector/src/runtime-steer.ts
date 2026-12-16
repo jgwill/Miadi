@@ -86,6 +86,11 @@ export interface ClaudeSessionRecord {
 
 /** Claude Code's own record of a running session, `<claudeDir>/sessions/<pid>.json`, if its process lives. */
 export function readClaudeSession(deps: RuntimeDeps, sessionId: string): ClaudeSessionRecord | null {
+  return livingClaudeSessions(deps, sessionId)[0] ?? null;
+}
+
+/** Every Claude Code session of this account whose process lives, or the one with this id. */
+function livingClaudeSessions(deps: RuntimeDeps, sessionId?: string): ClaudeSessionRecord[] {
   const dir = join(deps.claudeDir, "sessions");
   const alive =
     deps.isAlive ??
@@ -101,13 +106,16 @@ export function readClaudeSession(deps: RuntimeDeps, sessionId: string): ClaudeS
   try {
     names = readdirSync(dir).filter((n) => /^\d+\.json$/.test(n));
   } catch {
-    return null;
+    return [];
   }
+  const out: ClaudeSessionRecord[] = [];
   for (const name of names) {
     const r = readJson(join(dir, name));
-    if (r?.sessionId === sessionId && typeof r.pid === "number" && alive(r.pid)) return r as ClaudeSessionRecord;
+    if (typeof r?.sessionId !== "string" || (sessionId && r.sessionId !== sessionId) || typeof r.pid !== "number" || !alive(r.pid)) continue;
+    out.push(r as ClaudeSessionRecord);
+    if (sessionId) break;
   }
-  return null;
+  return out;
 }
 
 export type RuntimeRoute =
@@ -149,6 +157,28 @@ function adaptersInPane(deps: RuntimeDeps, pane: string, socket?: string | null)
   }
   return out;
 }
+
+/** The agent session running in one tmux pane: from Claude Code's registry, else from the one living adapter that names this pane. */
+export function seatInPane(deps: RuntimeDeps, seat: { session: string; pane_id: string; socket?: string | null }): { session_id: string; provider: SteerableProvider } | null {
+  const claude = livingClaudeSessions(deps).find((r) => r.tmux && tmuxSeat(r.tmux).session === seat.session && tmuxSeat(r.tmux).pane_id === seat.pane_id);
+  if (claude) return { session_id: claude.sessionId, provider: "claude" };
+  const here = adaptersInPane(deps, seat.pane_id, seat.socket);
+  return here.length === 1 && adapterOf(here[0]!.provider) ? { session_id: String(here[0]!.session_id), provider: here[0]!.provider } : null;
+}
+
+/** Where the Claude Code sessions whose id starts with these characters run, on this account (jgwill/Miadi#1306). */
+export function claudeSeatsById(deps: RuntimeDeps, idStart: string): { session_id: string; session: string; pane_id: string }[] {
+  return livingClaudeSessions(deps).flatMap((r) => {
+    const seat = r.tmux && r.sessionId.startsWith(idStart.toLowerCase()) ? tmuxSeat(r.tmux) : null;
+    return seat?.session && seat.pane_id ? [{ session_id: r.sessionId, session: seat.session, pane_id: seat.pane_id }] : [];
+  });
+}
+
+/** Claude Code writes its seat as `<tmux session>:@<window>.%<pane>`. */
+const tmuxSeat = (tmux: string): { session?: string; pane_id?: string } => {
+  const m = /^(.*):[^:]*\.(%\d+)$/.exec(tmux);
+  return m ? { session: m[1]!, pane_id: m[2]! } : {};
+};
 
 /** A provider with no registry of its own: its adapter's file says who it is, and its pid and pane are checked. */
 function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; socket?: string | null }, spec: (typeof ADAPTERS)[SteerableProvider]): RuntimeRoute {
@@ -254,11 +284,15 @@ function findEnvelope(root: string, sessionId: string, steer: string): { state: 
   return null;
 }
 
-/** The steer already on its way with these same words under this grant: one correction, one delivery. */
-export function sameInstructionInFlight(deps: RuntimeDeps, sessionId: string, grant: string, instruction: string): string | null {
+/**
+ * The steer already on its way with these same words under this grant: one correction, one delivery.
+ * A standing permission looks only at what no agent has read yet: it outlives any one piece of work, and
+ * the same words may be meant again another day (jgwill/Miadi#1306).
+ */
+export function sameInstructionInFlight(deps: RuntimeDeps, sessionId: string, grant: string, instruction: string, unreadOnly = false): string | null {
   const dir = join(deps.root, safe(sessionId));
   const hash = sha256(instruction);
-  for (const state of ["pending", "claimed"] as const) {
+  for (const state of unreadOnly ? (["pending"] as const) : (["pending", "claimed"] as const)) {
     let names: string[];
     try {
       names = readdirSync(join(/*turbopackIgnore: true*/ dir, state));

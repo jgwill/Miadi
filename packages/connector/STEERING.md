@@ -89,3 +89,9 @@ Run the connector version before this one, and restart `miadi-connector`. A stee
 ## Related
 
 `jgwill/Miadi` is a private repository. jgwill/Miadi#942 holds the evidence for this contract, its production baseline included. jgwill/Miadi#930 holds the correction it was built from: the runtime owns delivery to the model. jgwill/Miadi#926 is why Codex is never a default.
+
+## A person's standing permission (jgwill/Miadi#1306)
+
+An envelope's `grant` is the id of what authorizes it: a `run_request`, a `work_proposal`, or a `steering_permission`, which a person gives on the connector's `/steering` page. An adapter treats all three alike. It checks `revoked/<grant>` and `revoked/<steer>` when it would consume an envelope, so ending a standing permission also stops a correction that reached the inbox and was not read. Such an envelope never carries `decided: true`.
+
+The permission names no sessions and no end date. The connector asks Miadi at each steer whether the person may type into the named session now. The same words to the same session within ten minutes, or while the first are still unread, are sent once.

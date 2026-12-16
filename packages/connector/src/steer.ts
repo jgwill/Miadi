@@ -202,6 +202,9 @@ export function steeringRevoked(records: ConnectorRecord[], grantId: string): bo
 export function steerAttempts(records: ConnectorRecord[], grantId: string): number {
   return records.filter((r) => {
     if (r.kind !== "session_steer_request" || !r.refs.includes(grantId)) return false;
+    // A steer under a person's standing permission may name a run, and uses none of that run's attempts (jgwill/Miadi#1306).
+    const standing = (r.body as Record<string, unknown> | undefined)?.standing_permission;
+    if (standing && standing !== grantId) return false;
     if (r.approval_state !== "approved" && r.approval_state !== "not_required") return false;
     const receipt = r.completion_receipt as Record<string, unknown> | undefined;
     if (!receipt) return false;
@@ -301,6 +304,8 @@ export async function steerSession(
     binding?: { session: string; pane_id?: string; session_id?: string; provider?: string };
     /** A steer already sent with these same words under this grant. One correction is sent once, unless a person approves it again. */
     sameInstructionSent?: string;
+    /** The grant is a person's standing permission (jgwill/Miadi#1306): it has no budget and no end date, and its revocation is still checked at consumption. */
+    standing?: boolean;
   },
 ): Promise<SteerResult> {
   const now = deps.now ?? (() => new Date());
@@ -365,7 +370,7 @@ export async function steerSession(
   }
   // A person's approval of this exact steer covers one attempt even when the
   // run's grant is exhausted; without it, the grant's own limits decide.
-  if (!args.authorized) {
+  if (!args.authorized && !args.standing) {
     const check = checkGrant(grant, args.priorAttempts, now());
     if (check === "expired_grant") return finish("expired_grant", `The steering grant expired at ${grant?.expires_at}.`, {}, session);
     if (check === "duplicate") {
@@ -403,7 +408,7 @@ export async function steerSession(
   }
 
   if (args.sameInstructionSent && !args.authorized) {
-    return finish("duplicate", `These same words were already sent under this grant as ${args.sameInstructionSent}; they are not sent twice. Reword it if you mean something new.`, { earlier: args.sameInstructionSent }, target);
+    return finish("duplicate", `These same words were already sent ${args.standing ? "to this session a few minutes ago" : "under this grant"} as ${args.sameInstructionSent}; they are not sent twice. Reword it if you mean something new.`, { earlier: args.sameInstructionSent }, target);
   }
 
   // A mission bound to a session is answered about that session: the mission's own binding, Claude
@@ -418,7 +423,7 @@ export async function steerSession(
 
   // The runtime owns when its model reads this. The connector hands it over and is done.
   const forward = (rt: Exclude<RuntimeRoute, { route: "none" }>): SteerResult => {
-    const earlier = sameInstructionInFlight(deps.runtime!, rt.session_id, grantRecord.id, instruction);
+    const earlier = sameInstructionInFlight(deps.runtime!, rt.session_id, grantRecord.id, instruction, args.standing);
     if (earlier && earlier !== record.id) {
       return finish("duplicate", `These same words were already forwarded to this session as ${earlier}; they are not sent twice.`, { earlier }, target);
     }

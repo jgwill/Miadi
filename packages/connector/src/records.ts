@@ -77,6 +77,8 @@ export const RECORD_KINDS = [
   "session_steer_request",
   // A person stops a run's steering, or one steer still waiting at the runtime (jgwill/Miadi#930).
   "steering_revocation",
+  // A person's standing permission to steer the running sessions they may type into, given on /steering (jgwill/Miadi#1306).
+  "steering_permission",
   // A requester's own per-mission provider choice and provider policy, made on the connector's pages (jgwill/Miadi#926).
   "provider_choice",
   "provider_policy",
