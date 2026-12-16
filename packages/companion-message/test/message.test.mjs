@@ -26,6 +26,10 @@ test("voice, typed words and pictures become one event in the take's folder", ()
   assert.deepEqual(readTakeMessage(take), message)
   assert.equal(takePicture(take, "2.jpg").type, "image/jpeg")
   assert.equal(takePicture(take, "../../../etc/passwd"), null)
+  // A picture is read by whoever reads the take, as its message is: the draft's 0600 stays with the draft.
+  const mode = (path) => statSync(path).mode & 0o777
+  assert.equal(mode(join(take, "pictures/1.png")), mode(join(take, "message.json")))
+  assert.equal(mode(drafts.picture(ID, "1").path), 0o600)
   // Announced as one line, and the same take always carries the same key.
   const file = join(base, "events", "events.jsonl")
   announceMessage(file, message)

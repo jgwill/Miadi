@@ -1,6 +1,6 @@
 {
   "name": "@miadi/companion-message",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A message a person sends to a companion: their recorded voice, the words they typed and the pictures they attached, as one event. The envelope and its reader, a store that holds the typed words and the pictures until the recording is sent, a web-standard request handler for it, and a small custom element that adds them to any page, with or without React. Zero dependencies.",
   "license": "MIT",
   "publishConfig": {

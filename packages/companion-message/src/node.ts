@@ -6,7 +6,7 @@
  * Request and Response, so a Next route and a plain node server mount the same one.
  */
 import { createHash } from "node:crypto"
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 import {
   MAX_PICTURES, MAX_PICTURE_BYTES, MAX_TEXT_CHARS, MESSAGE_FILE, PICTURES_DIR, PICTURE_TYPES, cleanText, companionMessage,
@@ -124,7 +124,8 @@ export class MessageDrafts {
       if (!existsSync(from)) continue
       const path = `${PICTURES_DIR}/${pictures.length + 1}.${PICTURE_TYPES[held.type]}`
       mkdirSync(join(takeFolder, PICTURES_DIR), { recursive: true })
-      copyFileSync(from, join(takeFolder, path))
+      // Written, not copied: a copy keeps the draft's 0600, and the take's folder decides who reads a take.
+      writeFileSync(join(takeFolder, path), readFileSync(from))
       pictures.push({ path, type: held.type, bytes: held.bytes, sha256: held.sha256, ...(held.name ? { name: held.name } : {}) })
     }
     const { draft: _draft, ...rest } = input

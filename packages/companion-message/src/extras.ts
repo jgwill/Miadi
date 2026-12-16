@@ -169,6 +169,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       })
       this.words.addEventListener("input", () => {
         this.kept.text = this.words.value
+        this.grow()
         this.draw()
         void this.shelf.put(this.kept)
         clearTimeout(this.timer)
@@ -186,14 +187,23 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       if (found && isEmpty(this.kept)) this.kept = found
       this.remember()
       this.words.value = this.kept.text
+      this.grow()
       this.draw()
       if (!isEmpty(this.kept)) this.quietly()
     }
 
     private remember() { try { localStorage.setItem(this.slotKey, this.kept.id) } catch {} }
 
+    /** The box is as tall as its words, up to its max-height, so a person reads all they wrote. */
+    private grow() {
+      this.words.style.height = "auto"
+      // Closed, the box measures 0: it is measured again when it opens.
+      if (this.words.scrollHeight) this.words.style.height = `${this.words.scrollHeight}px`
+    }
+
     private toggle(open = this.panel.hidden) {
       this.panel.hidden = !open
+      if (open) this.grow()
       this.plus.setAttribute("aria-expanded", String(open))
       // On a phone the keyboard would cover the page's own button: the person taps the box when they write.
       if (open && !matchMedia("(pointer: coarse)").matches) this.words.focus()
