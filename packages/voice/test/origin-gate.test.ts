@@ -51,6 +51,15 @@ const herdrOrigin: VoiceOriginInput = {
   label: "voice-lane",
 };
 
+test("a deep folder is a working directory like another, and a token stays short (Episode 587)", () => {
+  // The folder of a conversation in an episode is 216 characters long, and its reply had no voice.
+  const deep = `/srv/miadi/episodes/${"a".repeat(195)}`;
+  assert.deepEqual(checkOriginInput({ ...tmuxOrigin, cwd: deep }), []);
+  assert.equal(requireOrigin({ ...tmuxOrigin, cwd: deep }, HOST, USER).cwd, deep);
+  assert.match(checkOriginInput({ ...tmuxOrigin, cwd: `/${"a".repeat(1024)}` })[0] ?? "", /origin\.cwd .*1–1024/);
+  assert.match(checkOriginInput({ ...tmuxOrigin, user: "a".repeat(201) })[0] ?? "", /origin\.user .*1–200/);
+});
+
 test("a complete tmux declaration publishes and resolves steerable", () => {
   assert.deepEqual(checkOriginInput(tmuxOrigin), []);
   const origin = requireOrigin(tmuxOrigin, HOST, USER);

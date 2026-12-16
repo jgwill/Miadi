@@ -24,10 +24,10 @@
  *  Mirrors `sanitizePwd`'s stance: return the value or return nothing, never a
  *  half-cleaned string. Shell metacharacters, spaces and quotes are rejected
  *  outright because these values reach `tmux send-keys` plans downstream. */
-export function sanitizeOriginToken(candidate?: string | null): string | undefined {
+export function sanitizeOriginToken(candidate?: string | null, longest = 200): string | undefined {
   if (typeof candidate !== "string") return undefined;
   const v = candidate.trim();
-  if (!v || v.length > 200) return undefined; // MAX_FIELD_LENGTH in producer.ts
+  if (!v || v.length > longest) return undefined; // 200 is MAX_FIELD_LENGTH in producer.ts
   // `%` is present because tmux pane ids are `%127`. Its absence silently
   // voided every tmux pane id — found by review, not by a test.
   return /^[A-Za-z0-9._:@/%-]+$/.test(v) ? v : undefined;
@@ -195,6 +195,14 @@ function str(v: unknown): string | undefined {
   return typeof v === "string" ? sanitizeOriginToken(v) : undefined;
 }
 
+/** The longest folder a publisher may name: a conversation's folder in an episode is past 200 characters. */
+export const MAX_CWD_LENGTH = 1024;
+
+/** A working directory: the token's alphabet, with room for a deep folder. */
+export function sanitizeOriginCwd(candidate?: string | null): string | undefined {
+  return sanitizeOriginToken(candidate, MAX_CWD_LENGTH);
+}
+
 /**
  * Build a `VoiceOrigin` from a caller's declaration plus what the server knows.
  *
@@ -212,7 +220,7 @@ export function resolveOrigin(
 
   const user = str(input.user);
   const host = str(input.host);
-  const cwd = str(input.cwd);
+  const cwd = typeof input.cwd === "string" ? sanitizeOriginCwd(input.cwd) : undefined;
   const declared = typeof input.multiplexer === "string" ? input.multiplexer : undefined;
 
   let target: VoiceOriginTarget;
@@ -385,10 +393,11 @@ export function checkOriginInput(input: VoiceOriginInput | undefined | null): st
       problems.push(`origin.${name} must be a string`);
       return;
     }
-    if (!sanitizeOriginToken(raw)) {
+    const longest = name === "cwd" ? MAX_CWD_LENGTH : 200;
+    if (!sanitizeOriginToken(raw, longest)) {
       problems.push(
         `origin.${name} was rejected by the sanitizer — allowed characters are ` +
-          `A-Z a-z 0-9 . _ : @ / % - and the value must be 1–200 characters`,
+          `A-Z a-z 0-9 . _ : @ / % - and the value must be 1–${longest} characters`,
       );
     }
   };
