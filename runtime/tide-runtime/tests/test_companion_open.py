@@ -36,6 +36,7 @@ from tide_runtime.companion import (
     execute_companion_plan,
     last_seat_agent,
     listener_presence,
+    resolve_conversation,
     resolve_episode,
 )
 from tide_runtime.tmux_session import tmux_session_exists
@@ -529,3 +530,75 @@ def test_a_model_is_an_id_never_text_a_shell_would_run() -> None:
 def test_the_cli_refuses_a_model_that_is_not_an_id(tmp_path: Path) -> None:
     result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--model", "x; id"])
     assert result.exit_code == 2 and "not a model id" in result.output
+
+
+# --- a further conversation in an episode (Episode 587, jgwill/miadi-orchestration-kit) ----------------
+
+CEREMONY = "7f0c1a52-0a37-4a5e-9a39-3d8a4a1f2b11"
+
+
+def _conversation(tmp_path: Path, name: str = "2612161004-mia") -> Path:
+    folder = _chronicle(tmp_path) / FOLDER / "ceremonies" / CEREMONY / "companion" / name
+    folder.mkdir(parents=True)
+    (folder / "conversation.json").write_text(json.dumps({"people": [{"name": "Grace"}]}))
+    return folder
+
+
+def _conversation_plan(episode, tmux):
+    return build_companion_plan(episode, SEATS["mia"], tmux=tmux, agent_of=lambda pid: None,
+                                last_seat=lambda session, folder: None,
+                                last_commit=lambda path: "", wheel=lambda folder: "registered")
+
+
+def test_another_persons_conversation_gets_a_seat_beside_the_episodes(tmp_path: Path) -> None:
+    folder = _conversation(tmp_path)
+    place = resolve_conversation(str(folder), SEATS["mia"])
+    assert (place.number, place.folder, place.path) == (339, FOLDER, str(folder))
+    assert (place.conversation, place.ceremony, place.person) == ("2612161004-mia", CEREMONY, "Grace")
+
+    own = {"pane_id": "%1", "pane_pid": 1, "command": "claude", "window": 0, "pane": 0}
+    plan = _conversation_plan(place, FakeTmux({"episode-339-mia-companion": own}))
+    assert (plan.state, plan.session) == (CREATE, "episode-339-2612161004-mia-companion")
+    assert f"-c {folder}" in plan.commands[0]
+    assert "for Grace's conversation in Episode 339" in plan.starter_prompt
+    assert f"Ceremony: {CEREMONY}." in plan.starter_prompt
+    assert "then tell Grace in two lines" in plan.starter_prompt and "William in two" not in plan.starter_prompt
+    assert "Vessel:" not in plan.starter_prompt and "\n" not in plan.starter_prompt
+
+
+def test_each_conversation_has_its_own_listener_state(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_MIA_COMPANION_STATE_DIR", str(tmp_path))
+    place = resolve_conversation(str(_conversation(tmp_path)), SEATS["mia"])
+    beat = {"state": "answering", "at": datetime.now(timezone.utc).isoformat(), "pid": 1}
+    (tmp_path / f"{CEREMONY}.2612161004-mia.listening.json").write_text(json.dumps(beat))
+    assert listener_presence(SEATS["mia"], place, None)["state"] == "answering"
+    assert listener_presence(SEATS["mia"], resolve_episode(str(Path(place.path).parents[3])), None)["state"] == "no"
+
+
+def test_a_folder_that_is_no_conversation_is_refused(tmp_path: Path) -> None:
+    folder = _conversation(tmp_path)
+    with pytest.raises(ValueError, match="not a conversation's folder"):
+        resolve_conversation(str(folder.parent), SEATS["mia"])
+    (folder / "conversation.json").unlink()
+    with pytest.raises(ValueError, match="no conversation.json"):
+        resolve_conversation(str(folder), SEATS["mia"])
+    with pytest.raises(ValueError, match="with orpheus, not with mia"):
+        resolve_conversation(str(folder.parent / "2612161004-orpheus"), SEATS["mia"])
+
+
+def test_cli_opens_a_conversation_or_an_episode_never_both(tmp_path: Path, monkeypatch) -> None:
+    folder = _conversation(tmp_path)
+    root = tmp_path / "chronicle"
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(root))
+    ref = str(folder.relative_to(root))
+    with patch("tide_runtime.companion.Tmux", return_value=FakeTmux()), \
+            patch("tide_runtime.companion._wheel_state", return_value="registered"), \
+            patch("tide_runtime.companion.last_seat_agent", return_value=None):
+        result = CliRunner().invoke(main, ["companion", "open", "--conversation", ref, "--format", "json"])
+        both = CliRunner().invoke(main, ["companion", "open", "--conversation", ref, "--episode", "339"])
+        neither = CliRunner().invoke(main, ["companion", "open"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["session"] == "episode-339-2612161004-mia-companion"
+    assert payload["source_command"].startswith(f"tide companion open --conversation {ref}")
+    assert (both.exit_code, neither.exit_code) == (2, 2)

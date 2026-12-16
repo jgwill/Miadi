@@ -111,7 +111,7 @@ function promptTextOf(group: { name: string; why: string; beats: ProposedBeat[] 
 
 /** `episode-120-mia-companion` → `Mia`; any other name as written. */
 export function proposerName(by: string): string {
-  const m = /^episode-\d+-([a-z]+)-companion$/i.exec(by)
+  const m = /^episode-\d+-(?:\d{10}-)?([a-z]+)-companion$/i.exec(by)
   return m ? m[1]!.charAt(0).toUpperCase() + m[1]!.slice(1).toLowerCase() : by
 }
 

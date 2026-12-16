@@ -18,6 +18,7 @@ test("speakable removes what the phone page removes before voicing", () => {
 test("the seat key comes from the session tide names", () => {
   assert.equal(seatOfSession("episode-120-mia-companion"), "mia")
   assert.equal(seatOfSession("episode-7-ava-companion-arch-2610131200"), "ava")
+  assert.equal(seatOfSession("episode-120-2612161004-mia-companion"), "mia")
   assert.equal(seatOfSession("ep120-261009-fork-01-plot-threads"), undefined)
 })
 

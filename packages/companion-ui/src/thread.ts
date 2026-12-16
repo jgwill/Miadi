@@ -224,7 +224,8 @@ function letters(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
 }
 
-const SESSION_SEAT = /^episode-\d+-([a-z][a-z0-9]*)-companion(?:-|$)/
+// A further conversation's seat carries its stamp: `episode-120-2612161004-mia-companion`.
+const SESSION_SEAT = /^episode-\d+-(?:\d{10}-)?([a-z][a-z0-9]*)-companion(?:-|$)/
 
 /** The seat key a companion session name carries: `episode-120-mia-companion` → `mia`. */
 export function seatOfSession(session: string | undefined): string | undefined {
