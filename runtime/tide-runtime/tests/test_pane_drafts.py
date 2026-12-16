@@ -973,6 +973,114 @@ def test_words_typed_back_are_cleared_by_a_person_and_kept_beside_what_they_writ
     assert [d.reason for d in store.read()] == [""]
 
 
+def test_an_old_box_above_the_line_that_starts_the_agent_is_not_its_box() -> None:
+    from tide_runtime.pane_drafts import agent_box, folded_box
+
+    # gaia, 2026-12-16 04:41: tmux's saved screen, the old words in the old box, the agent just started.
+    old = _box("❯\xa0this should come back here without being sent....")
+    started = old + "\n  some banner\n" + P + "claude --resume e8ae6fbe --plugin-dir /x\n"
+    assert agent_box(old) == "this should come back here without being sent...."
+    assert agent_box(started) is None and folded_box(started) is None
+    assert agent_box(started + _box("❯\xa0")) == ""  # it drew its own: the words can be typed there
+    assert folded_box(_box("❯\xa0[Pasted text #1 +4 lines]") + P + "claude --resume x\n") is None
+
+
+def test_a_box_in_the_history_above_the_screen_is_not_read() -> None:
+    from tide_runtime.pane_drafts import agent_box, live_screen
+
+    # An agent that resumes clears the screen and prints its conversation: the old box is just above it.
+    old, conversation = _box("❯\xa0an old question").rstrip("\n"), "\n".join(f"  line {n}" for n in range(5))
+    tmux = lambda screen, height: lambda *args: f"{screen}\n{height}\n"
+    assert agent_box(live_screen("%9", run=tmux(old + "\n" + conversation, 5))) is None
+    assert agent_box(live_screen("%9", run=tmux(old + "\n" + conversation, 12))) == "an old question"
+    drawn = old + "\n" + conversation + "\n" + _box("❯\xa0").rstrip("\n")
+    assert agent_box(live_screen("%9", run=tmux(drawn, 10))) == ""
+    assert live_screen("%9", run=tmux("no box at all", 10)) == ""
+
+
+def test_a_box_that_shows_the_drafts_own_words_is_waited_for_not_skipped(tmp_path) -> None:
+    from tide_runtime.agent_restore import restore_agent_drafts
+
+    def restore(path, boxes, wait=20):
+        store, later, typed, clock = DraftStore(path), STARTED + 500, [], iter(range(0, 1000, 2))
+        _observe(store, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "my unsent question",
+                 agent_session_of=lambda view: "agent-sid")
+        pane = PaneNow("t1-x", 0, 0, "%9", "claude", "/w")
+        steps = restore_agent_drafts(store, later, waiting(store, later), wait=wait,
+                                     agents=lambda started: [(pane, "agent-sid")], read_box=lambda pane_id: next(boxes),
+                                     type_text=lambda p, t: typed.append(t), sleep=lambda s: None,
+                                     clock=lambda: next(clock))
+        return steps[0].done, typed, store.read()[0]
+
+    # The old box, then the one the agent drew.
+    done, typed, draft = restore(tmp_path / "a", iter(["my unsent question", None, ""]))
+    assert (done, typed, draft.state) == ("typed: agent draft", ["my unsent question"], "restored")
+    # Still there when the wait ends: they are its words, and the draft is open on this server.
+    done, typed, draft = restore(tmp_path / "b", iter(["my unsent question"] * 50), wait=6)
+    assert (done, typed) == ("there: its input box holds these words", [])
+    assert (draft.state, draft.pane_id, draft.server_started) == ("restored", "%9", STARTED + 500)
+
+
+def test_pictures_pasted_in_a_box_are_kept_while_its_draft_is_open(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+    from tide_runtime.pane_drafts import agent_images, kept_images
+
+    pasted = tmp_path / "claude-1" / "-w" / "agent-sid" / "images"
+    pasted.mkdir(parents=True)
+    (pasted / "1.png").write_bytes(b"first")
+    (pasted / "2.jpeg").write_bytes(b"second")
+    (pasted / "notes.txt").write_text("x")
+    assert sorted(agent_images("agent-sid", tmp_path / "claude-1")) == ["1", "2"]
+    assert agent_images("", tmp_path / "claude-1") == {}
+    monkeypatch.setattr(module, "agent_images", lambda sid: agent_images(sid, tmp_path / "claude-1"))
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "")
+    store, boxes = DraftStore(tmp_path / "state"), {"%1": "look at [Image #1] and [Image #2], then [Image #9]"}
+    look = lambda now: _observe(store, {}, {"%1": _claude()}, now=now, read_box=lambda pane: boxes[pane],
+                                agent_session_of=lambda view: "agent-sid")
+    look(1.0)
+    (draft,) = store.read()
+    assert draft.images == {"1": "1.png", "2": "2.jpeg"}  # no picture 9 was ever pasted
+    folder = store.root / "images" / draft.id
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == {"1.png": b"first", "2.jpeg": b"second"}
+    assert (folder.stat().st_mode & 0o777, (folder / "1.png").stat().st_mode & 0o777) == (0o700, 0o600)
+    (pasted / "1.png").unlink()  # the restart empties the agent's folder: the copy stays
+    boxes["%1"] = "look at [Image #1]"
+    look(2.0)
+    assert [p.name for p in folder.iterdir()] == ["1.png"] and kept_images(store, store.read()[0])["1"] == folder / "1.png"
+    (pasted / "1.png").write_bytes(b"another picture, the agent counts from 1 again")
+    look(3.0)
+    assert (folder / "1.png").read_bytes().startswith(b"another")
+    boxes["%1"] = ""  # sent or cleared: nothing of it stays on the disk
+    look(4.0)
+    assert not folder.exists()
+
+
+def test_pictures_come_back_where_they_stood_among_the_words(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+    from tide_runtime.agent_restore import paste_image, restore_agent_drafts
+
+    picture = tmp_path / "1.png"
+    picture.write_bytes(b"png")
+    monkeypatch.setattr(module, "agent_images", lambda sid: {"1": picture})
+    store, later = DraftStore(tmp_path / "state"), STARTED + 500
+    _observe(store, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "look at [Image #1] and [Image #2] now",
+             agent_session_of=lambda view: "agent-sid")
+    kept = store.root / "images" / store.read()[0].id / "1.png"
+    acts: list = []
+    steps = restore_agent_drafts(store, later, waiting(store, later), wait=0,
+                                 agents=lambda started: [(PaneNow("t1-x", 0, 0, "%9", "claude", "/w"), "agent-sid")],
+                                 read_box=lambda pane_id: "", type_text=lambda p, t: acts.append(t),
+                                 paste=lambda p, path: acts.append(path), sleep=lambda s: None)
+    assert steps[0].done == "typed: agent draft"
+    assert acts == ["look at ", kept, " and ", "[Image #2: lost at the restart]", " now"]
+    # The path is pasted, and the words after it wait until the box shows the picture.
+    sent: list = []
+    boxes = iter(["look at", "look at", "look at", "look at [Image #4]"])
+    paste_image("%9", kept, send=lambda *args: sent.append(args), read_box=lambda pane: next(boxes), sleep=lambda s: None)
+    assert [args[0] for args in sent] == ["set-buffer", "paste-buffer"] and sent[0][-1] == str(kept)
+    assert "-p" in sent[1] and next(boxes, None) is None
+
+
 def test_a_key_counts_when_a_client_pressed_one_since_or_came_and_left(monkeypatch) -> None:
     import tide_runtime.pane_drafts as module
 

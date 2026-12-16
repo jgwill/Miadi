@@ -403,7 +403,11 @@ starting. Until the restore types it back, the old draft on the screen tmux rest
 read as a new draft (jgwill/Miadi#1285). Words typed back into an agent's box are cleared only by a
 person: when the box is empty and nobody pressed a key in that session since, tide keeps them, types
 them once more a minute later, and leaves them for the next restore if they go again
-(jgwill/Miadi#1300). The prompt is `user@host:path$ ` with optional `(env)`
+(jgwill/Miadi#1300). A picture pasted in the box is copied to `drafts/images/<draft id>/` (0600) while
+its draft is open, because Claude Code keeps it in a temporary folder a restart empties; the restore pastes it
+back where it stood among the words, and the copy is deleted once the draft is sent or cleared. A box is
+the agent's only once the agent drew it: one in the history above the screen, or above the line that
+started the agent, belongs to the screen tmux saved. The prompt is `user@host:path$ ` with optional `(env)`
 prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
 
 The drafting session is on the team its `mctgo` line names. When the line names a team and the

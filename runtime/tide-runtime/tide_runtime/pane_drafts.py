@@ -37,6 +37,7 @@ from Guillaume's draft 47c20735a816, Episode 548 PT1). A draft is in one of thes
   the draft stays ``parked`` and tide types it once more (``retype_lost``). At the restart of 2026-12-15
   10:23 the box of Episode 587's companion lost its words within 34 s, with nobody attached, and they
   were recorded as cleared (jgwill/Miadi#1300).
+  A picture in the box is kept beside the draft (``images``) and pasted back with its words.
 - abandoned: its pane closed with the draft unsent.
 - restored: tmux started again and the restore typed it back, without Enter, at the prompt
   of the pane at the same address, created when the tmux save had missed it. The draft keeps
@@ -98,7 +99,7 @@ Guillaume's decisions D1, D2 and D5 of 2026-10-30, in Episode 548's
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -109,6 +110,7 @@ from pathlib import Path
 import re
 import secrets
 import shlex
+import shutil
 import socket
 import subprocess
 import time
@@ -553,6 +555,7 @@ class Draft:
     declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
     box_shown: str = ""  # what the screen showed of a folded box when its whole text was read, "" for one read whole
     lost_at: float = 0.0  # when words tide typed back left the box with nobody at its keys, on this tmux server
+    images: dict[str, str] = field(default_factory=dict)  # "[Image #1]" in its words: 1 -> the copy kept in drafts/images/<id>/
 
     @property
     def address(self) -> str:
@@ -957,6 +960,11 @@ def _box_rows(screen: str) -> tuple[list[str], str, str] | None:
     rules = [index for index, line in enumerate(plain) if _RULE.search(line)]
     if len(rules) < 2 or rules[-1] - rules[-2] < 2:
         return None
+    if any(prompt_pattern().match(row) for row in plain[rules[-1] + 1:]):
+        # A shell's prompt below the box: the screen tmux saved, the old box on it, and the line that starts
+        # the agent, which has not drawn its own box yet. Its old words were read as words someone had
+        # typed, and the draft was not typed back (gaia, 2026-12-15 21:53 and 2026-12-16 04:41, jgwill/Miadi#1300).
+        return None
     region = [_undimmed(line) for line in lines[rules[-2] + 1:rules[-1]]]
     return region, plain[rules[-2]].rstrip(), plain[rules[-1]].rstrip()
 
@@ -983,7 +991,7 @@ def folded_box(screen: str) -> tuple[str, str] | None:
 
 
 def read_folded_box(pane_id: str) -> tuple[str, str] | None:
-    return folded_box(capture_styled(pane_id))
+    return folded_box(live_screen(pane_id))
 
 
 def agent_box(screen: str) -> str | None:
@@ -1020,8 +1028,18 @@ def capture_styled(pane_id: str, lines: int = 80) -> str:
     return _tmux("capture-pane", "-p", "-e", "-J", "-t", pane_id, "-S", f"-{lines}")
 
 
+def live_screen(pane_id: str, lines: int = 80, *, run: Callable[..., str] | None = None) -> str:
+    """``capture_styled``, or "" when the last box is in the history above the screen: an agent that starts
+    clears the screen tmux saved, and the old box stays above it until the agent draws its own."""
+    rows = (run or _tmux)("capture-pane", "-p", "-e", "-J", "-t", pane_id, "-S", f"-{lines}", ";",
+                          "display-message", "-p", "-t", pane_id, "#{pane_height}").rstrip("\n").split("\n")
+    height = int(rows.pop())
+    rules = [index for index, row in enumerate(rows) if _RULE.search(_SGR.sub("", row))]
+    return "\n".join(rows) if rules and rules[-1] >= len(rows) - height else ""
+
+
 def read_agent_box(pane_id: str) -> str | None:
-    return agent_box(capture_styled(pane_id))
+    return agent_box(live_screen(pane_id))
 
 
 def last_user_prompt(session_id: str, projects: Path | None = None) -> str | None:
@@ -1065,6 +1083,63 @@ def _agent_session_reader(server_started: float) -> Callable[[PaneView], str]:
         return str((agent or {}).get("session_id") or "") if isinstance(agent, dict) else ""
 
     return read
+
+
+IMAGE = re.compile(r"\[Image #(\d+)\]")  # how Claude Code shows a pasted picture in its box
+
+
+def agent_images(session_id: str, root: Path | None = None) -> dict[str, Path]:
+    """The pictures pasted in a Claude Code session, by number. Claude Code writes each one to
+    ``<tmp>/claude-<uid>/<folder>/<session id>/images/<number>.<ext>`` as soon as it is pasted, as a path
+    or from the clipboard, before anything is sent (measured on 2.1.348). A restart empties <tmp>."""
+    root = root or Path(os.environ.get("CLAUDE_CODE_TMPDIR") or "/tmp") / f"claude-{os.getuid()}"
+    if not session_id:
+        return {}
+    return {path.stem: path for path in root.glob(f"*/{session_id}/images/*") if path.stem.isdigit()}
+
+
+def kept_images(store: "DraftStore", draft: "Draft") -> dict[str, Path]:
+    """The copies tide holds of the pictures in this draft, by the number its words give them."""
+    folder = store.root / "images" / draft.id
+    return {number: folder / name for number, name in draft.images.items() if (folder / name).is_file()}
+
+
+def _keep_images(store: "DraftStore", draft: "Draft") -> None:
+    """Copy the pictures a draft's words name, each once, and drop the copies they no longer name."""
+    numbers = dict.fromkeys(IMAGE.findall(draft.text))
+    if not numbers and not draft.images:
+        return
+    pasted = agent_images(draft.agent_session_id) if numbers else {}
+    held = kept_images(store, draft)
+    folder = store.root / "images" / draft.id
+    kept: dict[str, str] = {}
+    for number in numbers:
+        source, copy = pasted.get(number), held.get(number)
+        try:
+            if source is not None:
+                was, now = copy.stat() if copy else None, source.stat()
+                if was is None or (was.st_size, was.st_mtime_ns) != (now.st_size, now.st_mtime_ns):
+                    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    copy, part = folder / source.name, folder / f".{source.name}.part"
+                    shutil.copy2(source, part)
+                    part.chmod(0o600)
+                    os.replace(part, copy)
+        except OSError:  # a picture that cannot be copied never costs the words
+            pass
+        if copy is not None and copy.is_file():
+            kept[number] = copy.name
+    draft.images = kept
+    for path in folder.glob("*"):
+        if path.name not in kept.values():
+            path.unlink(missing_ok=True)
+
+
+def _drop_images(store: "DraftStore", drafts: list["Draft"]) -> None:
+    """Delete the pictures of drafts that are no longer open."""
+    held = {draft.id for draft in drafts if draft.state in OPEN_STATES}
+    for folder in (store.root / "images").glob("*"):
+        if folder.name not in held:
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, draft: "Draft | None",
@@ -1124,6 +1199,7 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
     draft.box_shown = folded[0] if folded else ""
     draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
     draft.in_view, draft.seen_at = view.in_view, now
+    _keep_images(store, draft)
     state, reason = _state(draft, now, idle)
     if state != draft.state:
         draft.state, draft.reason = state, reason
@@ -1718,6 +1794,7 @@ def observe(
         _declare_draft_teams(drafts, started, read_team, declare_team)
         events += _started(store, drafts, panes, started, now, agent_for)
         drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
+        _drop_images(store, drafts)
     return events
 
 

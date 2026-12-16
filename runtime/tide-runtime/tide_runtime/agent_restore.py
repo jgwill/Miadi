@@ -93,9 +93,10 @@ from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_
 from tide_runtime.launchers import CODE_MODE_ENV, Launcher, claude_in_code_mode, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION, SHELL_WAITS, shell_waiting  # noqa: F401
-from tide_runtime.pane_drafts import (AGENT_BOXES, LOST, RETYPE_AFTER_SECONDS, Draft, DraftStore,
-                                      claim as claim_draft, dismiss as dismiss_draft, mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
-                                      waiting)
+from tide_runtime.pane_drafts import (AGENT_BOXES, IMAGE, LOST, RETYPE_AFTER_SECONDS, Draft, DraftStore,
+                                      claim as claim_draft, dismiss as dismiss_draft, kept_images, mark_restored,
+                                      put_back_session_id, read_agent_box, release, wait_for_prompt, waiting)
+from tide_runtime.pane_drafts import _same as same_words
 from tide_runtime.duties import Duty, DutyStore, briefing_for, enabled_here
 from tide_runtime.steering import Steer, last_steers, record_briefing
 
@@ -2018,6 +2019,38 @@ def type_into_box(pane_id: str, text: str, *, send: Callable[..., object] = _tmu
             sleep(BOX_PIECE_GAP)
 
 
+def paste_image(pane_id: str, path: Path, *, send: Callable[..., object] = _tmux,
+                read_box: Callable[[str], str | None] = read_agent_box,
+                sleep: Callable[[float], None] = time.sleep) -> None:
+    """Paste a picture into an agent's input box, by its path: Claude Code reads the file and shows
+    "[Image #1]". Wait until it does, so the words after it come after it."""
+    def shown() -> int:
+        return len(IMAGE.findall(read_box(pane_id) or ""))
+
+    before, buffer = shown(), f"tide-image-{pane_id.lstrip('%')}"
+    send("set-buffer", "-b", buffer, "--", str(path))
+    send("paste-buffer", "-p", "-d", "-b", buffer, "-t", pane_id)
+    for _ in range(40):
+        sleep(0.25)
+        if shown() > before:
+            return
+
+
+def type_with_images(pane_id: str, text: str, images: dict[str, Path],
+                     type_text: Callable[[str, str], None] = type_into_box,
+                     paste: Callable[[str, Path], None] = paste_image) -> None:
+    """Type words back with the pictures that were among them, each pasted where its "[Image #1]" stood.
+    Typed as letters, "[Image #1]" would look like a picture and hold none: a picture tide has no copy
+    of says so."""
+    for at, part in enumerate(IMAGE.split(text)):  # words, a picture's number, words, ...
+        if at % 2 and part in images:
+            paste(pane_id, images[part])
+        elif at % 2:
+            type_text(pane_id, f"[Image #{part}: lost at the restart]")
+        elif part:
+            type_text(pane_id, part)
+
+
 def restore_agent_drafts(
     store: DraftStore,
     started: float,
@@ -2028,6 +2061,7 @@ def restore_agent_drafts(
     agents: Callable[[float], list[tuple[PaneNow, str]]] = agents_now,
     read_box: Callable[[str], str | None] = read_agent_box,
     type_text: Callable[[str, str], None] = type_into_box,
+    paste: Callable[[str, Path], None] = paste_image,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     trust: Callable[[], object] = lambda: None,
@@ -2049,6 +2083,7 @@ def restore_agent_drafts(
     end = clock() + wait
     rounds = 0
     while pending:
+        last = clock() >= end
         if rounds % 3 == 0:
             try:
                 trust()
@@ -2069,15 +2104,22 @@ def restore_agent_drafts(
                 box = None
             if box is None:
                 continue  # the agent is still drawing its screen
+            there = same_words(box, draft.text)
+            if there and not last:
+                continue  # the draft's own words, with nobody yet to type them: the screen tmux saved
             step = steps[draft.id]
             step.session, step.window, step.pane, step.pane_id = pane.session, pane.window, pane.pane, pane.pane_id
             pending.remove(draft)
+            if there:
+                mark_restored(store, [(draft.id, pane.pane_id, pane.session, pane.window, pane.pane)], started)
+                step.done = "there: its input box holds these words"
+                continue
             if box:
                 step.done = "skipped: its input box already holds words"
                 continue
             before = claim_draft(store, draft.id, pane.pane_id, started)
             try:
-                type_text(pane.pane_id, draft.text)
+                type_with_images(pane.pane_id, draft.text, kept_images(store, draft), type_text, paste)
             except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                 if before:
                     release(store, draft.id, before)
@@ -2085,7 +2127,7 @@ def restore_agent_drafts(
                 continue
             mark_restored(store, [(draft.id, pane.pane_id, pane.session, pane.window, pane.pane)], started)
             step.done = "typed: agent draft"
-        if not pending or clock() >= end:
+        if not pending or last:
             break
         sleep(2.0)
     for draft in pending:
