@@ -346,6 +346,7 @@ export function TeamStart({
   // Held here, not in the form: looking at another team must not drop what was typed.
   const [values, setValues] = useState<StartValues>(EMPTY_START)
   // The account chosen above the teams, when a session on a team may run there.
+  const home = choices?.accounts?.find((a) => a.default)?.address ?? null
   const elsewhere = values.account && choices?.accounts?.some((a) => a.address === values.account && !a.default) ? values.account : null
 
   // The link's prepared session is read once per id, whether or not the teams could be read.
@@ -504,7 +505,15 @@ export function TeamStart({
                 <span className="tide-new__mono" translate="no">{elsewhere}</span> is chosen for a session on a team too. Which team will it work on?
               </>
             ) : (
-              "Which team will this session work on?"
+              // Said when none is chosen, so folding an account's row shows where the session goes back to.
+              <>
+                Which team will this session work on?
+                {home && (choices.own_accounts ?? []).length > 0 && (
+                  <>
+                    {" "}It runs in <span className="tide-new__mono" translate="no">{home}</span>, unless you choose another account.
+                  </>
+                )}
+              </>
             )}
           </div>
           {team && <Line icon={CircleSlash} warn>There is no team {team} here. Choose one of these.</Line>}
@@ -1015,7 +1024,7 @@ function StartForm({
       </Field>
 
       {account && (
-        <Field icon={UserRound} label="Account the session runs in" htmlFor="tide-new-account">
+        <Field icon={account.own ? KeyRound : UserRound} label="Account the session runs in" htmlFor="tide-new-account">
           {accounts.length > 1 ? (
             <div className="tide-new__box">
               <select id="tide-new-account" className="tide-new__select" translate="no" value={account.address} onChange={(e) => set({ account: accounts.find((a) => a.address === e.target.value)?.default ? "" : e.target.value })}>
@@ -1228,10 +1237,11 @@ function StartForm({
                 a new tmux session <span className="tide-new__mono">{shown.session}</span> on {choices.host}
               </Line>
               {shown.account && (
-                <Line icon={UserRound}>
+                <Line icon={planned?.own ? KeyRound : UserRound}>
                   Account: <span className="tide-new__mono" translate="no" data-tide-new-account={shown.account}>{shown.account}</span>
                   {whose ? `, ${whose}` : ""}
-                  {shown.account_default ? ", the default of this cockpit" : shown.agent ? ", where its agent runs and signs in" : ", where its shell runs"}
+                  {shown.account_default ? ", the default of this cockpit" : ""}
+                  {shown.agent ? ", where its agent runs and signs in" : ", where its shell runs"}
                 </Line>
               )}
               <Line icon={FolderOpen}>

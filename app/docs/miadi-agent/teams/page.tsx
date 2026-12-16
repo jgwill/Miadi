@@ -127,7 +127,7 @@ function TeamsDocsPage() {
           <p className="text-sm leading-6 text-neutral-300">
             The session runs in one account of this host. Opening one of your own accounts above the teams chooses it, and
             the form&apos;s <C>Account</C> offers the others: the accounts you hold, and those of each person who gave you
-            full trust on <Link href="/me" className="text-amber-300 hover:text-amber-200">their profile</Link>. With no
+            full trust. You give yours on <Link href="/me" className="text-amber-300 hover:text-amber-200">your profile</Link>. With no
             choice it is the account the cockpit runs in, and the form and the plan both say so. In another account the
             session&apos;s process, its agent&apos;s files and its first prompt are that account&apos;s, and its agent signs in
             with that account&apos;s own credentials.
