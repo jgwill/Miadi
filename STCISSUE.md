@@ -16557,3 +16557,139 @@ What the restore did (`~/.miadi/navigator/restore/hook-261214-103043.log`):
 - The person, in `miadi-tmux://mia@eury:coord-gmusic-2612141228` (2026-12-14): Songbird in the studio does not give the same result as the original in gmtermux (`miadisabelle/gmtermux`, `web/pixel/views/songbird.js`). The user experience and UI should be the same or better, and deployed to jgwill/eury on Android.
 - The take analysis is the same in both. gmtermux's Nyro pipeline (`web/lib/nyro/`) and `@miadi/ava8-measure/voice` share the YIN threshold, windows, fixed 0.01 RMS gate and
 
+
+## issue #1299 - A restore types into a shell waiting at its prompt and counts an agent relaunched only once it runs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-15T01:57:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1299
+
+### Current Reality
+## Context
+
+- gaia rebooted at 20:24 on 2026-12-14. tmux-resurrect restored jgi's server from 20:27:11 and mia's from 20:25:05. `tide agents restore --lead` (ironsilk 0.9.115, jgwill/Miadi#1287) started beside it.
+- The login shells of the restored panes ran `.bashrc` for 1 to 3 min 20 s under boot load. For example, mia's pane shell pid 6278 started at 20:25:12 and its agent at 20:28:31.
+- jgi's lead pass typed `claude --resume` into five panes between 20:29:20 and 20:30:23. `lead_ready` took a
+
+
+## issue #1299 - A restore types into a shell waiting at its prompt and counts an agent relaunched only once it runs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-15T02:13:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1299
+
+### Current Reality
+## Context
+
+- gaia rebooted at 20:24 on 2026-12-14. tmux-resurrect restored jgi's server from 20:27:11 and mia's from 20:25:05. `tide agents restore --lead` (ironsilk 0.9.115, jgwill/Miadi#1287) started beside it.
+- The login shells of the restored panes ran `.bashrc` for 1 to 3 min 20 s under boot load. For example, mia's pane shell pid 6278 started at 20:25:12 and its agent at 20:28:31.
+- jgi's lead pass typed `claude --resume` into five panes between 20:29:20 and 20:30:23. `lead_ready` took a
+
+
+## issue #1300 - A long text left unsent in an agent's box comes back whole after a restart, pasted text included
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-15T14:11:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1300
+
+### Current Reality
+## Context
+
+- tide keeps the words a person leaves unsent in an agent's box and types them back with the agent after a restart (ironsilk 0.9.121, jgwill/Miadi#1287).
+- Claude Code folds a long paste in the box into `[Pasted text #1 +44 lines]` and holds the text in memory until it is sent. A draft read from the pane held that placeholder, or nothing, and Guillaume asked on 2026-12-15 that the full text come back.
+- Measured on Claude Code 2.1.347: a plugin's `prompt.edit`, `prompt.change` and `$
+
+
+## issue #1300 - A long text left unsent in an agent's box comes back whole after a restart, pasted text included
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-15T16:01:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1300
+
+### Current Reality
+## Context
+
+- tide keeps the words a person leaves unsent in an agent's box and types them back with the agent after a restart (ironsilk 0.9.121, jgwill/Miadi#1287).
+- Claude Code folds a long paste in the box into `[Pasted text #1 +44 lines]` and holds the text in memory until it is sent. A draft read from the pane held that placeholder, or nothing, and Guillaume asked on 2026-12-15 that the full text come back.
+- Measured on Claude Code 2.1.347: a plugin's `prompt.edit`, `prompt.change` and `$
+
+
+## issue #1301 - Cockpit multi-comptes — le compte choisi sur la page de choix d'équipe ne suit pas dans le formulaire de session d'équipe
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-16T03:29:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1301
+
+### Current Reality
+## Diagnostic (vérifié en direct, 2026-12-13, formulaire Tide lu sur l'appareil de Guillaume)
+
+Le démarrage d'une session d'usine pour le travail de Guillaume a été tenté dans son compte **jgi@gaia** et arrêté à la vérification du compte, avant tout remplissage :
+
+1. Le formulaire de nouvelle session d'équipe (`tide?view=new&team=T8`) n'a **aucun champ compte** et n'affiche aucune identité. Son démon de transport roule sous `/home/mia/` — une session d'équipe démarrée là roule
+
+
+## issue #1300 - A long text left unsent in an agent's box comes back whole after a restart, pasted text included
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-16T11:18:41Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1300
+
+### Current Reality
+## Context
+
+- tide keeps the words a person leaves unsent in an agent's box and types them back with the agent after a restart (ironsilk 0.9.121, jgwill/Miadi#1287).
+- Claude Code folds a long paste in the box into `[Pasted text #1 +44 lines]` and holds the text in memory until it is sent. A draft read from the pane held that placeholder, or nothing, and Guillaume asked on 2026-12-15 that the full text come back.
+- Measured on Claude Code 2.1.347: a plugin's `prompt.edit`, `prompt.change` and `$
+
+
+## issue #1300 - A long text left unsent in an agent's box comes back whole after a restart, pasted text included
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-16T11:19:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1300
+
+### Current Reality
+## Context
+
+- tide keeps the words a person leaves unsent in an agent's box and types them back with the agent after a restart (ironsilk 0.9.121, jgwill/Miadi#1287).
+- Claude Code folds a long paste in the box into `[Pasted text #1 +44 lines]` and holds the text in memory until it is sent. A draft read from the pane held that placeholder, or nothing, and Guillaume asked on 2026-12-15 that the full text come back.
+- Measured on Claude Code 2.1.347: a plugin's `prompt.edit`, `prompt.change` and `$
+
+
+## issue #1306 - An assistant signed in as a person steers that person's running sessions under one standing permission, with no card per steer
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-16T11:38:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1306
+
+### Current Reality
+## Context
+
+Asked on 2026-12-16 in a Claude Code seat on gaia (t8-connector-steer-2612160615): "Today request_session_steer works only under an approved run_request, so a seat with no mission (the 587 seat) could only be reached through approval card run_request:5635841a-d800-46a1-887e-000cc553fe22, still pending. Mia will not approve each steer."
+
+- Connector 0.1.59 runs on gaia. `request_session_steer` requires `run_request`, and refuses one that is not approved (`packages/connector/src/tools.
+
