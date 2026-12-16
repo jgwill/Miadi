@@ -20,7 +20,7 @@ entry, not a new command (William, 2026-10-03).
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import json
 import os
@@ -57,6 +57,8 @@ COMPANION_BOUNDARY = (
 DEFAULT_CHRONICLE_ROOT = Path("/srv/miadi/episodes/miadi-chronicle")
 DEFAULT_WHEEL_URL = "http://127.0.0.1:8040"
 _EPISODE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}-episode-0*(\d+)(?:-|$)")
+_CONVERSATION = re.compile(
+    r"/ceremonies/(?P<ceremony>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/companion/\d{10}-(?P<seat>[a-z][a-z0-9]*)$")
 _MCP_FAILED = re.compile(r"(\d+)\s+MCP servers?\s+failed", re.IGNORECASE)
 _SHELLS = {"bash", "zsh", "sh", "fish", "dash"}
 
@@ -80,10 +82,12 @@ class CompanionSeat:
     plugin: str
     listener: str  # slash command that arms the seat's listener
     session_pattern: str  # formatted with number= and seat=
-    presence_dir: Callable[[], Path]  # where the listener writes "<episode folder>.listening.json"
+    presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
 
-    def session_name(self, number: int) -> str:
-        name = self.session_pattern.format(number=number, seat=self.key)
+    def session_name(self, number: int, conversation: str = "") -> str:
+        """The episode's seat, or the seat of one of its further conversations, named with its stamp."""
+        stamp = conversation.partition("-")[0]
+        name = self.session_pattern.format(number=f"{number}-{stamp}" if stamp else number, seat=self.key)
         validate_session_name(name)
         return name
 
@@ -123,6 +127,15 @@ class Episode:
     title: str
     goal: str
     references: list[str] = field(default_factory=list)
+    # A further conversation in the episode (``--conversation``): ``path`` is then its folder, where its seat runs.
+    conversation: str = ""
+    ceremony: str = ""
+    person: str = ""
+
+    @property
+    def presence_key(self) -> str:
+        """The name mia-listen.mjs gives this place's state files."""
+        return f"{self.ceremony}.{self.conversation}" if self.conversation else self.folder
 
 
 def chronicle_root() -> Path:
@@ -181,6 +194,29 @@ def resolve_episode(ref: str, root: Path | None = None) -> Episode:
     )
 
 
+def resolve_conversation(ref: str, seat: CompanionSeat, root: Path | None = None) -> Episode:
+    """A further conversation with a companion in an episode: another person's, in a ceremony of its own.
+
+    ``ref`` is its folder, as a path or under the chronicle root:
+    ``<episode>/ceremonies/<ceremony>/companion/<yymmddHHMM>-<seat>``, holding the ``conversation.json`` the phone
+    page wrote (jgwill/miadi-orchestration-kit, scripts/companion-place.mjs)."""
+    given = Path(ref).expanduser()
+    folder = (given if given.is_absolute() else (root or chronicle_root()) / given).resolve()
+    match = _CONVERSATION.search(str(folder))
+    if not match:
+        raise ValueError(f"not a conversation's folder: {ref!r}")
+    if match["seat"] != seat.key:
+        raise ValueError(f"{folder.name} is a conversation with {match['seat']}, not with {seat.key}")
+    try:
+        record = json.loads((folder / "conversation.json").read_text())
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"no conversation.json to read in {folder}") from exc
+    people = record.get("people") if isinstance(record, dict) else None
+    names = [str(one["name"]) for one in people or [] if isinstance(one, dict) and one.get("name")]
+    return replace(resolve_episode(str(folder.parents[3])), path=str(folder), conversation=folder.name,
+                   ceremony=match["ceremony"], person=", ".join(names))
+
+
 def _last_commit(path: str) -> str:
     try:
         result = subprocess.run(
@@ -213,10 +249,15 @@ def build_starter_prompt(
     brief: Path | None = None,
 ) -> str:
     """One line, so that typing it into the pane submits it once."""
-    parts = [
-        f"tide opened this {seat.key} companion seat for Episode {episode.number}: {episode.title}.",
-        f"Vessel: {episode.path}.",
-    ]
+    whose = ""
+    if episode.conversation:
+        whose = f"{episode.person}'s conversation in " if episode.person else "a further conversation in "
+    parts = [f"tide opened this {seat.key} companion seat for {whose}Episode {episode.number}: {episode.title}."]
+    if episode.conversation:
+        parts.append(f"Its folder, where its takes land: {episode.path}. Ceremony: {episode.ceremony}. "
+                     "The episode's other conversations are their people's own: do not repeat them here.")
+    else:
+        parts.append(f"Vessel: {episode.path}.")
     if episode.goal:
         parts.append(f"Goal: {episode.goal.strip().rstrip('.')}.")
     if episode.references:
@@ -225,7 +266,8 @@ def build_starter_prompt(
     parts.append(f"Wheel: {wheel}.")
     if brief is not None:
         parts.append(f"Read {brief} whole first; it says why you are opened.")
-    parts.append("Read where the episode stands, then tell William in two lines what you see and that you are listening.")
+    listener = (episode.person or "the person") if episode.conversation else "William"
+    parts.append(f"Read where the episode stands, then tell {listener} in two lines what you see and that you are listening.")
     # Last and bare, so a terminal that opens miadi-chronicle: addresses sees no trailing period.
     parts.append(f"Address: miadi-chronicle://{episode.number}")
     return " ".join(" ".join(part.split()) for part in parts)
@@ -353,7 +395,7 @@ def _shell_prompt(pane_id: str) -> bool | None:
 def listener_presence(seat: CompanionSeat, episode: Episode, pane_pid: int | None,
                       now: float | None = None) -> dict[str, Any]:
     """Whether a listener is armed on this episode, and whether it runs in this seat's pane."""
-    path = seat.presence_dir() / f"{episode.folder}.listening.json"
+    path = seat.presence_dir() / f"{episode.presence_key}.listening.json"
     try:
         beat = json.loads(path.read_text())
     except (OSError, ValueError):
@@ -505,7 +547,7 @@ def build_companion_plan(
     agent_of = agent_of or pane_agent
     last_agent = last_agent or last_agent_in_pane
     presence = presence or listener_presence
-    session = seat.session_name(episode.number)
+    session = seat.session_name(episode.number, episode.conversation)
     launch = launch_line(seat, session, add_dirs, model=model, code_mode=code_mode)
     starter = build_starter_prompt(
         episode, seat, brief=brief,
@@ -618,6 +660,8 @@ def format_companion_plan(plan: CompanionPlan) -> str:
         "Tide Companion Seat Plan",
         f"seat: {plan.seat.key} ({plan.seat.launcher}, {plan.seat.plugin})",
         f"episode: {plan.episode.number} {plan.episode.folder}",
+        *([f"conversation: {plan.episode.conversation} with {plan.episode.person}, ceremony {plan.episode.ceremony}"]
+          if plan.episode.conversation else []),
         f"session: {plan.session}",
         f"state: {plan.state}",
         f"boundary: {plan.boundary}",
@@ -643,8 +687,8 @@ def format_companion_plan(plan: CompanionPlan) -> str:
 
 def source_command_for_companion(episode: str, seat: str, *, add_dirs: list[Path], brief: Path | None,
                                  archive: bool, fmt: str, run: bool, model: str | None = None,
-                                 code_mode: bool = False) -> str:
-    parts = ["tide", "companion", "open", "--episode", shlex.quote(episode)]
+                                 code_mode: bool = False, conversation: bool = False) -> str:
+    parts = ["tide", "companion", "open", "--conversation" if conversation else "--episode", shlex.quote(episode)]
     if seat != DEFAULT_SEAT:
         parts += ["--seat", seat]
     if model:

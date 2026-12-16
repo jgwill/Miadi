@@ -13,18 +13,24 @@ No dependencies. Node 20 or later.
 ```json
 {
   "id": "cmsg:1797418115000:261216060831",
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "event_type": "companion.message.sent",
   "source": { "kind": "phone", "system": "phone-capture", "instance": "gaia" },
   "subject": { "kind": "take", "id": "take:261216060831" },
   "occurred_at": "…", "observed_at": "…",
   "correlation_id": "episode:<folder>",
-  "idempotency_key": "companion.message.sent:<folder>:261216060831",
+  "idempotency_key": "companion.message.sent:<folder>/<ceremony>:2612160600-mia:261216060831",
   "privacy": { "classification": "private", "content_included": true },
   "payload": {
     "episode": "<folder>",
     "take": "261216060831",
-    "voice": { "recording": "261216060831.m4a" },
+    "room": { "kind": "episode", "episode": "<folder>", "ceremony": "<ceremony>" },
+    "companion": { "id": "mia", "conversation": "2612160600-mia", "session": "<the seat's session>" },
+    "purpose": "message",
+    "voice": {
+      "recording": "261216060831.m4a",
+      "transcript": { "path": "transcription_261216060831_EN.txt", "sha256": "…", "language": "en" }
+    },
     "text": "The arrow on the left.",
     "pictures": [{ "path": "pictures/1.png", "type": "image/png", "bytes": 48213, "sha256": "…", "name": "IMG_2041.PNG" }]
   }
@@ -33,20 +39,47 @@ No dependencies. Node 20 or later.
 
 It is written as `message.json` in the take's folder, beside `pictures/`. Paths are relative to that folder. The words the person spoke are the take's transcription and are not repeated here.
 
+| field | what it says |
+|---|---|
+| `room` | Where the conversation is: `{ kind: "episode", episode, ceremony }` or `{ kind: "composition", shelf, slug }`. `ceremony` is absent for a take kept in the episode's `captures/`. |
+| `episode` | The episode's folder, where 0.1.0 put it. Present for an episode, absent for a composition. |
+| `companion` | `{ id, conversation, session }`. `conversation` is the conversation's folder, `<yymmddHHMM>-<companion>`. `session` is absent when the message starts the companion. `companion` is absent when the host does not name one. |
+| `purpose` | `message`: the companion reads the words and answers. `material`: a recording for the composition, stored and measured. |
+| `voice.transcript` | `{ path, sha256, language }` of the transcription, once there is one. |
+
+Every name in `room` and the conversation is one folder: it starts with a letter or a digit and holds letters, digits, `.`, `_` and `-`. A name with `/`, `\`, or one that is `.` or `..`, is refused, so a message never places a take outside the chronicle's or the studio's root.
+
+`idempotency_key` is one per message: `companion.message.sent:<place>[:<conversation>]:<take>`, where the place is the episode's folder, `<folder>/<ceremony>`, or `composition:<shelf>/<slug>`. A message in an episode with no ceremony and no conversation keeps the key 0.1.0 gave it, so a take stored by both versions is counted once. `correlation_id` is `episode:<folder>` or `composition:<shelf>/<slug>`.
+
+### Reading 0.1.0 and 0.2.0
+
+`readCompanionMessage` and `readTakeMessage` read both versions and give the shape of 0.2.0. A message of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`, and keeps its `schema_version`. They give null for a room, a companion or a purpose that cannot be placed, and for an `episode` that contradicts the room. A picture or a transcription whose path leaves the take's folder is dropped.
+
+A reader written for 0.1.0 still finds `episode`, `take`, `voice.recording`, `text` and `pictures` in a message about an episode.
+
 ## On the host
 
 ```js
-import { MessageDrafts, messageHandler, announceMessage, readTakeMessage } from "@miadi/companion-message/node"
+import { MessageDrafts, messageHandler, addTranscript, announceMessage, readTakeMessage } from "@miadi/companion-message/node"
 
 const drafts = new MessageDrafts("/var/lib/my-service/messages")
 const handle = messageHandler({ drafts, basePath: "/api/messages" })   // Request in, Response out, null for another path
 
 // The recording arrived, and the page named the message that goes with it.
-const message = drafts.store(takeFolder, { episode, take, draft: messageId, voice: { recording }, source: { kind: "phone", system: "my-service" } })
-announceMessage("/var/lib/my-service/events.jsonl", message)           // one event a line
+const message = drafts.store(takeFolder, {
+  room: { kind: "composition", shelf, slug },                          // or { episode } for an episode, as in 0.1.0
+  companion: { id: "orpheus", conversation, session },
+  purpose: "message",
+  take, draft: messageId, voice: { recording }, source: { kind: "phone", system: "my-service" },
+})
+// The transcription is in the take's folder, now or later. The message names it, with its sha256.
+const named = addTranscript(takeFolder, { path: "transcription_261216060831_EN.txt", language: "en" })
+announceMessage("/var/lib/my-service/events.jsonl", named ?? message)  // one event a line
 ```
 
-Call `store` before you write whatever wakes the reader of the take, so the pictures are there when it looks. Who may write is your own gate: ask it before `handle`.
+`addTranscript` replaces `message.json` in one step and keeps its key. It answers null for a take with no message or no recording, and refuses a path outside the take's folder (400) or a file that is not there (404).
+
+Call `store` before you write whatever wakes the reader of the take, so the pictures are there when it looks. It refuses a room, a companion or a purpose it cannot place with a `MessageRefusal` of status 400, before it writes anything. `companionMessage` refuses them with a `TypeError`. The take's folder is yours to choose: `store` does not derive it from the room. Who may write is your own gate: ask it before `handle`.
 
 A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. At most 10 pictures of 20 MB and 20 000 characters. `drafts.sweep(ms)` deletes what nobody touched for that long.
 

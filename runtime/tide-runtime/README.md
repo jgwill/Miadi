@@ -317,6 +317,12 @@ line, on its model and in Code Mode if it ran so. It opens a new one when there 
 no longer keeps its transcript, with `--brief` and with `--archive`. Words left unsent in the seat's
 shell are never typed over (jgwill/Miadi#714, Episode 590).
 
+Another person can talk with the companion in the same episode, in a ceremony of their own. Their seat is
+opened with `tide companion open --conversation <folder> --run`, where the folder is
+`<episode>/ceremonies/<ceremony>/companion/<yyMMddHHmm>-mia` and holds the `conversation.json` the phone
+page wrote. It runs in that folder as `episode-<N>-<yyMMddHHmm>-mia-companion`, beside the episode's own
+seat, with a listener of its own (Episode 587).
+
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
 comes back as soon as its pane is back and its login shell waits at its prompt. The post-restore

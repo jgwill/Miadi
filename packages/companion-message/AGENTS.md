@@ -6,6 +6,7 @@
 - Episode 587 (miadi-chronicle://587), take 261216055129: Guillaume asked for the plus, the text box, one event for voice, pictures and text, and shared pieces another companion can be modelled on. The decomposition is the episode's `.pde/2612160559--e2b55ec7-a98e-446f-a0e5-af652fb74279/`.
 - First consumer: `claude/mia-episode-companion/phone-capture` in jgwill/miadi-orchestration-kit. Its page loads `dist/extras.js` as it is, with no bundler.
 - Next consumer named by Guillaume: the Orpheus companion in jgwill/eury (`apps/studio`, branch `orpheus/one-app-261214`), whose picture upload is the app's own today (`apps/studio/components/Images.tsx`).
+- 0.2.0 (room, companion, session, purpose, transcript) is W5 of `rispecs/orpheus-episode-companion/05-where-the-companion-runs.spec.md` in jgwill/miadi-orchestration-kit, asked in take 261216065021 of Episode 587. Its test fixture `test/fixtures/261216063338.message.json` is the real 0.1.0 message of take 261216063338 with the typed words and the person's address replaced.
 - The envelope follows `MiadiEventEnvelope`, as the tide draft events of `packages/tide-contract` do.
 
 ## Why a custom element

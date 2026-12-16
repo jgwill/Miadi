@@ -2438,8 +2438,10 @@ def companion() -> None:
 
 
 @companion.command("open")
-@click.option("--episode", "episode_ref", required=True,
+@click.option("--episode", "episode_ref", default=None,
               help="Episode number, vessel folder name, or vessel path.")
+@click.option("--conversation", "conversation_ref", default=None,
+              help="Instead of --episode: the folder of a further conversation in an episode, another person's.")
 @click.option("--seat", "seat_key", default="mia", show_default=True,
               type=click.Choice(sorted(COMPANION_SEATS)),
               help="Which companion seat to open.")
@@ -2462,7 +2464,8 @@ def companion() -> None:
 @click.pass_context
 def companion_open(
     ctx: click.Context,
-    episode_ref: str,
+    episode_ref: str | None,
+    conversation_ref: str | None,
     seat_key: str,
     add_dirs: tuple[Path, ...],
     brief: Path | None,
@@ -2479,11 +2482,15 @@ def companion_open(
     An existing session is re-armed; --archive renames it and opens a new one. When that tmux session is
     gone, or holds only the shell a reboot left, the companion it last held is resumed with what it knows,
     on its model and in Code Mode if it ran so. --brief opens a new one.
+
+    With --conversation the seat is that of another person's conversation in the episode. It runs in the
+    conversation's folder, as episode-<N>-<yyMMddHHmm>-<seat>-companion, beside the episode's own seat.
     """
     from tide_runtime.companion import (
         build_companion_plan,
         execute_companion_plan,
         format_companion_plan,
+        resolve_conversation,
         resolve_episode,
         source_command_for_companion,
         validate_model,
@@ -2491,6 +2498,8 @@ def companion_open(
 
     cfg: NavigatorConfig = ctx.obj["config"]
     seat = COMPANION_SEATS[seat_key]
+    if bool(episode_ref) == bool(conversation_ref):
+        raise click.UsageError("name one of --episode and --conversation")
     try:
         model = validate_model(model)
     except ValueError as exc:
@@ -2498,7 +2507,7 @@ def companion_open(
     resolved_dirs = [directory.expanduser().resolve() for directory in add_dirs]
     brief_path = brief.expanduser().resolve() if brief else None
     try:
-        episode = resolve_episode(episode_ref)
+        episode = resolve_conversation(conversation_ref, seat) if conversation_ref else resolve_episode(episode_ref)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     plan = build_companion_plan(
@@ -2510,8 +2519,9 @@ def companion_open(
         model=model,
         code_mode=code_mode,
         source_command=source_command_for_companion(
-            episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
+            conversation_ref or episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
             archive=archive, fmt=fmt, run=run_it, model=model, code_mode=code_mode,
+            conversation=bool(conversation_ref),
         ),
     )
 
@@ -2586,6 +2596,8 @@ async def _record_companion_session(cfg: NavigatorConfig, plan: Any, result: Any
         "companion": {
             "seat": plan.seat.key,
             "episode": plan.episode.folder,
+            **({"conversation": plan.episode.conversation, "ceremony": plan.episode.ceremony}
+               if plan.episode.conversation else {}),
             "state": plan.state,
             "agent_session_id": result.agent_session_id,
         },

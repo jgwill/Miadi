@@ -2,13 +2,19 @@
  * A message a person sends to a companion: their recorded voice, the words they typed and the
  * pictures they attached, as one event (jgwill/Miadi, Episode 587, take 261216055129).
  *
+ * 0.2.0 says which room, which companion and which session, and what the recording is for (W5 of
+ * `rispecs/orpheus-episode-companion/05-where-the-companion-runs.spec.md` in
+ * jgwill/miadi-orchestration-kit). A message of 0.1.0 reads as one of 0.2.0 in an episode.
+ *
  * This module is browser-safe and holds no path, URL or token. `./node` keeps a message until its
  * recording is sent, `./extras` is the small control a page shows.
  */
 
 export const COMPANION_MESSAGE_EVENT = "companion.message.sent"
 /** The envelope's version. It follows the fields of `MiadiEventEnvelope` 0.1.0. */
-export const COMPANION_MESSAGE_SCHEMA_VERSION = "0.1.0"
+export const COMPANION_MESSAGE_SCHEMA_VERSION = "0.2.0"
+/** The versions `readCompanionMessage` reads. */
+export type CompanionMessageSchemaVersion = "0.1.0" | typeof COMPANION_MESSAGE_SCHEMA_VERSION
 
 /** The file that holds the message in its take's folder, and the folder of its pictures. */
 export const MESSAGE_FILE = "message.json"
@@ -37,14 +43,51 @@ export interface MessagePicture {
   name?: string
 }
 
+export interface MessageTranscript {
+  /** The transcription's file, relative to the take's folder. */
+  path: string
+  sha256: string
+  /** The language of the words in that file, as the transcriber names it: `en`, `fr`. */
+  language: string
+}
+
 export interface MessageVoice {
   /** The recording, relative to the take's folder. Its words are the take's transcription. */
   recording: string
+  /** The transcription, once there is one. */
+  transcript?: MessageTranscript
 }
 
+/**
+ * Where the conversation is. Each name is one folder, under the chronicle's root for an episode and
+ * under the studio's root for a composition, so none of them leaves its root.
+ */
+export type MessageRoom =
+  /** `ceremony` is absent for a take kept in the episode's `captures/`, as before 0.2.0. */
+  | { kind: "episode"; episode: string; ceremony?: string }
+  | { kind: "composition"; shelf: string; slug: string }
+
+export interface MessageCompanion {
+  /** The companion: `mia`, `orpheus`. */
+  id: string
+  /** The conversation's folder, `<yymmddHHMM>-<companion>`. */
+  conversation: string
+  /** The seat's session that hears it. Absent when the message starts the companion. */
+  session?: string
+}
+
+/** `message`: the companion reads the words and answers. `material`: a recording to store and measure. */
+export type MessagePurpose = "message" | "material"
+export const MESSAGE_PURPOSES: readonly MessagePurpose[] = ["message", "material"]
+
 export interface CompanionMessagePayload {
-  episode: string
+  /** The episode's folder, where 0.1.0 put it, for a message in an episode. Absent in a composition. */
+  episode?: string
   take: string
+  room: MessageRoom
+  /** Absent when the host did not name one, and in every message of 0.1.0. */
+  companion?: MessageCompanion
+  purpose: MessagePurpose
   voice: MessageVoice | null
   text: string
   pictures: MessagePicture[]
@@ -52,7 +95,7 @@ export interface CompanionMessagePayload {
 
 export interface CompanionMessage {
   id: string
-  schema_version: typeof COMPANION_MESSAGE_SCHEMA_VERSION
+  schema_version: CompanionMessageSchemaVersion
   event_type: typeof COMPANION_MESSAGE_EVENT
   source: { kind: string; system: string; instance?: string }
   subject: { kind: "take"; id: string }
@@ -66,8 +109,13 @@ export interface CompanionMessage {
 }
 
 export interface MessageInput {
-  episode: string
+  /** The episode's folder: the same as `room: { kind: "episode", episode }`. */
+  episode?: string
+  room?: MessageRoom
   take: string
+  companion?: MessageCompanion
+  /** `message` when absent. */
+  purpose?: MessagePurpose
   voice?: MessageVoice | null
   text?: string
   pictures?: MessagePicture[]
@@ -77,9 +125,65 @@ export interface MessageInput {
   observedAt?: string
 }
 
-/** The event of one message. The same take gives the same `idempotency_key`, so a reader counts it once. */
+/** A name that is one folder: it starts with a letter or a digit, so it is never `.`, `..` or hidden. */
+export const FOLDER_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/
+const COMPANION_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
+const SESSION = /^[^\u0000-\u001f\u007f]{1,200}$/
+
+const isFolder = (value: unknown): value is string => typeof value === "string" && FOLDER_NAME.test(value)
+
+/** The room as given, or the reason it is refused. */
+export function readRoom(value: unknown): MessageRoom | string {
+  const room = value as Record<string, unknown> | null
+  if (!room || typeof room !== "object") return "a message names its room"
+  if (room.kind === "episode") {
+    if (!isFolder(room.episode)) return "an episode is named by its folder"
+    if (room.ceremony !== undefined && !isFolder(room.ceremony)) return "a ceremony is named by its folder"
+    return { kind: "episode", episode: room.episode, ...(room.ceremony !== undefined ? { ceremony: room.ceremony as string } : {}) }
+  }
+  if (room.kind === "composition") {
+    if (!isFolder(room.shelf) || !isFolder(room.slug)) return "a composition is named by its shelf and its slug, one folder each"
+    return { kind: "composition", shelf: room.shelf, slug: room.slug }
+  }
+  return "a room is an episode or a composition"
+}
+
+/** The companion as given, or the reason it is refused. */
+export function readCompanion(value: unknown): MessageCompanion | string {
+  const companion = value as Record<string, unknown> | null
+  if (!companion || typeof companion !== "object") return "a companion is { id, conversation, session }"
+  if (typeof companion.id !== "string" || !COMPANION_ID.test(companion.id)) return "a companion's id is lowercase letters, digits and dashes"
+  if (!isFolder(companion.conversation)) return "a conversation is named by its folder"
+  if (companion.session !== undefined && (typeof companion.session !== "string" || !SESSION.test(companion.session))) return "a session is a line of at most 200 characters"
+  return { id: companion.id, conversation: companion.conversation, ...(companion.session !== undefined ? { session: companion.session as string } : {}) }
+}
+
+/**
+ * Where a message is counted once. An episode's message without a ceremony or a conversation keeps
+ * the key 0.1.0 gave it. A conversation is in the key, so two of them in one room never share a take.
+ */
+export function messageKey(room: MessageRoom, take: string, conversation?: string): string {
+  const place = room.kind === "episode"
+    ? room.ceremony ? `${room.episode}/${room.ceremony}` : room.episode
+    : `composition:${room.shelf}/${room.slug}`
+  return [COMPANION_MESSAGE_EVENT, place, ...(conversation ? [conversation] : []), take].join(":")
+}
+
+const correlation = (room: MessageRoom) => room.kind === "episode" ? `episode:${room.episode}` : `composition:${room.shelf}/${room.slug}`
+
+/**
+ * The event of one message. The same message gives the same `idempotency_key`, so a reader counts it
+ * once. Throws a TypeError for a room, a companion or a purpose it cannot place.
+ */
 export function companionMessage(input: MessageInput): CompanionMessage {
   const observed = input.observedAt ?? new Date().toISOString()
+  const room = readRoom(input.room ?? (input.episode !== undefined ? { kind: "episode", episode: input.episode } : null))
+  if (typeof room === "string") throw new TypeError(room)
+  if (input.episode !== undefined && (room.kind !== "episode" || room.episode !== input.episode)) throw new TypeError("`episode` and `room` name two places")
+  const companion = input.companion === undefined ? undefined : readCompanion(input.companion)
+  if (typeof companion === "string") throw new TypeError(companion)
+  const purpose = input.purpose ?? "message"
+  if (!MESSAGE_PURPOSES.includes(purpose)) throw new TypeError("a message's purpose is message or material")
   return {
     id: `cmsg:${Date.parse(observed)}:${input.take}`,
     schema_version: COMPANION_MESSAGE_SCHEMA_VERSION,
@@ -89,12 +193,15 @@ export function companionMessage(input: MessageInput): CompanionMessage {
     ...(input.actor ? { actor: input.actor } : {}),
     occurred_at: input.occurredAt ?? observed,
     observed_at: observed,
-    correlation_id: `episode:${input.episode}`,
-    idempotency_key: `${COMPANION_MESSAGE_EVENT}:${input.episode}:${input.take}`,
+    correlation_id: correlation(room),
+    idempotency_key: messageKey(room, input.take, companion?.conversation),
     privacy: { classification: "private", content_included: true },
     payload: {
-      episode: input.episode,
+      ...(room.kind === "episode" ? { episode: room.episode } : {}),
       take: input.take,
+      room,
+      ...(companion ? { companion } : {}),
+      purpose,
       voice: input.voice ?? null,
       text: cleanText(input.text),
       pictures: input.pictures ?? [],
@@ -107,17 +214,50 @@ export function cleanText(value: unknown): string {
 }
 
 const PICTURE_PATH = /^pictures\/\d{1,2}\.(png|jpg|webp|gif)$/
+/** A file of the take's folder, or of a folder inside it: no segment is `.`, `..` or hidden. */
+const TAKE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,199})*$/
+const SHA256 = /^[0-9a-f]{64}$/
+const LANGUAGE = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/
 
-/** Read a stored message, or null for anything else. A picture whose path leaves the folder is dropped. */
+function readVoice(value: unknown): MessageVoice | null {
+  const voice = value as Record<string, unknown> | null
+  if (!voice || typeof voice !== "object" || typeof voice.recording !== "string") return null
+  const t = voice.transcript as Record<string, unknown> | null | undefined
+  const transcript = t && typeof t === "object" && typeof t.path === "string" && TAKE_FILE.test(t.path)
+    && typeof t.sha256 === "string" && SHA256.test(t.sha256) && typeof t.language === "string" && LANGUAGE.test(t.language)
+    ? { path: t.path, sha256: t.sha256, language: t.language } : null
+  const { transcript: _transcript, ...rest } = voice
+  return { ...(rest as unknown as MessageVoice), ...(transcript ? { transcript } : {}) }
+}
+
+/**
+ * Read a stored message of 0.1.0 or 0.2.0 in the shape of 0.2.0, or null for anything else. A message
+ * of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`. A room,
+ * a companion or a purpose that cannot be placed makes it null. A picture or a transcription whose
+ * path leaves the take's folder is dropped.
+ */
 export function readCompanionMessage(value: unknown): CompanionMessage | null {
   const message = value as CompanionMessage | null
-  const payload = message?.payload
+  const payload = message?.payload as (CompanionMessagePayload & Record<string, unknown>) | undefined
   if (!message || message.event_type !== COMPANION_MESSAGE_EVENT || !payload || typeof payload !== "object") return null
+  const room = readRoom(payload.room ?? (typeof payload.episode === "string" ? { kind: "episode", episode: payload.episode } : null))
+  if (typeof room === "string") return null
+  if (room.kind === "episode" ? payload.episode !== undefined && payload.episode !== room.episode : payload.episode !== undefined) return null
+  const companion = payload.companion === undefined ? undefined : readCompanion(payload.companion)
+  if (typeof companion === "string") return null
+  const purpose = payload.purpose ?? "message"
+  if (!MESSAGE_PURPOSES.includes(purpose)) return null
   const pictures = Array.isArray(payload.pictures) ? payload.pictures : []
+  const { episode: _episode, room: _room, companion: _companion, purpose: _purpose, voice, ...rest } = payload
   return {
     ...message,
     payload: {
-      ...payload,
+      ...(room.kind === "episode" ? { episode: room.episode } : {}),
+      ...rest,
+      room,
+      ...(companion ? { companion } : {}),
+      purpose,
+      voice: readVoice(voice),
       text: cleanText(payload.text),
       pictures: pictures.filter((p) => p && typeof p.path === "string" && PICTURE_PATH.test(p.path) && p.type in PICTURE_TYPES),
     },
