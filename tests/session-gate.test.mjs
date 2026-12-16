@@ -113,6 +113,20 @@ test("test 3, witness: Ava reads Mia's and Guillaume's sessions, and every write
   assert.equal(await gate.factorySeatDenied(request, "read", deps(AVA)), null)
 })
 
+test("a start on a team in another account: the own seat or full trust, while a plain shell there stays with the own seat (jgwill/Miadi#1301)", async () => {
+  const start = async (who, target) => brief(await gate.startGate(request, target, deps(who)))
+  const there = { account: "guillaume@gaia" }
+  const allowed = (capability) => ({ ok: true, capability, granted: capability !== "own", other: true, account: "guillaume@gaia" })
+  const shown = ({ ok, status, other, account }) => (ok ? { ok, other, account } : { ok, status })
+  assert.deepEqual(shown(await start(GUILLAUME, { ...there, team: true })), shown(allowed("own")))
+  assert.deepEqual(shown(await start(MIA, { ...there, team: true })), shown(allowed("session_full")))
+  assert.deepEqual(shown(await start(MIA, there)), { ok: false, status: 403 })
+  // A witness observes: she starts nothing in either way. An account that resolves to nothing is one that does not exist.
+  assert.deepEqual(shown(await start(AVA, { ...there, team: true })), { ok: false, status: 403 })
+  assert.deepEqual(shown(await start(GUILLAUME, { account: "ava@gaia", team: true })), { ok: false, status: 404 })
+  assert.deepEqual(shown(await start(null, { ...there, team: true })), { ok: false, status: 404 })
+})
+
 test("test 3, none: a session the viewer holds nothing on answers as one that does not exist", async () => {
   const answers = []
   for (const target of [{ pane: "%0" }, { account: "guillaume@gaia", pane: "%0" }, { account: "nobody@gaia", pane: "%0" }, { account: "guillaume@another-host", pane: "%0" }, { account: "not an address" }]) {

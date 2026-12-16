@@ -145,6 +145,11 @@ async function resolveTarget(sources: ListingSources, account: TideAccount, othe
   return { account: resolved, answer }
 }
 
+/** What a start names: the account, and whether it is a session on a team rather than a plain shell. */
+export interface StartTarget extends GateTarget {
+  team?: boolean
+}
+
 export type StartGate =
   | { ok: true; viewer: Identity["person"] | null; account: TideAccount; other: boolean; agent_of?: AgentOf; owner_id?: string }
   | { ok: false; response: Response }
@@ -152,6 +157,7 @@ export type StartGate =
 export const START_REFUSAL = {
   account: "A session is started in one's own account, or by an agent whose person lets it start there.",
   factory: "You hold nothing that starts a session on a team here.",
+  team: "A session on a team is started in an account you hold, or whose holder gave you full trust.",
 } as const
 
 /** The refusal of a start by a viewer who may see or act on the account but not start there. */
@@ -167,8 +173,11 @@ export function startRefused(where: keyof typeof START_REFUSAL = "factory"): Res
  * whose person lets it start may start where the person may, whatever reach it was given, and an
  * agent given reach without start starts nothing. Nothing resolved answers 404, as every gate.
  * A request that carries no person starts on the factory's own account under the route's gates.
+ *
+ * `team`: a session on a team in the account named (jgwill/Miadi#1301). The own seat or full trust
+ * starts one there, as in the factory's own account.
  */
-export async function startGate(request: Request, target: GateTarget = {}, deps: GateDeps = {}): Promise<StartGate> {
+export async function startGate(request: Request, target: StartTarget = {}, deps: GateDeps = {}): Promise<StartGate> {
   const identity = deps.identity ? await deps.identity(request) : ((await personAccess(request).catch(() => null))?.identity ?? null)
   const sources = (deps.sources ?? listingSourcesFor)(identity, { fresh: true })
   const viewer = viewerOf(identity)
@@ -184,7 +193,8 @@ export async function startGate(request: Request, target: GateTarget = {}, deps:
   const resolved = await resolveTarget(sources, account, other, target, deps)
   if (!resolved || (resolved.answer.capability === null && !resolved.answer.agent_of)) return { ok: false, response: noSuchSession() }
   // Seen and not startable answers why; not seen answers as if the session did not exist.
-  if (!mayStartOn(resolved.answer, other ? "account" : "factory")) return { ok: false, response: resolved.answer.capability ? startRefused(other ? "account" : "factory") : noSuchSession() }
+  const where = other ? (target.team ? "team" : "account") : "factory"
+  if (!mayStartOn(resolved.answer, where)) return { ok: false, response: resolved.answer.capability ? startRefused(where) : noSuchSession() }
   const { answer } = resolved
   return { ok: true, viewer, account: resolved.account, other, ...(answer.agent_of ? { agent_of: answer.agent_of } : {}), ...(answer.owner_id ? { owner_id: answer.owner_id } : {}) }
 }

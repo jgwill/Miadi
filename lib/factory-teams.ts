@@ -195,8 +195,8 @@ export interface TeamChange {
   team: TeamAssignment
   previous: TeamAssignment | null
   by: TeamChangeActor
-  /** The change is a new session started on the team: where, and what it runs. */
-  started?: { cwd: string; launch: string | null; bypass: boolean; remote: boolean; primer: boolean }
+  /** The change is a new session started on the team: where, and what it runs. `account` is named when it is not the service's own (jgwill/Miadi#1301). */
+  started?: { cwd: string; launch: string | null; bypass: boolean; remote: boolean; primer: boolean; account?: string }
   /** An agent started it through the start_sessions grant of this person (jgwill/Miadi#1203). */
   on_behalf_of?: { person_id: string; through: "agent of" }
 }

@@ -38,7 +38,8 @@ export interface PreparedSession {
   shown_to: string[]
   created_at: string
   state: PreparedState
-  started?: { at: string; by: PreparedActor; session: string; pane: string | null }
+  /** `account`: where it was started, when it is not the service's own account (jgwill/Miadi#1301). */
+  started?: { at: string; by: PreparedActor; session: string; pane: string | null; account?: string }
   withdrawn?: { at: string; by: PreparedActor }
 }
 
@@ -137,10 +138,12 @@ export function actorName(actor: PreparedActor): string {
 /**
  * What the New session form holds once a record fills it. A launcher this host no longer offers
  * becomes the host's first; the folder is the record's own, so a team's default does not replace it.
+ * A record names no account: the one the person chose stays (`account`).
  */
-export function startValuesOf(record: Pick<PreparedSession, "team" | "session" | "folder" | "launch" | "model" | "remote" | "prompt">, launches: readonly string[]): StartValues {
+export function startValuesOf(record: Pick<PreparedSession, "team" | "session" | "folder" | "launch" | "model" | "remote" | "prompt">, launches: readonly string[], account = ""): StartValues {
   const offered = record.launch !== null && launches.includes(record.launch)
   return {
+    account,
     team: record.team,
     typed: record.session,
     folder: record.folder,

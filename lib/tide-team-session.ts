@@ -74,8 +74,40 @@ export function teamFolders(own: readonly string[], live: readonly string[], che
   return [...new Set([...own, ...(checkout ? [checkout] : []), ...live])]
 }
 
+/** An account's address as a start names it: `jgi@gaia`. What it resolves to is the gate's to say (lib/session-gate.ts). */
+const ACCOUNT_ADDRESS = /^[a-z_][a-z0-9_-]{0,31}@[a-z0-9][a-z0-9.-]{0,62}$/
+
+/** An account a person may start a session on a team in (`teamAccounts`, lib/cockpit-accounts.ts). */
+export interface StartAccount {
+  address: string
+  /** The name of the person who holds it. */
+  owner?: string
+  /** It is the person's own, or their person's for an agent. */
+  own: boolean
+  /** The account this cockpit's service runs in: a start that names none is there. */
+  default: boolean
+}
+
+/** What a plan says of its account, beside what `mct new` answers (jgwill/Miadi#1301). */
+export interface PlanAccount {
+  account?: string
+  account_default?: boolean
+}
+
+/** The account a start is in: the one chosen while it is still offered, else the service's own. */
+export function startAccountOf(accounts: readonly StartAccount[], chosen: string): StartAccount | null {
+  return accounts.find((a) => a.address === chosen) ?? accounts.find((a) => a.default) ?? accounts[0] ?? null
+}
+
+/** Whose account it is, and whether it is the default, in a few words: "yours", "Mia's, default". */
+export function accountWords(account: StartAccount): string {
+  return [account.own ? "yours" : account.owner ? `${account.owner}'s` : null, account.default ? "default" : null].filter(Boolean).join(", ")
+}
+
 /** What the form holds. It outlives a change of team: a person who looks at another team keeps what they typed. */
 export interface StartValues {
+  /** The address of the account chosen, or "" for the service's own, the default (jgwill/Miadi#1301). */
+  account: string
   team: string | null
   typed: string
   folder: string
@@ -91,7 +123,7 @@ export interface StartValues {
   prompt: string
 }
 
-export const EMPTY_START: StartValues = { team: null, typed: "", folder: "", folderTouched: false, launch: "", model: "", remote: true, codeMode: false, prompt: "" }
+export const EMPTY_START: StartValues = { account: "", team: null, typed: "", folder: "", folderTouched: false, launch: "", model: "", remote: true, codeMode: false, prompt: "" }
 
 /** The same values on another team: its prefix on the name, its first folder unless one was chosen. */
 export function retargetStart(values: StartValues, team: { id: string; folders: readonly string[] }): StartValues {
@@ -102,6 +134,8 @@ export function retargetStart(values: StartValues, team: { id: string; folders: 
 }
 
 export interface TeamSessionBody {
+  /** The account the session runs in, or null for the service's own. */
+  account: string | null
   team: string
   session: string
   cwd: string
@@ -126,6 +160,8 @@ export interface TeamSessionBody {
 export function parseTeamSessionBody(raw: unknown, launches: readonly string[]): { body: TeamSessionBody } | { error: string } {
   const b = (raw ?? {}) as Record<string, unknown>
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "")
+  const account = b.account === null || b.account === undefined ? null : text(b.account)
+  if (account !== null && !ACCOUNT_ADDRESS.test(account)) return { error: "account must be an account's address, <user>@<host>." }
   const team = text(b.team)
   if (!TEAM_ID.test(team)) return { error: "team must be a team id" }
   const session = text(b.session)
@@ -150,13 +186,17 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[]):
   if (run && !expect) return { error: "A start names the plan that was shown: expect, its fingerprint." }
   const prepared = b.prepared === null || b.prepared === undefined ? null : text(b.prepared)
   if (prepared !== null && !PREPARED_ID.test(prepared)) return { error: "prepared must be the id of a prepared session." }
-  return { body: { team, session, cwd, launch, model, remote: b.remote === true, codeMode, prompt, run, expect, prepared } }
+  return { body: { account, team, session, cwd, launch, model, remote: b.remote === true, codeMode, prompt, run, expect, prepared } }
 }
 
-/** Where a person lands once a session has started: its pane in the cockpit, the inventory read live. */
-export function startedHref(session: string, pane: string | null | undefined): string {
+/**
+ * Where a person lands once a session has started: its pane in the cockpit, the inventory read live.
+ * `account` is named when it is not the service's own: a pane id is one pane only inside one account.
+ */
+export function startedHref(session: string, pane: string | null | undefined, account?: string | null): string {
   const q = new URLSearchParams({ mux: "tmux", session })
   if (pane) q.set("pane", pane)
   q.set("fresh", "1")
+  if (account) q.set("account", account)
   return `/tide?${q.toString()}`
 }

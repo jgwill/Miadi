@@ -124,6 +124,14 @@ function TeamsDocsPage() {
             prompt if you want one. The plan shows what will run, Start starts it, and its pane opens. In a terminal,{" "}
             <C>miadi-chronicle</C> has the same steps under <C>N</C>, and <C>mct new</C> with no arguments opens them.
           </p>
+          <p className="text-sm leading-6 text-neutral-300">
+            The session runs in one account of this host. Opening one of your own accounts above the teams chooses it, and
+            the form&apos;s <C>Account</C> offers the others: the accounts you hold, and those of each person who gave you
+            full trust on <Link href="/me" className="text-amber-300 hover:text-amber-200">their profile</Link>. With no
+            choice it is the account the cockpit runs in, and the form and the plan both say so. In another account the
+            session&apos;s process, its agent&apos;s files and its first prompt are that account&apos;s, and its agent signs in
+            with that account&apos;s own credentials.
+          </p>
           <p className="text-sm leading-6 text-neutral-300">To name everything on one line in a terminal:</p>
           <ol className="list-decimal space-y-4 pl-5 text-sm leading-6 text-neutral-300">
             <li>

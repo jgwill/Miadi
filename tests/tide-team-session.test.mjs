@@ -25,7 +25,7 @@ try {
   execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel, planInCodeMode, CODE_MODE_ENV } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
+const { EMPTY_START, accountWords, startAccountOf, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel, planInCodeMode, CODE_MODE_ENV } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
 
 let passed = 0
 let failed = 0
@@ -46,7 +46,29 @@ const good = { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "m
 const parsed = (over) => parseTeamSessionBody({ ...good, ...over }, LAUNCHES)
 
 test("a plan's body is read as given", () => {
-  assert.deepEqual(parsed({}).body, { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, codeMode: false, prompt: "Read this.", run: false, expect: undefined, prepared: null })
+  assert.deepEqual(parsed({}).body, { account: null, team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, codeMode: false, prompt: "Read this.", run: false, expect: undefined, prepared: null })
+})
+
+// jgwill/Miadi#1301
+test("the account is an address or none, and none is the service's own", () => {
+  for (const none of [null, undefined]) assert.equal(parsed({ account: none }).body.account, null)
+  assert.equal(parsed({ account: "jgi@gaia" }).body.account, "jgi@gaia")
+  for (const bad of ["", "jgi", "jgi@", "@gaia", "jgi@gaia; id", "-u root@gaia", "jgi@gaia extra", 7, {}, ["jgi@gaia"]]) assert.match(parsed({ account: bad }).error ?? "", /^account must be/, JSON.stringify(bad))
+})
+
+test("the form shows the account chosen while it is offered, else the default, and says whose it is", () => {
+  const accounts = [
+    { address: "mia@gaia", owner: "Mia", own: false, default: true },
+    { address: "jgi@gaia", owner: "Guillaume", own: true, default: false },
+  ]
+  assert.equal(startAccountOf(accounts, "jgi@gaia").address, "jgi@gaia")
+  assert.equal(startAccountOf(accounts, "").address, "mia@gaia")
+  // An account that is no longer offered is never kept without a word: the field shows the default.
+  assert.equal(startAccountOf(accounts, "ava@gaia").address, "mia@gaia")
+  assert.equal(startAccountOf([], "jgi@gaia"), null)
+  assert.equal(accountWords(accounts[0]), "Mia's, default")
+  assert.equal(accountWords(accounts[1]), "yours")
+  assert.equal(accountWords({ address: "mia@gaia", own: false, default: true }), "default")
 })
 
 // jgwill/Miadi#1022
@@ -127,6 +149,8 @@ test("the folders offered: the team's, then the checkout, then its live sessions
 test("a started session opens its pane from a live inventory", () => {
   assert.equal(startedHref("t1-x", "%12"), "/tide?mux=tmux&session=t1-x&pane=%2512&fresh=1")
   assert.equal(startedHref("t1-x", null), "/tide?mux=tmux&session=t1-x&fresh=1")
+  // A pane id is one pane only inside one account, so the link names an account that is not the service's own.
+  assert.equal(startedHref("t8-x", "%3", "jgi@gaia"), "/tide?mux=tmux&session=t8-x&pane=%253&fresh=1&account=jgi%40gaia")
 })
 
 test("another team keeps what was typed: the name's prefix moves, a chosen folder stays", () => {
@@ -140,6 +164,8 @@ test("another team keeps what was typed: the name's prefix moves, a chosen folde
   assert.equal(t8.prompt, "Read this.")
   assert.equal(retargetStart({ ...t1, typed: "t1-" }, { id: "T2", folders: [] }).typed, "t2-")
   assert.equal(retargetStart({ ...t1, typed: "my-own-name" }, { id: "T2", folders: [] }).typed, "my-own-name")
+  // The account chosen before the team stays through it (jgwill/Miadi#1301).
+  assert.equal(retargetStart({ ...EMPTY_START, account: "jgi@gaia" }, { id: "T8", folders: [] }).account, "jgi@gaia")
   const chosen = { ...t1, folder: "/mine", folderTouched: true }
   assert.equal(retargetStart(chosen, { id: "T2", folders: ["/x"] }).folder, "/mine")
 })
