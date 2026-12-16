@@ -56,6 +56,7 @@ it).
 | `tushell` | `en-GB-RyanNeural` |
 | `mia` | `en-US-EmmaNeural` |
 | `miette` | `en-US-JennyNeural` |
+| `orpheus` | `en-US-BrianNeural` |
 | `mino` | `en-CA-LiamNeural` |
 | `atlas` | `en-US-ChristopherNeural` |
 

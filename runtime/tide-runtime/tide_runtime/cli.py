@@ -2500,6 +2500,8 @@ def companion_open(
     seat = COMPANION_SEATS[seat_key]
     if bool(episode_ref) == bool(conversation_ref):
         raise click.UsageError("name one of --episode and --conversation")
+    if seat.conversation_only and not conversation_ref:
+        raise click.UsageError(f"{seat_key} answers in a conversation of its own: name it with --conversation")
     try:
         model = validate_model(model)
     except ValueError as exc:

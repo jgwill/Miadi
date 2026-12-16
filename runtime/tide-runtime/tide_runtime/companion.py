@@ -14,8 +14,9 @@ run made by eye are mechanical here:
   (``~/.claude/sessions/<pid>.json``), never earlier, because text typed before that is lost;
 - the starter prompt comes from ``episode.yaml``, the vessel's last commit and the wheel.
 
-A seat is an entry in ``SEATS``. Mia is the only one and the default; another seat is a new
-entry, not a new command (William, 2026-10-03).
+A seat is an entry in ``SEATS``. Mia is the default; another seat is a new entry, not a new command
+(William, 2026-10-03). Orpheus, the companion for music, answers only in a further conversation
+(``--conversation``): an episode's own conversation is Mia's.
 """
 
 from __future__ import annotations
@@ -83,6 +84,7 @@ class CompanionSeat:
     listener: str  # slash command that arms the seat's listener
     session_pattern: str  # formatted with number= and seat=
     presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
+    conversation_only: bool = False  # never the seat of an episode's own conversation
 
     def session_name(self, number: int, conversation: str = "") -> str:
         """The episode's seat, or the seat of one of its further conversations, named with its stamp."""
@@ -109,6 +111,16 @@ SEATS: dict[str, CompanionSeat] = {
         listener="/mia-listen",
         session_pattern="episode-{number}-{seat}-companion",
         presence_dir=_mia_presence_dir,
+    ),
+    # The same listener and state as Mia's, in another plugin (jgwill/miadi-orchestration-kit, scripts/companions.mjs).
+    "orpheus": CompanionSeat(
+        key="orpheus",
+        launcher="orpheuscompanionyolo",
+        plugin="orpheus-companion",
+        listener="/orpheus-listen",
+        session_pattern="episode-{number}-{seat}-companion",
+        presence_dir=_mia_presence_dir,
+        conversation_only=True,
     ),
 }
 DEFAULT_SEAT = "mia"

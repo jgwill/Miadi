@@ -16,6 +16,7 @@ const PERSONA_COLORS: Record<string, string> = {
   salix: "#3b82f6", // blue
   ava: "#f43f5e", // rose
   tushell: "#14b8a6", // teal
+  orpheus: "#a3e635", // lime
 };
 
 const FALLBACK_COLOR = "#64748b";

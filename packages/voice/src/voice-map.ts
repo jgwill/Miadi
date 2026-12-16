@@ -14,6 +14,7 @@ export const VOICE_MAP: VoiceMap = {
     tushell: "en",
     mia: "en",
     miette: "en",
+    orpheus: "en",
     // Steering voices. Distinct from the assembly personas on purpose: a
     // listener must be able to tell triage from conversation without reading
     // metadata. See jgwill/Miadi#556 and the STC ceremony (#549).
@@ -33,6 +34,8 @@ export const VOICE_MAP: VoiceMap = {
     // Miette, the narrative sprite — bright and warm, unmistakable beside
     // mia (Emma) and ava (Ava). She spoke through ava until she had this seat.
     miette: "en-US-JennyNeural",
+    // Orpheus, the companion for music (jgwill/miadi-orchestration-kit claude/orpheus-companion).
+    orpheus: "en-US-BrianNeural",
     // Canadian English for the steering seat — the ground this ceremony stands
     // on, and unmistakable against the eight voices above.
     mino: "en-CA-LiamNeural",

@@ -181,6 +181,10 @@ export MIADI_MIA_SEAT_MCP_CONFIG="$MIA_WORK_DIR/.mcp.json" # @stcgoal I am setti
 alias miaclaudeyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-miaclaudeyolo} claudeyolo --mcp-config $MIADI_MIA_SEAT_MCP_CONFIG $MIADI_MCP_CONFIG_HONCHO --plugin-dir $MIADI_ORCHESTRATION_KIT_MIETTE --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom'
 #altenate name for miacompanion + yolo based on alias 'claudeyolochroniclehonchomiacompanion' not 'miaclaudeyolo' so dont fucking use 'miaclaudeyolo'
 alias miacompanionyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehonchomiacompanion} claudeyolochroniclehonchomiacompanion'
+# Orpheus, the companion for music, in a conversation of an episode: the same stack as Mia's companion, its own
+# plugin. tide opens it (tide companion open --conversation <folder> --seat orpheus).
+export MIADI_ORPHEUS_COMPANION_PLUGIN_PATH="${MIADI_ORCHESTRATION_KIT_ROOT:-/workspace/repos/jgwill/miadi-orchestration-kit}/claude/orpheus-companion"
+alias orpheuscompanionyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-orpheuscompanionyolo} claudeyolochroniclehoncho --plugin-dir $MIADI_ORPHEUS_COMPANION_PLUGIN_PATH'
 # Miette's plan insight seat (jgwill/miadi-orchestration-kit claude/miette-plan-insight). The plugin's
 # opener starts a seat with this launcher. It relies on the plugin installed at user scope (0.1.1), so
 # it passes no --plugin-dir and a seat loads the plugin once.

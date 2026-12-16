@@ -29,6 +29,7 @@ PERSONA_TO_LANG = {
     "tushell": "en",
     "mia": "en",
     "miette": "en",
+    "orpheus": "en",
     # Steering voices — triage must be audibly distinct from conversation.
     "mino": "en",
     "atlas": "en",
@@ -46,6 +47,7 @@ PERSONA_TO_VOICE = {
     "tushell": "en-GB-RyanNeural",
     "mia": "en-US-EmmaNeural",
     "miette": "en-US-JennyNeural",
+    "orpheus": "en-US-BrianNeural",
     # Steering voices — triage must be audibly distinct from conversation.
     "mino": "en-CA-LiamNeural",
     "atlas": "en-US-ChristopherNeural",

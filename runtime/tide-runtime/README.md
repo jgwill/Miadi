@@ -321,7 +321,8 @@ Another person can talk with the companion in the same episode, in a ceremony of
 opened with `tide companion open --conversation <folder> --run`, where the folder is
 `<episode>/ceremonies/<ceremony>/companion/<yyMMddHHmm>-mia` and holds the `conversation.json` the phone
 page wrote. It runs in that folder as `episode-<N>-<yyMMddHHmm>-mia-companion`, beside the episode's own
-seat, with a listener of its own (Episode 587).
+seat, with a listener of its own (Episode 587). A conversation with Orpheus, the companion for music, ends in
+`-orpheus` and is opened with `--seat orpheus`. Orpheus has no seat for an episode's own conversation.
 
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session

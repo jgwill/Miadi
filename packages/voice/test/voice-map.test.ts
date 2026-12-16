@@ -5,7 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { resolveVoice, isKnownPersona } from "../src/voice-map";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { resolveVoice, isKnownPersona, VOICE_MAP } from "../src/voice-map";
 
 test("resolveVoice resolves known personas to their voice + lang", () => {
   assert.deepEqual(resolveVoice({ persona: "nyro" }), {
@@ -54,6 +57,14 @@ test("resolveVoice normalizes an unknown persona to the lang default (Copilot #4
   // The returned persona always has a real voice mapping.
   const { persona } = resolveVoice({ persona: "ghost" });
   assert.ok(isKnownPersona(persona));
+});
+
+test("the Python engine speaks every persona of the voice map with the same voice", () => {
+  const script = readFileSync(join(process.cwd(), "scripts/tts-generate.py"), "utf8");
+  for (const [persona, voice] of Object.entries(VOICE_MAP.persona_to_voice)) {
+    assert.ok(script.includes(`"${persona}": "${VOICE_MAP.persona_to_lang[persona]}"`), `${persona} has no language there`);
+    assert.ok(script.includes(`"${persona}": "${voice}"`), `${persona} has another voice there`);
+  }
 });
 
 test("isKnownPersona reflects the voice map", () => {

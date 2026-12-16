@@ -586,6 +586,24 @@ def test_a_folder_that_is_no_conversation_is_refused(tmp_path: Path) -> None:
         resolve_conversation(str(folder.parent / "2612161004-orpheus"), SEATS["mia"])
 
 
+def test_orpheus_has_a_seat_in_a_conversation_only(tmp_path: Path, monkeypatch) -> None:
+    folder = _conversation(tmp_path, "2612161004-orpheus")
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(tmp_path / "chronicle"))
+    with patch("tide_runtime.companion.Tmux", return_value=FakeTmux()), \
+            patch("tide_runtime.companion._wheel_state", return_value="registered"), \
+            patch("tide_runtime.companion.last_seat_agent", return_value=None):
+        opened = CliRunner().invoke(main, ["companion", "open", "--conversation", str(folder), "--seat", "orpheus", "--format", "json"])
+        as_mia = CliRunner().invoke(main, ["companion", "open", "--conversation", str(folder)])
+        own = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--seat", "orpheus"])
+    assert opened.exit_code == 0, opened.output
+    plan = json.loads(opened.output)
+    assert plan["session"] == "episode-339-2612161004-orpheus-companion"
+    assert plan["launch"].startswith("orpheuscompanionyolo -n episode-339-2612161004-orpheus-companion")
+    assert "orpheus companion seat for Grace's conversation" in plan["starter_prompt"]
+    assert as_mia.exit_code == 2 and "with orpheus, not with mia" in as_mia.output
+    assert own.exit_code == 2 and "name it with --conversation" in own.output
+
+
 def test_cli_opens_a_conversation_or_an_episode_never_both(tmp_path: Path, monkeypatch) -> None:
     folder = _conversation(tmp_path)
     root = tmp_path / "chronicle"

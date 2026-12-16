@@ -293,7 +293,7 @@ export function createServer(
         "go. Each turn is produced as voice_publish_to_episode produces one voice, with the " +
         "same episode binding and return address, and carries its place in the dialogue. " +
         "The answer's `joined` is the track to play. Every persona must be producible " +
-        "(ava, mia, miette, mino, tushell, atlas, nyro, jamai, synth, jerry, aureon, salix); " +
+        "(ava, mia, miette, orpheus, mino, tushell, atlas, nyro, jamai, synth, jerry, aureon, salix); " +
         "an unknown one refuses the whole dialogue before any audio is made. At most 40 turns.",
       inputSchema: {
         turns: z
