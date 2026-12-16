@@ -715,7 +715,7 @@ function OwnStart({ address, teams, open, onOpen }: { address: string; teams: bo
         </div>
         {step.kind !== "opening" && (
           <div className="tide-new__go">
-            <button type="button" className="tide-new__start miadi-press" disabled={!valid || busy || seen === null} title="Start this session, then open its pane" aria-label="Start this session, then open its pane" onClick={() => void start()}>
+            <button type="button" className="tide-new__start miadi-press miadi-filled" disabled={!valid || busy || seen === null} title="Start this session, then open its pane" aria-label="Start this session, then open its pane" onClick={() => void start()}>
               {step.kind === "starting" ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Play size={16} fill="currentColor" aria-hidden style={{ flex: "0 0 auto" }} />}
               Start
             </button>
@@ -791,7 +791,7 @@ function WaitingItem({ row, replaces, onOpen, onWithdrawn }: { row: WaitingRow; 
             The form holds <span className="tide-new__mono">{replaces}</span>. Filling it from this record replaces the name, the folder, the agent, the model and the first prompt.
           </Line>
           <div className="tide-new__choices">
-            <button type="button" className="tide-new__start miadi-press" onClick={onOpen} aria-label={`Fill the form with ${row.session}: it replaces what the form holds`}>
+            <button type="button" className="tide-new__start miadi-press miadi-filled" onClick={onOpen} aria-label={`Fill the form with ${row.session}: it replaces what the form holds`}>
               <ArrowDownToLine {...ICON} />
               Fill the form
             </button>
@@ -807,7 +807,7 @@ function WaitingItem({ row, replaces, onOpen, onWithdrawn }: { row: WaitingRow; 
           <Line icon={Archive}>Its record is kept and says who withdrew it. Nothing is deleted.</Line>
           {error && <Line icon={TriangleAlert} warn>{error}</Line>}
           <div className="tide-new__choices">
-            <button type="button" className="tide-new__start miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw ${row.session}: it leaves the list`}>
+            <button type="button" className="tide-new__start miadi-press miadi-filled" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw ${row.session}: it leaves the list`}>
               {busy ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Trash2 {...ICON} />}
               Withdraw
             </button>
@@ -926,8 +926,11 @@ function StartForm({
     setStep({ kind: "starting", plan })
     const next = await askPlan({ ...body, run: true, expect: plan.fingerprint, ...(from ? { prepared: from.id } : {}) })
     if (!next) return
-    // A failed start keeps the plan on screen, and Start presses again.
+    // A failed start keeps the plan on screen, and Start presses again. So does one refused for a reason no field here corrects.
     if (next.kind === "failed") return setStep({ ...next, plan })
+    if (next.kind === "plan" && next.plan.state === "refused" && !/already exists|already runs in|^A session.s name|^A session name|^Not a folder|^The folder/.test(next.plan.reason ?? "")) {
+      return setStep({ kind: "failed", error: next.plan.reason ?? "The start was refused.", plan })
+    }
     if (next.kind === "plan" && next.plan.state === "started" && next.plan.session) {
       setStep({ kind: "opening", session: next.plan.session })
       // A page load, so the cockpit's arrival opens the new pane from a live inventory.
@@ -1284,7 +1287,7 @@ function StartForm({
           {answer}
           <button
             type="button"
-            className="tide-new__start miadi-press"
+            className="tide-new__start miadi-press miadi-filled"
             disabled={!startable || refused}
             title="Start this plan, then open its pane"
             aria-label="Start this plan, then open its pane"
