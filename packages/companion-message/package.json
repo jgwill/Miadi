@@ -1,0 +1,61 @@
+{
+  "name": "@miadi/companion-message",
+  "version": "0.1.0",
+  "description": "A message a person sends to a companion: their recorded voice, the words they typed and the pictures they attached, as one event. The envelope and its reader, a store that holds the typed words and the pictures until the recording is sent, a web-standard request handler for it, and a small custom element that adds them to any page, with or without React. Zero dependencies.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js",
+      "default": "./dist/node.js"
+    },
+    "./extras": {
+      "types": "./dist/extras.d.ts",
+      "import": "./dist/extras.js",
+      "default": "./dist/extras.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "companion",
+    "message",
+    "attachment",
+    "event",
+    "web-component"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/companion-message"
+  }
+}
