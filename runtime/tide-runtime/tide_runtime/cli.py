@@ -2485,6 +2485,8 @@ def companion_open(
 
     With --conversation the seat is that of another person's conversation in the episode. It runs in the
     conversation's folder, as episode-<N>-<yyMMddHHmm>-<seat>-companion, beside the episode's own seat.
+    A conversation about a composition of the studio runs as
+    composition-<shelf>-<slug>-<yyMMddHHmm>-<seat>-companion.
     """
     from tide_runtime.companion import (
         build_companion_plan,

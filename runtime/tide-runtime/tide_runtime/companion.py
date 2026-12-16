@@ -16,7 +16,8 @@ run made by eye are mechanical here:
 
 A seat is an entry in ``SEATS``. Mia is the default; another seat is a new entry, not a new command
 (William, 2026-10-03). Orpheus, the companion for music, answers only in a further conversation
-(``--conversation``): an episode's own conversation is Mia's.
+(``--conversation``): an episode's own conversation is Mia's. A conversation can also be about a composition of the
+studio, the folder beside the chronicle: it is in no episode and no ceremony.
 """
 
 from __future__ import annotations
@@ -60,6 +61,9 @@ DEFAULT_WHEEL_URL = "http://127.0.0.1:8040"
 _EPISODE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}-episode-0*(\d+)(?:-|$)")
 _CONVERSATION = re.compile(
     r"/ceremonies/(?P<ceremony>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/companion/\d{10}-(?P<seat>[a-z][a-z0-9]*)$")
+STUDIO = "miadi-studio"
+_ABOUT_A_COMPOSITION = re.compile(
+    rf"/{STUDIO}/(?P<shelf>[A-Za-z0-9][\w.-]*)/(?P<slug>[A-Za-z0-9][\w.-]*)/companion/\d{{10}}-(?P<seat>[a-z][a-z0-9]*)$")
 _MCP_FAILED = re.compile(r"(\d+)\s+MCP servers?\s+failed", re.IGNORECASE)
 _SHELLS = {"bash", "zsh", "sh", "fish", "dash"}
 
@@ -86,10 +90,14 @@ class CompanionSeat:
     presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
     conversation_only: bool = False  # never the seat of an episode's own conversation
 
-    def session_name(self, number: int, conversation: str = "") -> str:
-        """The episode's seat, or the seat of one of its further conversations, named with its stamp."""
+    def session_name(self, number: int | None, conversation: str = "", composition: str = "") -> str:
+        """The episode's seat, or the seat of a further conversation in it or about a composition, named with its stamp."""
         stamp = conversation.partition("-")[0]
-        name = self.session_pattern.format(number=f"{number}-{stamp}" if stamp else number, seat=self.key)
+        if composition:
+            # A dot in a tmux name would be read as a pane.
+            name = f"composition-{re.sub(r'[^A-Za-z0-9_-]+', '-', composition)}-{stamp}-{self.key}-companion"
+        else:
+            name = self.session_pattern.format(number=f"{number}-{stamp}" if stamp else number, seat=self.key)
         validate_session_name(name)
         return name
 
@@ -133,7 +141,7 @@ DEFAULT_SEAT = "mia"
 
 @dataclass(frozen=True)
 class Episode:
-    number: int
+    number: int | None  # none for a composition
     folder: str
     path: str
     title: str
@@ -143,10 +151,14 @@ class Episode:
     conversation: str = ""
     ceremony: str = ""
     person: str = ""
+    # ``<shelf>/<slug>`` when the conversation is about a composition; ``folder`` is then its path from the studio.
+    composition: str = ""
 
     @property
     def presence_key(self) -> str:
         """The name mia-listen.mjs gives this place's state files."""
+        if self.composition:
+            return ".".join(["composition", *self.composition.split("/"), self.conversation])
         return f"{self.ceremony}.{self.conversation}" if self.conversation else self.folder
 
 
@@ -207,14 +219,19 @@ def resolve_episode(ref: str, root: Path | None = None) -> Episode:
 
 
 def resolve_conversation(ref: str, seat: CompanionSeat, root: Path | None = None) -> Episode:
-    """A further conversation with a companion in an episode: another person's, in a ceremony of its own.
+    """A further conversation with a companion: another person's in an episode, in a ceremony of its own, or one
+    about a composition, which is in no episode.
 
     ``ref`` is its folder, as a path or under the chronicle root:
     ``<episode>/ceremonies/<ceremony>/companion/<yymmddHHMM>-<seat>``, holding the ``conversation.json`` the phone
-    page wrote (jgwill/miadi-orchestration-kit, scripts/companion-place.mjs)."""
+    page wrote (jgwill/miadi-orchestration-kit, scripts/companion-place.mjs). About a composition it is
+    ``miadi-studio/<shelf>/<slug>/companion/<yymmddHHMM>-<seat>``, in the studio beside the chronicle root."""
     given = Path(ref).expanduser()
-    folder = (given if given.is_absolute() else (root or chronicle_root()) / given).resolve()
-    match = _CONVERSATION.search(str(folder))
+    base = root or chronicle_root()
+    if given.parts[:1] == (STUDIO,):
+        base = base.parent
+    folder = (given if given.is_absolute() else base / given).resolve()
+    match = _CONVERSATION.search(str(folder)) or _ABOUT_A_COMPOSITION.search(str(folder))
     if not match:
         raise ValueError(f"not a conversation's folder: {ref!r}")
     if match["seat"] != seat.key:
@@ -225,6 +242,16 @@ def resolve_conversation(ref: str, seat: CompanionSeat, root: Path | None = None
         raise ValueError(f"no conversation.json to read in {folder}") from exc
     people = record.get("people") if isinstance(record, dict) else None
     names = [str(one["name"]) for one in people or [] if isinstance(one, dict) and one.get("name")]
+    if match.re is _ABOUT_A_COMPOSITION:
+        piece = folder.parents[1]
+        try:
+            manifest = json.loads((piece / "composition.json").read_text())
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"no composition.json to read in {piece}") from exc
+        title = manifest.get("title") if isinstance(manifest, dict) else ""
+        composition = f"{match['shelf']}/{match['slug']}"
+        return Episode(number=None, folder=f"{STUDIO}/{composition}", path=str(folder), title=str(title or match["slug"]),
+                       goal="", conversation=folder.name, person=", ".join(names), composition=composition)
     return replace(resolve_episode(str(folder.parents[3])), path=str(folder), conversation=folder.name,
                    ceremony=match["ceremony"], person=", ".join(names))
 
@@ -261,6 +288,19 @@ def build_starter_prompt(
     brief: Path | None = None,
 ) -> str:
     """One line, so that typing it into the pane submits it once."""
+    if episode.composition:
+        listener = episode.person or "the person"
+        whose = f"{episode.person}'s" if episode.person else "a"
+        parts = [
+            f"tide opened this {seat.key} companion seat for {whose} conversation about the composition "
+            f"\"{episode.title}\" ({episode.composition}).",
+            f"Its folder, where its takes land: {episode.path}. The composition is at {Path(episode.path).parents[1]}: "
+            "read its composition.json, and write nothing in it unless you are asked to.",
+            f"Last commit here: {last_commit or 'none'}.",
+            *([f"Read {brief} whole first; it says why you are opened."] if brief is not None else []),
+            f"Tell {listener} in two lines what you see in the piece and that you are listening.",
+        ]
+        return " ".join(" ".join(part.split()) for part in parts)
     whose = ""
     if episode.conversation:
         whose = f"{episode.person}'s conversation in " if episode.person else "a further conversation in "
@@ -571,12 +611,13 @@ def build_companion_plan(
     agent_of = agent_of or pane_agent
     last_agent = last_agent or last_agent_in_pane
     presence = presence or listener_presence
-    session = seat.session_name(episode.number, episode.conversation)
+    session = seat.session_name(episode.number, episode.conversation, episode.composition)
     launch = launch_line(seat, session, add_dirs, model=model, code_mode=code_mode)
     starter = build_starter_prompt(
         episode, seat, brief=brief,
         last_commit=(last_commit or _last_commit)(episode.path),
-        wheel=(wheel or _wheel_state)(episode.folder),
+        # A composition has no node of its own on the wheel.
+        wheel="" if episode.composition else (wheel or _wheel_state)(episode.folder),
     )
     plan = CompanionPlan(seat=seat, episode=episode, session=session, state=CREATE,
                          launch=launch, starter_prompt=starter, source_command=source_command)
@@ -683,8 +724,10 @@ def format_companion_plan(plan: CompanionPlan) -> str:
     lines = [
         "Tide Companion Seat Plan",
         f"seat: {plan.seat.key} ({plan.seat.launcher}, {plan.seat.plugin})",
-        f"episode: {plan.episode.number} {plan.episode.folder}",
-        *([f"conversation: {plan.episode.conversation} with {plan.episode.person}, ceremony {plan.episode.ceremony}"]
+        f"composition: {plan.episode.composition}" if plan.episode.composition
+        else f"episode: {plan.episode.number} {plan.episode.folder}",
+        *([f"conversation: {plan.episode.conversation} with {plan.episode.person}"
+           + (f", ceremony {plan.episode.ceremony}" if plan.episode.ceremony else "")]
           if plan.episode.conversation else []),
         f"session: {plan.session}",
         f"state: {plan.state}",

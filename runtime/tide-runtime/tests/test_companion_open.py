@@ -611,6 +611,40 @@ def test_a_folder_that_is_no_conversation_is_refused(tmp_path: Path) -> None:
         resolve_conversation(str(folder.parent / "2612161004-orpheus"), SEATS["mia"])
 
 
+def test_a_conversation_about_a_composition_has_a_seat_and_no_episode(tmp_path: Path, monkeypatch) -> None:
+    root = _chronicle(tmp_path)
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(root))
+    monkeypatch.setenv("MIADI_MIA_COMPANION_STATE_DIR", str(tmp_path))
+    piece = root.parent / "miadi-studio" / "aureon" / "op.4-bells"
+    folder = piece / "companion" / "2612161004-orpheus"
+    folder.mkdir(parents=True)
+    (folder / "conversation.json").write_text(json.dumps({"people": [{"name": "Grace"}]}))
+    ref = "miadi-studio/aureon/op.4-bells/companion/2612161004-orpheus"
+    with pytest.raises(ValueError, match="no composition.json"):
+        resolve_conversation(ref, SEATS["orpheus"])
+    (piece / "composition.json").write_text(json.dumps({"title": "Bells"}))
+    place = resolve_conversation(ref, SEATS["orpheus"])
+    assert place == resolve_conversation(str(folder), SEATS["orpheus"])
+    assert (place.number, place.composition, place.title, place.path) == (None, "aureon/op.4-bells", "Bells", str(folder))
+    beat = {"state": "answering", "at": datetime.now(timezone.utc).isoformat(), "pid": 1}
+    (tmp_path / "composition.aureon.op.4-bells.2612161004-orpheus.listening.json").write_text(json.dumps(beat))
+    assert listener_presence(SEATS["orpheus"], place, None)["state"] == "answering"
+
+    with patch("tide_runtime.companion.Tmux", return_value=FakeTmux()), \
+            patch("tide_runtime.companion._wheel_state", side_effect=AssertionError("the wheel is not asked")), \
+            patch("tide_runtime.companion.last_seat_agent", return_value=None):
+        opened = CliRunner().invoke(main, ["companion", "open", "--conversation", ref, "--seat", "orpheus", "--format", "json"])
+        shown = CliRunner().invoke(main, ["companion", "open", "--conversation", ref, "--seat", "orpheus"])
+    assert opened.exit_code == 0, opened.output
+    plan = json.loads(opened.output)
+    assert plan["session"] == "composition-aureon-op-4-bells-2612161004-orpheus-companion"
+    prompt = plan["starter_prompt"]
+    assert "for Grace's conversation about the composition \"Bells\" (aureon/op.4-bells)" in prompt
+    assert f"The composition is at {piece}" in prompt and "Tell Grace in two lines" in prompt
+    assert "Episode" not in prompt and "None" not in prompt and "\n" not in prompt
+    assert "composition: aureon/op.4-bells" in shown.output and "episode:" not in shown.output
+
+
 def test_orpheus_has_a_seat_in_a_conversation_only(tmp_path: Path, monkeypatch) -> None:
     folder = _conversation(tmp_path, "2612161004-orpheus")
     monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(tmp_path / "chronicle"))
