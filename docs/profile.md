@@ -105,6 +105,12 @@ whose session it is and what the reader holds on it (`lib/cockpit-accounts.ts`):
 | full trust (`session_full`) | every act, steering included |
 | witness (`session_witness`) | see and read, never type or press a key |
 
+The cockpit's New session form starts a session on a team in the factory's account, the default, or
+in another account of the host that the person may start in: their own, and those of each person who
+gave them full trust. The form and the plan name the account. A witness starts nothing there. A
+plain shell in another account stays with the own seat (jgwill/Miadi#1301,
+`rispecs/community/11-account-choice-in-team-session-form.spec.md`).
+
 A session that resolves to nothing for the reader is not listed. On gaia, a person signed in
 as Ava sees Mia's sessions as a witness: Guillaume checked it on 2026-12-03, in Ava's account,
 and could view Mia's terminal but not steer it.

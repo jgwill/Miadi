@@ -13,7 +13,8 @@ import { launchWithModel, parseTeamSessionBody } from "@/lib/tide-team-session"
 import { sessionTeams, startTeamSession, teamStartChoices, TideError } from "@miadi/tide"
 import { tideAccountAddress } from "@miadi/tide-contract"
 import { accountAct, AccountDoorError } from "@/lib/account-door"
-import { ownAccounts } from "@/lib/cockpit-accounts"
+import { startTeamSessionInAccount } from "@/lib/account-team-start"
+import { ownAccounts, teamAccounts } from "@/lib/cockpit-accounts"
 import { requestListingSources } from "@/lib/cockpit-viewer"
 import { startGate } from "@/lib/session-gate"
 import { reachedBy } from "@/lib/session-reach"
@@ -38,6 +39,12 @@ export const runtime = "nodejs"
  * when it is no longer the one shown. `launch` is a name GET offered or null for a shell alone,
  * never a command line, and `model` is one of a fixed list (lib/tide-team-session.ts) or absent.
  * Nothing is typed into a session that exists.
+ *
+ * `account` names the account the session runs in, one of the `accounts` GET answers (jgwill/Miadi#1301):
+ * those the person holds, and those of a person they hold full trust toward. Absent or null, it
+ * is the service's own, as before. Every plan and start answers with its `account`, and
+ * `account_default` when nobody had to choose it. Another account runs `mct new` itself
+ * (lib/account-team-start.ts). The gates below hold in either case.
  *
  * A start may name the prepared session it comes from, `prepared` (jgwill/Miadi#1022). The record
  * changes nothing in what is admitted: it must wait and be shown to the person who starts, and
@@ -67,13 +74,15 @@ const failure = (err: unknown) => json({ error: err instanceof Error ? err.messa
 export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req)
   if (denied) return denied
+  const sources = await requestListingSources(req)
   // The person's own accounts on this host, where a session is started as that account (jgwill/Miadi#1165).
-  const own_accounts = (await ownAccounts(await requestListingSources(req)).catch(() => [])).map((account) => tideAccountAddress(account))
+  const own_accounts = (await ownAccounts(sources).catch(() => [])).map((account) => tideAccountAddress(account))
   // A start on a team is a session in the factory's own account: a person who may not start there is offered none
   // (lib/session-gate.ts startGate: the own seat or full trust, or an agent whose person lets it start, jgwill/Miadi#1203).
   if (!(await startGate(req)).ok) return json({ file: null, host: hostname(), launches: [], teams: [], own_accounts, factory_start: false })
   try {
-    const [choices, live] = await Promise.all([teamStartChoices(), sessionTeams()])
+    // Where a session on a team may run for this person, the service's own account first (jgwill/Miadi#1301).
+    const [choices, live, accounts] = await Promise.all([teamStartChoices(), sessionTeams(), teamAccounts(sources)])
     const catalog = loadTeams()
     const assigned = assignTeams(catalog, live)
     const liveOn = (id: string) => live.filter((s) => assigned[s.session]?.id === id)
@@ -85,6 +94,7 @@ export async function GET(req: NextRequest) {
       error: choices.error,
       host: hostname(),
       own_accounts,
+      accounts,
       factory_start: true,
       launches: choices.launches,
       teams: choices.teams.map((t) => ({ t, places: placesOf(t) })).map(({ t, places }) => ({
@@ -150,7 +160,12 @@ export async function POST(req: NextRequest) {
       }
     }
   }
-  const seat = await startGate(req)
+  const raw = (await req.json().catch(() => undefined)) as unknown
+  const asked = (raw as { account?: unknown } | null | undefined)?.account
+  // The teams are offered to who may start here (GET), so a start on a team elsewhere asks that first.
+  const here = await startGate(req)
+  if (!here.ok) return here.response
+  const seat = typeof asked === "string" ? await startGate(req, { account: asked, team: true }) : here
   if (!seat.ok) return seat.response
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
@@ -161,12 +176,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  let raw: unknown
-  try {
-    raw = await req.json()
-  } catch {
-    return json({ error: "invalid JSON" }, 400)
-  }
+  if (raw === undefined) return json({ error: "invalid JSON" }, 400)
 
   let choices
   try {
@@ -207,9 +217,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // The plan and the start say which account the session runs in, the default included (jgwill/Miadi#1301).
+  const where = { account: tideAccountAddress(seat.account), account_default: !seat.other }
   let answer
   try {
-    answer = await startTeamSession({
+    const options = {
       team: body.team,
       session: body.session,
       cwd: body.cwd,
@@ -219,7 +231,8 @@ export async function POST(req: NextRequest) {
       prompt: body.prompt,
       run: body.run,
       expect: body.expect,
-    })
+    }
+    answer = { ...(seat.other ? await startTeamSessionInAccount(seat.account, options) : await startTeamSession(options)), ...where }
   } catch (err) {
     return failure(err)
   }
@@ -237,7 +250,7 @@ export async function POST(req: NextRequest) {
         by,
         // An agent that starts through a person's start_sessions grant says whose (jgwill/Miadi#1203).
         ...(seat.ok && seat.agent_of ? { on_behalf_of: { person_id: seat.agent_of.person_id, through: "agent of" as const } } : {}),
-        started: { cwd: answer.cwd ?? body.cwd, launch: answer.launch ?? null, bypass: answer.bypass === true, remote: answer.remote === true, primer: answer.primer === true },
+        started: { cwd: answer.cwd ?? body.cwd, launch: answer.launch ?? null, bypass: answer.bypass === true, remote: answer.remote === true, primer: answer.primer === true, ...(seat.other ? { account: where.account } : {}) },
       })
     } catch (err) {
       console.error("[tide/teams/sessions] started but the ledger line was not written", err)
@@ -245,7 +258,7 @@ export async function POST(req: NextRequest) {
     }
     if (body.prepared) {
       try {
-        markPreparedStarted(preparedDir(), body.prepared, { by, session: answer.session ?? body.session, pane: answer.pane ?? null })
+        markPreparedStarted(preparedDir(), body.prepared, { by, session: answer.session ?? body.session, pane: answer.pane ?? null, ...(seat.other ? { account: where.account } : {}) })
       } catch (err) {
         console.error("[tide/teams/sessions] started but the prepared record was not marked", err)
         unwritten.prepared = "not marked"

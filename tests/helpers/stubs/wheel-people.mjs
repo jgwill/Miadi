@@ -33,3 +33,6 @@ export function wheel() {
     },
   }
 }
+
+// The gate's modules import the client's error beside the wheel.
+export class MedicineWheelClientError extends Error {}

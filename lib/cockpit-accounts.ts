@@ -26,6 +26,7 @@ import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
 import { accountRead, doorPresent, AccountDoorError } from "./account-door"
 import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type InheritedAnswer, type ResolvableSession, type SessionCapability } from "./session-capability"
 import { rowSessionKey, sameTideAccount, type AccountRow } from "./tide-account-rows"
+import type { StartAccount } from "./tide-team-session"
 
 /** The account this service runs in, as tide writes an account: `hostname -s` and `id -un`. */
 export function factoryAccount(): TideAccount {
@@ -298,8 +299,12 @@ export async function shownAccounts(sources: ListingSources): Promise<ShownAccou
  * full trust in the viewer's own name, or an agent whose person lets it start and holds the
  * seat or full trust there. A witness starts nothing. An agent with reach but no start starts
  * nothing: start is its own choice.
+ *
+ * A session on a team (`team`) follows the factory's rule in whichever account it starts: the own
+ * seat or full trust (jgwill/Miadi#1301, spec 11). A plain shell in another account (`account`)
+ * stays with the own seat.
  */
-export function mayStartOn(answer: CapabilityAnswer, where: "account" | "factory"): boolean {
+export function mayStartOn(answer: CapabilityAnswer, where: "account" | "factory" | "team"): boolean {
   if (answer.source === "agent of" || (!answer.capability && answer.agent_of)) {
     const of = answer.agent_of
     if (!of?.start) return false
@@ -318,6 +323,26 @@ export async function ownAccounts(sources: ListingSources): Promise<TideAccount[
   const resolution = await resolutionFor(sources)
   if (!resolution) return []
   return resolution.candidates.filter((account) => mayStartOn(resolution.resolve({ account }), "account") && sources.reader.reach(account).reachable)
+}
+
+/**
+ * The accounts on this host where the viewer may start a session on a team, the service's own
+ * first (jgwill/Miadi#1301): those they hold, and those of each person they hold full trust
+ * toward. It reads the relations that exist and gives none. An account that resolves to nothing,
+ * or to a witness, is not named. A request that carries no person is offered the service's own.
+ */
+export async function teamAccounts(sources: ListingSources): Promise<StartAccount[]> {
+  const resolution = await resolutionFor(sources)
+  if (!resolution) return [{ address: tideAccountAddress(sources.factory), own: false, default: true }]
+  const out: StartAccount[] = []
+  for (const account of [sources.factory, ...resolution.candidates]) {
+    const isDefault = sameTideAccount(account, sources.factory)
+    const answer = resolution.resolve({ account })
+    if (!mayStartOn(answer, "team") || (!isDefault && !sources.reader.reach(account).reachable)) continue
+    const owner = resolution.nameOf(answer.owner_id)
+    out.push({ address: tideAccountAddress(account), ...(owner ? { owner } : {}), own: answer.capability === "own", default: isDefault })
+  }
+  return out
 }
 
 /**

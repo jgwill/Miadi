@@ -133,7 +133,7 @@ test("one door: the listing runs no command, the door alone calls sudo, and neve
   assert.doesNotMatch(door, /"-u"|runuser|\bsu\b/)
   // No route under /api/tide and no file of this build names sudo beside the door.
   const walk = (dir) => readdirSync(join(REPO_ROOT, dir)).flatMap((name) => (statSync(join(REPO_ROOT, dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]))
-  const others = [...walk("app/api/tide"), "lib/session-gate.ts", "lib/account-tide.ts", "lib/cockpit-viewer.ts", "lib/session-reach.ts", "app/api/identity/session-reach/route.ts"].filter((f) => /\.tsx?$/.test(f))
+  const others = [...walk("app/api/tide"), "lib/session-gate.ts", "lib/account-team-start.ts", "lib/account-tide.ts", "lib/cockpit-viewer.ts", "lib/session-reach.ts", "app/api/identity/session-reach/route.ts"].filter((f) => /\.tsx?$/.test(f))
   assert.deepEqual(others.filter((f) => /\bsudo\b|runuser/.test(code(f))), [])
 })
 
@@ -318,6 +318,31 @@ test("a session is started in one's own account: the own seat gives it, never a 
   assert.deepEqual(await cockpit.ownAccounts(sources(MIA, reader)), [])
   assert.deepEqual(await cockpit.ownAccounts(sources(AVA, reader)), [at("ava@gaia")])
   assert.deepEqual(await cockpit.ownAccounts(sources(null, reader)), [])
+})
+
+test("a session on a team is offered in the accounts held and those of full trust, the service's own first (jgwill/Miadi#1301)", async () => {
+  const reader = fixtureReader({ "guillaume@gaia": [], "jgi@gaia": [], "ava@gaia": [], "shared@gaia": [] })
+  const offered = async (who, options) => (await cockpit.teamAccounts(sources(who, reader, options))).map((a) => [a.address, a.owner, a.own, a.default])
+  assert.deepEqual(await offered(GUILLAUME), [
+    ["mia@gaia", "Mia", false, true],
+    ["guillaume@gaia", "Guillaume", true, false],
+    ["jgi@gaia", "Guillaume", true, false],
+  ])
+  assert.deepEqual(await offered(MIA), [
+    ["mia@gaia", "Mia", true, true],
+    ["guillaume@gaia", "Guillaume", false, false],
+    ["jgi@gaia", "Guillaume", false, false],
+  ])
+  // A witness is offered none of the accounts she observes.
+  assert.deepEqual(await offered(AVA), [["ava@gaia", "Ava", true, false]])
+  // No relation, no account beside one's own. No person, the service's own alone.
+  assert.deepEqual(await offered(GUILLAUME, { relations: null }), [
+    ["guillaume@gaia", "Guillaume", true, false],
+    ["jgi@gaia", "Guillaume", true, false],
+  ])
+  assert.deepEqual(await offered(null), [["mia@gaia", undefined, false, true]])
+  // An account the door does not reach is not offered.
+  assert.deepEqual((await cockpit.teamAccounts(sources(GUILLAUME, fixtureReader({ "jgi@gaia": [] })))).map((a) => a.address), ["mia@gaia", "jgi@gaia"])
 })
 
 test("the doors answer from what was resolved for the viewer, not from the account the service runs in", async () => {

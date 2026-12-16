@@ -12,6 +12,10 @@
  * person's to change, and the start is the same start. On a phone the folder, the agent, the
  * model and Remote Control fold into one row of facts, so the name, the prompt and the plan are
  * read on one screen above Start.
+ *
+ * The account (jgwill/Miadi#1301): opening one of the person's own accounts above the teams chooses
+ * it, and the form of the team chosen next names it. The form offers every account the person may
+ * start in, this cockpit's own first, and the plan says which one the session runs in.
  */
 
 import Link from "next/link"
@@ -58,7 +62,7 @@ import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
 import { listedToFingerprint } from "@/lib/session-reach-words"
 import type { StartPlace } from "@/lib/tide-start-places"
-import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, planInCodeMode, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
+import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, accountWords, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useTideIdentity } from "./use-tide-identity"
 import { mountedPath } from "@/lib/public-mount"
@@ -100,6 +104,8 @@ interface StartChoices {
   launches: { launch: string; bypass: boolean }[]
   /** The signed-in person's own accounts on this host, where a session starts as that account (jgwill/Miadi#1165). */
   own_accounts?: string[]
+  /** Where a session on a team may run for the person looking, this cockpit's own account first (jgwill/Miadi#1301). */
+  accounts?: StartAccount[]
   /** False for a person who may not start a session in the factory's own account: no team is offered. */
   factory_start?: boolean
 }
@@ -335,6 +341,8 @@ export function TeamStart({
 
   // Held here, not in the form: looking at another team must not drop what was typed.
   const [values, setValues] = useState<StartValues>(EMPTY_START)
+  // The account chosen above the teams, when a session on a team may run there.
+  const elsewhere = values.account && choices?.accounts?.some((a) => a.address === values.account && !a.default) ? values.account : null
 
   // The link's prepared session is read once per id, whether or not the teams could be read.
   const fetched = useRef<string | null>(null)
@@ -372,7 +380,7 @@ export function TeamStart({
   useEffect(() => {
     if (opened?.kind !== "ready" || !choices || filled.current === opened.id) return
     filled.current = opened.id
-    setValues(startValuesOf(opened.record, choices.launches.map((l) => l.launch)))
+    setValues(startValuesOf(opened.record, choices.launches.map((l) => l.launch), values.account))
     onTeam(opened.record.team)
     // `onTeam` is the page's setter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -382,7 +390,7 @@ export function TeamStart({
   // The record that fills the form is shown there, above its fields, so it leaves the list.
   const others = waiting.filter((row) => row.id !== from?.id)
   // What a person put in the form themselves, which another record would replace: a name past the team's prefix, or a prompt.
-  const asFilled = from && choices ? JSON.stringify(startValuesOf(from, choices.launches.map((l) => l.launch))) : null
+  const asFilled = from && choices ? JSON.stringify(startValuesOf(from, choices.launches.map((l) => l.launch), values.account)) : null
   const typedName = values.typed.trim().replace(/-+$/, "")
   const held = asFilled === JSON.stringify(values) ? null : typedName && typedName !== (values.team ?? "").toLowerCase() ? typedName : values.prompt.trim() ? "a first prompt" : null
   useEffect(() => {
@@ -436,7 +444,7 @@ export function TeamStart({
                 The prepared session of this link, <span className="tide-new__mono">{opened.row.session}</span>, was started as{" "}
                 <span className="tide-new__mono">{opened.row.started.session}</span> by {actorName(opened.row.started.by)}, {when(opened.row.started.at)}.
               </Line>
-              <a className="tide-new__open miadi-press" href={mountedPath(startedHref(opened.row.started.session, opened.row.started.pane))}>
+              <a className="tide-new__open miadi-press" href={mountedPath(startedHref(opened.row.started.session, opened.row.started.pane, opened.row.started.account))}>
                 <SquareTerminal {...ICON} />
                 Open its pane in the cockpit
               </a>
@@ -473,7 +481,8 @@ export function TeamStart({
         <div className="tide-new__waiting" role="group" aria-label="A session in your own account">
           <div className="tide-new__ask">In your own account</div>
           {(choices.own_accounts ?? []).map((address) => (
-            <OwnStart key={address} address={address} />
+            // Opening one chooses its account, for the shell here and for the team chosen below.
+            <OwnStart key={address} address={address} open={values.account === address} onOpen={(open) => setValues((v) => ({ ...v, account: open ? address : "" }))} />
           ))}
         </div>
       )}
@@ -484,7 +493,15 @@ export function TeamStart({
 
       {choices && !chosen && choices.factory_start !== false && (
         <>
-          <div className="tide-new__ask">Which team will this session work on?</div>
+          <div className="tide-new__ask">
+            {elsewhere ? (
+              <>
+                Or a session on a team, in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Which team will it work on?
+              </>
+            ) : (
+              "Which team will this session work on?"
+            )}
+          </div>
           {team && <Line icon={CircleSlash} warn>There is no team {team} here. Choose one of these.</Line>}
           {choices.teams.map((t) => (
             <button key={t.id} type="button" className="tide-new__team miadi-row miadi-press" onClick={() => onTeam(t.id)} aria-label={`Choose ${t.id} ${t.name ?? ""} for the new session${t.live ? `, ${t.live} live now` : ""}`}>
@@ -554,8 +571,7 @@ type ReachedByLine = { person: { id: string; name: string }; state: string; gran
 /** "A", "A and B", "A, B and C". */
 const listOf = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
 
-function OwnStart({ address }: { address: string }) {
-  const [open, setOpen] = useState(false)
+function OwnStart({ address, open, onOpen }: { address: string; open: boolean; onOpen: (open: boolean) => void }) {
   const [typed, setTyped] = useState("")
   const [minute] = useState(() => sessionMinute())
   const [step, setStep] = useState<OwnStep>({ kind: "idle" })
@@ -608,7 +624,7 @@ function OwnStart({ address }: { address: string }) {
       if (r.ok && data?.state === "started" && data.session) {
         setStep({ kind: "opening", session: data.session })
         // A page load, so the cockpit's arrival opens the new pane from a live inventory.
-        window.location.assign(mountedPath(`${startedHref(data.session, null)}&account=${encodeURIComponent(address)}`))
+        window.location.assign(mountedPath(startedHref(data.session, null, address)))
         return
       }
       setStep({ kind: "refused", reason: data?.reason ?? data?.error ?? `the start answered ${r.status}` })
@@ -623,7 +639,7 @@ function OwnStart({ address }: { address: string }) {
       className="tide-new__team miadi-row miadi-press"
       data-chosen={open ? "true" : undefined}
       aria-expanded={open}
-      onClick={() => setOpen((o) => !o)}
+      onClick={() => onOpen(!open)}
       aria-label={open ? `Close the new session in your account ${address}` : `A new session in your account ${address}`}
     >
       <KeyRound {...ICON} className="tide-new__end" />
@@ -703,7 +719,9 @@ function OwnStart({ address }: { address: string }) {
   )
 }
 
-type Step = { kind: "idle" } | { kind: "planning"; plan?: TeamSessionAnswer } | { kind: "plan"; plan: TeamSessionAnswer; changed?: boolean } | { kind: "starting"; plan: TeamSessionAnswer } | { kind: "opening"; session: string } | { kind: "failed"; error: string; plan?: TeamSessionAnswer }
+/** A plan as the route answers it: what `mct new` said, and the account the session runs in. */
+type Plan = TeamSessionAnswer & PlanAccount
+type Step = { kind: "idle" } | { kind: "planning"; plan?: Plan } | { kind: "plan"; plan: Plan; changed?: boolean } | { kind: "starting"; plan: Plan } | { kind: "opening"; session: string } | { kind: "failed"; error: string; plan?: Plan }
 
 /** One prepared session that waits: its row fills the form, and whoever may withdraws it after reading what that does. */
 function WaitingItem({ row, replaces, onOpen, onWithdrawn }: { row: WaitingRow; replaces: string | null; onOpen: () => void; onWithdrawn: () => void }) {
@@ -824,6 +842,10 @@ function StartForm({
   // Code Mode does not start with Remote Control (chronicle-tui 0.27.1): while it is on, Remote Control is off.
   const remote = values.remote && !codeMode
   const launch = values.launch || (choices.launches[0]?.launch ?? SHELL)
+  // The account the session runs in: the one chosen here or above the teams, else this cockpit's own.
+  const accounts = choices.accounts ?? []
+  const account = startAccountOf(accounts, values.account)
+  const elsewhere = account && !account.default ? account.address : null
   const set = (patch: Partial<StartValues>) => onValues((v) => ({ ...v, ...patch }))
   const [step, setStep] = useState<Step>({ kind: "idle" })
   const [readAgain, setReadAgain] = useState(0)
@@ -855,7 +877,7 @@ function StartForm({
   const session = named ? withMinute(typed, minute) : ""
   const agent = launch === SHELL ? null : launch
   const model = agent !== null && SESSION_MODELS.some((m) => m.id === values.model) ? values.model : null
-  const body = { team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, code_mode: agent !== null && codeMode, prompt: agent !== null && prompt.trim() ? prompt : null }
+  const body = { account: elsewhere, team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, code_mode: agent !== null && codeMode, prompt: agent !== null && prompt.trim() ? prompt : null }
   const key = JSON.stringify(body)
   const ready = Boolean(session && body.cwd)
 
@@ -892,7 +914,7 @@ function StartForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready, readAgain])
 
-  async function start(plan: TeamSessionAnswer) {
+  async function start(plan: Plan) {
     setStep({ kind: "starting", plan })
     const next = await askPlan({ ...body, run: true, expect: plan.fingerprint, ...(from ? { prepared: from.id } : {}) })
     if (!next) return
@@ -901,7 +923,7 @@ function StartForm({
     if (next.kind === "plan" && next.plan.state === "started" && next.plan.session) {
       setStep({ kind: "opening", session: next.plan.session })
       // A page load, so the cockpit's arrival opens the new pane from a live inventory.
-      window.location.assign(mountedPath(startedHref(next.plan.session, next.plan.pane)))
+      window.location.assign(mountedPath(startedHref(next.plan.session, next.plan.pane, elsewhere)))
       return
     }
     setStep(next.kind === "plan" && next.plan.state === "changed" ? { kind: "plan", plan: { ...next.plan, state: "ready" }, changed: true } : next)
@@ -957,6 +979,25 @@ function StartForm({
           {!/-\d{10}$/.test(typed.trim()) && <span className="tide-new__suffix">-{minute}</span>}
         </div>
       </Field>
+
+      {account && (
+        <Field icon={KeyRound} label="Account, the one the session runs in" htmlFor="tide-new-account">
+          <div className="tide-new__box">
+            {accounts.length > 1 ? (
+              <>
+                <select id="tide-new-account" className="tide-new__select" translate="no" value={account.address} onChange={(e) => set({ account: accounts.find((a) => a.address === e.target.value)?.default ? "" : e.target.value })}>
+                  {accounts.map((a) => (
+                    <option key={a.address} value={a.address}>{[a.address, accountWords(a)].filter(Boolean).join(" · ")}</option>
+                  ))}
+                </select>
+                <ChevronDown {...ICON} className="tide-new__end tide-new__caret" />
+              </>
+            ) : (
+              <output id="tide-new-account" className="tide-new__input">{[account.address, accountWords(account)].filter(Boolean).join(" · ")}</output>
+            )}
+          </div>
+        </Field>
+      )}
 
       <button
         type="button"
@@ -1153,6 +1194,12 @@ function StartForm({
               <Line icon={AppWindow}>
                 a new tmux session <span className="tide-new__mono">{shown.session}</span> on {choices.host}
               </Line>
+              {shown.account && (
+                <Line icon={KeyRound}>
+                  Account: <span className="tide-new__mono" translate="no" data-tide-new-account={shown.account}>{shown.account}</span>
+                  {shown.account_default ? ", the default of this cockpit" : ", with its process and its files there"}
+                </Line>
+              )}
               <Line icon={FolderOpen}>
                 <span className="tide-new__mono">{shown.cwd}</span>
               </Line>
@@ -1189,7 +1236,7 @@ function StartForm({
           )}
           {refused && <Line icon={CircleSlash} warn>{shown?.reason}</Line>}
           {inUse && session && (
-            <a className="tide-new__open miadi-press" href={startedHref(session, null)}>
+            <a className="tide-new__open miadi-press" href={startedHref(session, null, elsewhere)}>
               <SquareTerminal {...ICON} />
               Open {session} in the cockpit
             </a>
@@ -1203,6 +1250,11 @@ function StartForm({
             </button>
           )}
           {step.kind === "planning" && !shown && <Line icon={LoaderCircle} spin>Reading the plan…</Line>}
+          {step.kind === "starting" && elsewhere && (
+            <Line icon={LoaderCircle} spin>
+              Starting it in <span className="tide-new__mono" translate="no">{elsewhere}</span>. Its shell takes up to half a minute to come up.
+            </Line>
+          )}
           {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
           {!mayStart && <Line icon={CircleSlash}>Starting a session needs the tide_submit permission, which you do not hold.</Line>}
         </div>
@@ -1238,7 +1290,7 @@ async function askPlan(body: Record<string, unknown>, signal?: AbortSignal): Pro
       body: JSON.stringify(body),
       signal,
     })
-    const data = (await r.json().catch(() => null)) as (TeamSessionAnswer & { error?: string; message?: string }) | null
+    const data = (await r.json().catch(() => null)) as (Plan & { error?: string; message?: string }) | null
     // Dropped while its body was read: another read has taken its place.
     if (signal?.aborted) return null
     if (data && typeof data.state === "string") return { kind: "plan", plan: data }

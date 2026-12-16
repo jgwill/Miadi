@@ -155,11 +155,11 @@ export function listPrepared(dir: string, opts: PreparedStoreOptions = {}): Prep
  * takes its line whatever the record's state was, since the session runs. The record changes only
  * from waiting.
  */
-export function markPreparedStarted(dir: string, id: string, started: { by: PreparedActor; session: string; pane: string | null }, opts: PreparedStoreOptions = {}): PreparedSession | null {
+export function markPreparedStarted(dir: string, id: string, started: { by: PreparedActor; session: string; pane: string | null; account?: string }, opts: PreparedStoreOptions = {}): PreparedSession | null {
   const record = readPrepared(dir, id, opts)
   if (!record) return null
   const at = (opts.now ?? new Date()).toISOString()
-  ledger(dir, "started", record, started.by, at, { as: started.session, pane: started.pane })
+  ledger(dir, "started", record, started.by, at, { as: started.session, pane: started.pane, ...(started.account ? { account: started.account } : {}) })
   if (record.state !== "waiting") return record
   const next: PreparedSession = { ...record, state: "started", started: { at, ...started } }
   write(dir, next)
