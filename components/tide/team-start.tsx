@@ -791,7 +791,7 @@ function WaitingItem({ row, replaces, onOpen, onWithdrawn }: { row: WaitingRow; 
             The form holds <span className="tide-new__mono">{replaces}</span>. Filling it from this record replaces the name, the folder, the agent, the model and the first prompt.
           </Line>
           <div className="tide-new__choices">
-            <button type="button" className="tide-new__start miadi-press miadi-filled" onClick={onOpen} aria-label={`Fill the form with ${row.session}: it replaces what the form holds`}>
+            <button type="button" className="tide-new__start miadi-press" onClick={onOpen} aria-label={`Fill the form with ${row.session}: it replaces what the form holds`}>
               <ArrowDownToLine {...ICON} />
               Fill the form
             </button>
@@ -807,7 +807,7 @@ function WaitingItem({ row, replaces, onOpen, onWithdrawn }: { row: WaitingRow; 
           <Line icon={Archive}>Its record is kept and says who withdrew it. Nothing is deleted.</Line>
           {error && <Line icon={TriangleAlert} warn>{error}</Line>}
           <div className="tide-new__choices">
-            <button type="button" className="tide-new__start miadi-press miadi-filled" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw ${row.session}: it leaves the list`}>
+            <button type="button" className="tide-new__start miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw ${row.session}: it leaves the list`}>
               {busy ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Trash2 {...ICON} />}
               Withdraw
             </button>
@@ -928,7 +928,7 @@ function StartForm({
     if (!next) return
     // A failed start keeps the plan on screen, and Start presses again. So does one refused for a reason no field here corrects.
     if (next.kind === "failed") return setStep({ ...next, plan })
-    if (next.kind === "plan" && next.plan.state === "refused" && !/already exists|already runs in|^A session.s name|^A session name|^Not a folder|^The folder/.test(next.plan.reason ?? "")) {
+    if (next.kind === "plan" && next.plan.state === "refused" && !/already exists|already runs in|^A session.s name|^A session name|^Not a folder|^The folder|^In \S+ the folder|^This prepared session no longer waits/.test(next.plan.reason ?? "")) {
       return setStep({ kind: "failed", error: next.plan.reason ?? "The start was refused.", plan })
     }
     if (next.kind === "plan" && next.plan.state === "started" && next.plan.session) {
@@ -950,7 +950,7 @@ function StartForm({
   const startable = step.kind === "plan" || (step.kind === "failed" && Boolean(step.plan))
   const inUse = refused && /already exists/.test(shown?.reason ?? "")
   const badName = inUse || (refused && /^A session.s name|^A session name/.test(shown?.reason ?? ""))
-  const noFolder = refused && /^Not a folder/.test(shown?.reason ?? "")
+  const noFolder = refused && /^Not a folder|^In \S+ the folder/.test(shown?.reason ?? "")
   // A refusal about a folded field opens the fold, so the field it names is on screen.
   useEffect(() => {
     if (noFolder || !folder.trim()) setMore(true)
