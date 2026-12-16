@@ -1,0 +1,43 @@
+{
+  "id": "cmsg:1797420828715:261216063338",
+  "schema_version": "0.1.0",
+  "event_type": "companion.message.sent",
+  "source": {
+    "kind": "phone",
+    "system": "phone-capture",
+    "instance": "gaia"
+  },
+  "subject": {
+    "kind": "take",
+    "id": "take:261216063338"
+  },
+  "actor": {
+    "kind": "person",
+    "id": "person@example.org"
+  },
+  "occurred_at": "2026-12-16T11:33:48.715Z",
+  "observed_at": "2026-12-16T11:33:48.715Z",
+  "correlation_id": "episode:2026-12-03-episode-587-the-threshold-in-practice-the-episode-that-lives-the-ceremony-model-it-specifies",
+  "idempotency_key": "companion.message.sent:2026-12-03-episode-587-the-threshold-in-practice-the-episode-that-lives-the-ceremony-model-it-specifies:261216063338",
+  "privacy": {
+    "classification": "private",
+    "content_included": true
+  },
+  "payload": {
+    "episode": "2026-12-03-episode-587-the-threshold-in-practice-the-episode-that-lives-the-ceremony-model-it-specifies",
+    "take": "261216063338",
+    "voice": {
+      "recording": "261216063338.m4a"
+    },
+    "text": "Words typed with the recording.",
+    "pictures": [
+      {
+        "path": "pictures/1.jpg",
+        "type": "image/jpeg",
+        "bytes": 217975,
+        "sha256": "bd71ae6849bac9d5e8a8c94431296599d691131e2f52c4e9b4d1cc6ae8bc841f",
+        "name": "IMG_3512.jpeg"
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { COMPANION_MESSAGE_EVENT, MAX_PICTURES, companionMessage, pictureType, readCompanionMessage, sayExtras } from "../dist/index.js"
+import { COMPANION_MESSAGE_EVENT, COMPANION_MESSAGE_SCHEMA_VERSION, MAX_PICTURES, companionMessage, pictureType, readCompanionMessage, sayExtras } from "../dist/index.js"
 import { MessageDrafts, announceMessage, messageHandler, readTakeMessage, takePicture } from "../dist/node.js"
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
@@ -113,4 +113,129 @@ test("what went with a recording is said in words", () => {
 test("the control's module loads on a server, where it defines nothing", async () => {
   const module = await import("../dist/extras.js")
   assert.equal(typeof module.defineCompanionExtras, "function")
+})
+
+// 0.2.0: which room, which companion, which session, and what the recording is for (W5).
+
+const STORED_010 = JSON.parse(readFileSync(new URL("./fixtures/261216063338.message.json", import.meta.url), "utf8"))
+const SHA = "f1c80c5a0a3182cc7e33a781ebf68fe80a149a1d24f26b40aef9fa0f39b3d720"
+const composition = { kind: "composition", shelf: "aureon", slug: "ava002" }
+const orpheus = { id: "orpheus", conversation: "2612160700-orpheus" }
+
+test("a message stored by 0.1.0 reads as one of 0.2.0 in its episode, and keeps its key", () => {
+  const read = readCompanionMessage(STORED_010)
+  assert.equal(read.schema_version, "0.1.0")
+  assert.equal(read.payload.episode, STORED_010.payload.episode)
+  assert.deepEqual(read.payload.room, { kind: "episode", episode: STORED_010.payload.episode })
+  assert.equal(read.payload.purpose, "message")
+  assert.equal("companion" in read.payload, false)
+  assert.deepEqual(read.payload.voice, { recording: "261216063338.m4a" })
+  assert.deepEqual(read.payload.pictures, STORED_010.payload.pictures)
+  assert.equal(read.idempotency_key, STORED_010.idempotency_key)
+  // The same take written by 0.2.0 is counted once with the one 0.1.0 wrote.
+  const again = companionMessage({ episode: STORED_010.payload.episode, take: "261216063338", source: STORED_010.source })
+  assert.equal(again.schema_version, COMPANION_MESSAGE_SCHEMA_VERSION)
+  assert.equal(again.idempotency_key, STORED_010.idempotency_key)
+  assert.equal(again.correlation_id, STORED_010.correlation_id)
+  // On disk, as phone-capture keeps it.
+  const { take } = room()
+  mkdirSync(take, { recursive: true })
+  writeFileSync(join(take, "message.json"), JSON.stringify(STORED_010))
+  assert.deepEqual(readTakeMessage(take), read)
+})
+
+test("a message of 0.2.0 names its ceremony, its companion, its session and its transcription", () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  drafts.setText(ID, "Look at the second bar.")
+  const input = {
+    ...about,
+    room: { kind: "episode", episode: about.episode, ceremony: "102cc0f1-d313-461e-878f-ca67ee592513" },
+    companion: { id: "mia", conversation: "2612160700-mia", session: "episode-587-mia-companion" },
+    voice: { recording: "260101000000.m4a", transcript: { path: "transcription_260101000000_EN.txt", sha256: SHA, language: "en" } },
+  }
+  const message = drafts.store(take, { ...input, draft: ID })
+  assert.equal(message.schema_version, "0.2.0")
+  assert.deepEqual(message.payload.room, input.room)
+  assert.equal(message.payload.episode, about.episode)
+  assert.deepEqual(message.payload.companion, input.companion)
+  assert.equal(message.payload.purpose, "message")
+  assert.deepEqual(message.payload.voice, input.voice)
+  assert.equal(message.correlation_id, `episode:${about.episode}`)
+  assert.equal(message.idempotency_key, `companion.message.sent:${about.episode}/102cc0f1-d313-461e-878f-ca67ee592513:2612160700-mia:${about.take}`)
+  assert.deepEqual(readTakeMessage(take), message)
+  assert.equal(drafts.store(take, { ...input, draft: ID }).idempotency_key, message.idempotency_key)
+  // The message that starts the companion has no session yet.
+  const first = companionMessage({ ...input, companion: { id: "mia", conversation: "2612160700-mia" } })
+  assert.deepEqual(first.payload.companion, { id: "mia", conversation: "2612160700-mia" })
+  assert.equal(first.idempotency_key, message.idempotency_key)
+})
+
+test("a message for a composition has no episode, and its key is its own", () => {
+  const { drafts, base } = room()
+  const take = join(base, "miadi-studio", "aureon", "ava002", "companion", orpheus.conversation, "takes", about.take)
+  mkdirSync(take, { recursive: true })
+  const { episode: _episode, ...withoutEpisode } = about
+  const message = drafts.store(take, { ...withoutEpisode, room: composition, companion: orpheus, purpose: "material" })
+  assert.equal("episode" in message.payload, false)
+  assert.deepEqual(message.payload.room, composition)
+  assert.equal(message.payload.purpose, "material")
+  assert.equal(message.correlation_id, "composition:aureon/ava002")
+  assert.equal(message.idempotency_key, `companion.message.sent:composition:aureon/ava002:${orpheus.conversation}:${about.take}`)
+  assert.deepEqual(readTakeMessage(take), message)
+  // One key a message: the same take in another composition, another conversation or an episode is another message.
+  const keys = [
+    message,
+    companionMessage({ ...withoutEpisode, room: { ...composition, slug: "ava003" }, companion: orpheus }),
+    companionMessage({ ...withoutEpisode, room: composition, companion: { id: "orpheus", conversation: "2612160701-orpheus" } }),
+    companionMessage({ ...withoutEpisode, room: composition }),
+    companionMessage(about),
+  ].map((m) => m.idempotency_key)
+  assert.equal(new Set(keys).size, keys.length)
+  // A reader that knows 0.1.0 does not find an episode it would mistake for the place.
+  assert.throws(() => companionMessage({ ...about, room: composition }), TypeError)
+  assert.equal(readCompanionMessage({ ...message, payload: { ...message.payload, episode: about.episode } }), null)
+})
+
+test("a folder name in the room or the conversation cannot leave its root", () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  drafts.addPicture(ID, PNG)
+  const { episode: _episode, ...withoutEpisode } = about
+  const refused = [
+    { room: { kind: "episode", episode: ".." } },
+    { room: { kind: "episode", episode: "../2026-01-01-episode-901" } },
+    { room: { kind: "episode", episode: about.episode, ceremony: "../../etc" } },
+    { room: { kind: "episode", episode: about.episode, ceremony: "a/b" } },
+    { room: { kind: "composition", shelf: "..", slug: "ava002" } },
+    { room: { kind: "composition", shelf: "aureon", slug: "/etc" } },
+    { room: { kind: "composition", shelf: "aureon", slug: "." } },
+    { room: { kind: "composition", shelf: "aureon", slug: ".hidden" } },
+    { room: { kind: "composition", shelf: "aureon", slug: "a\\b" } },
+    { room: { kind: "composition", shelf: "aureon", slug: "" } },
+    { room: { kind: "studio", shelf: "aureon", slug: "ava002" } },
+    { room: composition, companion: { id: "orpheus", conversation: "../2612160700-orpheus" } },
+    { room: composition, companion: { id: "../orpheus", conversation: "2612160700-orpheus" } },
+    { room: composition, purpose: "everything" },
+    {},
+  ]
+  for (const place of refused) {
+    assert.throws(() => companionMessage({ ...withoutEpisode, ...place }), TypeError, JSON.stringify(place))
+    assert.throws(() => drafts.store(take, { ...withoutEpisode, ...place, draft: ID }), (error) => error.status === 400, JSON.stringify(place))
+    const { episode: _e, room: _r, ...payload } = companionMessage(about).payload
+    assert.equal(readCompanionMessage({ ...companionMessage(about), payload: { ...payload, ...place } }), null, JSON.stringify(place))
+  }
+  assert.throws(() => companionMessage({ ...about, episode: "../x" }), TypeError)
+  assert.equal(readCompanionMessage({ ...STORED_010, payload: { ...STORED_010.payload, episode: "../../etc" } }), null)
+  // Nothing was written for a refused room.
+  assert.equal(existsSync(join(take, "pictures")), false)
+  assert.equal(existsSync(join(take, "message.json")), false)
+})
+
+test("a transcription whose path leaves the take's folder is dropped, and the recording stays", () => {
+  const voice = (transcript) => readCompanionMessage(companionMessage({ ...about, voice: { recording: "a.m4a", transcript } })).payload.voice
+  assert.deepEqual(voice({ path: "../../secret.txt", sha256: SHA, language: "en" }), { recording: "a.m4a" })
+  assert.deepEqual(voice({ path: "/etc/passwd", sha256: SHA, language: "en" }), { recording: "a.m4a" })
+  assert.deepEqual(voice({ path: "t.txt", sha256: "x", language: "en" }), { recording: "a.m4a" })
+  assert.deepEqual(voice({ path: "transcripts/t.txt", sha256: SHA, language: "fr-CA" }).transcript, { path: "transcripts/t.txt", sha256: SHA, language: "fr-CA" })
 })

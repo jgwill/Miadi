@@ -114,9 +114,12 @@ export class MessageDrafts {
 
   /**
    * Write the message of a stored take into the take's folder: its pictures, then `message.json`.
-   * Without a draft, or with an empty one, it is the message of a voice alone.
+   * Without a draft, or with an empty one, it is the message of a voice alone. A room, a companion or
+   * a purpose that cannot be placed is refused with 400 before anything is written.
    */
   store(takeFolder: string, input: Omit<MessageInput, "text" | "pictures"> & { draft?: string }): CompanionMessage {
+    const { draft: _draft, ...rest } = input
+    try { companionMessage(rest) } catch (error) { throw new MessageRefusal(400, error instanceof Error ? error.message : String(error)) }
     const draft = input.draft ? this.read(input.draft) : null
     const pictures: MessagePicture[] = []
     for (const held of draft?.pictures ?? []) {
@@ -128,7 +131,6 @@ export class MessageDrafts {
       writeFileSync(join(takeFolder, path), readFileSync(from))
       pictures.push({ path, type: held.type, bytes: held.bytes, sha256: held.sha256, ...(held.name ? { name: held.name } : {}) })
     }
-    const { draft: _draft, ...rest } = input
     const message = companionMessage({ ...rest, text: cleanText(draft?.text), pictures })
     writeFileSync(join(takeFolder, MESSAGE_FILE), `${JSON.stringify(message, null, 2)}\n`)
     if (draft?.updatedAt) this.write({ ...draft, sentWith: [...new Set([...(draft.sentWith ?? []), input.take])] })
