@@ -60,7 +60,7 @@ A reader written for 0.1.0 still finds `episode`, `take`, `voice.recording`, `te
 ## On the host
 
 ```js
-import { MessageDrafts, messageHandler, announceMessage, readTakeMessage } from "@miadi/companion-message/node"
+import { MessageDrafts, messageHandler, addTranscript, announceMessage, readTakeMessage } from "@miadi/companion-message/node"
 
 const drafts = new MessageDrafts("/var/lib/my-service/messages")
 const handle = messageHandler({ drafts, basePath: "/api/messages" })   // Request in, Response out, null for another path
@@ -72,8 +72,12 @@ const message = drafts.store(takeFolder, {
   purpose: "message",
   take, draft: messageId, voice: { recording }, source: { kind: "phone", system: "my-service" },
 })
-announceMessage("/var/lib/my-service/events.jsonl", message)           // one event a line
+// The transcription is in the take's folder, now or later. The message names it, with its sha256.
+const named = addTranscript(takeFolder, { path: "transcription_261216060831_EN.txt", language: "en" })
+announceMessage("/var/lib/my-service/events.jsonl", named ?? message)  // one event a line
 ```
+
+`addTranscript` replaces `message.json` in one step and keeps its key. It answers null for a take with no message or no recording, and refuses a path outside the take's folder (400) or a file that is not there (404).
 
 Call `store` before you write whatever wakes the reader of the take, so the pictures are there when it looks. It refuses a room, a companion or a purpose it cannot place with a `MessageRefusal` of status 400, before it writes anything. `companionMessage` refuses them with a `TypeError`. The take's folder is yours to choose: `store` does not derive it from the room. Who may write is your own gate: ask it before `handle`.
 

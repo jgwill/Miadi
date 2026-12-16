@@ -1,10 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { COMPANION_MESSAGE_EVENT, COMPANION_MESSAGE_SCHEMA_VERSION, MAX_PICTURES, companionMessage, pictureType, readCompanionMessage, sayExtras } from "../dist/index.js"
-import { MessageDrafts, announceMessage, messageHandler, readTakeMessage, takePicture } from "../dist/node.js"
+import { MessageDrafts, addTranscript, announceMessage, messageHandler, readTakeMessage, takePicture } from "../dist/node.js"
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
@@ -238,4 +239,33 @@ test("a transcription whose path leaves the take's folder is dropped, and the re
   assert.deepEqual(voice({ path: "/etc/passwd", sha256: SHA, language: "en" }), { recording: "a.m4a" })
   assert.deepEqual(voice({ path: "t.txt", sha256: "x", language: "en" }), { recording: "a.m4a" })
   assert.deepEqual(voice({ path: "transcripts/t.txt", sha256: SHA, language: "fr-CA" }).transcript, { path: "transcripts/t.txt", sha256: SHA, language: "fr-CA" })
+})
+
+test("the transcription is named once it is there, and the message stays the same one", () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  const words = { path: "transcription_260101000000_EN.txt", language: "en" }
+  assert.equal(addTranscript(take, words), null, "a take with no message")
+  drafts.setText(ID, "Look at the second bar.")
+  const stored = drafts.store(take, { ...about, draft: ID })
+  assert.throws(() => addTranscript(take, words), (error) => error.status === 404)
+  writeFileSync(join(take, words.path), "The second bar is late.\n")
+  const sha256 = createHash("sha256").update("The second bar is late.\n").digest("hex")
+  const named = addTranscript(take, words)
+  assert.deepEqual(named, { ...stored, payload: { ...stored.payload, voice: { ...about.voice, transcript: { ...words, sha256 } } } })
+  assert.deepEqual(readTakeMessage(take), named)
+  // Transcribed again: the message says what the file holds now.
+  writeFileSync(join(take, words.path), "The second bar is early.\n")
+  assert.notEqual(addTranscript(take, words).payload.voice.transcript.sha256, sha256)
+  for (const bad of [{ ...words, path: "../secret.txt" }, { ...words, path: "/etc/hostname" }, { path: words.path }]) {
+    assert.throws(() => addTranscript(take, bad), (error) => error.status === 400)
+  }
+  assert.equal(existsSync(join(take, ".message.json.part")), false)
+  // A message 0.1.0 stored, whose words arrive now: it is one of 0.2.0 from then on, with the same key.
+  writeFileSync(join(take, "message.json"), JSON.stringify(STORED_010))
+  const old = addTranscript(take, words)
+  assert.deepEqual([old.schema_version, old.idempotency_key, old.payload.voice.transcript.path], ["0.2.0", STORED_010.idempotency_key, words.path])
+  // Pictures and words alone have no recording to transcribe.
+  drafts.store(take, { ...about, voice: null, draft: ID })
+  assert.equal(addTranscript(take, words), null)
 })

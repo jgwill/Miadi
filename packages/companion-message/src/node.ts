@@ -9,7 +9,7 @@ import { createHash } from "node:crypto"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 import {
-  MAX_PICTURES, MAX_PICTURE_BYTES, MAX_TEXT_CHARS, MESSAGE_FILE, PICTURES_DIR, PICTURE_TYPES, cleanText, companionMessage,
+  COMPANION_MESSAGE_SCHEMA_VERSION, MAX_PICTURES, MAX_PICTURE_BYTES, MAX_TEXT_CHARS, MESSAGE_FILE, PICTURES_DIR, PICTURE_TYPES, cleanText, companionMessage,
   pictureType, readCompanionMessage, type CompanionMessage, type MessageInput, type MessagePicture, type PictureType,
 } from "./index.js"
 
@@ -158,6 +158,30 @@ export function readTakeMessage(takeFolder: string): CompanionMessage | null {
   } catch {
     return null
   }
+}
+
+/**
+ * Name the transcription in a stored message, once it is in the take's folder: its path there, the
+ * sha256 of what it holds now, and the language of its words. A host often has the words only after the
+ * message was written. `message.json` is replaced in one step, so a reader finds the message before or
+ * after, never half of it, and the key stays the same. Null when the take has no message with a recording.
+ */
+export function addTranscript(takeFolder: string, transcript: { path: string; language: string }): CompanionMessage | null {
+  const message = readTakeMessage(takeFolder)
+  if (!message?.payload.voice) return null
+  const named = (sha256: string) => readCompanionMessage({
+    ...message, schema_version: COMPANION_MESSAGE_SCHEMA_VERSION,
+    payload: { ...message.payload, voice: { ...message.payload.voice, transcript: { ...transcript, sha256 } } },
+  })
+  // Read once with any sha256: a path that leaves the folder, or no language, is dropped by the reader.
+  if (!named("0".repeat(64))?.payload.voice?.transcript) throw new MessageRefusal(400, "a transcription is { path, language }, its path in the take's folder")
+  let bytes: Buffer
+  try { bytes = readFileSync(join(takeFolder, transcript.path)) } catch { throw new MessageRefusal(404, "the transcription is not in the take's folder") }
+  const next = named(createHash("sha256").update(bytes).digest("hex"))!
+  const part = join(takeFolder, `.${MESSAGE_FILE}.part`)
+  writeFileSync(part, `${JSON.stringify(next, null, 2)}\n`)
+  renameSync(part, join(takeFolder, MESSAGE_FILE))
+  return next
 }
 
 /** Announce a message: one line of a JSONL file that any reader on the host can follow. */
