@@ -17,6 +17,7 @@
 #   status [--remote]            last results and archives; exits 1 when the newest
 #                                local archive is older than MIADI_BACKUP_MAX_AGE_H
 #   verify <archive>             sha256, full decompression, member count
+#   reseal <archive>             write the sidecars again after a reset emptied them
 #   restore <archive|latest> <dir>
 #                                verify and extract into <dir> (empty or absent).
 #                                Fetches from Dropbox when the archive is not on /g.
@@ -86,12 +87,22 @@ take_lock() {
     flock -w 21600 9 || die "another backup run has held $STATE/lock for 6 hours"
 }
 
-# Verified local archives, oldest first. An archive without its .sha256 never
+# sealed <archive> — its .sha256 holds a checksum for this very file. Existence alone
+# proves nothing: on 2026-12-15 gaia reset a minute after the three sidecars were
+# written and left all of them empty, and that archive still counted as verified.
+sealed() {
+    local sum name
+    [[ -f "$1" && -s "$1.sha256" ]] || return 1
+    read -r sum name < "$1.sha256" || return 1
+    [[ "$sum" =~ ^[0-9a-f]{64}$ && "$name" == "${1##*/}" ]]
+}
+
+# Verified local archives, oldest first. An archive that is not sealed never
 # finished verification and is not a backup.
 local_archives() {
     local f s
     for f in "$DEST/$NAMESPACE".*.tar.gz; do
-        [[ -f "$f" && -f "$f.sha256" ]] || continue
+        sealed "$f" || continue
         s=${f%.tar.gz}
         printf '%s\t%s\n' "${s##*.}" "$f"
     done | sort | cut -f2-
@@ -305,8 +316,13 @@ cmd_local() {
         echo "# sqlite: snapshot = consistent copy at the original path; raw = file copied as-is"
         cat "$STAGE/_backup/sqlite.txt"
     } > "$archive.info.txt"
-    # Written last: its presence is what marks the archive as verified.
-    printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256"
+    # Written last, once everything it vouches for is on the disk: it is what marks the
+    # archive as verified. Written aside and renamed, so a reset leaves it whole or absent.
+    sync "$archive" "$archive.manifest.txt.gz" "$archive.info.txt"
+    printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256.partial"
+    sync "$archive.sha256.partial"
+    mv -- "$archive.sha256.partial" "$archive.sha256"
+    sync "$DEST"
     cp "$RUNBOOK" "$DEST/DISASTER-RECOVERY.md"
     rm -rf -- "$STAGE"; STAGE=""
 
@@ -396,6 +412,11 @@ cmd_status() {
     while IFS= read -r f; do
         printf '   %8s  %s\n' "$(numfmt --to=iec "$(stat -c %s "$f")")" "${f##*/}"
     done < <(local_archives)
+    for f in "$DEST/$NAMESPACE".*.tar.gz; do
+        if [[ -f "$f" ]] && ! sealed "$f"; then
+            printf '   UNVERIFIED %s (no usable .sha256: run reseal on it)\n' "${f##*/}"
+        fi
+    done
 
     if [[ "${1:-}" == --remote ]]; then
         DROXUL=$(droxul_bin)
@@ -421,18 +442,50 @@ cmd_verify() {
     [[ -f "$archive" ]] || die "no such file: $archive"
     local dir base n want
     dir=$(dirname "$archive"); base=$(basename "$archive")
-    if [[ -f "$archive.sha256" ]]; then
+    if sealed "$archive"; then
         (cd "$dir" && sha256sum --quiet -c "$base.sha256") || die "$base does not match its sha256"
         log "sha256 ok"
     else
-        log "WARNING: no $base.sha256 beside the archive, checksum not checked"
+        log "WARNING: no usable $base.sha256 beside the archive, checksum not checked"
     fi
     n=$(list_members "$archive" | wc -l) || die "$base does not decompress and list cleanly"
-    if [[ -f "$archive.info.txt" ]]; then
+    if [[ -s "$archive.info.txt" ]]; then
         want=$(awk -F= '$1 == "members" { print $2 }' "$archive.info.txt")
         [[ -z "$want" || "$want" == "$n" ]] || die "$base lists $n members, its info.txt says $want"
     fi
     log "verified: $base, $n members"
+}
+
+# reseal <archive> — an archive whose sidecars a reset emptied: read it whole, prove the
+# runbook it carries is there (it is the last thing but the snapshots tar writes), and
+# write the sidecars again from what was read.
+cmd_reseal() {
+    local archive=${1:?usage: reseal <archive>} n sha
+    [[ -f "$archive" ]] || archive="$DEST/$archive"
+    [[ -f "$archive" ]] || die "no such file: $archive"
+    if sealed "$archive"; then die "${archive##*/} already has a usable .sha256; use verify"; fi
+    take_lock
+    STAGE=$(mktemp -d "$DEST/.stage.reseal.XXXX")
+    list_members "$archive" > "$STAGE/manifest.txt" \
+        || die "${archive##*/} does not decompress and list cleanly; do not restore from it"
+    grep -q '_backup/BACKUP-INFO.txt$' "$STAGE/manifest.txt" || die "${archive##*/} has no _backup/ folder; it is cut short"
+    n=$(wc -l < "$STAGE/manifest.txt")
+    sha=$(sha256sum "$archive" | cut -d' ' -f1)
+    gzip -c "$STAGE/manifest.txt" > "$archive.manifest.txt.gz"
+    {
+        echo "archive=${archive##*/}"
+        echo "archive_bytes=$(stat -c %s "$archive")"
+        echo "members=$n"
+        echo "sha256=$sha"
+        echo "resealed=$(date --iso-8601=seconds): sidecars written from a full reading of the archive, after the originals were lost"
+    } > "$archive.info.txt"
+    sync "$archive" "$archive.manifest.txt.gz" "$archive.info.txt"
+    printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256.partial"
+    sync "$archive.sha256.partial"
+    mv -- "$archive.sha256.partial" "$archive.sha256"
+    sync "$DEST"
+    rm -rf -- "$STAGE"; STAGE=""
+    log "resealed: ${archive##*/}, $n members"
 }
 
 cmd_restore() {
@@ -509,6 +562,7 @@ case "${1:-}" in
     all)     cmd_local; cmd_offsite ;;
     status)  shift; cmd_status "$@" ;;
     verify)  shift; cmd_verify "$@" ;;
+    reseal)  shift; cmd_reseal "$@" ;;
     restore) shift; cmd_restore "$@" ;;
     install) cmd_install ;;
     -h|--help) sed -n '2,/^$/{s/^# \{0,1\}//;p}' "$0" ;;

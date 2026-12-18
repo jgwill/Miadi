@@ -1,0 +1,11 @@
+[Unit]
+Description=Carry the Miadi factory daily, after the nightly Redis, Postgres and data backups
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+# A host that reset or was off at 04:20 still carries when it comes back.
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

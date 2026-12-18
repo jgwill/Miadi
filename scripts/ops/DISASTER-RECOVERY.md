@@ -17,7 +17,7 @@ Worst-case loss: 1 day of changes while `/g` survives, 7 days when only Dropbox 
 
 Beside each archive:
 
-- `<archive>.sha256` is written last. An archive without it never finished verification. Do not restore from it.
+- `<archive>.sha256` is written last. An archive without it, or with an empty one, never finished verification. Do not restore from it. `status` lists it as UNVERIFIED, and `miadi-data-backup.sh reseal <archive>` reads the archive whole and writes its sidecars again when it is sound.
 - `<archive>.manifest.txt.gz` is the `tar -tv` listing of every member. Find a file without opening the archive: `zgrep 'miadi-chronicle/2026-09' <archive>.manifest.txt.gz`.
 - `<archive>.info.txt` records sizes, member count, sha256, the Miadi commit, and which SQLite files were snapshotted or copied raw.
 
@@ -28,6 +28,8 @@ SQLite databases (SwarmClaw's, in WAL mode) are stored as consistent snapshots a
 their original paths, without `-wal` or `-shm` files. They need no extra step.
 
 ## Not in these archives
+
+Everything below is carried daily by `miadi-host-carry.py` to an external disk and to a second host. To start the factory on another computer, follow `factory/gaia-migration/MOVE-THE-FACTORY.md` in miadisabelle/workspace (private), not Scenario D alone (jgwill/Miadi#861).
 
 - `/a/src/Miadi` itself. Committed work is on GitHub. Uncommitted work is `scripts/backup-miadi.sh`, jgwill/Miadi#247.
 - `/etc/jgwill` (launcher, mode flag, ngrok config). The launcher is frozen in `scripts/ops/etc/`.
@@ -123,6 +125,8 @@ sudo mkdir -p /g/miadi-backups && sudo chown mia:bears /g/miadi-backups && sudo 
 ```
 
 ## Scenario D: gaia is lost (`/srv` and `/g` both gone)
+
+Use the second host's copy first (`factory/gaia-migration/MOVE-THE-FACTORY.md` in miadisabelle/workspace): it holds the home folders and services too. The steps below recover `/srv` alone, from Dropbox, when that copy is gone as well.
 
 1. Clone the repository: `git clone git@github.com:jgwill/Miadi.git /a/src/Miadi`.
 2. As the user that holds the Dropbox token (`mia`), download the newest archive:
