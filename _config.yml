@@ -81,6 +81,8 @@ exclude:
   - simulate_webhooks.sh
   - START_COPILOT_*.sh
   - STCI6_GENERATE.sh
+  # STCISSUE.md is the auto-chart log; it can hold a cut multi-byte character, which stops Jekyll.
+  - STCISSUE.md
   - release.sh
   - ngrokserve.sh
   # Directories with code examples that trigger Liquid syntax errors
