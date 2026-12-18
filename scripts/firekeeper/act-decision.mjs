@@ -10,14 +10,17 @@
  * study's S5 (miadi-chronicle://564, jev-study-261026.md).
  *
  *   node scripts/firekeeper/act-decision.mjs decide --owner <person> --acting-for <person> \
- *        --subject "<the act>" [--already-out] [--by "<seat>"]
+ *        --subject "<the act>" [--already-out] [--wait-asked-by <person>] [--by "<seat>"]
  *   node scripts/firekeeper/act-decision.mjs rule --on <decision id> --verdict <act|hold|deepen|return|defer|no> \
  *        --words "<verbatim>" --source <question-box|spoken|circle-turn|thumb> --by "<person>" [--judged "<draft or card>"]
  *   node scripts/firekeeper/act-decision.mjs report
  *
  * Ledger: ~/.miadi/decisions/fire-keeper.jsonl, or FIRE_KEEPER_LEDGER.
- * It judges whose act it is and nothing else: a deletion, a credential, money, a new name
- * or an outside audience stays with the person who owns it.
+ * A wait a person asked for (Jerry, 2026-12-15: nothing pushed, published, merged or spent
+ * without his exact word, miadi-chronicle://596 briefs/1-status.md) is not in the package:
+ * --wait-asked-by asks that person whatever else is true. It judges whose act it is and
+ * nothing else: a deletion, a credential, money, a new name or an outside audience stays
+ * with the person who owns it.
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
@@ -70,11 +73,13 @@ function decide(v) {
     alreadyOut: Boolean(v["already-out"]),
     decisionId: id,
   })
+  const wait = v["wait-asked-by"]
+  if (wait) Object.assign(r, { humanRequired: true, allowed: false, askOf: wait, notify: false, reason: `${wait} asked to be asked before this kind of act: ask ${wait}` })
   const outcome = r.humanRequired ? "ask" : "act"
   append(JSON.stringify({
     kind: "decision", id, at: stamp, model: MODEL, class: CLASS,
     subject: v.subject, owner: v.owner, acting_for: v["acting-for"], already_out: Boolean(v["already-out"]),
-    outcome, whose_act: r.whoseAct, ask_of: r.askOf, notify: r.notify, reason: r.reason,
+    wait_asked_by: wait || null, outcome, whose_act: r.whoseAct, ask_of: r.askOf, notify: r.notify, reason: r.reason,
     by: v.by || process.env.STATELOOM_AGENT_NAME || null,
   }))
   const answer = outcome === "ask" ? `ask ${r.askOf}` : `act, and tell ${v.owner}`
@@ -116,7 +121,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     owner: { type: "string" }, "acting-for": { type: "string" }, subject: { type: "string" },
-    "already-out": { type: "boolean" }, by: { type: "string" }, on: { type: "string" },
+    "already-out": { type: "boolean" }, "wait-asked-by": { type: "string" }, by: { type: "string" }, on: { type: "string" },
     verdict: { type: "string" }, words: { type: "string" }, source: { type: "string" }, judged: { type: "string" },
   },
 })

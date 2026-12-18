@@ -49,6 +49,12 @@ test("another person's act asks that person, and the answer is kept beside the d
   assert.match(run("report"), /1 decisions, 1 asked a person[\s\S]*1 rulings in permission-escalation; agreement 1\/1/)
 }))
 
+test("a wait the owner asked for asks the owner, even for their own act", () => withLedger(({ run, lines }) => {
+  const out = run("decide", "--owner", "Jerry", "--acting-for", "Jerry", "--wait-asked-by", "Jerry", "--subject", "push feat/assembly-from-assembly-teams")
+  assert.match(out, /^answer ask Jerry/)
+  assert.deepEqual([lines()[0].outcome, lines()[0].whose_act, lines()[0].wait_asked_by], ["ask", "own", "Jerry"])
+}))
+
 test("a ruling on a decision that is not in the ledger is refused", () => withLedger(({ run, runRaw }) => {
   run("decide", "--owner", "Jerry", "--acting-for", "Jerry", "--subject", "x")
   assert.equal(runRaw("rule", "--on", "fk-missing", "--verdict", "act", "--words", "go", "--source", "spoken", "--by", "Jerry").status, 2)
