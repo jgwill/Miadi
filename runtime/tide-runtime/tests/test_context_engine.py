@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
 
+from tide_runtime import context_engine
 from tide_runtime.context_engine import (
     ContextEngine,
     _dict_to_snapshot,
@@ -498,3 +500,46 @@ def test_the_snapshot_leaves_the_event_loop_free_while_it_runs() -> None:
         return waited
 
     assert asyncio.run(scenario()) < 0.3
+
+
+_LISTED = "%1|101|/work/a|1|0|0|alpha|bash\n%2|102|/work/b|1|0|0|beta|bash\n"
+
+
+def _busy(engine: ContextEngine, monkeypatch, collect) -> list[TerminalContext]:
+    monkeypatch.setattr(context_engine, "COLLECT_DEADLINE_SECONDS", 0.2)
+    monkeypatch.setattr(engine, "_build_agent_resolver", lambda: None)
+    monkeypatch.setattr(engine, "_collect_pane", collect)
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted(_LISTED)
+        return engine.collect_terminal_snapshot()
+
+
+def test_a_pane_that_is_late_or_unreadable_stays_in_the_snapshot(engine: ContextEngine, monkeypatch) -> None:
+    """jgwill/Miadi#1312: a pane left out reads as a session someone closed."""
+    late = threading.Event()
+
+    def collect(pane_id, captured_at, info=None):
+        if pane_id == "%1":
+            late.wait(5)
+        raise OSError("busy")
+
+    try:
+        terminals = _busy(engine, monkeypatch, collect)
+    finally:
+        late.set()
+    assert [(t.session_name, t.window_index, t.pane_index, t.cwd) for t in terminals] == [
+        ("alpha", 0, 0, "/work/a"), ("beta", 0, 0, "/work/b")]
+
+
+def test_an_unread_pane_keeps_the_agent_last_seen_in_the_same_shell(engine: ContextEngine, monkeypatch) -> None:
+    agent = {"kind": "claude", "state": "running", "session_id": "s1"}
+    engine._latest_snapshot = ContextSnapshot(terminals=[
+        TerminalContext(pid=101, cwd="/old", tmux_pane="%1", session_name="before-rename", agent=agent),
+        TerminalContext(pid=999, cwd="/work/b", tmux_pane="%2", session_name="beta", agent=agent)])
+
+    def collect(pane_id, captured_at, info=None):
+        raise OSError("busy")
+
+    first, second = _busy(engine, monkeypatch, collect)
+    assert (first.session_name, first.cwd, first.agent) == ("alpha", "/work/a", agent)
+    assert second.agent is None, "another shell in that pane: nothing is known of its agent"

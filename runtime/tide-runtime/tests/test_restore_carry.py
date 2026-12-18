@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
+
+import pytest
 
 from tide_runtime import agent_restore
 from tide_runtime.agent_restore import (carry, previous_restore, relaunched_since, restore_state_path,
@@ -184,6 +187,17 @@ def _part_way(monkeypatch, tmp_path: Path, *, saved: float, sessions: list[str])
     monkeypatch.setattr(agent_restore, "resurrect_last_save", lambda: save)
 
 
+REAL_SNAPSHOT_BEFORE = agent_restore.snapshot_before
+
+
+def _index(tmp_path: Path, *snapshots: dict) -> None:
+    with sqlite3.connect(tmp_path / "index.sqlite3") as conn:
+        conn.execute("CREATE TABLE context_snapshots (snapshot_id TEXT, timestamp TEXT, timestamp_epoch REAL, payload TEXT)")
+        conn.executemany("INSERT INTO context_snapshots VALUES (?, ?, ?, ?)", [
+            (str(i), s["timestamp"], datetime.fromisoformat(s["timestamp"]).timestamp(), json.dumps(s))
+            for i, s in enumerate(snapshots)])
+
+
 def _began(tmp_path: Path, server: float) -> None:
     (tmp_path / "restore").mkdir(exist_ok=True)
     (tmp_path / "restore" / f"tmux-restore-{int(server)}.started").write_text("1\n")
@@ -191,8 +205,9 @@ def _began(tmp_path: Path, server: float) -> None:
 
 def test_a_boot_cut_while_tmux_made_its_sessions_closes_none_and_is_carried(tmp_path: Path, monkeypatch) -> None:
     _part_way(monkeypatch, tmp_path, saved=CUT - 300, sessions=sorted(LIVE))
-    _, before_marker = _dry(tmp_path)
-    assert any(s["action"] == "close" for s in before_marker), "without the marker the part-way snapshot judges"
+    said, steps = _dry(tmp_path)
+    assert [s["session"] for s in steps if s["action"] == "close"] == [], "never seen back, so never closed"
+    assert any("were never back when tide last looked: kept" in line for line in said), said
     _began(tmp_path, BOOT1)
     _began(tmp_path, BOOT2)  # this server's own marker says nothing about itself
     said, steps = _dry(tmp_path)
@@ -217,8 +232,30 @@ def test_a_session_closed_before_the_cut_boot_is_still_closed(tmp_path: Path, mo
     part = {"timestamp": _iso(CUT2 - 30), "terminals": [_shell(whole["terminals"][0])]}
     monkeypatch.setattr(agent_restore, "snapshot_before", lambda path, before, *a, **k: whole if before <= BOOT1 else part)
     _began(tmp_path, BOOT1)
+    _index(tmp_path, {**SNAPSHOT, "timestamp": _iso(CUT - 120)})  # alive two minutes before
     _, steps = _dry(tmp_path)
     assert {s["session"] for s in steps if s["action"] == "close"} == {gone}
+
+
+@pytest.mark.parametrize("trace", ["marker", "state", "none"])
+@pytest.mark.parametrize("back", range(len(SNAPSHOT["terminals"]) + 1))
+def test_a_boot_cut_at_any_point_loses_no_session(tmp_path: Path, monkeypatch, back: int, trace: str) -> None:
+    """Whatever the crash left behind: 0 to all panes back, with the marker, the state, or no trace at all."""
+    _part_way(monkeypatch, tmp_path, saved=CUT - 300, sessions=sorted(LIVE))
+    whole = {**SNAPSHOT, "terminals": [{**t, "tmux_pane": f"%{i}", "pid": 100 + i} for i, t in enumerate(SNAPSHOT["terminals"])]}
+    part = {"timestamp": _iso(CUT2 - 30), "terminals": [  # another server: the same pane ids, other shells
+        {**_shell(t), "pid": t["pid"] + 5000} for t in whole["terminals"][:back]]}
+    _index(tmp_path, whole, *([part] if back else []))
+    monkeypatch.setattr(agent_restore, "snapshot_before", REAL_SNAPSHOT_BEFORE)
+    if trace != "none":
+        _began(tmp_path, BOOT1)
+    if trace == "state":
+        write_restore_state(restore_state_path(tmp_path, BOOT1), {
+            "server_started": BOOT1, "snapshot": CUT, "base": CUT, "begun_at": BOOT1 + 30, "finished_at": None})
+    _, steps = _dry(tmp_path)
+    assert [s["session"] for s in steps if s["action"] == "close"] == []
+    if trace != "none":
+        assert sorted(s["session_id"] for s in steps if s["action"] == "relaunch") == sorted(_sids(SNAPSHOT))
 
 
 def test_a_save_made_under_the_unfinished_server_is_judged_by_its_own_snapshot(tmp_path: Path) -> None:

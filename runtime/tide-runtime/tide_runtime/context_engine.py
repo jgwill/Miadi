@@ -15,7 +15,8 @@ import os
 import re
 import sqlite3
 import subprocess
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -149,6 +150,11 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
     )
 
 
+COLLECT_DEADLINE_SECONDS = 12.0  # how long one snapshot waits for the details of its panes
+_PANE_INFO_FORMAT = ("#{pane_pid}|#{pane_current_path}|#{pane_active}"
+                     "|#{window_index}|#{pane_index}|#{session_name}|#{window_name}")
+
+
 class ContextEngine:
     """
     Collects and stores environment context snapshots.
@@ -213,54 +219,72 @@ class ContextEngine:
         """
         try:
             result = subprocess.run(
-                [
-                    "tmux", "display-message", "-p", "-t", pane_id,
-                    "#{pane_pid}|#{pane_current_path}|#{pane_active}"
-                    "|#{window_index}|#{pane_index}|#{session_name}|#{window_name}",
-                ],
+                ["tmux", "display-message", "-p", "-t", pane_id, _PANE_INFO_FORMAT],
                 capture_output=True,
                 text=True,
                 timeout=1,
             )
-            parts = result.stdout.strip().split("|", 6)
-            if len(parts) < 3:
-                return None
-            pid_str, cwd, active = parts[0], parts[1], parts[2]
-            return {
-                "pid": int(pid_str) if pid_str.isdigit() else -1,
-                "cwd": cwd,
-                "is_active": active == "1",
-                # A tmux too old to know these formats, or a truncated reply,
-                # degrades to "" rather than failing the whole pane — a pane
-                # without a title is still a pane worth showing.
-                "window_index": int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None,
-                "pane_index": int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else None,
-                "session_name": parts[5] if len(parts) > 5 else "",
-                "window_name": parts[6] if len(parts) > 6 else "",
-            }
+            return self._parse_pane_info(result.stdout)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
             return None
 
-    def _collect_pane(self, pane_id: str, captured_at: str) -> TerminalContext | None:
+    @staticmethod
+    def _parse_pane_info(line: str) -> dict | None:
+        parts = line.strip().split("|", 6)
+        if len(parts) < 3:
+            return None
+        pid_str, cwd, active = parts[0], parts[1], parts[2]
+        return {
+            "pid": int(pid_str) if pid_str.isdigit() else -1,
+            "cwd": cwd,
+            "is_active": active == "1",
+            # A tmux too old to know these formats, or a truncated reply,
+            # degrades to "" rather than failing the whole pane — a pane
+            # without a title is still a pane worth showing.
+            "window_index": int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None,
+            "pane_index": int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else None,
+            "session_name": parts[5] if len(parts) > 5 else "",
+            "window_name": parts[6] if len(parts) > 6 else "",
+        }
+
+    def _last_seen(self, pane_id: str, pid: int) -> TerminalContext | None:
+        """What the previous snapshot of this daemon held for the same pane and shell."""
+        for terminal in self._latest_snapshot.terminals if self._latest_snapshot else []:
+            if terminal.tmux_pane == pane_id and terminal.pid == pid:
+                return terminal
+        return None
+
+    def _unread_pane(self, pane_id: str, info: dict, captured_at: str) -> TerminalContext:
+        """A pane tmux lists whose details could not be read: its address now, the rest as last seen.
+
+        A pane left out reads as a session someone closed and an agent that ended. Between 2026-12-14 and
+        2026-12-17 live sessions were missing from 15 snapshots of a busy gaia (jgwill/Miadi#1312)."""
+        last = self._last_seen(pane_id, info["pid"])
+        if last is not None:
+            return replace(last, **info)
+        return TerminalContext(tmux_pane=pane_id, account=self._account, captured_at=captured_at, **info)
+
+    def _collect_pane(self, pane_id: str, captured_at: str, info: dict | None = None) -> TerminalContext | None:
         """Collect context for a single pane (runs in thread pool)."""
-        info = self._get_pane_info(pane_id)
+        info = info or self._get_pane_info(pane_id)
         if not info:
             return None
         match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
-        agent = tool = None
         resolver = self._agent_resolver
+        last = self._last_seen(pane_id, info["pid"])
+        agent, tool = (last.agent, last.tool) if last is not None else (None, None)  # kept when unreadable
         if resolver is not None:
             try:
                 agent = resolver.agent_for(
                     info["pid"], info.get("session_name", ""),
                     info.get("window_index"), info.get("pane_index"),
                 )
-            except Exception:  # an agent that cannot be read never costs the pane
-                agent = None
+            except Exception:  # an agent that cannot be read costs neither the pane nor what was known of it
+                pass
             try:
                 tool = resolver.tool_for(info.get("session_name", ""), info.get("window_index"), info.get("pane_index"))
             except Exception:
-                tool = None
+                pass
         return TerminalContext(
             pid=info["pid"],
             cwd=info["cwd"],
@@ -294,15 +318,19 @@ class ContextEngine:
             return None
 
     def collect_terminal_snapshot(self) -> list[TerminalContext]:
-        """Collect current state of all tmux panes (parallel per-pane)."""
+        """Every pane tmux lists, its details read in parallel.
+
+        One ``list-panes`` gives each pane's address, so a pane whose details are late or unreadable is
+        still in the snapshot (``_unread_pane``)."""
         try:
             result = subprocess.run(
-                ["tmux", "list-panes", "-a", "-F", "#{pane_id}"],
+                ["tmux", "list-panes", "-a", "-F", "#{pane_id}|" + _PANE_INFO_FORMAT],
                 capture_output=True,
                 text=True,
                 timeout=5,
             )
-            pane_ids = [p.strip() for p in result.stdout.splitlines() if p.strip()]
+            listed = [line.strip().partition("|") for line in result.stdout.splitlines() if line.strip()]
+            panes = {pane_id: self._parse_pane_info(rest) for pane_id, _, rest in listed}
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
@@ -311,34 +339,29 @@ class ContextEngine:
         # created. `ThreadPoolExecutor(max_workers=0)` raises ValueError, so
         # without this guard "no sessions yet" crashed the whole collection and
         # took `tide context` and the daemon poll down with it.
-        if not pane_ids:
+        if not panes:
             return []
 
         captured_at = datetime.now(timezone.utc).isoformat()
-        terminals: list[TerminalContext] = []
         self._agent_resolver = self._build_agent_resolver()
 
-        with ThreadPoolExecutor(max_workers=min(len(pane_ids), 64)) as pool:
-            futures = {pool.submit(self._collect_pane, pid, captured_at): pid for pid in pane_ids}
-            try:
-                for future in as_completed(futures, timeout=12):
-                    try:
-                        tc = future.result()
-                        if tc is not None:
-                            terminals.append(tc)
-                    except Exception:
-                        pass
-            except TimeoutError:
-                # Return whatever completed within the deadline rather than blocking forever.
-                for future, _pid in futures.items():
-                    if future.done():
-                        try:
-                            tc = future.result()
-                            if tc is not None and tc not in terminals:
-                                terminals.append(tc)
-                        except Exception:
-                            pass
-
+        pool = ThreadPoolExecutor(max_workers=min(len(panes), 64))
+        try:
+            futures = {pane_id: pool.submit(self._collect_pane, pane_id, captured_at, info)
+                       for pane_id, info in panes.items()}
+            wait(futures.values(), timeout=COLLECT_DEADLINE_SECONDS)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)  # a late pane ends on its own commands' timeouts
+        terminals: list[TerminalContext] = []
+        for pane_id, future in futures.items():
+            terminal = None
+            if future.done() and not future.cancelled() and future.exception() is None:
+                terminal = future.result()
+            info = panes[pane_id]
+            if terminal is None and info is not None:
+                terminal = self._unread_pane(pane_id, info, captured_at)
+            if terminal is not None:
+                terminals.append(terminal)
         return terminals
 
     def collect_desktop_snapshot(self) -> list[WindowEvent]:

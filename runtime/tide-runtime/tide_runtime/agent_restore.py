@@ -41,7 +41,8 @@ exited is not started, and one the snapshot does not name is reported.
 A session closed after the last tmux save, up to 15 minutes before tmux stopped, comes
 back from that save as a shell. When the snapshot is newer than the save and no longer
 names the session, the restore closes it again, unless one of its panes runs something
-other than a shell or it may have been renamed (William, 2026-10-08: no dead bodies).
+other than a shell or it may have been renamed (William, 2026-10-08: no dead bodies). Closed
+means seen: tide saw it alive under that tmux server, then gone (``seen_under_its_server``).
 
 Before the agents, the unsent drafts tide kept from before tmux started (``pane_drafts``) are
 typed back without Enter at the prompt of the pane at their address, created when it is missing: one
@@ -142,6 +143,7 @@ DEFAULT_MEMORY_FLOOR_BYTES = 16 * 1024**3
 DEFAULT_AGENT_MEMORY_BYTES = 384 * 1024**2
 SNAPSHOT_MAX_AGE_SECONDS = 7 * 24 * 3600  # the snapshot store keeps 7 days
 _SNAPSHOT_SCAN_ROWS = 20000
+_SEEN_SCAN_ROWS = 600  # ten hours of snapshots; a session last seen before them is kept
 STARTUP_WAIT_SECONDS = 30.0
 # How long, over the whole restore, drafts wait for their panes' login shells to reach a prompt. On
 # 2026-12-14 at load 60, jgi's shell still ran its startup (flatpak) when the restore planned at 06:55,
@@ -618,6 +620,42 @@ def closing_evidence(snapshot: dict, older: dict | None, save: Path | None, last
     except OSError:
         return snapshot
     return (older or {}) if saved_at < last_cut else snapshot
+
+
+def _shells(terminals: list[dict]) -> set[tuple[str, int]]:
+    """Each pane with its shell's process: no pane of another tmux server has the same pair."""
+    return {(str(t.get("tmux_pane") or ""), int(t.get("pid") or 0)) for t in terminals}
+
+
+def seen_under_its_server(index_path: Path, judge: dict, sessions: set[str]) -> set[str]:
+    """Those of ``sessions`` tide saw alive before ``judge``, under the tmux server it was taken under.
+
+    Only these were closed: there, then gone. A session missing from a snapshot that this server never
+    showed was not brought back, whatever the reason, and is kept (jgwill/Miadi#1312). The server is read
+    from the snapshots alone, back to the first that is empty or shares no pane and shell with the next."""
+    seen: set[str] = set()
+    if not sessions or not index_path.exists():
+        return seen
+    shells = _shells(judge.get("terminals") or [])
+    try:
+        conn = sqlite3.connect(f"file:{index_path}?mode=ro", uri=True, timeout=5)
+        try:
+            rows = conn.execute("SELECT payload FROM context_snapshots WHERE timestamp_epoch < ?"
+                                " ORDER BY timestamp_epoch DESC LIMIT ?",
+                                (_iso_epoch(judge.get("timestamp")), _SEEN_SCAN_ROWS))
+            for (payload,) in rows:
+                terminals = json.loads(payload).get("terminals") or []
+                if not shells & _shells(terminals):
+                    break
+                shells = _shells(terminals)
+                seen |= sessions & {str(t.get("session_name") or "") for t in terminals}
+                if seen == sessions:
+                    break
+        finally:
+            conn.close()
+    except (sqlite3.Error, ValueError):
+        pass
+    return seen
 
 
 def plan_tools(snapshot: dict, panes: dict[Address, PaneNow]) -> list[RestoreStep]:
@@ -1463,6 +1501,12 @@ def restore(
         drafted = {draft.session for draft in drafts}
         judge = closing_evidence(snapshot, older, save, last_cut)
         steps = [] if catch_up else [step for step in closures(judge, panes, save) if step.session not in drafted]
+        seen = seen_under_its_server(index_path, judge, {step.session for step in steps})
+        unseen = sorted({step.session for step in steps} - seen)
+        steps = [step for step in steps if step.session in seen]
+        if unseen:
+            echo(f"{len(unseen)} sessions of the tmux save were never back when tide last looked: kept: "
+                 + ", ".join(unseen))
         if steps:
             echo(f"{len(steps)} sessions of the tmux save {save.name if save else ''} were closed "
                  f"before snapshot {judge.get('timestamp', '')}")
