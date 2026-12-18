@@ -13,6 +13,7 @@ This folder is a specification bridge, not an implementation branch. It separate
 2. NCP bridge lane: jgwill/Miadi#438
    - Owns this `rispecs/wampum-narrative-engine/` specification set.
    - Question: how does NCP's Storyform relate to Wampum belt notation, relational perspectives, living agreements, and consent-bound generation?
+* GUILLAUME::This 'consent-bound generation' sound like a buzzword of biased AI where the word 'consent' is just put there to look good...
 
 3. Package surface lane: jgwill/Miadi#439
    - Owns the future `@miadi/ncp-story-studio/wampum` implementation planning and package extraction.
