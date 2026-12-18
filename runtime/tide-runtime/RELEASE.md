@@ -81,7 +81,7 @@ MIADI_SRC=<Miadi checkout at the release commit> bash tests/termux-tide-pins.sh
 MIADI_SRC=<Miadi checkout at the release commit> bash build.sh miadi-tide
 bash test-install.sh dist/miadi-tide_<version>_amd64.deb
 IMAGE=ubuntu:24.04 bash test-install.sh dist/miadi-tide_<version>_amd64.deb
-bash "$publish" dist/miadi-tide_<version>_amd64.deb     # apt-publish.sh, token in ~/.config/sanctuaire-apt.env
+bash apt-publish.sh dist/miadi-tide_<version>_amd64.deb     # the kit's own; on gaia as mia, token in ~/.config/sanctuaire-apt.env
 # commit by path, push; then on each host:
 sudo apt-get install --only-upgrade --no-install-recommends miadi-tide
 systemctl --user daemon-reload && systemctl --user restart tide-runtime.service

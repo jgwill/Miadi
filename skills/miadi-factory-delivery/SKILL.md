@@ -57,7 +57,7 @@ The hosts run ironsilk from the `miadi-tide` package (jgwill/miadi-orchestration
 1. Publish ironsilk to PyPI (`runtime/tide-runtime/RELEASE.md`, upload as jgi).
 2. A new `miadi-tide` in the kit: `Version:` in `DEBIAN/control` and the Termux pin, then
    `MIADI_SRC=<checkout at the release commit> bash build.sh miadi-tide`, `test-install.sh` on
-   22.04 and 24.04, `apt-publish.sh`, commit by path, push.
+   22.04 and 24.04, the kit's `packages/miadi/deb/apt-publish.sh`, commit by path, push.
 3. `sudo apt-get install --only-upgrade miadi-tide`, `systemctl --user daemon-reload`, restart
    `tide-runtime.service`, and read `tide doctor --require-daemon`: `user_service ok packaged …`
    and `READY package=<version>`.
