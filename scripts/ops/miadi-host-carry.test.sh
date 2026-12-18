@@ -43,6 +43,9 @@ mkdir $W/near $W/big; echo n > $W/near/n; fallocate -l 300M $W/big/b
 far(){ env MIADI_CARRY_SSH=$W/ssh MIADI_CARRY_REMOTE=far:$W/far MIADI_CARRY_WATCH=$W/watch "$@"; }
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/10.log 2>&1; rc=$?
 ok "a daily run ends complete, with copy rows and facts on the far host and near rows here only" "[ $rc = 0 ] && [ \"\$(cat $W/far/root$W/src/.env)\" = s ] && [ -s $W/far/facts/host.json ] && [ ! -e $W/far/root$W/near ] && [ -e $W/dest/root$W/near/n ] && [ -s $W/watch/complete ]"
+ok "the far host's files are compared by checksum" "grep -qE '[1-9][0-9]* files picked at random are identical' $W/10.log"
+X=$W/far/root$W/src/.env; cp -p $X $W/good; printf 'Z\n' > $X; touch -r $W/good $X
+far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/14.log 2>&1; rc=$?; ok "a far file that decayed with its size and date unchanged is found and named" "[ $rc = 1 ] && grep -q 'DIFFERS on far: root$W/src/.env' $W/14.log"; cp -p $W/good $X
 far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "the same day again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
 sed -i 's/"finished": "20/"finished": "19/' $W/dest/state/near.json; sed 's#^near\tnear\t.*#gone\tnear\t/nope\t-\tnot here#' $W/d.tsv > $W/g.tsv; rm $W/watch/complete
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/g.tsv $T daily --if-due > $W/12.log 2>&1; rc=$?; ok "a failed row makes the day incomplete, named, and the later stages still run" "[ $rc = 1 ] && grep -q 'look at gone' $W/watch/last && grep -q 'in the manifest' $W/12.log && [ ! -e $W/watch/complete ]"

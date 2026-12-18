@@ -22,7 +22,8 @@ destination is written here. Standard library only: `check` has to run on a mach
   coverage                 every path the running services, containers, crontabs and env files name
                            must be in the manifest; exits 1 and lists the ones that are not
   offhost                  send the `copy` rows and the facts to $REMOTE; `near` rows stay on $DEST's
-                           disk. A row that does not fit there is named and left out, the others go
+                           disk. A row that does not fit there is named and left out, the others go.
+                           Then compares 200 files picked at random by checksum
   check [--root DIR]       compare a machine (default: this one) with the manifest and the facts;
                            exits 1 when something the factory needs is missing
   status                   when each row was last carried, and how large it is
@@ -45,8 +46,10 @@ A live SQLite database is snapshotted with SQLite's own backup call instead of b
 import argparse
 import datetime
 import fcntl
+import hashlib
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -91,6 +94,7 @@ RESERVE_GB = int(SET.get("MIADI_CARRY_RESERVE_GB", "20"))
 KEEP_DAYS = int(SET.get("MIADI_CARRY_KEEP_DAYS", "21"))
 WATCH = os.environ.get("MIADI_CARRY_WATCH", "/var/lib/miadi-host-carry")
 SSH = os.environ.get("MIADI_CARRY_SSH", "").split()   # the fixture test's stand-in for the far host
+SAMPLE = 200    # files compared by checksum with the far host after each send
 SMALL = 2**28   # a row that grows by less than this is sent even when the far disk is near its reserve
 
 # Rebuilt by an install or a build on any host, wherever they are found.
@@ -563,6 +567,31 @@ def cmd_coverage(_args):
 
 # ── offhost ──────────────────────────────────────────────────────────────────────────────────────
 
+def sample(parts, count):
+    """`count` files picked evenly among all those under the parts, as sha256sum lines."""
+    picked, seen = [], 0
+    for part in parts:
+        base, _, name = part.partition("/./")
+        for folder, _dirs, files in os.walk(os.path.join(base, name)):
+            for file in files:
+                path = os.path.join(folder, file)
+                if os.path.islink(path) or not os.path.isfile(path) or "\n" in path or "\\" in path:
+                    continue
+                seen += 1
+                if len(picked) < count:
+                    picked.append(path)
+                elif random.randrange(seen) < count:
+                    picked[random.randrange(count)] = path
+    lines = []
+    for path in picked:
+        digest = hashlib.sha256()
+        with open(path, "rb") as handle:
+            for block in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(block)
+        lines.append(f"{digest.hexdigest()}  {os.path.relpath(path, DEST)}\n")
+    return lines
+
+
 def cmd_offhost(_args):
     need_root()
     if not re.fullmatch(r"[\w.@-]+:/[\w./-]+", REMOTE):
@@ -591,7 +620,7 @@ def cmd_offhost(_args):
     far(f"sudo -n mkdir -p '{folder}' && sudo -n chown root:root '{folder}' && sudo -n chmod 0700 '{folder}' && echo 0")
     base = ["nice", "-n19", "rsync", "-aHAXR", "--numeric-ids", "--delete", "--partial-dir=.rsync-partial",
             "-e", " ".join(ssh), "--rsync-path=sudo -n rsync"]
-    left_out = []
+    left_out, sent = [], []
     for name, part in parts:
         if not os.path.lexists(part):
             continue
@@ -616,12 +645,27 @@ def cmd_offhost(_args):
             left_out.append(name)
             continue
         log(f"sent {name}")
+        sent.append(part)
     far(f"sudo -n sync -f '{folder}' && echo 0")
+    # rsync trusts size and date. A few files are read whole on both sides each day, so a copy that
+    # decays on the far disk is found while the good one still exists.
+    lines = sample([part for part in sent if "/./root/" in part], SAMPLE)
+    inside = f"cd {shlex.quote(folder)} && sha256sum -c --quiet - 2>&1"
+    read = run(ssh + [host, f"sudo -n sh -c {shlex.quote(inside)}"], input="".join(lines), errors="surrogateescape")
+    differ = [line.rsplit(":", 1)[0] for line in read.stdout.splitlines() if ": FAILED" in line]
+    if read.returncode == 0:
+        log(f"{len(lines)} files picked at random are identical on {host}")
+    elif not differ:
+        die(f"the files on {host} could not be compared: {(read.stdout + read.stderr).strip()[-300:]}")
+    for name in differ:
+        log(f"DIFFERS on {host}: {name}")
     write_durable(os.path.join(DEST, "state", "_offhost.json"), json.dumps(
-        {"result": "partial" if left_out else "ok", "remote": REMOTE, "left_out": left_out,
+        {"result": "partial" if left_out or differ else "ok", "remote": REMOTE, "left_out": left_out,
+         "compared": len(lines), "differ": differ,
          "finished": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, indent=1))
-    log("offhost done" + (f", without {', '.join(left_out)}" if left_out else ""))
-    return 1 if left_out else 0
+    log("offhost done" + (f", without {', '.join(left_out)}" if left_out else "")
+        + (f", {len(differ)} of {len(lines)} compared files differ" if differ else ""))
+    return 1 if left_out or differ else 0
 
 
 # ── the daily run ────────────────────────────────────────────────────────────────────────────────
@@ -773,8 +817,9 @@ def cmd_status(_args):
     try:
         far = json.load(open(os.path.join(DEST, "state", "_offhost.json")))
         print(f"last sent to {far['remote']}: {far['finished']}" +
-              (f", WITHOUT {', '.join(far['left_out'])}" if far.get("left_out") else ""))
-        stale += bool(far.get("left_out"))
+              (f", WITHOUT {', '.join(far['left_out'])}" if far.get("left_out") else "") +
+              f", {far.get('compared', 0)} files compared, {len(far.get('differ', []))} differ")
+        stale += far["result"] != "ok"
     except (OSError, ValueError):
         print("never sent off this host")
         stale += 1

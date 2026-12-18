@@ -32,7 +32,7 @@ those copies are now frozen provenance. **Make changes here.**
 
 | Command (with sudo) | What it answers |
 |---|---|
-| `daily` | what the timer runs: copy, send to the second host, look for anything uncovered. Twenty minutes after a boot it runs again if the day's copy is not complete |
+| `daily` | what the timer runs: copy, send to the second host, compare 200 random files there by checksum, look for anything uncovered. Twenty minutes after a boot it runs again if the day's copy is not complete |
 | `status` | how old each copy is |
 | `coverage` | does anything running here live in a place the manifest does not know |
 | `check` | does this computer have what the factory needs |
