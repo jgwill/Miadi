@@ -1,5 +1,5 @@
 [Unit]
-Description=Carry what the Miadi factory needs to the external disk, then to the far host
+Description=Carry what the Miadi factory needs to the external disk and to the far host
 Documentation=https://github.com/jgwill/Miadi/issues/861
 Documentation=file:///usr/local/lib/miadi-host-carry/MOVE-THE-FACTORY.md
 After=network-online.target docker.service
@@ -7,12 +7,9 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/lib/miadi-host-carry/miadi-host-carry.py carry
-# Sent even when one row failed above: the others still belong on the far host.
-ExecStopPost=/usr/local/lib/miadi-host-carry/miadi-host-carry.py offhost
-# Last, so its list of uncovered paths ends the journal of the run.
-ExecStopPost=/usr/local/lib/miadi-host-carry/miadi-host-carry.py coverage
+# One command for the whole day, so every stage runs even when an earlier one fails, and the exit
+# code and /var/lib/miadi-host-carry/last speak for all of them.
+ExecStart=/usr/local/lib/miadi-host-carry/miadi-host-carry.py daily --if-due
 Nice=19
 IOSchedulingClass=idle
-TimeoutStartSec=10h
-TimeoutStopSec=10h
+TimeoutStartSec=20h

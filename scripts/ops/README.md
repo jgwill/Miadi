@@ -32,10 +32,13 @@ those copies are now frozen provenance. **Make changes here.**
 
 | Command (with sudo) | What it answers |
 |---|---|
+| `daily` | what the timer runs: copy, send to the second host, look for anything uncovered. Twenty minutes after a boot it runs again if the day's copy is not complete |
 | `status` | how old each copy is |
 | `coverage` | does anything running here live in a place the manifest does not know |
 | `check` | does this computer have what the factory needs |
 | `install --from /home/mia/workspace/factory/gaia-migration` | puts a changed script, manifest or guide in service |
+
+After two days without a complete run, every new terminal on the host says so and why (`etc/miadi-host-carry.profile.sh`).
 
 Guide: `factory/gaia-migration/MOVE-THE-FACTORY.md` in miadisabelle/workspace (jgwill/Miadi#861). Test: `sudo scripts/ops/miadi-host-carry.test.sh`.
 

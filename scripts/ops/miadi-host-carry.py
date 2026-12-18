@@ -12,12 +12,17 @@ replaceable first. Tab separated: id, kind, path, excludes (comma separated, rel
 (MOVE-THE-FACTORY.md) are kept in a private one, in a folder given to `install --from`, and no
 destination is written here. Standard library only: `check` has to run on a machine that has nothing yet.
 
-  carry [--only ID]...     mirror each `copy` and `near` row into $DEST/root/<path>, then write the facts
+  daily [--if-due]         what the timer runs: carry the `copy` rows, offhost, carry the `near` rows,
+                           coverage. Each stage runs even when one before it failed. With --if-due it
+                           ends at once when today's run is complete. /var/lib/miadi-host-carry/last
+                           says what went wrong, and a new terminal shows it after two days
+  carry [--only ID]... [--kind copy|near]
+                           mirror the rows into $DEST/root/<path>, then write the facts
   facts                    packages, units, users, images, routes and checkouts, into $DEST/facts
   coverage                 every path the running services, containers, crontabs and env files name
                            must be in the manifest; exits 1 and lists the ones that are not
   offhost                  send the `copy` rows and the facts to $REMOTE; `near` rows stay on $DEST's
-                           disk (refuses when the far disk would run short)
+                           disk. A row that does not fit there is named and left out, the others go
   check [--root DIR]       compare a machine (default: this one) with the manifest and the facts;
                            exits 1 when something the factory needs is missing
   status                   when each row was last carried, and how large it is
@@ -43,6 +48,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -83,6 +89,9 @@ REMOTE = SET.get("MIADI_CARRY_REMOTE", "")
 REMOTE_USER = SET.get("MIADI_CARRY_REMOTE_USER", "root")
 RESERVE_GB = int(SET.get("MIADI_CARRY_RESERVE_GB", "20"))
 KEEP_DAYS = int(SET.get("MIADI_CARRY_KEEP_DAYS", "21"))
+WATCH = os.environ.get("MIADI_CARRY_WATCH", "/var/lib/miadi-host-carry")
+SSH = os.environ.get("MIADI_CARRY_SSH", "").split()   # the fixture test's stand-in for the far host
+SMALL = 2**28   # a row that grows by less than this is sent even when the far disk is near its reserve
 
 # Rebuilt by an install or a build on any host, wherever they are found.
 REBUILT = ["node_modules/", ".next/", ".next-*/", ".next.prev/", ".turbo/", "__pycache__/", ".venv/",
@@ -174,6 +183,10 @@ def live_databases(row):
     return found
 
 
+def octet_length(value):
+    return None if value is None else len(value if isinstance(value, bytes) else str(value).encode())
+
+
 def snapshot(source, target, scratch):
     """Copy a live database through SQLite. Same two cases as miadi-data-backup.sh: an idle WAL
     database is read from a private copy, because opening it in place leaves files beside it."""
@@ -189,6 +202,8 @@ def snapshot(source, target, scratch):
             reader = sqlite3.connect(os.path.join(work, "db"), timeout=60)
         writer = sqlite3.connect(fresh)
         reader.backup(writer)
+        # A database made by a newer SQLite may check itself with a function this one lacks (3.43).
+        writer.create_function("octet_length", 1, octet_length, deterministic=True)
         verdict = writer.execute("pragma quick_check").fetchone()[0]
         writer.close()
         reader.close()
@@ -210,6 +225,9 @@ def carry_row(row, stamp, lock_free_scratch):
     source, started = row["path"], time.time()
     if not os.path.lexists(source):
         return {"result": "missing", "detail": f"{source} is not on this host; the earlier copy is kept"}
+    mirror = os.path.join(DEST, "root") + source
+    if os.path.isdir(source) and not os.listdir(source) and os.path.isdir(mirror) and os.listdir(mirror):
+        return {"result": "missing", "detail": f"{source} is empty, as when its disk is not mounted; the earlier copy is kept"}
     databases = live_databases(row) if os.path.isdir(source) else []
     rules = [f"- {source}/{name.lstrip('/')}" for name in row["excludes"]]
     for path in databases:
@@ -281,20 +299,30 @@ def take_lock():
         die(f"the disk that should hold {DEST} is not mounted")
     os.makedirs(DEST, mode=0o700, exist_ok=True)
     handle = open(os.path.join(DEST, ".lock"), "w")
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        die("another run holds the lock")
-    return handle
+    limit = time.time() + (12 * 3600 if os.environ.get("MIADI_CARRY_WAIT") else 0)
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except BlockingIOError:
+            if time.time() >= limit:
+                die("another run holds the lock")
+            time.sleep(10)
 
 
 def cmd_carry(args):
     need_root()
     _lock = take_lock()
-    rows = [row for row in manifest() if row["kind"] != "skip" and (not args.only or row["id"] in args.only)]
+    rows = [row for row in manifest() if row["kind"] != "skip" and (not args.only or row["id"] in args.only)
+            and args.kind in (None, row["kind"])]
     if not rows:
+        if args.kind and not args.only:
+            return 0
         die("no such id in the manifest", 2)
     stamp = datetime.datetime.now().strftime("%y%m%d%H%M%S")
+    for name in os.listdir(DEST):   # left by a run that a reset cut short; this one holds the lock
+        if name.startswith(".scratch."):
+            shutil.rmtree(os.path.join(DEST, name), ignore_errors=True)
     scratch = tempfile.mkdtemp(prefix=".scratch.", dir=DEST)
     bad = []
     try:
@@ -327,7 +355,7 @@ def cmd_carry(args):
         if re.fullmatch(r"\d{12}", name) and os.path.getmtime(os.path.join(folder, name)) < limit:
             log(f"pruning replaced/{name}, older than {KEEP_DAYS} days")
             shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
-    if not args.only:
+    if not args.only and args.kind != "near":
         cmd_facts(args)
     log(f"carry done: {len(rows) - len(bad)} of {len(rows)} rows" + (f", look at {', '.join(bad)}" if bad else ""))
     return 1 if bad else 0
@@ -541,37 +569,99 @@ def cmd_offhost(_args):
         die("MIADI_CARRY_REMOTE is not set: sudo miadi-config set MIADI_CARRY_REMOTE user@host:/folder", 2)
     _lock = take_lock()
     host, _, folder = REMOTE.partition(":")
-    ssh = ["sudo", "-n", "-u", REMOTE_USER, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
-           "-o", "ServerAliveInterval=15"]
-    # Row by row, in manifest order, so an interrupted run has already sent what is hardest to replace.
-    parts = [f"{DEST}/./root{row['path']}" for row in manifest() if row["kind"] == "copy"]
-    parts += [f"{DEST}/./{name}" for name in ("facts", "state", "miadi-host-carry.py") + PRIVATE]
-    parts = [part for part in parts if os.path.lexists(part)]
-    ready = run(ssh + [host, f"sudo -n mkdir -p '{folder}' && sudo -n chown root:root '{folder}' && "
-                             f"sudo -n chmod 0700 '{folder}' && df -B1 --output=avail '{folder}' | tail -1 && "
-                             f"sudo -n du -sxB1 '{folder}' | cut -f1"])
-    numbers = ready.stdout.split()
-    if ready.returncode or len(numbers) != 2:
-        die(f"{host} did not answer as expected: {ready.stderr.strip()[-300:]}")
-    free, there = map(int, numbers)
-    here = int(out(["du", "-sxcB1"] + parts, timeout=7200).splitlines()[-1].split()[0])
-    if here - there > free - RESERVE_GB * 2**30:
-        die(f"{host} has {free / 2**30:.0f} GiB free; this needs {(here - there) / 2**30:.0f} more and leaves "
-            f"{RESERVE_GB} free by rule. Nothing sent")
-    log(f"sending to {REMOTE}: {here / 2**30:.1f} GiB here, {there / 2**30:.1f} there, {free / 2**30:.0f} free")
+    ssh = SSH or ["sudo", "-n", "-u", REMOTE_USER, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
+                  "-o", "ServerAliveInterval=15"]
+
+    def far(command):
+        done = run(ssh + [host, command])
+        if done.returncode:
+            die(f"{host} did not answer as expected: {done.stderr.strip()[-300:]}")
+        return int((done.stdout.split() or ["0"])[-1])
+
+    def growth(part):
+        """Bytes this part would add there."""
+        name = part.split("/./", 1)[1]
+        there = far(f"sudo -n du -sxB1 {shlex.quote(folder + '/' + name)} 2>/dev/null | cut -f1")
+        return int(out(["du", "-sxB1", part], timeout=7200).split()[0]) - there
+
+    # Row by row, in manifest order: what is hardest to replace goes first, and a row that does not
+    # fit is left out by name without holding back the others.
+    parts = [(row["id"], f"{DEST}/./root{row['path']}") for row in manifest() if row["kind"] == "copy"]
+    parts += [(name, f"{DEST}/./{name}") for name in ("facts", "state", "miadi-host-carry.py") + PRIVATE]
+    far(f"sudo -n mkdir -p '{folder}' && sudo -n chown root:root '{folder}' && sudo -n chmod 0700 '{folder}' && echo 0")
     base = ["nice", "-n19", "rsync", "-aHAXR", "--numeric-ids", "--delete", "--partial-dir=.rsync-partial",
             "-e", " ".join(ssh), "--rsync-path=sudo -n rsync"]
-    for part in parts:
+    left_out = []
+    for name, part in parts:
+        if not os.path.lexists(part):
+            continue
+        free = far(f"df -B1 --output=avail '{folder}' | tail -1")
+        try:
+            size = json.load(open(os.path.join(DEST, "state", name + ".json")))["bytes"]
+        except (OSError, ValueError, KeyError):
+            size = 0 if name not in [row["id"] for row in manifest()] else free
+        # Sizes are read on both sides, which takes minutes, only when the whole row might not fit.
+        if size > free - RESERVE_GB * 2**30:
+            more = growth(part)
+            if more > SMALL and more > free - RESERVE_GB * 2**30:
+                log(f"{name}: NOT SENT, it needs {more / 2**30:.1f} GiB more on {host}, which has {free / 2**30:.0f} "
+                    f"free and keeps {RESERVE_GB}")
+                left_out.append(name)
+                continue
         done = run(base + [part, REMOTE + "/"])
+        if done.returncode in (10, 12, 30, 35, 255):
+            die(f"{name}: the connection to {host} was lost: {done.stderr.strip()[-300:]}")
         if done.returncode not in (0, 24):
-            die(f"{part}: rsync exit {done.returncode}: {done.stderr.strip()[-300:]}")
-        log(f"sent {part.split('/./', 1)[1]}")
-    run(ssh + [host, f"sudo -n sync -f '{folder}'"])
+            log(f"{name}: NOT SENT whole, rsync exit {done.returncode}: {done.stderr.strip()[-300:]}")
+            left_out.append(name)
+            continue
+        log(f"sent {name}")
+    far(f"sudo -n sync -f '{folder}' && echo 0")
     write_durable(os.path.join(DEST, "state", "_offhost.json"), json.dumps(
-        {"result": "ok", "remote": REMOTE, "bytes": here,
+        {"result": "partial" if left_out else "ok", "remote": REMOTE, "left_out": left_out,
          "finished": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, indent=1))
-    log("offhost done")
-    return 0
+    log("offhost done" + (f", without {', '.join(left_out)}" if left_out else ""))
+    return 1 if left_out else 0
+
+
+# ── the daily run ────────────────────────────────────────────────────────────────────────────────
+
+def today_is_done():
+    """Every carried row and the far host were finished since midnight."""
+    names = [row["id"] for row in manifest() if row["kind"] != "skip"] + ["_offhost"]
+    try:
+        return all(datetime.datetime.fromisoformat(json.load(open(os.path.join(DEST, "state", name + ".json")))["finished"])
+                   .astimezone().date() == datetime.date.today() for name in names)
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def cmd_daily(args):
+    need_root()
+    need_dest()
+    if args.if_due and today_is_done():
+        log("today's copy is complete already")
+        return 0
+    os.makedirs(WATCH, mode=0o755, exist_ok=True)
+    trouble = []
+    for stage in (["carry", "--kind", "copy"], ["offhost"], ["carry", "--kind", "near"], ["coverage"]):
+        last = ""
+        process = subprocess.Popen([sys.executable, os.path.abspath(__file__)] + stage, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, env=dict(os.environ, MIADI_CARRY_WAIT="1"))
+        for line in process.stdout:
+            print(line, end="", flush=True)
+            if line.strip() and (stage != ["coverage"] or not last):
+                last = line.strip()
+        if process.wait():
+            trouble.append(f"{' '.join(stage)}: {re.sub(r'^[0-9-]+ [0-9:]+ ', '', last)}")
+    # Read by etc/miadi-host-carry.profile.sh in every new terminal. Names of rows only, never a secret.
+    write_durable(os.path.join(WATCH, "last"), "\n".join(trouble) + "\n" if trouble else "complete\n",
+                  0o644)
+    if not trouble:
+        write_durable(os.path.join(WATCH, "complete"),
+                      datetime.datetime.now().astimezone().isoformat(timespec="seconds") + "\n", 0o644)
+    log("daily run " + ("complete" if not trouble else "INCOMPLETE: " + " | ".join(trouble)))
+    return 1 if trouble else 0
 
 
 # ── check and status ─────────────────────────────────────────────────────────────────────────────
@@ -645,10 +735,14 @@ def cmd_install(args):
     steps.append((os.path.abspath(__file__), f"{INSTALLED}/miadi-host-carry.py", "0755"))
     for name in ("miadi-host-carry.service", "miadi-host-carry.timer"):
         steps.append((os.path.join(HERE, "etc", name), f"{units}/{name}", "0644"))
+    steps.append((os.path.join(HERE, "etc/miadi-host-carry.profile.sh"), "/etc/profile.d/miadi-host-carry.sh", "0644"))
     for source, _target, _mode in steps:
         if not os.path.isfile(source):
             die(f"{source} is missing; nothing installed", 2)
     os.makedirs(INSTALLED, mode=0o755, exist_ok=True)
+    os.makedirs(WATCH, mode=0o755, exist_ok=True)
+    if not os.path.exists(os.path.join(WATCH, "complete")):   # the 48 hours of the notice start now
+        write_durable(os.path.join(WATCH, "complete"), "installed, no complete run yet\n", 0o644)
     commands = [["install", "-o", "root", "-g", "root", "-m", mode, source, target] for source, target, mode in steps]
     for command in commands + [["systemctl", "daemon-reload"], ["systemctl", "enable", "--now", "miadi-host-carry.timer"]]:
         done = run(command)
@@ -678,7 +772,9 @@ def cmd_status(_args):
     print(f"{total / 2**30:.1f} GiB carried")
     try:
         far = json.load(open(os.path.join(DEST, "state", "_offhost.json")))
-        print(f"last sent to {far['remote']}: {far['finished']}")
+        print(f"last sent to {far['remote']}: {far['finished']}" +
+              (f", WITHOUT {', '.join(far['left_out'])}" if far.get("left_out") else ""))
+        stale += bool(far.get("left_out"))
     except (OSError, ValueError):
         print("never sent off this host")
         stale += 1
@@ -688,7 +784,10 @@ def cmd_status(_args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("carry").add_argument("--only", action="append", default=[])
+    carry = commands.add_parser("carry")
+    carry.add_argument("--only", action="append", default=[])
+    carry.add_argument("--kind", choices=("copy", "near"))
+    commands.add_parser("daily").add_argument("--if-due", action="store_true")
     for name in ("facts", "coverage", "offhost", "status"):
         commands.add_parser(name)
     commands.add_parser("install").add_argument("--from", dest="source", required=True)

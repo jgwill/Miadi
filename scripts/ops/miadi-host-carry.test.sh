@@ -24,12 +24,34 @@ ok "database survives a second run" "[ -s '$D/odd [name]/live.db' ]"
 $T carry --only absent > $W/3.log 2>&1; rc=$?; ok "a missing source exits 1 and says so" "[ $rc = 1 ] && grep -q MISSING $W/3.log"
 $T check --root $W/dest/root > $W/4.log 2>&1; rc=$?; ok "check names the missing row, exits 1" "[ $rc = 1 ] && [ \$(grep -c ^MISSING $W/4.log) = 1 ]"
 grep -v absent $W/m.tsv > $W/m2.tsv; MIADI_CARRY_MANIFEST=$W/m2.tsv $T check --root $W/dest/root > /dev/null 2>&1; ok "check exits 0 when all is there" "[ $? = 0 ]"
-truncate -s0 $D/.env; $T carry --only one >/dev/null 2>&1; ok "a mirror file emptied by a reset is copied again" "[ \"\$(cat $D/.env)\" = s ]"
+mkdir $W/dest/.scratch.old; truncate -s0 $D/.env; $T carry --only one >/dev/null 2>&1; ok "a mirror file emptied by a reset is copied again" "[ \"\$(cat $D/.env)\" = s ]"
 mkdir -p $W/etc $W/disk/root/etc/miadi; echo "MIADI_CARRY_DEST=$W/from-etc" > $W/etc/miadi.env; echo "MIADI_CARRY_DEST=$W/from-disk" > $W/disk/root/etc/miadi/miadi.env; cp $T $W/disk/
+ok "what a cut run left behind is cleared" "[ ! -e $W/dest/.scratch.old ]"
 N=/no-such-disk.$$; mkdir $W/unplugged; echo "MIADI_CARRY_DEST=$N/copy" > $W/unplugged/miadi.env
 env -u MIADI_CARRY_DEST MIADI_ETC=$W/unplugged $T carry --only one > $W/6.log 2>&1; rc=$?; ok "a destination from miadi.env whose disk is not mounted is refused and not created" "[ $rc = 1 ] && grep -q 'is not mounted' $W/6.log && [ ! -e $N ]"
 ok "the settings read are miadi.env's" "[ \"\$(env -u MIADI_CARRY_DEST MIADI_ETC=$W/etc /usr/bin/python3 -B -c \"import importlib.util as u;s=u.spec_from_file_location('c','$T');m=u.module_from_spec(s);s.loader.exec_module(m);print(m.DEST)\")\" = $W/from-etc ]"
 ok "on a bare computer they come from the carried disk" "[ \"\$(env -u MIADI_CARRY_DEST MIADI_ETC=$W/none /usr/bin/python3 -B -c \"import importlib.util as u;s=u.spec_from_file_location('c','$W/disk/miadi-host-carry.py');m=u.module_from_spec(s);s.loader.exec_module(m);print(m.DEST)\")\" = $W/from-disk ]"
 env -u MIADI_CARRY_DEST MIADI_ETC=$W/none $T status > $W/5.log 2>&1; rc=$?; ok "with no setting anywhere it stops and names the variable" "[ $rc = 2 ] && grep -q 'miadi-config set MIADI_CARRY_DEST' $W/5.log"
+mkdir $W/hollow; echo v > $W/hollow/f; printf 'hollow\tcopy\t%s/hollow\t-\ta disk\n' $W > $W/h.tsv; MIADI_CARRY_MANIFEST=$W/h.tsv $T carry --only hollow >/dev/null 2>&1; rm $W/hollow/f
+MIADI_CARRY_MANIFEST=$W/h.tsv $T carry --only hollow > $W/7.log 2>&1; rc=$?; ok "a source emptied whole, as by an unmounted disk, keeps the earlier copy" "[ $rc = 1 ] && [ -s $W/dest/root$W/hollow/f ]"
+mkdir $W/newer; /usr/bin/python3 -c "import os,sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute('pragma journal_mode=wal');c.create_function('octet_length',1,lambda v:len(v),deterministic=True);c.execute('create table t(n text check(octet_length(n)<9))');c.execute('insert into t values(?)',('x',));c.commit();os._exit(0)" $W/newer/n.db
+printf 'newer\tcopy\t%s/newer\t-\ta newer SQLite\n' $W > $W/n.tsv; MIADI_CARRY_MANIFEST=$W/n.tsv $T carry --only newer > $W/8.log 2>&1; rc=$?; ok "a database that checks itself with octet_length is snapshotted" "[ $rc = 0 ] && grep -q '1 databases' $W/8.log"
+# The far host, played by a local folder: drops ssh's options and host name, and runs the command.
+printf '#!/bin/bash\nwhile [[ "$1" == -* ]]; do shift 2; done; shift; exec sh -c "$*"\n' > $W/ssh; chmod 755 $W/ssh
+mkdir $W/near $W/big; echo n > $W/near/n; fallocate -l 300M $W/big/b
+{ printf 'one\tcopy\t%s/src\tcache\tfixture\nnear\tnear\t%s/near\t-\tdisk only\n' $W $W; for d in a b g src srv home workspace opt etc usr/local var/lib root var/tmp; do printf 'x-%s\tskip\t/%s\t-\tnot in this test\n' ${d/\//-} $d; done; } > $W/d.tsv
+far(){ env MIADI_CARRY_SSH=$W/ssh MIADI_CARRY_REMOTE=far:$W/far MIADI_CARRY_WATCH=$W/watch "$@"; }
+far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/10.log 2>&1; rc=$?
+ok "a daily run ends complete, with copy rows and facts on the far host and near rows here only" "[ $rc = 0 ] && [ \"\$(cat $W/far/root$W/src/.env)\" = s ] && [ -s $W/far/facts/host.json ] && [ ! -e $W/far/root$W/near ] && [ -e $W/dest/root$W/near/n ] && [ -s $W/watch/complete ]"
+far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "the same day again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
+sed -i 's/"finished": "20/"finished": "19/' $W/dest/state/near.json; sed 's#^near\tnear\t.*#gone\tnear\t/nope\t-\tnot here#' $W/d.tsv > $W/g.tsv; rm $W/watch/complete
+far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/g.tsv $T daily --if-due > $W/12.log 2>&1; rc=$?; ok "a failed row makes the day incomplete, named, and the later stages still run" "[ $rc = 1 ] && grep -q 'look at gone' $W/watch/last && grep -q 'in the manifest' $W/12.log && [ ! -e $W/watch/complete ]"
+printf 'big\tcopy\t%s/big\t-\tlarge\none\tcopy\t%s/src\tcache\tfixture\n' $W $W > $W/b.tsv; echo newer > $W/src/link-target; export MIADI_CARRY_MANIFEST=$W/b.tsv; $T carry > /dev/null 2>&1
+far env MIADI_CARRY_RESERVE_GB=900000 $T offhost > $W/13.log 2>&1; rc=$?; ok "a row that does not fit is named and left out, the next one is sent" "[ $rc = 1 ] && grep -q 'big: NOT SENT' $W/13.log && [ ! -e $W/far/root$W/big ] && [ \"\$(cat $W/far/root$W/src/link-target)\" = newer ]"
+export MIADI_CARRY_MANIFEST=$W/m.tsv; P="$(dirname "$T")/etc/miadi-host-carry.profile.sh"
+mkdir $W/w; echo 'carry: look at gone' > $W/w/last; touch $W/w/complete; said(){ MIADI_CARRY_WATCH=$W/w script -qec "bash --norc --noprofile -ic '. $P'" /dev/null 2>/dev/null; }
+ok "a new terminal says nothing while the copy is recent" "[ -z \"\$(said | grep miadi:)\" ]"
+touch -d '3 days ago' $W/w/complete; ok "after two days it says so and why" "said | grep -q 'look at gone'"
+ok "a shell with no person in front of it stays silent" "[ -z \"\$(MIADI_CARRY_WATCH=$W/w bash -c '. $P' 2>&1)\" ]"
 printf 'bad line\n' > $W/bad.tsv; MIADI_CARRY_MANIFEST=$W/bad.tsv $T check --root / >/dev/null 2>&1; ok "a malformed manifest is refused" "[ $? = 2 ]"
 [ $bad = 0 ] || { tail -n 5 $W/*.log; }; exit $bad
