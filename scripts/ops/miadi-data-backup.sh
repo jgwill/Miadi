@@ -7,7 +7,7 @@
 # were a single copy on one NVMe partition, with no schedule and no restore path.
 #
 # Two copies, two timers (units in etc/):
-#   local    daily    archive into /g/miadi-backups, verified, newest 7 kept
+#   local    daily    archive into MIADI_BACKUP_DEST, verified, newest 7 kept
 #   offsite  weekly   newest verified archive into Dropbox via droxul, newest 4 kept
 #
 # Usage: miadi-data-backup.sh <command>
@@ -31,7 +31,11 @@
 # the original path and leaves out that database's -wal/-shm/-journal. A database
 # that cannot be snapshotted is archived raw and named in the run's .info.txt.
 #
-# Settings (environment): MIADI_BACKUP_SOURCES, MIADI_BACKUP_DEST, MIADI_BACKUP_REMOTE,
+# Settings. MIADI_BACKUP_DEST (a folder on another disk) and MIADI_BACKUP_REMOTE (a Dropbox
+# folder) are this host's own: sudo miadi-config set NAME VALUE. They are kept in
+# /etc/miadi/miadi.env, not here: this repository is public. A value in the environment
+# wins. `verify` and `restore` of an archive given by path need neither.
+# Others, with defaults below: MIADI_BACKUP_SOURCES, MIADI_BACKUP_DEST, MIADI_BACKUP_REMOTE,
 # MIADI_BACKUP_KEEP_LOCAL, MIADI_BACKUP_KEEP_REMOTE, MIADI_BACKUP_MAX_AGE_H,
 # MIADI_BACKUP_DROXUL, MIADI_BACKUP_PYTHON.
 #
@@ -43,11 +47,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 read -r -a SOURCES <<< "${MIADI_BACKUP_SOURCES:-/srv/miadi /srv/git /etc/miadi}"
-DEST="${MIADI_BACKUP_DEST:-/g/miadi-backups}"
+if command -v miadi-config >/dev/null 2>&1; then
+    : "${MIADI_BACKUP_DEST:=$(miadi-config get MIADI_BACKUP_DEST || true)}"
+    : "${MIADI_BACKUP_REMOTE:=$(miadi-config get MIADI_BACKUP_REMOTE || true)}"
+fi
+DEST="${MIADI_BACKUP_DEST:-}"
 NAMESPACE="${MIADI_BACKUP_NAMESPACE:-miadi-srv}"
 KEEP_LOCAL="${MIADI_BACKUP_KEEP_LOCAL:-7}"
 KEEP_REMOTE="${MIADI_BACKUP_KEEP_REMOTE:-4}"
-REMOTE="${MIADI_BACKUP_REMOTE:-${DROXUL_BACKUP_ROOT_GAIA:-/BackupsRoot/Gaia2607}/miadi-srv}"
+REMOTE="${MIADI_BACKUP_REMOTE:-}"
 MAX_AGE_H="${MIADI_BACKUP_MAX_AGE_H:-36}"
 PYTHON="${MIADI_BACKUP_PYTHON:-/usr/bin/python3}"
 RUNBOOK="$SCRIPT_DIR/DISASTER-RECOVERY.md"
@@ -61,6 +69,14 @@ DROXUL=""
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
+
+# need <NAME>... — stop when a setting of this host is absent.
+need() {
+    local name
+    for name in "$@"; do
+        [[ "${!name:-}" == /* ]] || die "$name is not set on this host: sudo miadi-config set $name /folder"
+    done
+}
 
 # record <job> key=value... — the last result of a job, read by `status` and by
 # agents. A successful result is also kept as <job>.ok, so a later failure does not
@@ -496,13 +512,14 @@ cmd_restore() {
     for src in "${SOURCES[@]}" /; do
         [[ "$target" != "$src" ]] || die "refusing to extract into $target itself; extract beside it (DISASTER-RECOVERY.md)"
     done
-    for src in "${SOURCES[@]}" "$DEST"; do
+    for src in "${SOURCES[@]}" ${DEST:+"$DEST"}; do
         [[ "$target/" != "$src/"* ]] || die "refusing to extract inside $src (it would be backed up or pruned)"
     done
     if [[ -e "$target" && -n "$(ls -A -- "$target")" ]]; then die "$target is not empty"; fi
 
     local archive=""
     if [[ "$want" == latest ]]; then
+        need MIADI_BACKUP_DEST
         archive=$(local_archives | tail -n1)
     elif [[ -f "$want" ]]; then
         archive=$(realpath -- "$want")
@@ -511,7 +528,8 @@ cmd_restore() {
     fi
 
     if [[ -z "$archive" ]]; then
-        # Not on /g, or /g is gone: fetch from Dropbox beside the target.
+        # Not on the local disk, or that disk is gone: fetch from Dropbox beside the target.
+        need MIADI_BACKUP_REMOTE
         DROXUL=$(droxul_bin)
         local name=${want##*/}
         [[ "$want" != latest ]] || name=$(remote_archives | tail -n1)
@@ -557,12 +575,12 @@ cmd_install() {
 (( KEEP_LOCAL >= 1 && KEEP_REMOTE >= 1 )) || die "KEEP_LOCAL and KEEP_REMOTE must be at least 1"
 
 case "${1:-}" in
-    local)   cmd_local ;;
-    offsite) cmd_offsite ;;
-    all)     cmd_local; cmd_offsite ;;
-    status)  shift; cmd_status "$@" ;;
+    local)   need MIADI_BACKUP_DEST; cmd_local ;;
+    offsite) need MIADI_BACKUP_DEST MIADI_BACKUP_REMOTE; cmd_offsite ;;
+    all)     need MIADI_BACKUP_DEST MIADI_BACKUP_REMOTE; cmd_local; cmd_offsite ;;
+    status)  need MIADI_BACKUP_DEST; shift; cmd_status "$@" ;;
     verify)  shift; cmd_verify "$@" ;;
-    reseal)  shift; cmd_reseal "$@" ;;
+    reseal)  need MIADI_BACKUP_DEST; shift; cmd_reseal "$@" ;;
     restore) shift; cmd_restore "$@" ;;
     install) cmd_install ;;
     -h|--help) sed -n '2,/^$/{s/^# \{0,1\}//;p}' "$0" ;;

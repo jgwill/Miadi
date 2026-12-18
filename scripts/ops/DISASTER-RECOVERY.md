@@ -4,14 +4,18 @@ Scope: `/srv/miadi`, `/srv/git` and `/etc/miadi` (the host's Miadi values) on ga
 Script: `scripts/ops/miadi-data-backup.sh`.
 
 This file also exists inside every archive (`_backup/DISASTER-RECOVERY.md`), beside
-the archives in `/g/miadi-backups/`, and in Dropbox at `/BackupsRoot/Gaia2607/miadi-srv/`.
+the archives in `$MIADI_BACKUP_DEST/`, and in Dropbox at `$MIADI_BACKUP_REMOTE/`.
+
+`MIADI_BACKUP_DEST` and `MIADI_BACKUP_REMOTE` are this host's values, in `/etc/miadi/miadi.env`
+(`miadi-config show MIADI_BACKUP_DEST MIADI_BACKUP_REMOTE`). A login shell has them. With gaia gone, they are in
+`factory/gaia-migration/MOVE-THE-FACTORY.md` of miadisabelle/workspace (private).
 
 ## What exists
 
 | copy | where | when | kept |
 |---|---|---|---|
-| local | `/g/miadi-backups/miadi-srv.<user>.<host>.<yymmddHHMM>.tar.gz` | daily 03:30, `miadi-data-backup.timer` | newest 7 |
-| offsite | Dropbox `/BackupsRoot/Gaia2607/miadi-srv/` | Sundays 04:30, `miadi-data-backup-offsite.timer` | newest 4 |
+| local | `$MIADI_BACKUP_DEST/miadi-srv.<user>.<host>.<yymmddHHMM>.tar.gz` | daily 03:30, `miadi-data-backup.timer` | newest 7 |
+| offsite | Dropbox `$MIADI_BACKUP_REMOTE/` | Sundays 04:30, `miadi-data-backup-offsite.timer` | newest 4 |
 
 Worst-case loss: 1 day of changes while `/g` survives, 7 days when only Dropbox does.
 
@@ -56,21 +60,21 @@ cd /a/src/Miadi/scripts/ops
 If the repository is gone too:
 
 ```bash
-ls -l /g/miadi-backups/
-droxul list /BackupsRoot/Gaia2607/miadi-srv
+ls -l $MIADI_BACKUP_DEST/
+droxul list $MIADI_BACKUP_REMOTE
 gh api repos/jgwill/Miadi/contents/scripts/ops/miadi-data-backup.sh --jq .content | base64 -d > miadi-data-backup.sh
 ```
 
 ## Step 2: verify it
 
 ```bash
-./miadi-data-backup.sh verify /g/miadi-backups/<archive>.tar.gz
+./miadi-data-backup.sh verify $MIADI_BACKUP_DEST/<archive>.tar.gz
 ```
 
 Without the script:
 
 ```bash
-cd /g/miadi-backups
+cd $MIADI_BACKUP_DEST
 sha256sum -c <archive>.tar.gz.sha256
 pigz -dc <archive>.tar.gz | tar -t | wc -l     # must equal members= in <archive>.tar.gz.info.txt
 ```
@@ -78,7 +82,7 @@ pigz -dc <archive>.tar.gz | tar -t | wc -l     # must equal members= in <archive
 ## Scenario A: one file or folder is deleted or damaged
 
 ```bash
-A=/g/miadi-backups/<archive>.tar.gz
+A=$MIADI_BACKUP_DEST/<archive>.tar.gz
 P=srv/miadi/episodes/miadi-chronicle/<episode-folder>      # path inside the archive, no leading /
 zgrep "$P" "$A.manifest.txt.gz" | head                     # confirm it is there
 mkdir -p /srv/tmp/restore-<yymmdd>
@@ -120,7 +124,7 @@ Show the diff to the human. Copy back what they confirm with `rsync -a` (as root
 Nothing needs restoring. Dropbox holds the offsite copies meanwhile. On the replacement disk:
 
 ```bash
-sudo mkdir -p /g/miadi-backups && sudo chown mia:bears /g/miadi-backups && sudo chmod 2750 /g/miadi-backups
+sudo mkdir -p $MIADI_BACKUP_DEST && sudo chown mia:bears $MIADI_BACKUP_DEST && sudo chmod 2750 $MIADI_BACKUP_DEST
 /a/src/Miadi/scripts/ops/miadi-data-backup.sh all
 ```
 
@@ -131,11 +135,11 @@ Use the second host's copy first (`factory/gaia-migration/MOVE-THE-FACTORY.md` i
 1. Clone the repository: `git clone git@github.com:jgwill/Miadi.git /a/src/Miadi`.
 2. As the user that holds the Dropbox token (`mia`), download the newest archive:
    ```bash
-   droxul list /BackupsRoot/Gaia2607/miadi-srv
+   droxul list $MIADI_BACKUP_REMOTE
    mkdir -p /srv/tmp/dl && cd /srv/tmp/dl
-   droxul download /BackupsRoot/Gaia2607/miadi-srv/<archive>.tar.gz
-   droxul download /BackupsRoot/Gaia2607/miadi-srv/<archive>.tar.gz.sha256
-   droxul download /BackupsRoot/Gaia2607/miadi-srv/<archive>.tar.gz.info.txt
+   droxul download $MIADI_BACKUP_REMOTE/<archive>.tar.gz
+   droxul download $MIADI_BACKUP_REMOTE/<archive>.tar.gz.sha256
+   droxul download $MIADI_BACKUP_REMOTE/<archive>.tar.gz.info.txt
    ```
 3. Verify and extract as root, so owners are kept:
    ```bash
@@ -154,7 +158,7 @@ Dropbox into `<dir>.download/`. Files then belong to `mia`.
 systemctl --user list-timers 'miadi-data-backup*'
 journalctl --user -u miadi-data-backup -n 50
 journalctl --user -u miadi-data-backup-offsite -n 50
-cat /g/miadi-backups/.state/local.last /g/miadi-backups/.state/offsite.last
+cat $MIADI_BACKUP_DEST/.state/local.last $MIADI_BACKUP_DEST/.state/offsite.last
 ```
 
 ## Schedule on a new host

@@ -24,11 +24,11 @@ those copies are now frozen provenance. **Make changes here.**
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
 | `miadi-doctor.mjs` | Security preflight: credential length/separation, `NEXT_PUBLIC_*` leaks, loopback bind, private stores outside view roots, env file modes, and the review annotator the service resolves (`plannotator-tui` with `--occurrence`, WARN otherwise). Names and lengths only, never values; exit 1 on FAIL (jgwill/Miadi#665) | ✗ | none |
-| `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `/g/miadi-backups` daily and Dropbox weekly; `status`, `verify`, `reseal`, `restore`. Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
+| `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `MIADI_BACKUP_DEST` daily and Dropbox weekly; `status`, `verify`, `reseal`, `restore`. Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
 
 ## Moving to another computer
 
-`miadi-host-carry.py` mirrors what the factory needs from this host (accounts, secrets, units, home folders, checkouts with unpushed work, `/srv`) to an external disk and a second host, daily at 04:20 (`miadi-host-carry.timer`, root). This repository is public, so the manifest, the destinations and the guide are in `factory/gaia-migration/` of miadisabelle/workspace (private), checked out at `/home/mia/workspace`.
+`miadi-host-carry.py` mirrors what the factory needs from this host (accounts, secrets, units, home folders, checkouts with unpushed work, `/srv`) to an external disk and a second host, daily at 04:20 (`miadi-host-carry.timer`, root). This repository is public, so the destinations are this host's `MIADI_CARRY_*` values in `/etc/miadi/miadi.env` (`sudo miadi-config set NAME VALUE`), which is carried with the rest, and the manifest and the guide are in `factory/gaia-migration/` of miadisabelle/workspace (private), checked out at `/home/mia/workspace`.
 
 | Command (with sudo) | What it answers |
 |---|---|

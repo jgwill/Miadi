@@ -25,5 +25,11 @@ $T carry --only absent > $W/3.log 2>&1; rc=$?; ok "a missing source exits 1 and 
 $T check --root $W/dest/root > $W/4.log 2>&1; rc=$?; ok "check names the missing row, exits 1" "[ $rc = 1 ] && [ \$(grep -c ^MISSING $W/4.log) = 1 ]"
 grep -v absent $W/m.tsv > $W/m2.tsv; MIADI_CARRY_MANIFEST=$W/m2.tsv $T check --root $W/dest/root > /dev/null 2>&1; ok "check exits 0 when all is there" "[ $? = 0 ]"
 truncate -s0 $D/.env; $T carry --only one >/dev/null 2>&1; ok "a mirror file emptied by a reset is copied again" "[ \"\$(cat $D/.env)\" = s ]"
+mkdir -p $W/etc $W/disk/root/etc/miadi; echo "MIADI_CARRY_DEST=$W/from-etc" > $W/etc/miadi.env; echo "MIADI_CARRY_DEST=$W/from-disk" > $W/disk/root/etc/miadi/miadi.env; cp $T $W/disk/
+N=/no-such-disk.$$; mkdir $W/unplugged; echo "MIADI_CARRY_DEST=$N/copy" > $W/unplugged/miadi.env
+env -u MIADI_CARRY_DEST MIADI_ETC=$W/unplugged $T carry --only one > $W/6.log 2>&1; rc=$?; ok "a destination from miadi.env whose disk is not mounted is refused and not created" "[ $rc = 1 ] && grep -q 'is not mounted' $W/6.log && [ ! -e $N ]"
+ok "the settings read are miadi.env's" "[ \"\$(env -u MIADI_CARRY_DEST MIADI_ETC=$W/etc /usr/bin/python3 -B -c \"import importlib.util as u;s=u.spec_from_file_location('c','$T');m=u.module_from_spec(s);s.loader.exec_module(m);print(m.DEST)\")\" = $W/from-etc ]"
+ok "on a bare computer they come from the carried disk" "[ \"\$(env -u MIADI_CARRY_DEST MIADI_ETC=$W/none /usr/bin/python3 -B -c \"import importlib.util as u;s=u.spec_from_file_location('c','$W/disk/miadi-host-carry.py');m=u.module_from_spec(s);s.loader.exec_module(m);print(m.DEST)\")\" = $W/from-disk ]"
+env -u MIADI_CARRY_DEST MIADI_ETC=$W/none $T status > $W/5.log 2>&1; rc=$?; ok "with no setting anywhere it stops and names the variable" "[ $rc = 2 ] && grep -q 'miadi-config set MIADI_CARRY_DEST' $W/5.log"
 printf 'bad line\n' > $W/bad.tsv; MIADI_CARRY_MANIFEST=$W/bad.tsv $T check --root / >/dev/null 2>&1; ok "a malformed manifest is refused" "[ $? = 2 ]"
 [ $bad = 0 ] || { tail -n 5 $W/*.log; }; exit $bad

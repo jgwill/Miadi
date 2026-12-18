@@ -8,9 +8,9 @@ identity, and until jgwill/Miadi#861 none of those had a second copy.
 What is carried is written in a manifest, miadi-host-carry.tsv, one row per path, smallest and least
 replaceable first. Tab separated: id, kind, path, excludes (comma separated, relative to the path, or
 -), why. Kinds: `copy` goes to the external disk and the far host, `near` to the external disk only,
-`skip` is left out on purpose. This repository is public, so the manifest, the far host's address
-(settings.env) and the guide to moving (MOVE-THE-FACTORY.md) are kept in a private one, in a folder
-given to `install --from`. Standard library only: `check` has to run on a machine that has nothing yet.
+`skip` is left out on purpose. This repository is public, so the manifest and the guide to moving
+(MOVE-THE-FACTORY.md) are kept in a private one, in a folder given to `install --from`, and no
+destination is written here. Standard library only: `check` has to run on a machine that has nothing yet.
 
   carry [--only ID]...     mirror each `copy` and `near` row into $DEST/root/<path>, then write the facts
   facts                    packages, units, users, images, routes and checkouts, into $DEST/facts
@@ -21,16 +21,17 @@ given to `install --from`. Standard library only: `check` has to run on a machin
   check [--root DIR]       compare a machine (default: this one) with the manifest and the facts;
                            exits 1 when something the factory needs is missing
   status                   when each row was last carried, and how large it is
-  install --from DIR       root-owned copy of this script and of DIR's three files in
+  install --from DIR       root-owned copy of this script and of DIR's two files in
                            /usr/local/lib/miadi-host-carry, and the daily timer. The timer runs as
                            root and a group can write in the checkout, so it never runs the
                            checkout's file. Run install again after changing any of them.
 
-Settings, from the environment or from settings.env beside the manifest: MIADI_CARRY_DEST,
-MIADI_CARRY_REMOTE (user@host:/folder), MIADI_CARRY_REMOTE_USER (the local account whose ssh key opens
-it), MIADI_CARRY_RESERVE_GB (free space always left on the far disk, 20), MIADI_CARRY_KEEP_DAYS (how
-long replaced and deleted files are kept, 21). MIADI_CARRY_MANIFEST names another manifest. Without it
-the manifest beside this file is read, then the installed one.
+Settings are this host's MIADI_* values, set with `sudo miadi-config set NAME VALUE` and kept in
+/etc/miadi/miadi.env: MIADI_CARRY_DEST, MIADI_CARRY_REMOTE (user@host:/folder), MIADI_CARRY_REMOTE_USER
+(the local account whose ssh key opens it), MIADI_CARRY_RESERVE_GB (free space always left on the far
+disk, 20), MIADI_CARRY_KEEP_DAYS (how long replaced and deleted files are kept, 21). A value in the
+environment wins. Run from the carried disk on a computer that has no miadi.env, this reads the copy on
+that disk. MIADI_CARRY_MANIFEST names another manifest than the one beside this file or the installed one.
 
 A file that changed or disappeared at the source is moved to $DEST/replaced/<run>/ and never simply
 overwritten: a reset can leave a source file empty, and the next run would otherwise copy the loss.
@@ -52,23 +53,27 @@ import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INSTALLED = "/usr/local/lib/miadi-host-carry"
-PRIVATE = ("miadi-host-carry.tsv", "settings.env", "MOVE-THE-FACTORY.md")
+PRIVATE = ("miadi-host-carry.tsv", "MOVE-THE-FACTORY.md")
 MANIFEST = os.environ.get("MIADI_CARRY_MANIFEST") or next(
     (path for path in (os.path.join(folder, PRIVATE[0]) for folder in (HERE, INSTALLED)) if os.path.exists(path)),
     os.path.join(HERE, PRIVATE[0]))
 
 
 def settings():
-    """settings.env beside the manifest, plain NAME=value lines. The environment wins."""
+    """The MIADI_CARRY_* lines of miadi.env: this host's, or the one lying on the carried disk."""
     found = {}
-    try:
-        with open(os.path.join(os.path.dirname(MANIFEST), PRIVATE[1])) as handle:
-            for line in handle:
-                name, mark, value = line.strip().partition("=")
-                if mark and name.startswith("MIADI_CARRY_"):
-                    found[name] = value
-    except OSError:
-        pass
+    for path in (os.path.join(os.environ.get("MIADI_ETC", "/etc/miadi"), "miadi.env"),
+                 os.path.join(HERE, "root/etc/miadi/miadi.env")):
+        try:
+            with open(path) as handle:
+                for line in handle:
+                    name, mark, value = line.strip().partition("=")
+                    if mark and name.startswith("MIADI_CARRY_"):
+                        found[name] = value.strip("\"'")
+        except OSError:
+            continue
+        if found:
+            break
     return {**found, **{k: v for k, v in os.environ.items() if k.startswith("MIADI_CARRY_")}}
 
 
@@ -262,12 +267,12 @@ def need_root():
 
 def need_dest():
     if not DEST.startswith("/"):
-        die(f"MIADI_CARRY_DEST is not set: give it in {os.path.dirname(MANIFEST)}/settings.env", 2)
+        die("MIADI_CARRY_DEST is not set: sudo miadi-config set MIADI_CARRY_DEST /folder", 2)
 
 
 def take_lock():
     need_dest()
-    # A destination written in settings.env is on a disk of its own. With that disk unplugged the
+    # The destination kept in miadi.env is on a disk of its own. With that disk unplugged the
     # folder would be created on the system disk and fill it.
     mount = DEST
     while not os.path.ismount(mount):
@@ -533,7 +538,7 @@ def cmd_coverage(_args):
 def cmd_offhost(_args):
     need_root()
     if not re.fullmatch(r"[\w.@-]+:/[\w./-]+", REMOTE):
-        die("MIADI_CARRY_REMOTE is not set as user@host:/folder", 2)
+        die("MIADI_CARRY_REMOTE is not set: sudo miadi-config set MIADI_CARRY_REMOTE user@host:/folder", 2)
     _lock = take_lock()
     host, _, folder = REMOTE.partition(":")
     ssh = ["sudo", "-n", "-u", REMOTE_USER, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
