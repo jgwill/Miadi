@@ -68,7 +68,11 @@ Each restore writes its state beside its log (``agents-<server start>.state.json
 worked from and, at its end, when it finished. A restore that finds the previous one unfinished, cut by a
 second crash, carries the agents of the snapshot that one worked from (``carry``). On 2026-12-04 gaia went
 down at 07:28 with 60 agents running and again at 07:36 while the restore typed drafts; the 07:37 restore
-read a snapshot with no agent and nothing came back all day. A completed pass also retains running
+read a snapshot with no agent and nothing came back all day. A server cut before its restore wrote that
+state leaves only restore-at-start.sh's marker (``unrecorded_restores``), and counts as unfinished too. What
+tide saw under an unfinished restore never shows that a session was closed: on 2026-12-17 gaia went down
+at 10:02, 75 s into a restore that had 4 of 21 sessions back, and the 10:21 restore closed the 17 others. The last
+snapshot from before the cut server is the one that judges (``closing_evidence``). A completed pass also retains running
 agents blocked by their panes, so a subsequent sparse snapshot cannot erase them (jgwill/Miadi#1276).
 ``tide agents restore --base-before`` catches up a missed restore by hand.
 """
@@ -319,6 +323,25 @@ def previous_restore(state_dir: Path, started: float, max_age: float = SNAPSHOT_
         if started - max_age <= server < started and (best is None or server > float(best["server_started"])):
             best = data
     return best
+
+
+def unrecorded_restores(state_dir: Path, started: float, after: float = 0.0,
+                        max_age: float = SNAPSHOT_MAX_AGE_SECONDS) -> list[float]:
+    """The starts, oldest first, of the tmux servers between ``after`` and ``started`` whose restore began and
+    never wrote its state: the machine went down while tmux-resurrect still made the sessions.
+
+    restore-at-start.sh leaves ``tmux-restore-<server start>.started`` before it calls tmux-resurrect; ``tide
+    agents restore`` writes the state once tmux-resurrect has finished."""
+    starts: list[float] = []
+    for path in (state_dir / "restore").glob("tmux-restore-*.started"):
+        try:
+            server = float(path.name.removeprefix("tmux-restore-").removesuffix(".started"))
+        except ValueError:
+            continue
+        if (max(after, started - max_age) < server < started
+                and not restore_state_path(state_dir, server).exists()):
+            starts.append(server)
+    return sorted(starts)
 
 
 def relaunched_since(log_dir: Path, since: float) -> dict[str, float]:
@@ -580,6 +603,21 @@ def closures(snapshot: dict, panes: dict[Address, PaneNow], save: Path | None) -
             step.action, step.reason = "skip", f"not in the snapshot, may be {', '.join(renamed)} renamed"
         steps.append(step)
     return steps
+
+
+def closing_evidence(snapshot: dict, older: dict | None, save: Path | None, last_cut: float) -> dict:
+    """The snapshot that can tell which sessions of ``save`` were closed.
+
+    A snapshot taken while a restore was still making the sessions names only those it had made. When the
+    server started at ``last_cut`` never finished its restore and ``save`` is from before it, the last
+    snapshot from before the cut judges, and without one nothing is judged closed."""
+    if not last_cut or save is None:
+        return snapshot
+    try:
+        saved_at = save.stat().st_mtime
+    except OSError:
+        return snapshot
+    return (older or {}) if saved_at < last_cut else snapshot
 
 
 def plan_tools(snapshot: dict, panes: dict[Address, PaneNow]) -> list[RestoreStep]:
@@ -1363,6 +1401,7 @@ def restore(
     base_at = _iso_epoch(snapshot.get("timestamp")) if snapshot else 0.0
     older: dict | None = None
     previous = previous_restore(state_dir, started)
+    last_cut = 0.0  # when the last tmux server that never finished its restore started
     if catch_up:
         older = snapshot_before(index_path, float(base_before))
         if older is None:
@@ -1370,8 +1409,16 @@ def restore(
     else:
         if previous and not previous.get("finished_at") and float(previous.get("base") or 0) > 0:
             older = snapshot_before(index_path, float(previous["base"]) + 1.0)
+            last_cut = float(previous["server_started"])
             echo(f"the restore of the tmux server started {_clock(float(previous['server_started']))} did not "
                  f"finish; the agents of the snapshot it worked from are carried into this one")
+        unrecorded = unrecorded_restores(state_dir, started, float(previous["server_started"]) if previous else 0.0)
+        if unrecorded:
+            last_cut = unrecorded[-1]
+            if older is None:
+                older = snapshot_before(index_path, unrecorded[0])
+            echo(f"the tmux server started {_clock(last_cut)} went down before its sessions were all back; "
+                 f"the last snapshot from before it says what ran and what was closed")
     carried: list[dict] = []
     if older is not None and (snapshot is None or _iso_epoch(older.get("timestamp")) < base_at):
         base_at = _iso_epoch(older.get("timestamp"))
@@ -1414,10 +1461,11 @@ def restore(
     else:
         save = resurrect_last_save()
         drafted = {draft.session for draft in drafts}
-        steps = [] if catch_up else [step for step in closures(snapshot, panes, save) if step.session not in drafted]
+        judge = closing_evidence(snapshot, older, save, last_cut)
+        steps = [] if catch_up else [step for step in closures(judge, panes, save) if step.session not in drafted]
         if steps:
             echo(f"{len(steps)} sessions of the tmux save {save.name if save else ''} were closed "
-                 f"before snapshot {snapshot.get('timestamp', '')}")
+                 f"before snapshot {judge.get('timestamp', '')}")
         if not any(isinstance(t.get("agent"), dict) for t in snapshot.get("terminals", [])):
             echo(f"snapshot {snapshot.get('timestamp', '')} records no agent; nothing to restore")
         else:

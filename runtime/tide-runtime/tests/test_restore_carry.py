@@ -8,6 +8,7 @@ typing drafts. The 07:37 restore read the 07:36 snapshot, which held no agent, a
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -171,6 +172,65 @@ def test_a_chain_keeps_the_first_base(tmp_path: Path, monkeypatch) -> None:
     write_restore_state(restore_state_path(tmp_path, BOOT1), {
         "server_started": BOOT1, "snapshot": CUT2 - 30, "base": CUT, "begun_at": BOOT1 + 30, "finished_at": None})
     assert previous_restore(tmp_path, BOOT2)["base"] == CUT
+
+
+# gaia, 2026-12-17: the 10:01 server went down at 10:02 with 4 of its 21 sessions back, before any state was written.
+def _part_way(monkeypatch, tmp_path: Path, *, saved: float, sessions: list[str]) -> None:
+    save = tmp_path / "tmux_resurrect_20261216T212537.txt"
+    save.write_text("".join(f"pane\t{name}\t0\t1\t:*\t0\t \t:/work/{name}\t1\tbash\t:\n" for name in sessions))
+    os.utime(save, (saved, saved))
+    part = {"timestamp": _iso(CUT2 - 30), "terminals": [_shell(SNAPSHOT["terminals"][0])]}
+    _stub(monkeypatch, started=BOOT2, snapshots=lambda before: SNAPSHOT if before <= BOOT1 else part)
+    monkeypatch.setattr(agent_restore, "resurrect_last_save", lambda: save)
+
+
+def _began(tmp_path: Path, server: float) -> None:
+    (tmp_path / "restore").mkdir(exist_ok=True)
+    (tmp_path / "restore" / f"tmux-restore-{int(server)}.started").write_text("1\n")
+
+
+def test_a_boot_cut_while_tmux_made_its_sessions_closes_none_and_is_carried(tmp_path: Path, monkeypatch) -> None:
+    _part_way(monkeypatch, tmp_path, saved=CUT - 300, sessions=sorted(LIVE))
+    _, before_marker = _dry(tmp_path)
+    assert any(s["action"] == "close" for s in before_marker), "without the marker the part-way snapshot judges"
+    _began(tmp_path, BOOT1)
+    _began(tmp_path, BOOT2)  # this server's own marker says nothing about itself
+    said, steps = _dry(tmp_path)
+    assert any("went down before its sessions were all back" in line for line in said), said
+    assert [s["session"] for s in steps if s["action"] == "close"] == []
+    assert sorted(s["session_id"] for s in steps if s["action"] == "relaunch") == sorted(_sids(SNAPSHOT))
+
+
+def test_a_restore_cut_after_it_wrote_its_state_closes_none(tmp_path: Path, monkeypatch) -> None:
+    _part_way(monkeypatch, tmp_path, saved=CUT - 300, sessions=sorted(LIVE))
+    _began(tmp_path, BOOT1)
+    write_restore_state(restore_state_path(tmp_path, BOOT1), {
+        "server_started": BOOT1, "snapshot": CUT, "base": CUT, "begun_at": BOOT1 + 30, "finished_at": None})
+    _, steps = _dry(tmp_path)
+    assert [s["session"] for s in steps if s["action"] == "close"] == []
+
+
+def test_a_session_closed_before_the_cut_boot_is_still_closed(tmp_path: Path, monkeypatch) -> None:
+    gone = next(iter(sorted(LIVE)))
+    _part_way(monkeypatch, tmp_path, saved=CUT - 300, sessions=sorted(LIVE))
+    whole = {**SNAPSHOT, "terminals": [t for t in SNAPSHOT["terminals"] if t["session_name"] != gone]}
+    part = {"timestamp": _iso(CUT2 - 30), "terminals": [_shell(whole["terminals"][0])]}
+    monkeypatch.setattr(agent_restore, "snapshot_before", lambda path, before, *a, **k: whole if before <= BOOT1 else part)
+    _began(tmp_path, BOOT1)
+    _, steps = _dry(tmp_path)
+    assert {s["session"] for s in steps if s["action"] == "close"} == {gone}
+
+
+def test_a_save_made_under_the_unfinished_server_is_judged_by_its_own_snapshot(tmp_path: Path) -> None:
+    save = tmp_path / "save.txt"
+    save.write_text("")
+    newer, older = {"timestamp": "n"}, {"timestamp": "o"}
+    os.utime(save, (BOOT1 + 60, BOOT1 + 60))
+    assert agent_restore.closing_evidence(newer, older, save, BOOT1) is newer
+    os.utime(save, (BOOT1 - 60, BOOT1 - 60))
+    assert agent_restore.closing_evidence(newer, older, save, BOOT1) is older
+    assert agent_restore.closing_evidence(newer, None, save, BOOT1) == {}, "no whole snapshot: nothing is judged"
+    assert agent_restore.closing_evidence(newer, older, save, 0.0) is newer
 
 
 def time_now() -> float:
