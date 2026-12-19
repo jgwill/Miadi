@@ -13,7 +13,7 @@
  *                tool names, by OAuth client id or by session id. No token and
  *                no person (client-tools.ts).
  */
-import { appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, statSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, existsSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json";
@@ -66,18 +66,17 @@ export class Ledger<R extends { id: string }> {
 
   constructor(private readonly path: string) {}
 
+  /**
+   * Add one record and commit it to disk. A host that goes down during an append leaves a torn tail with no
+   * newline; the record then starts its own line, because all() skips a line it cannot parse (jgwill/Miadi#1316).
+   */
   append(record: R): R {
-    appendFileSync(this.path, JSON.stringify(record) + "\n", { mode: 0o600 });
-    return record;
-  }
-
-  /** A processing receipt is committed to disk before its dependent stage starts. */
-  appendDurable(record: R): R {
-    const fd = openSync(this.path, "a", 0o600);
+    const fd = openSync(this.path, "a+", 0o600);
     try {
-      // Keep a torn crash tail separate from this record, as all() skips invalid lines.
-      const old = readFileSync(this.path);
-      const line = Buffer.from((old.length && old[old.length - 1] !== 10 ? "\n" : "") + JSON.stringify(record) + "\n");
+      const { size } = fstatSync(fd);
+      const last = Buffer.alloc(1);
+      const torn = size > 0 && readSync(fd, last, 0, 1, size - 1) === 1 && last[0] !== 10;
+      const line = Buffer.from((torn ? "\n" : "") + JSON.stringify(record) + "\n");
       let written = 0;
       while (written < line.length) written += writeSync(fd, line, written, line.length - written);
       fsyncSync(fd);
@@ -87,12 +86,19 @@ export class Ledger<R extends { id: string }> {
     return record;
   }
 
+  /** A processing receipt is committed to disk before its dependent stage starts, as every append is. */
+  appendDurable(record: R): R {
+    return this.append(record);
+  }
+
   all(): R[] {
     if (!existsSync(this.path)) return [];
     const st = statSync(this.path);
     if (this.cache && this.cache.size === st.size && this.cache.mtimeMs === st.mtimeMs) return [...this.cache.records];
     const out: R[] = [];
-    for (const line of readFileSync(this.path, "utf8").split("\n")) {
+    for (const raw of readFileSync(this.path, "utf8").split("\n")) {
+      // A crash can leave NUL bytes where a write never reached the disk. A whole record after them is kept.
+      const line = raw.replace(/^\0+/, "");
       if (!line.trim()) continue;
       try {
         out.push(JSON.parse(line) as R);
