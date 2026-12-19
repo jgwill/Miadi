@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
     try {
       if (through) {
         const target = doorPane(pane)
-        if (preview !== true) await accountAct(through.user, { verb: "key", pane: target, key })
+        if (preview !== true) await accountAct(through, { verb: "key", pane: target, key })
         return NextResponse.json({ mode: preview === true ? "preview" : "sent", result: { target, key, account: tideAccountAddress(through), ...(preview === true ? {} : { sent_at: new Date().toISOString() }) } })
       }
       if (preview === true) return NextResponse.json({ mode: "preview", result: buildPaneKeyPlan(pane, key) })
@@ -340,7 +340,7 @@ export async function POST(req: NextRequest) {
     if (through) {
       // Another account's pane: the root-owned tool types it as that account, part by part.
       if (preview === true) return NextResponse.json({ mode: "preview", result: { target: doorPane(pane), account: tideAccountAddress(through), parts: typeParts(text).length, submit: withEnter } })
-      const result = await accountSteer(through.user, pane, text, withEnter)
+      const result = await accountSteer(through, pane, text, withEnter)
       return NextResponse.json({ mode: "sent", result: { ...result, account: tideAccountAddress(through) } })
     }
     if (preview === true) {

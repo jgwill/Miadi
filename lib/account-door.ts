@@ -1,13 +1,14 @@
 /**
- * The one door from the factory's account to another account's tide on this host
+ * The one door from the factory's account to another account's tide
  * (jgwill/Miadi#1165, H8 = T1, decided by Guillaume on 2026-12-02).
  *
- * Every call is `sudo -n /usr/local/sbin/miadi-local-account tide-read|tide-act <user> <verb> …`,
+ * A local call is `sudo -n /usr/local/sbin/miadi-local-account tide-read|tide-act <user> <verb> …`,
  * as an argument array with no shell. The root-owned tool builds the command it runs as the
  * account and writes one line per call to the journal and to /var/log/miadi-local-account.log.
  * The sudoers line names these two verbs only (scripts/ops/miadi-tide-accounts.sudoers).
  * Nothing in this repository runs `sudo -u <user>`: a defect in a route would then run as any
  * user (the build brief's T3, refused).
+ * Configured remote workers use SSH as the named account (jgwill/Miadi#1313).
  *
  * This file decides nothing about who may reach an account. Its callers resolve the viewer's
  * capability first (lib/session-gate.ts, lib/cockpit-accounts.ts), then come here.
@@ -15,6 +16,8 @@
 
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
+import { hostname } from "node:os"
+import type { TideAccount } from "@miadi/tide-contract"
 
 export const ACCOUNT_DOOR = "/usr/local/sbin/miadi-local-account"
 const SUDO = "/usr/bin/sudo"
@@ -127,6 +130,72 @@ export function typeParts(text: string, maxBytes = DOOR_TYPE_BYTES): string[] {
 /** Runs the tool with these arguments and answers its stdout. A test passes its own. */
 export type DoorRunner = (argv: string[], options: { stdin?: string; timeoutMs: number }) => Promise<string>
 
+/** A string names a local account (the existing local team-start path). */
+type DoorTarget = string | TideAccount
+
+export function remoteAccount(account: TideAccount): boolean {
+  return account.host !== hostname().split(".")[0].toLowerCase()
+}
+
+/** Only an operator-configured, exact account may use the factory's SSH credentials. */
+export function sshAccountConfigured(account: TideAccount, env = process.env): boolean {
+  return remoteAccount(account) && USER.test(account.user) && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(account.host) && (env.MIADI_TIDE_SSH_ACCOUNTS ?? "").split(/[\s,]+/).includes(`${account.user}@${account.host}`)
+}
+
+// OpenSSH passes its command through the remote login shell. Quote every word, including
+// the fixed tmux format, and use stdin for typed text. A URI never supplies a shell command.
+const shellWord = (word: string) => `'${word.replace(/'/g, `'\\''`)}'`
+
+/** Build the same small verb surface as miadi-local-account, on an SSH-authenticated worker. */
+export function sshDoorCommand(account: TideAccount, argv: string[]): string {
+  const [kind, user, verb, pane, count] = argv
+  if (user !== account.user || !USER.test(user) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(account.host)) {
+    throw shape("invalid SSH account")
+  }
+  const verify = `[ "$(hostname -s | tr 'A-Z' 'a-z')" = ${shellWord(account.host)} ] && [ "$(id -un)" = ${shellWord(user)} ] || exit 2; unset TMUX TMUX_PANE; `
+  let command: string[]
+  if (kind === "tide-read") {
+    switch (verb) {
+      case "context": command = ["tide", "context", "--format", "json"]; break
+      case "terminals": command = ["tide", "operator", "terminals", ...(pane ? ["--domain", pane] : []), "--format", "json"]; break
+      case "peek": command = ["tide", "operator", "peek", pane, "--lines", count, "--format", "json"]; break
+      case "transcript": command = ["tide", "operator", "transcript", pane, "--limit", count, "--format", "json"]; break
+      case "drafts": command = ["tide", "drafts", "list", "--json"]; break
+      case "pane-session": command = ["tmux", "display-message", "-p", "-t", pane, "#{session_name}"]; break
+      default: throw shape("unknown SSH read verb")
+    }
+  } else if (kind === "tide-act" && verb === "key") {
+    command = ["tmux", "send-keys", "-t", pane, count]
+  } else if (kind === "tide-act" && verb === "type") {
+    return verify + `text=$(cat; printf x); text=\${text%x}; exec tmux send-keys -t ${shellWord(pane)} -l -- "$text"`
+  } else {
+    throw shape("only existing remote sessions can be read or steered")
+  }
+  return verify + `exec ${command.map(shellWord).join(" ")}`
+}
+
+function sshRunner(account: TideAccount): DoorRunner {
+  return (argv, { stdin, timeoutMs }) => new Promise((resolve, reject) => {
+    if (!sshAccountConfigured(account)) return reject(new AccountDoorError("SSH account is not configured", "absent"))
+    if (stdin !== undefined && (!stdin || Buffer.byteLength(stdin) > DOOR_TYPE_BYTES || /[\x00-\x1f\x7f]/.test(stdin))) {
+      return reject(shape("invalid text for remote pane"))
+    }
+    const command = sshDoorCommand(account, argv)
+    const child = execFile("/usr/bin/ssh", ["-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes", "--", `${account.user}@${account.host}`, command], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => {
+      if (!err) return resolve(stdout)
+      reject(new AccountDoorError(`SSH ${account.user}@${account.host} ${argv[2]} failed`, err.killed ? "timeout" : "failed"))
+    })
+    child.stdin?.on("error", () => reject(new AccountDoorError("SSH input could not be delivered", "failed")))
+    child.stdin?.end(stdin ?? "")
+  })
+}
+
+function runnerFor(target: DoorTarget): DoorRunner {
+  return typeof target !== "string" && remoteAccount(target) ? sshRunner(target) : sudoRunner
+}
+
+const userOf = (target: DoorTarget) => typeof target === "string" ? target : target.user
+
 /** Whether this host has the tool. It reads nothing of any account. */
 export function doorPresent(): boolean {
   return existsSync(ACCOUNT_DOOR)
@@ -151,10 +220,10 @@ const sudoRunner: DoorRunner = (argv, { stdin, timeoutMs }) =>
 const READ_TIMEOUT_MS: Record<DoorRead["verb"], number> = { context: 20_000, terminals: 240_000, peek: 15_000, transcript: 25_000, drafts: 20_000, "pane-session": 10_000 }
 
 /** One read of another account's tide, as that account. Answers the tool's stdout. */
-export function accountRead(user: string, read: DoorRead, runner: DoorRunner = sudoRunner): Promise<string> {
+export function accountRead(target: DoorTarget, read: DoorRead, runner: DoorRunner = runnerFor(target)): Promise<string> {
   let argv: string[]
   try {
-    argv = readArgv(user, read)
+    argv = readArgv(userOf(target), read)
   } catch (err) {
     return Promise.reject(err)
   }
@@ -162,10 +231,10 @@ export function accountRead(user: string, read: DoorRead, runner: DoorRunner = s
 }
 
 /** One act on another account's session, as that account. */
-export function accountAct(user: string, act: DoorAct, runner: DoorRunner = sudoRunner): Promise<string> {
+export function accountAct(target: DoorTarget, act: DoorAct, runner: DoorRunner = runnerFor(target)): Promise<string> {
   let argv: string[]
   try {
-    argv = actArgv(user, act)
+    argv = actArgv(userOf(target), act)
   } catch (err) {
     return Promise.reject(err)
   }
@@ -179,18 +248,18 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * The order and the pauses are those of the factory's own path (`sendKeys`, packages/tide):
  * the text in parts, a pause, Enter, and Enter once more for an agent that took the burst as a paste.
  */
-export async function accountSteer(user: string, pane: string, message: string, submit: boolean, runner: DoorRunner = sudoRunner): Promise<{ target: string; parts: number; submitted: boolean; sent_at: string }> {
+export async function accountSteer(account: DoorTarget, pane: string, message: string, submit: boolean, runner: DoorRunner = runnerFor(account)): Promise<{ target: string; parts: number; submitted: boolean; sent_at: string }> {
   const target = doorPane(pane)
   const parts = typeParts(message)
   for (const [index, text] of parts.entries()) {
-    await accountAct(user, { verb: "type", pane: target, text }, runner)
+    await accountAct(account, { verb: "type", pane: target, text }, runner)
     if (index < parts.length - 1) await pause(40)
   }
   if (submit) {
     await pause(200)
-    await accountAct(user, { verb: "key", pane: target, key: "Enter" }, runner)
+    await accountAct(account, { verb: "key", pane: target, key: "Enter" }, runner)
     await pause(150)
-    await accountAct(user, { verb: "key", pane: target, key: "Enter" }, runner).catch(() => undefined)
+    await accountAct(account, { verb: "key", pane: target, key: "Enter" }, runner).catch(() => undefined)
   }
   return { target, parts: parts.length, submitted: submit, sent_at: new Date().toISOString() }
 }

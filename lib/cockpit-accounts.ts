@@ -13,8 +13,8 @@
  * else's. A request that carries no person (a shared token, the loopback) keeps the listing
  * and the gates it had: it is the service's own caller, and it reaches no other account.
  *
- * Another account on this host is read through one door, `sudo -n miadi-local-account
- * tide-read` (lib/account-door.ts, H8 = T1). Its own daemon stamps `account` on each row,
+ * Another account is read through one door (lib/account-door.ts): the local tool or a
+ * configured SSH worker (jgwill/Miadi#1313). Its own daemon stamps `account` on each row,
  * and a row that names none or another one is dropped, so the reader attributes nothing.
  *
  * The cockpit says who may see what. It does not make any store refuse anyone.
@@ -23,7 +23,7 @@
 import { hostname, userInfo } from "node:os"
 import { inheritedSessionCapability, normalizeLocalAccount, personFromNode, personMayStart, type Person } from "@medicine-wheel/community-identity"
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
-import { accountRead, doorPresent, AccountDoorError } from "./account-door"
+import { accountRead, doorPresent, AccountDoorError, sshAccountConfigured } from "./account-door"
 import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type InheritedAnswer, type ResolvableSession, type SessionCapability } from "./session-capability"
 import { rowSessionKey, sameTideAccount, type AccountRow } from "./tide-account-rows"
 import type { StartAccount } from "./tide-team-session"
@@ -63,13 +63,12 @@ export const UNLISTED_ACCOUNTS: readonly { account: TideAccount; until: string }
 export const unlistedUntil = (account: TideAccount): string | null => UNLISTED_ACCOUNTS.find((held) => sameTideAccount(held.account, account))?.until ?? null
 
 /**
- * Whether the factory can read another account's tide: the account is not held unlisted, it is
- * on this host, and the root-owned tool is installed here. Another host is M7's (jgwill/Miadi#1173).
+ * Whether the factory has a configured path to another account's tide.
  */
 export function otherAccountReach(account: TideAccount): AccountReach {
   const until = unlistedUntil(account)
   if (until) return { reachable: false, reason: `listed to nobody until ${until}` }
-  if (!sameTideAccount({ ...account, user: "x" }, { ...factoryAccount(), user: "x" })) return { reachable: false, reason: ON_ANOTHER_HOST }
+  if (account.host !== factoryAccount().host) return sshAccountConfigured(account) ? { reachable: true } : { reachable: false, reason: ON_ANOTHER_HOST }
   if (!doorPresent()) return { reachable: false, reason: NO_DOOR_HERE }
   return { reachable: true }
 }
@@ -85,17 +84,17 @@ export function rowsOfRead(verb: AccountReadVerb, stdout: string): AccountRow[] 
 }
 
 /**
- * Reads one verb of another account's tide on this host, through the door. One read serves
+ * Reads one verb of another account's tide through the door. One read serves
  * every request of the next ten seconds: the cockpit asks again every few seconds, and each
  * call is a process and a line in the door's log.
  */
 export async function readOtherAccount(account: TideAccount, verb: AccountReadVerb, options: { domain?: string } = {}): Promise<AccountRead<AccountRow>> {
   const reach = otherAccountReach(account)
   if (!reach.reachable) return reach
-  const key = `${account.user}|${verb}|${options.domain ?? ""}`
+  const key = `${tideAccountAddress(account)}|${verb}|${options.domain ?? ""}`
   let entry = reads.get(key)
   if (!entry || Date.now() - entry.at >= READ_FRESH_MS) {
-    const rows = accountRead(account.user, verb === "terminals" ? { verb, domain: options.domain } : { verb }).then((out) => rowsOfRead(verb, out))
+    const rows = accountRead(account, verb === "terminals" ? { verb, domain: options.domain } : { verb }).then((out) => rowsOfRead(verb, out))
     entry = { at: Date.now(), rows }
     reads.set(key, entry)
     rows.catch(() => reads.delete(key))
@@ -221,7 +220,7 @@ export function inheritedSlot(nodes: CapabilitySources["nodes"], served: readonl
 
 interface Resolution {
   resolve: (session: { account?: TideAccount | null; session_name?: string }) => CapabilityAnswer
-  /** Accounts on this host, other than the factory's, whose sessions may resolve to the viewer. */
+  /** Local and configured remote accounts whose sessions may resolve to the viewer. */
   candidates: TideAccount[]
   nameOf: (personId: string | undefined) => string | undefined
   /** Whether the viewer holds a grant on one session of this owner: the session's name then decides. */
@@ -249,9 +248,9 @@ export async function resolutionFor(sources: ListingSources): Promise<Resolution
   const add = (held: Person["local_accounts"]) => {
     for (const one of held ?? []) {
       const account = normalizeLocalAccount(one)
-      // The wheel stores a host as written, so only this host's own name is this host.
-      if (!account || account.host !== factory.host || sameTideAccount(account, factory)) continue
-      if (!candidates.some((c) => c.user === account.user)) candidates.push(account)
+      if (!account || sameTideAccount(account, factory)) continue
+      if (account.host !== factory.host && !sources.reader.reach(account).reachable) continue
+      if (!candidates.some((c) => c.host === account.host && c.user === account.user)) candidates.push(account)
     }
   }
   add(viewer.local_accounts)
@@ -322,7 +321,7 @@ export function mayStartOn(answer: CapabilityAnswer, where: "account" | "factory
 export async function ownAccounts(sources: ListingSources): Promise<TideAccount[]> {
   const resolution = await resolutionFor(sources)
   if (!resolution) return []
-  return resolution.candidates.filter((account) => mayStartOn(resolution.resolve({ account }), "account") && sources.reader.reach(account).reachable)
+  return resolution.candidates.filter((account) => account.host === sources.factory.host && mayStartOn(resolution.resolve({ account }), "account") && sources.reader.reach(account).reachable)
 }
 
 /**
@@ -336,6 +335,7 @@ export async function teamAccounts(sources: ListingSources): Promise<StartAccoun
   if (!resolution) return [{ address: tideAccountAddress(sources.factory), own: false, default: true }]
   const out: StartAccount[] = []
   for (const account of [sources.factory, ...resolution.candidates]) {
+    if (account.host !== sources.factory.host) continue
     const isDefault = sameTideAccount(account, sources.factory)
     const answer = resolution.resolve({ account })
     if (!mayStartOn(answer, "team") || (!isDefault && !sources.reader.reach(account).reachable)) continue

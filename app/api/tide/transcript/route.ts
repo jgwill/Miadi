@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
   const verbatim = req.nextUrl.searchParams.get("verbatim") === "1"
   const asText = req.nextUrl.searchParams.get("format") === "text"
   try {
-    const data = (gate.other ? await accountTranscript(gate.account.user, pane, limit) : await transcript(pane.startsWith("%") ? pane.slice(1) : pane, limit, { verbatim })) as Awaited<ReturnType<typeof transcript>>
+    const data = (gate.other ? await accountTranscript(gate.account, pane, limit) : await transcript(pane.startsWith("%") ? pane.slice(1) : pane, limit, { verbatim })) as Awaited<ReturnType<typeof transcript>>
     const status = data.error ? 404 : 200
     if (asText) {
       // The drafts of a pane are read from the factory's own account: another account's are not read here.

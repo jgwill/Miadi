@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
   const linesInt = Math.min(200, Math.max(1, parseInt(lines, 10) || 30))
 
   try {
-    const data = gate?.ok && gate.other ? await accountPeek(gate.account.user, paneIndex, linesInt) : await peek(paneIndex, linesInt)
+    const data = gate?.ok && gate.other ? await accountPeek(gate.account, paneIndex, linesInt) : await peek(paneIndex, linesInt)
     return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator peek failed"

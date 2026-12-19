@@ -1,0 +1,32 @@
+meta:
+  packet: distributed-systems-and-ubiquitous-computing
+  generated: 2026-12-18
+  method: concise academic survey, live web verification
+  tracking_issue: jgwill/Miadi#1313
+fields:
+  - name: Distributed systems architecture
+    references:
+      - title: A brief introduction to distributed systems
+        author: Maarten van Steen and Andrew S. Tanenbaum
+        year: 2016
+        doi: 10.1007/s00607-016-0508-7
+        url: https://link.springer.com/article/10.1007/s00607-016-0508-7
+        verified: true
+  - name: Access control and secure communication
+    references:
+      - title: Protection
+        author: Butler W. Lampson
+        year: 1971
+        url: https://bwlampson.site/08-Protection/WebPage.html
+        verified: true
+      - title: The Secure Shell (SSH) Protocol Architecture
+        year: 2006
+        url: https://www.rfc-editor.org/info/rfc4251/
+        verified: true
+  - name: Ubiquitous computing
+    references:
+      - title: The Computer for the 21st Century
+        author: Mark Weiser
+        year: 1991
+        url: https://courses.media.mit.edu/2014fall/mas834/wp-content/uploads/sites/6/2014/09/weiser-sciam91-ubicomp.pdf
+        verified: true

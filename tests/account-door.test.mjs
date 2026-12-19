@@ -19,6 +19,19 @@ before(async () => {
   tide = await importRoute("lib/account-tide.ts")
 })
 
+test("SSH targets require an exact configured account and verify the remote host and user", async () => {
+  const remote = { user: "jgi", host: "hu" }
+  const env = { MIADI_TIDE_SSH_ACCOUNTS: "jgi@hu, ava@other" }
+  assert.equal(door.sshAccountConfigured(remote, env), true)
+  assert.equal(door.sshAccountConfigured({ ...remote, user: "ava" }, env), false)
+  assert.equal(door.sshAccountConfigured({ ...remote, host: "hu.example" }, env), false)
+  const command = door.sshDoorCommand(remote, door.readArgv("jgi", { verb: "pane-session", pane: "%17" }))
+  assert.match(command, /hostname -s/)
+  assert.match(command, /id -un/)
+  assert.match(command, /'tmux' 'display-message' '-p' '-t' '%17' '#\{session_name\}'/)
+  assert.throws(() => door.sshDoorCommand(remote, door.actArgv("jgi", { verb: "session-new", name: "work" })))
+})
+
 /** A runner that records each call and answers what it is given. */
 const recorder = (answer = "") => {
   const calls = []

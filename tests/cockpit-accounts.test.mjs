@@ -38,7 +38,7 @@ const person = (id, name, accounts, status = "active") => ({
   metadata: { kind: "person", role: "participant", status, local_accounts: accounts.map(at) },
 })
 const NODES = [
-  person(GUILLAUME, "Guillaume", ["guillaume@gaia", "jgi@gaia", "guillaume@eury", "shared@gaia"]),
+  person(GUILLAUME, "Guillaume", ["guillaume@gaia", "jgi@gaia", "guillaume@eury", "jgi@hu", "shared@gaia"]),
   person(MIA, "Mia", ["mia@gaia"]),
   person(AVA, "Ava", ["ava@gaia"]),
   person(TWIN, "Twin", ["shared@gaia"]),
@@ -288,12 +288,26 @@ test("test 4, absence: a row with no account is never shown in another account's
   assert.ok(!stray.rows.some((r) => r.session_name === "stray"))
 })
 
-test("an account two persons claim, or on another host, resolves to nobody and is not read", async () => {
-  const reader = fixtureReader({ "shared@gaia": [row("shared@gaia", "work", "%0")], "guillaume@eury": [row("guillaume@eury", "work", "%0")] })
+test("an account two persons claim, or on an unconfigured host, is not read", async () => {
+  const reader = fixtureReader({ "shared@gaia": [row("shared@gaia", "work", "%0")] })
   const { rows, accounts } = await cockpit.mergedListing(OWN, "terminals", sources(GUILLAUME, reader))
   assert.deepEqual(sessions(rows), ["mia@gaia/work", "mia@gaia/t8-other", null])
   assert.ok(!accounts.some((a) => a.address === "shared@gaia" || a.address === "guillaume@eury"))
   assert.deepEqual(reader.calls, [])
+})
+
+test("a configured worker resolves the same user and pane on two hosts independently", async () => {
+  const reader = fixtureReader({ "jgi@gaia": [row("jgi@gaia", "work", "%0")], "jgi@hu": [row("jgi@hu", "work", "%0"), row("jgi@gaia", "wrong-host", "%9")] })
+  const { rows } = await cockpit.mergedListing(OWN, "terminals", sources(GUILLAUME, reader))
+  assert.ok(keys(rows).includes("jgi@gaia/work#%0"))
+  assert.ok(keys(rows).includes("jgi@hu/work#%0"))
+  assert.ok(!rows.some((r) => r.session_name === "wrong-host"))
+  const shown = await cockpit.shownAccounts(sources(GUILLAUME, reader))
+  const uri = "miadi-tmux://jgi@hu/work"
+  assert.match(info.tmuxDoorAnswer(dsl.parseTmuxUri(uri), uri, true, shown).location, /account=jgi%40hu/)
+  assert.ok(!(await cockpit.ownAccounts(sources(GUILLAUME, reader))).some((a) => a.host === "hu"))
+  const witness = await cockpit.mergedListing(OWN, "terminals", sources(AVA, reader))
+  assert.equal(one(witness.rows, "jgi@hu/work").reach.capability, "session_witness")
 })
 
 test("the wheel is asked once for a person's listing, and not at all for a request with no person", async () => {

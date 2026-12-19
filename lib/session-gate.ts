@@ -81,7 +81,7 @@ const pExecFile = promisify(execFile)
 export async function paneSession(account: TideAccount, other: boolean, pane: string): Promise<string | null> {
   try {
     const id = doorPane(pane)
-    const out = other ? await accountRead(account.user, { verb: "pane-session", pane: id }) : (await pExecFile(process.env.TIDE_TMUX_BIN?.trim() || "tmux", ["display-message", "-p", "-t", id, "#{session_name}"], { timeout: 5_000 })).stdout
+    const out = other ? await accountRead(account, { verb: "pane-session", pane: id }) : (await pExecFile(process.env.TIDE_TMUX_BIN?.trim() || "tmux", ["display-message", "-p", "-t", id, "#{session_name}"], { timeout: 5_000 })).stdout
     return out.trim() || null
   } catch {
     return null
@@ -192,6 +192,10 @@ export async function startGate(request: Request, target: StartTarget = {}, deps
   }
   const resolved = await resolveTarget(sources, account, other, target, deps)
   if (!resolved || (resolved.answer.capability === null && !resolved.answer.agent_of)) return { ok: false, response: noSuchSession() }
+  if (account.host !== factory.host) {
+    const reason = "This cockpit reaches existing sessions on that host. Start the session on the host itself."
+    return { ok: false, response: NextResponse.json({ state: "refused", reason, error: reason }, { status: 403 }) }
+  }
   // Seen and not startable answers why; not seen answers as if the session did not exist.
   const where = other ? (target.team ? "team" : "account") : "factory"
   if (!mayStartOn(resolved.answer, where)) return { ok: false, response: resolved.answer.capability ? startRefused(where) : noSuchSession() }

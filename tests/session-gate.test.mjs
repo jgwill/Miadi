@@ -26,7 +26,7 @@ const at = (address) => {
   return { host, user }
 }
 const person = (id, name, accounts) => ({ id, type: "human", name, metadata: { kind: "person", role: "participant", status: "active", local_accounts: accounts.map(at) } })
-const NODES = [person(GUILLAUME, "Guillaume", ["guillaume@gaia"]), person(MIA, "Mia", ["mia@gaia"]), person(AVA, "Ava", ["ava@gaia"]), person(TWIN, "Twin", [])]
+const NODES = [person(GUILLAUME, "Guillaume", ["guillaume@gaia", "jgi@hu"]), person(MIA, "Mia", ["mia@gaia"]), person(AVA, "Ava", ["ava@gaia"]), person(TWIN, "Twin", [])]
 const FACTORY = at("mia@gaia")
 
 const relationsOf = (wide = {}, one = {}) => async () => ({
@@ -95,6 +95,19 @@ test("the own seat: the route's own gates decide, in the factory's account and i
 test("full trust: Guillaume steers mia@gaia and Mia steers guillaume@gaia, by the relation alone", async () => {
   assert.deepEqual(brief(await ask(GUILLAUME, { pane: "%0" }, "write")), { ok: true, capability: "session_full", granted: true, other: false, account: "mia@gaia" })
   assert.deepEqual(brief(await ask(MIA, { account: "guillaume@gaia", pane: "%1" }, "write")), { ok: true, capability: "session_full", granted: true, other: true, account: "guillaume@gaia" })
+})
+
+test("remote account reads and steering use the same trust, while remote starts are refused", async () => {
+  const target = { account: "jgi@hu", pane: "%17" }
+  const options = { door: reader("jgi@hu") }
+  assert.equal((await ask(GUILLAUME, target, "write", options)).capability, "own")
+  assert.equal((await ask(MIA, target, "write", options)).capability, "session_full")
+  assert.equal((await ask(AVA, target, "read", options)).capability, "session_witness")
+  assert.equal((await ask(AVA, target, "write", options)).response.status, 403)
+  assert.equal((await ask(TWIN, target, "read", options)).response.status, 404)
+  assert.equal((await ask(null, target, "read", options)).response.status, 404)
+  assert.equal((await ask(GUILLAUME, target, "read")).response.status, 404)
+  assert.equal((await gate.startGate(request, { account: target.account, team: true }, deps(GUILLAUME, options))).response.status, 403)
 })
 
 test("test 3, witness: Ava reads Mia's and Guillaume's sessions, and every write answers 403 'witness: observe only', admin or not", async () => {

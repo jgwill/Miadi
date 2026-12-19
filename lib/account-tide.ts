@@ -5,18 +5,19 @@
  */
 
 import { sanitizeSecrets } from "@miadi/tide-contract"
+import type { TideAccount } from "@miadi/tide-contract"
 import { accountRead, type DoorRunner } from "@/lib/account-door"
 
 type Json = Record<string, unknown>
 
 /** The screen of one pane of another account. */
-export async function accountPeek(user: string, pane: string, lines: number, runner?: DoorRunner): Promise<Json> {
+export async function accountPeek(user: string | TideAccount, pane: string, lines: number, runner?: DoorRunner): Promise<Json> {
   const data = JSON.parse(await accountRead(user, { verb: "peek", pane, lines }, runner)) as Json
   return typeof data.content === "string" ? { ...data, content: sanitizeSecrets(data.content) } : data
 }
 
 /** The dialogue of the agent in one pane of another account. The door reads it without `--verbatim`. */
-export async function accountTranscript(user: string, pane: string, limit: number, runner?: DoorRunner): Promise<Json> {
+export async function accountTranscript(user: string | TideAccount, pane: string, limit: number, runner?: DoorRunner): Promise<Json> {
   const data = JSON.parse(await accountRead(user, { verb: "transcript", pane, limit }, runner)) as Json
   if (!Array.isArray(data.entries)) return data
   return {
