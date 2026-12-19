@@ -11,7 +11,7 @@ Every fact below carries the date it was measured. Before you rely on one, measu
 
 ## Which host am I on
 
-`hostname` answers `gaia` or `eury`. On ilex, an Android phone under Termux, `$PREFIX` contains `com.termux`.
+`hostname` answers `gaia`, `eury` or `hu`. On ilex, an Android phone under Termux, `$PREFIX` contains `com.termux`.
 
 ## The three hosts (measured 2026-11-25)
 
@@ -28,6 +28,12 @@ Every fact below carries the date it was measured. Before you rely on one, measu
 | tide | `controller` | `observer` | |
 
 To check which host answers a public address, compare build IDs: `cat <checkout>/.next/BUILD_ID` on each host. Then `curl -s -o /dev/null -w '%{http_code}' https://<site>/_next/static/<id>/_buildManifest.js` answers 200 only on the host that built that ID.
+
+## HU, a worker in Gaia's cockpit (2026-12-18)
+
+- HU runs `miadi-tide` in Guillaume's `jgi` account. Measured from Gaia as `mia` with `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes jgi@hu 'hostname -s; id -un; tide doctor --require-daemon'`.
+- The wheel records `jgi@hu` alongside `jgi@gaia` for Guillaume. Gaia's service environment declares `MIADI_TIDE_SSH_ACCOUNTS=jgi@hu`. The cockpit lists and reaches existing sessions according to the person's own, full-trust or witness capability (jgwill/Miadi#1313). The kit describes enrollment in `packages/miadi/deb/README.md` (jgwill/miadi-orchestration-kit#260).
+- Ilex's SSH session reported `localhost` and an Android application-account user on 2026-12-18. A stable device-bound account identity is tracked in jgwill/medicine-wheel#208.
 
 ## ilex, eury's repository and gmtermux (2026-12-13)
 
