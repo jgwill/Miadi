@@ -1,6 +1,6 @@
 {
   "name": "@miadi/pde-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A prompt decomposition as a person reads it: the shape miaco writes (primary and secondary intents, the four directions, context, outputs, actions, ambiguities), a normalizer that accepts every miaco version on disk, the direction vocabulary a record was sorted by (named from @medicine-wheel/ontology-core), and the reading of its settlement: the questions for the author, what evidence settled, what is done. No React, no file system, no network.",
   "license": "MIT",
   "publishConfig": {
@@ -48,7 +48,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
-    "@medicine-wheel/ontology-core": "^0.32.0"
+    "@medicine-wheel/ontology-core": "^0.34.0"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
