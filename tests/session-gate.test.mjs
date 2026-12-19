@@ -108,6 +108,7 @@ test("remote account reads and steering use the same trust, while remote starts 
   assert.equal((await ask(null, target, "read", options)).response.status, 404)
   assert.equal((await ask(GUILLAUME, target, "read")).response.status, 404)
   assert.equal((await gate.startGate(request, { account: target.account, team: true }, deps(GUILLAUME, options))).response.status, 403)
+  assert.equal((await gate.startGate(request, { account: "mia@gaia.example", team: true }, deps(MIA, options))).ok, true)
 })
 
 test("test 3, witness: Ava reads Mia's and Guillaume's sessions, and every write answers 403 'witness: observe only', admin or not", async () => {

@@ -4,8 +4,7 @@
  * packages/tide), with the same redaction of secrets.
  */
 
-import { sanitizeSecrets } from "@miadi/tide-contract"
-import type { TideAccount } from "@miadi/tide-contract"
+import { sanitizeSecrets, type TideAccount } from "@miadi/tide-contract"
 import { accountRead, type DoorRunner } from "@/lib/account-door"
 
 type Json = Record<string, unknown>

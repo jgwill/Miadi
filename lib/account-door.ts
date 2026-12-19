@@ -23,6 +23,7 @@ export const ACCOUNT_DOOR = "/usr/local/sbin/miadi-local-account"
 const SUDO = "/usr/bin/sudo"
 
 const USER = /^[a-z_][a-z0-9_-]{0,31}$/
+const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 const PANE = /^%\d{1,7}$/
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/
 
@@ -133,13 +134,14 @@ export type DoorRunner = (argv: string[], options: { stdin?: string; timeoutMs: 
 /** A string names a local account (the existing local team-start path). */
 type DoorTarget = string | TideAccount
 
-export function remoteAccount(account: TideAccount): boolean {
+function remoteAccount(account: TideAccount): boolean {
   return account.host !== hostname().split(".")[0].toLowerCase()
 }
 
 /** Only an operator-configured, exact account may use the factory's SSH credentials. */
 export function sshAccountConfigured(account: TideAccount, env = process.env): boolean {
-  return remoteAccount(account) && USER.test(account.user) && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(account.host) && (env.MIADI_TIDE_SSH_ACCOUNTS ?? "").split(/[\s,]+/).includes(`${account.user}@${account.host}`)
+  const configured = (env.MIADI_TIDE_SSH_ACCOUNTS ?? "").split(/[\s,]+/)
+  return remoteAccount(account) && USER.test(account.user) && HOST.test(account.host) && configured.includes(`${account.user}@${account.host}`)
 }
 
 // OpenSSH passes its command through the remote login shell. Quote every word, including
@@ -149,7 +151,7 @@ const shellWord = (word: string) => `'${word.replace(/'/g, `'\\''`)}'`
 /** Build the same small verb surface as miadi-local-account, on an SSH-authenticated worker. */
 export function sshDoorCommand(account: TideAccount, argv: string[]): string {
   const [kind, user, verb, pane, count] = argv
-  if (user !== account.user || !USER.test(user) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(account.host)) {
+  if (user !== account.user || !USER.test(user) || !HOST.test(account.host)) {
     throw shape("invalid SSH account")
   }
   const verify = `[ "$(hostname -s | tr 'A-Z' 'a-z')" = ${shellWord(account.host)} ] && [ "$(id -un)" = ${shellWord(user)} ] || exit 2; unset TMUX TMUX_PANE; `

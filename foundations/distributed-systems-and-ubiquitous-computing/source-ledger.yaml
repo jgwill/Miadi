@@ -4,7 +4,8 @@ meta:
   method: concise academic survey, live web verification
   tracking_issue: jgwill/Miadi#1313
 fields:
-  - name: Distributed systems architecture
+  - id: distributed-systems-architecture
+    name: Distributed systems architecture
     references:
       - title: A brief introduction to distributed systems
         author: Maarten van Steen and Andrew S. Tanenbaum
@@ -12,7 +13,8 @@ fields:
         doi: 10.1007/s00607-016-0508-7
         url: https://link.springer.com/article/10.1007/s00607-016-0508-7
         verified: true
-  - name: Access control and secure communication
+  - id: access-control-and-secure-communication
+    name: Access control and secure communication
     references:
       - title: Protection
         author: Butler W. Lampson
@@ -23,7 +25,8 @@ fields:
         year: 2006
         url: https://www.rfc-editor.org/info/rfc4251/
         verified: true
-  - name: Ubiquitous computing
+  - id: ubiquitous-computing
+    name: Ubiquitous computing
     references:
       - title: The Computer for the 21st Century
         author: Mark Weiser
