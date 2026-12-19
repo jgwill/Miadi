@@ -46,6 +46,7 @@ A live SQLite database is snapshotted with SQLite's own backup call instead of b
 import argparse
 import datetime
 import fcntl
+import fnmatch
 import hashlib
 import json
 import os
@@ -238,7 +239,11 @@ def carry_row(row, stamp, lock_free_scratch):
     for path in databases:
         safe = re.sub(r"([\\*?\[\]])", r"\\\1", path)
         rules += [f"- {safe}{suffix}" for suffix in ("", "-wal", "-shm", "-journal")]
-    rules += [f"- {name}" for name in REBUILT]
+    # A row may name a build itself, such as the app's .next, for a host too small to make one. It is
+    # carried whole: the node_modules inside it belongs to the build.
+    own = os.path.basename(source) + "/"
+    if not any(fnmatch.fnmatch(own, name) for name in REBUILT):
+        rules += [f"- {name}" for name in REBUILT]
     with tempfile.NamedTemporaryFile("w", suffix=".rules", delete=False) as handle:
         handle.write("\n".join(rules) + "\n")
     replaced = os.path.join(DEST, "replaced", stamp)
