@@ -31,7 +31,7 @@
     "@miadi/voice": "workspace:*",
     "@miadi/voice-client": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "zod": "^4.4.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
