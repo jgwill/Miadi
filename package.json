@@ -189,7 +189,7 @@
     "tailwindcss-animate": "^1.0.7",
     "uuid": "latest",
     "vaul": "latest",
-    "ws": "^8.20.1",
+    "ws": "^8.23.0",
     "zod": "latest"
   },
   "devDependencies": {
