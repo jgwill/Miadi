@@ -40,6 +40,14 @@ those copies are now frozen provenance. **Make changes here.**
 
 After two days without a complete run, every new terminal on the host says so and why (`etc/miadi-host-carry.profile.sh`).
 
+`miadi-host-rehearsal.sh` starts the app and its Redis from such a copy, in a bare Ubuntu container on the computer that holds it: accounts and packages the way the guide says, then the launcher with the settings of its unit. The copy is read-only to it, its network is removed before the factory starts, and it takes itself away at 04:00.
+
+| Command (with sudo, on the computer that holds the copy) | What it answers |
+|---|---|
+| `miadi-host-rehearsal.sh run COPY WORK` | does the factory start from this copy. `COPY` is the carried folder, `WORK` a new folder on a disk with 6 GB free |
+| `MIADI_REHEARSAL_BUILD=1 miadi-host-rehearsal.sh run COPY WORK` | can the app be built from it too. It needs 20 GB of memory free |
+| `miadi-host-rehearsal.sh stop COPY WORK` | removes everything `run` made |
+
 Guide: `factory/gaia-migration/MOVE-THE-FACTORY.md` in miadisabelle/workspace (jgwill/Miadi#861). Test: `sudo scripts/ops/miadi-host-carry.test.sh`.
 
 ## Publishing a package (the other direction of delivery)
