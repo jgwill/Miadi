@@ -94,6 +94,7 @@ RESERVE_GB = int(SET.get("MIADI_CARRY_RESERVE_GB", "20"))
 KEEP_DAYS = int(SET.get("MIADI_CARRY_KEEP_DAYS", "21"))
 WATCH = os.environ.get("MIADI_CARRY_WATCH", "/var/lib/miadi-host-carry")
 SSH = os.environ.get("MIADI_CARRY_SSH", "").split()   # the fixture test's stand-in for the far host
+DAY_STARTS = (4, 20)   # the OnCalendar time of etc/miadi-host-carry.timer
 SAMPLE = 200    # files compared by checksum with the far host after each send
 SMALL = 2**28   # a row that grows by less than this is sent even when the far disk is near its reserve
 
@@ -671,11 +672,17 @@ def cmd_offhost(_args):
 # ── the daily run ────────────────────────────────────────────────────────────────────────────────
 
 def today_is_done():
-    """Every carried row and the far host were finished since midnight."""
+    """Every carried row and the far host were finished since the last DAY_STARTS. A day that began
+    at midnight would let a run after a reset at 02:00 stand for the nightly one, and leave the
+    archives and database dumps of 03:00 to 04:00 uncarried until the next night."""
+    now = datetime.datetime.now().astimezone()
+    start = now.replace(hour=DAY_STARTS[0], minute=DAY_STARTS[1], second=0, microsecond=0)
+    if now < start:
+        start -= datetime.timedelta(days=1)
     names = [row["id"] for row in manifest() if row["kind"] != "skip"] + ["_offhost"]
     try:
         return all(datetime.datetime.fromisoformat(json.load(open(os.path.join(DEST, "state", name + ".json")))["finished"])
-                   .astimezone().date() == datetime.date.today() for name in names)
+                   >= start for name in names)
     except (OSError, ValueError, KeyError):
         return False
 

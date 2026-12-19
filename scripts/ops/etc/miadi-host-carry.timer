@@ -4,6 +4,7 @@ Description=Carry the Miadi factory daily, after the nightly Redis, Postgres and
 [Timer]
 OnCalendar=*-*-* 04:20:00
 RandomizedDelaySec=600
+# The script counts a day from this hour (DAY_STARTS): change both together.
 # A reset can cut a run short, or come before it. Twenty minutes after a boot the day's copy starts
 # again, and `--if-due` ends it at once when that day is already complete.
 OnBootSec=20min

@@ -47,6 +47,17 @@ ok "the far host's files are compared by checksum" "grep -qE '[1-9][0-9]* files 
 X=$W/far/root$W/src/.env; cp -p $X $W/good; printf 'Z\n' > $X; touch -r $W/good $X
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/14.log 2>&1; rc=$?; ok "a far file that decayed with its size and date unchanged is found and named" "[ $rc = 1 ] && grep -q 'DIFFERS on far: root$W/src/.env' $W/14.log"; cp -p $W/good $X
 far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "the same day again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
+done_if(){ env MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B - "$T" "$1" <<'P'
+import datetime,importlib.util as u,json,sys,types
+s=u.spec_from_file_location("c",sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m)
+now=datetime.datetime.now().astimezone(); start=now.replace(hour=m.DAY_STARTS[0],minute=m.DAY_STARTS[1],second=0,microsecond=0)
+if now<start: start-=datetime.timedelta(days=1)
+m.json=types.SimpleNamespace(load=lambda handle:{"finished":(start+datetime.timedelta(seconds=int(sys.argv[2]))).isoformat()})
+print(m.today_is_done())
+P
+}
+ok "a copy finished since the last nightly hour stands for the day, one from before it does not" "[ \"\$(done_if 1)\" = True ] && [ \"\$(done_if -1)\" = False ]"
+H=$(sed -nE 's/^DAY_STARTS = \(([0-9]+), ([0-9]+)\).*/0\1:\2:00/p' "$T"); ok "the script and the timer name the same hour" "[ -n '$H' ] && grep -q 'OnCalendar=.* $H' \$(dirname $T)/etc/miadi-host-carry.timer"
 sed -i 's/"finished": "20/"finished": "19/' $W/dest/state/near.json; sed 's#^near\tnear\t.*#gone\tnear\t/nope\t-\tnot here#' $W/d.tsv > $W/g.tsv; rm $W/watch/complete
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/g.tsv $T daily --if-due > $W/12.log 2>&1; rc=$?; ok "a failed row makes the day incomplete, named, and the later stages still run" "[ $rc = 1 ] && grep -q 'look at gone' $W/watch/last && grep -q 'in the manifest' $W/12.log && [ ! -e $W/watch/complete ]"
 printf 'big\tcopy\t%s/big\t-\tlarge\none\tcopy\t%s/src\tcache\tfixture\n' $W $W > $W/b.tsv; echo newer > $W/src/link-target; export MIADI_CARRY_MANIFEST=$W/b.tsv; $T carry > /dev/null 2>&1
