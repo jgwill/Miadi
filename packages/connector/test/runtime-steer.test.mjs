@@ -549,7 +549,7 @@ test("nothing forwarded reads as what stopped it", () => {
 });
 
 // The boundary a fake cannot show: this package's envelope read by the adapter's real script.
-const KIT_HOOK = process.env.MIADI_STEERING_HOOK ?? ["/a/ws/jgwill/miadi-orchestration-kit-930-steering-inbox", "/workspace/repos/jgwill/miadi-orchestration-kit"].map((k) => join(k, "claude/miadi-session-observability/hooks/steering_inbox.sh")).find((p) => existsSync(p));
+const KIT_HOOK = process.env.MIADI_STEERING_HOOK ?? ["/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability/hooks/steering_inbox.sh"].find((p) => existsSync(p));
 test("the real adapter consumes the connector's envelope, and the connector reads the adapter's receipt", { skip: KIT_HOOK ? false : "the kit is not beside this checkout" }, async () => {
   const r = rig();
   await steer(r, fakeTmux());
