@@ -2,7 +2,7 @@
 
 > Kin: `factory-charts.kin.md` · Status: `STATUS.md` · Written 2026-12-14 in Episode 595 (miadi-chronicle://595)
 > Intention: `intention:71d4f20b-7c50-4eba-bcd3-5eb50c1cc1c3`, a child of `intention:04d4bb14-975a-49cd-a166-cde8069019b1`
-> First part: jgwill/medicine-wheel#206 (the wheel's chart document)
+> First part, done 2026-12-19: jgwill/medicine-wheel#206 (the wheel's chart document)
 
 The factory keeps structural tension charts in four places. A person reads them on Asterion, the
 wheel, the connector or a checkout's `.coaia/` file. This specification says what each place keeps
@@ -42,8 +42,8 @@ contract. Asterion arrives in jgwill/Miadi with the contract's records as its ch
 
 | store | where | reads charts through | steward | Missions |
 |---|---|---|---|---|
-| coaia-narrative chart memories | `.jsonl` files in checkouts (`.coaia/`), episodes, `~/workspace/.mino/coaia/` | `coaia-narrative/contract` 0.28.1, which re-exports the contract | kept if present (the file is the record) | kept if present. No coaia-narrative tool writes either |
-| the wheel's chart document | `charts.jsonl` under `MW_DATA_DIR`, `/api/charts`, the MCP structural tension tools, the ilex chronicle wheel (0.32.0) | `stc-wheel.ts` maps its snake_case `WheelChart` to the contract's records | **dropped**: `POST /api/charts` keeps a fixed field list, and `stc-wheel.ts` files unknown fields under `metadata.medicineWheel` | **dropped**, and no tool begins or ends one (jgwill/medicine-wheel#206) |
+| coaia-narrative chart memories | `.jsonl` files in checkouts (`.coaia/`), episodes, `~/workspace/.mino/coaia/` | `coaia-narrative/contract` 0.29.0, which re-exports the contract | kept if present (the file is the record) | kept if present. No coaia-narrative tool writes either |
+| the wheel's chart document | `charts.jsonl` under `MW_DATA_DIR`, `/api/charts`, the MCP structural tension tools, the ilex chronicle wheel (0.34.0) | `stc-wheel.ts` maps its snake_case `WheelChart` to the contract's records | kept since 0.34.0 as `steward` and `co_stewards`, set with the MCP tool `set_chart_steward`. A save that does not name them keeps them | kept since 0.34.0 as `mission` and `mission_history`. `begin_mission` and `end_mission` write them, `POST /api/charts` answers a second live Mission with 409, and an ended one is never overwritten (jgwill/medicine-wheel#206) |
 | Asterion | Neon `asterion.tensions`, projected from registered chart memories by `app/lib/asterion/coaia-projection.mjs` (mapper version 9) | `coaia-narrative/contract` ^0.21.0, older than contract version 2 | **dropped**: the mapper copies only the metadata fields it names. Its own `tensions.accountable_user_id` points at an Asterion user | **dropped** |
 | the connector's intentions | the connector ledger (`/srv/miadi/connector`), `record_intention`, `read_intention`, `revise_intention` | `@medicine-wheel/ontology-core/stc-contract` 0.32.0 | written on the stored chart (`metadata.steward`, the person who recorded it) | derived when read: the requests that name the intention (`intention_id`) are put on the chart by `chartWithMissions`, live one first, ended ones oldest first. Steps can be marked done since connector 0.1.58 |
 
@@ -129,7 +129,7 @@ intention has at most one live Mission.
 | step | result | where | waits on |
 |---|---|---|---|
 | 1 | this specification and the chart-path skill name the fields in every store | jgwill/Miadi `rispecs/factory-charts/`, jgwill/miadi-orchestration-kit `skills/chart-path/` | nothing |
-| 2 | the wheel's chart document keeps them, refuses a second live Mission, its MCP tools begin and end one, the suite released and the ilex wheel upgraded | jgwill/medicine-wheel#206 | nothing |
+| 2 | the wheel's chart document keeps them, refuses a second live Mission, its MCP tools begin and end one, the suite released and the ilex wheel upgraded | jgwill/medicine-wheel#206 | done 2026-12-19, suite 0.34.0 |
 | 3 | Asterion's mapper (version 10) reads the contract from the wheel, keeps the steward and the Missions in `tensions.metadata`, and the chart page shows *Held by* and the Missions beside *Kept by* | miadisabelle/asterion | nothing |
 | 4 | the connector's intentions reach Asterion as one private project, with their Missions | the connector and Asterion's ingest door | FD2 |
 | 5 | Asterion moves into jgwill/Miadi with the contract's records as its chart model, and `/stc-monitor`'s successor reads charts through the contract | jgwill/Miadi `packages/`, `app/` | FD3, and miadisabelle/asterion#19 |
@@ -160,6 +160,7 @@ Found while writing this specification and its intention, 2026-12-14:
 | FO6 | `record_intention` takes a parent intention but not the parent's step that the child carries, so the parent's chart cannot show which of its steps telescopes into the child | open. Recommendation: `parent_step`, written as the contract's `telescopedChartId` on that step |
 | FO7 | A client that fetched the connector's tool list before an input existed does not know it and sends it as text. Marking step 1 of this intention done from such a client sent `completed_steps` as `"[1]"`, and the array input refused it | fixed for `completed_steps` in connector 0.1.59 (jgwill/Miadi#1294). Open for every other input added after a client's list: `get_capabilities` says inputs may have changed but not which. Recommendation: read JSON text for every array and object input, and list the inputs added since the client's list in `client_tools` |
 | FO8 | A request's draft review lists as running every Mission that shares an issue with it, including one whose work is delivered and whose completion awaits a decision (`run_request:e29207ee…` here) | open. Recommendation: say which of them has a completion proposal waiting, so the drafter does not treat finished work as live |
+| FO9 | A request that waits states facts that expire. `run_request:5f38308f…` told its worker to release suite 0.33.0, and 0.33.0 was released for other work three days later, while the request waited. Nothing on the card or in the draft review said so | open. Recommendation: when a request is approved some days after its last version, its card says which of the versions and commits it names have changed since |
 
 ## Exportation
 
@@ -167,19 +168,19 @@ Found while writing this specification and its intention, 2026-12-14:
   words for every seat that registers, syncs or steers a chart.
 - **miadisabelle/asterion#19** asks for an absorption plan (its A34). § Where each store keeps them and
   § Path are its chart part.
-- **jgwill/medicine-wheel#206** is the wheel's part, with its own spec to be written in that repository's
-  `rispecs/`.
+- **jgwill/medicine-wheel#206** is the wheel's part. Its spec is `rispecs/chart-stewardship.spec.md` in that
+  repository, with its kin.
 
 ## Implementation evidence appendix
 
 - Contract: jgwill/medicine-wheel `src/ontology-core/src/stc-records.ts` (`StewardRecord`, `MissionRecord`,
   `beginMission`, `endMission`, `missionProblems`), `src/ontology-core/fixtures/stc/missions.jsonl`, release `71e7fa9`.
-- Wheel document: `app/api/charts/route.ts` (`POST`'s field list), `src/ontology-core/src/stc-wheel.ts`
-  (`metadata.medicineWheel`), `mcp/src/tools/structural-tension.ts`, `mcp/src/http-store.ts`.
+- Wheel document: `src/ontology-core/src/stc-wheel.ts` (`settleStewardship`, `beginChartMission`,
+  `endChartMission`), `app/api/charts/route.ts`, `mcp/src/tools/structural-tension.ts`, suite 0.34.0.
 - Asterion: `app/lib/asterion/coaia-projection.mjs` (`MAPPER_VERSION = 9`, `import … from 'coaia-narrative/contract'`),
   `app/db/schema.sql` (`asterion.tensions`: `accountable_user_id`, `metadata jsonb`), `app/app/tensions/[id]/page.tsx`
   (`KeeperCard`), `app/package.json` (`coaia-narrative` ^0.21.0, `@medicine-wheel/*` ^0.17.4).
 - Connector: `packages/connector/src/intentions.ts` (`chartRecords`, `chartWithMissions`, `readStewardship`,
   `carriedCompletedSteps`), `packages/connector/src/tools.ts` (`record_intention`, `revise_intention`,
   `read_intention`), connector 0.1.58.
-- coaia-narrative: `src/contract.ts`, 0.28.1.
+- coaia-narrative: `src/contract.ts`, 0.29.0.

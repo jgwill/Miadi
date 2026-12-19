@@ -17,7 +17,7 @@ absorbed into jgwill/Miadi.
 | Episode 595's report, recommendations W1 to W8 | came from | miadi-chronicle://595 `stc-mission-record-261213.md` | W1 to W3 are this spec's step 2 |
 | Episode 548's settlement: one live Mission per intention | came from | the connector's `PROVISIONAL` list, jgwill/Miadi#1280 | The rule every store keeps |
 | `@medicine-wheel/ontology-core` `stc-contract` | we rely on | jgwill/medicine-wheel `src/ontology-core` | The steward and the Mission are defined there. A change goes there first: issue, release, then the range here |
-| jgwill/medicine-wheel#206 | we rely on | jgwill/medicine-wheel | The wheel's chart document keeps them (step 2) |
+| jgwill/medicine-wheel#206 | we rely on | jgwill/medicine-wheel | The wheel's chart document keeps them since suite 0.34.0 (step 2). Its spec is `rispecs/chart-stewardship.spec.md` there |
 | coaia-narrative | we rely on | avadisabelle/coaia-narrative, npm 0.28.1 | The chart memories are its files. It re-exports the contract and writes neither field |
 | Asterion | relies on us, moving in | miadisabelle/asterion, gaia port 3336 | Its mapper keeps the fields (step 3), and its chart model at absorption follows this spec (step 5) |
 | miadisabelle/asterion#12 and miadisabelle/asterion#19 | walks beside | miadisabelle/asterion | The absorption plan. This spec is its chart part (asterion#19 A34) |
