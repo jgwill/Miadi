@@ -281,7 +281,7 @@ test("1282: a brief for another account goes through the door to its named sessi
   assert.equal(otherAccountOf({}, "mia"), null);
 });
 
-test("1282: deliverFile routes an account block through the door, refuses new: there, and keeps the account in the ledger", async () => {
+test("1282: deliverFile routes an account block through the door and keeps the account in the ledger", async () => {
   const { runnerAccount } = await import("../src/account.js");
   const dir = scratch();
   const cfg = testConfig(dir);
@@ -291,23 +291,151 @@ test("1282: deliverFile routes an account block through the door, refuses new: t
     `<input to="t8-connector" account="${other}" status="send" record="run_request:a">`,
     "Carry it out.",
     "</input>",
-    `<input to="new:fresh" account="${other}" status="send" record="run_request:b">`,
-    "Open a seat there.",
-    "</input>",
     `<input to="t8-connector" account="Not A User" status="send" record="run_request:c">`,
     "Bad account.",
     "</input>",
   ].join("\n"));
   const doors = [];
   const t = fakeTmux(cfg, { sessions: [] });
-  const results = await deliverFile({ file, cfg, t, doorFor: (account) => { const d = fakeDoor(account); doors.push(d); return d; } });
-  const [sent, refused, bad] = results;
+  const results = await deliverFile({ file, cfg, t, briefFor: (_, path) => path, doorFor: (account) => { const d = fakeDoor(account); doors.push(d); return d; } });
+  const [sent, bad] = results;
   assert.equal(sent.sent, true, sent.why);
   assert.equal(sent.account, other);
-  assert.equal(doors.length, 1, "only the existing-session block opens the door");
-  assert.equal(refused.refused, "new_session_in_other_account");
-  assert.deepEqual(t.actions.filter((a) => a[0] === "new-session"), [], "no stand-in seat opens on the runner's account");
+  assert.equal(doors.length, 1);
   assert.match(bad.why, /not a local account name/);
   const ledger = readLedger(cfg.ledger);
   assert.equal([...ledger.values()].filter((e) => e.account === other).length, 1);
+});
+
+// A new session in another local account (jgwill/Miadi#1301): the door gives a shell in that account's home.
+function shellDoor(account, { home = `/home/${account}`, folders = ["/srv/work"], starts = true, bridge = true, exists = [], command = "claude" } = {}) {
+  const calls = [];
+  const live = new Map(exists.map((n, i) => [n, `%${i + 1}`]));
+  let typed = "";
+  let cwd = home;
+  let running = "bash";
+  let screen = `${account}@host:~$ `;
+  let prompt = null;
+  return {
+    account,
+    calls,
+    live,
+    panes: (name) => (live.has(name) ? [live.get(name)] : []),
+    pane: () => ({ command: running, cwd }),
+    screen: () => screen,
+    newSession(name) {
+      calls.push(["session-new", name]);
+      live.set(name, "%40");
+    },
+    transcript: () => ({ agent: running === "claude" ? { status: prompt ? "busy" : "idle", session_id: "0b5e55ed" } : null, entries: [] }),
+    type(_, text) {
+      typed = text;
+      calls.push(["type", text]);
+    },
+    enter() {
+      calls.push(["enter"]);
+      const cd = /^cd -- (~\/)?'(.*)'$/.exec(typed);
+      if (cd) {
+        const to = cd[1] ? `${home}/${cd[2]}` : cd[2];
+        if (folders.includes(to)) cwd = to;
+      } else if (running === "bash") {
+        if (!starts) return;
+        running = command;
+        screen = bridge && / --remote-control /.test(typed) ? "/remote-control is active · Continue here or at\n  https://claude.ai/code/session_01FakeAcross\n❯ ready" : "❯ ready";
+      } else prompt = typed;
+    },
+  };
+}
+const FAST = { stepMs: 1, waitMs: 20, remoteControlTimeoutMs: 20 };
+const lines = (door) => door.calls.filter(([c]) => c === "type").map(([, text]) => text);
+
+test("1301: a new session opens in the account the brief names, in its folder, on its model, and the brief goes in there", async () => {
+  const { runnerAccount } = await import("../src/account.js");
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { claude: { command: "claudeyolochronicle" } } });
+  const file = join(dir, "brief.md");
+  const other = runnerAccount() === "jgi" ? "mia" : "jgi";
+  writeFileSync(file, `<input to="new:connector-261219-ab" account="${other}" status="send" type="connector-run" record="run_request:b" cwd="/srv/work" model="sonnet" model_source="jev">\nOpen a seat there.\n</input>\n`);
+  const door = shellDoor(other);
+  const t = fakeTmux(cfg);
+  const [sent] = await deliverFile({ file, cfg, t, doorFor: () => door, briefFor: (_, path) => path, accountTiming: FAST });
+  assert.equal(sent.sent, true, sent.why);
+  assert.deepEqual([sent.account, sent.created, sent.pane, sent.session_id], [other, true, "%40", "0b5e55ed"]);
+  assert.deepEqual(door.calls[0], ["session-new", "connector-261219-ab"]);
+  assert.deepEqual(lines(door), ["cd -- '/srv/work'", "claudeyolochronicle --model sonnet --remote-control connector-261219-ab", handoffLine(sent.brief)]);
+  assert.deepEqual(sent.remote_control, { flag: "--remote-control connector-261219-ab", active: true, url: "https://claude.ai/code/session_01FakeAcross" });
+  assert.deepEqual(sent.model, { requested: "sonnet", source: "jev", flag: "--model sonnet" });
+  assert.deepEqual(t.actions, [], "nothing opens on the runner's own account");
+  assert.equal([...readLedger(cfg.ledger).values()][0].account, other);
+  // The ledger holds it: the next pass opens nothing.
+  assert.deepEqual(await deliverFile({ file, cfg, t, doorFor: () => door, briefFor: (_, path) => path }), []);
+});
+
+test("1301: what stops a new session in another account is said, and no brief is typed", async () => {
+  const { openInAccount } = await import("../src/account.js");
+  const cfg = { ...testConfig(), readyTimeoutSec: 0.02 };
+  const launcher = resolveLauncher({}, cfg);
+  const open = (door, over = {}) => openInAccount({ name: "seat-1", cwd: "/srv/work", launcher, briefPath: "/b.md", line: handoffLine, cfg, door, ...FAST, ...over });
+  const typedBrief = (door) => lines(door).includes(handoffLine("/b.md"));
+
+  const taken = shellDoor("jgi", { exists: ["seat-1"] });
+  assert.match((await open(taken)).why, /already exists in account jgi/);
+  assert.deepEqual(taken.calls, []);
+
+  const dotted = shellDoor("jgi");
+  assert.match((await open(dotted, { name: "seat.1" })).why, /seat\.1 is not/);
+  assert.deepEqual(dotted.calls, []);
+
+  const noFolder = shellDoor("jgi", { folders: [] });
+  assert.match((await open(noFolder)).why, /cannot open the folder \/srv\/work; no agent was started/);
+  assert.deepEqual(lines(noFolder), ["cd -- '/srv/work'"]);
+
+  const noAgent = shellDoor("jgi", { starts: false });
+  assert.match((await open(noAgent)).why, /did not reach an idle prompt in account jgi/);
+  assert.equal(typedBrief(noAgent), false);
+
+  const shut = { ...shellDoor("jgi"), newSession() { throw Object.assign(new Error("Command failed"), { stderr: "miadi-local-account: jgi is not offered\n" }); } };
+  assert.match((await open(shut)).why, /did not open seat-1: miadi-local-account: jgi is not offered/);
+
+  // Remote Control that never shows its address is unverified; the brief still goes in.
+  const quiet = shellDoor("jgi", { bridge: false });
+  const sent = await open(quiet);
+  assert.deepEqual([sent.sent, sent.remote_control.active], [true, "unverified"]);
+
+  // ~/ is that account's home, not the runner's.
+  const home = shellDoor("jgi", { folders: ["/home/jgi/my work"] });
+  assert.equal((await open(home, { cwd: "~/my work" })).sent, true);
+  assert.equal(lines(home)[0], "cd -- ~/'my work'");
+});
+
+test("1301: another provider's agent opens in the account too, its prompt unverified; one that does not start gets no brief", async () => {
+  const { openInAccount } = await import("../src/account.js");
+  const cfg = testConfig(scratch(), {}, { launchers: { pi: { command: "pi", settleSec: 0 } } });
+  const launcher = resolveLauncher({ provider: "pi" }, cfg);
+  const open = (door) => openInAccount({ name: "seat-2", cwd: "/srv/work", launcher, briefPath: "/b.md", line: handoffLine, cfg, door, ...FAST });
+  const door = shellDoor("jgi", { command: "pi" });
+  const sent = await open(door);
+  assert.deepEqual([sent.sent, sent.submitted, sent.provider], [true, "unverified", "pi"]);
+  const absent = await open(shellDoor("jgi", { starts: false }));
+  assert.equal(absent.sent, false);
+  assert.match(absent.why, /pi did not start in account jgi/);
+});
+
+test("1301: the brief is read where it is when the account's groups reach it, else from a copy shared with that account alone", async () => {
+  const { accountReads, briefForAccount } = await import("../src/account.js");
+  const modes = { "/": [0, 0, 0o755], "/f": [10, 10, 0o750], "/f/b.md": [10, 10, 0o640] };
+  const stat = (p) => ({ uid: modes[p][0], gid: modes[p][1], mode: modes[p][2] });
+  const as = (uid, ...gids) => ({ stat, ids: (flag) => (flag === "-u" ? [uid] : gids) });
+  assert.equal(accountReads("a", "/f/b.md", as(10, 10)), true, "its owner");
+  assert.equal(accountReads("a", "/f/b.md", as(11, 11, 10)), true, "through the group");
+  assert.equal(accountReads("a", "/f/b.md", as(11, 11)), false, "neither");
+
+  const path = join(scratch(), "brief-1.md");
+  writeFileSync(path, "words");
+  assert.equal(briefForAccount("jgi", path, { reads: () => true }), path);
+  const shared = [];
+  const copy = briefForAccount("ava", path, { reads: () => false, share: (args) => shared.push(args) });
+  assert.notEqual(copy, path);
+  assert.equal(readFileSync(copy, "utf8"), "words");
+  assert.deepEqual(shared.map((a) => a[1]), ["u:ava:x", "u:ava:r"]);
 });

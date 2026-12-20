@@ -96,7 +96,23 @@ export declare const sendGate: Gate;
 export declare function submitLine(name: string, pane: string, text: string, opts: { cfg: RunnerConfig; t?: TmuxAdapter; tries?: number; waitMs?: number }): Promise<{ submitted: boolean; swallowed?: boolean; enters: number; session_id?: string }>;
 export declare function deliverToExisting(opts: { name: string; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; t?: TmuxAdapter; readyTimeoutMs?: number }): Promise<DeliveryResult>;
 export declare function openNew(opts: { name: string; cwd: string; launcher: ResolvedLauncher; attrs?: Record<string, string>; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; t?: TmuxAdapter; remoteControlTimeoutMs?: number }): Promise<DeliveryResult>;
-export declare function deliverFile(opts: { file: string; cfg: RunnerConfig; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
+export declare function deliverFile(opts: { file: string; cfg: RunnerConfig; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; t?: TmuxAdapter; doorFor?: (account: string) => AccountDoor; briefFor?: (account: string, path: string) => string }): Promise<DeliveryResult[]>;
+
+/** Another local account's tmux server, through the host's door (jgwill/Miadi#1282, #1301). */
+export interface AccountDoor {
+  account: string;
+  panes(name: string): string[];
+  pane(id: string): { command?: string; cwd?: string } | null;
+  newSession(name: string): void;
+  screen(pane: string, lines?: number): string;
+  transcript(pane: string, limit?: number): { agent: { status?: string; session_id?: string } | null; entries: Array<Record<string, unknown>> };
+  type(pane: string, text: string): void;
+  enter(pane: string): void;
+}
+/** A session name the door opens in another account: no dot, and it starts with a letter or a digit. */
+export declare const ACCOUNT_SESSION_NAME: RegExp;
+export declare function accountDoor(user: string): AccountDoor;
+export declare function openInAccount(opts: { name: string; cwd: string; launcher: ResolvedLauncher; attrs?: Record<string, string>; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; door: AccountDoor; stepMs?: number; tries?: number; waitMs?: number; remoteControlTimeoutMs?: number }): Promise<DeliveryResult>;
 export declare function deliverQueue(opts: { cfg: RunnerConfig; dir?: string; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; now?: number; log?: (line: string) => void; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
 
 export declare const WAKE_LINE: string;

@@ -32,6 +32,7 @@ the text the session reads
 | attribute | meaning |
 |---|---|
 | `to` | the tmux session that receives the brief, or `new:<name>` to open a session with that name (1 to 80 of `A-Z a-z 0-9 . _ -`) |
+| `account` | the local account the session runs in, or opens in with `to="new:<name>"`; default: the account the runner runs as. Another account is reached through the host's door, and a session opened there has a name of `A-Z a-z 0-9 _ -` only |
 | `status` | `send` is delivered at once. `ready` is delivered only through a consumer that passes its own readiness check (`deliverFile({ gate })`). `draft` and `consult` are never delivered |
 | `type` | what wrote the brief: `connector-run`, `deepdive`, … |
 | `record` | the connector record the brief carries out |
@@ -83,6 +84,13 @@ For each queue file, each block whose status is `send`:
   Until 0.1.1 the runner typed `/remote-control <name>` into the input box. On 2026-11-04 its
   Enter was lost, the brief line was typed after it, and Claude Code ran `/remote-control` with
   the brief as its arguments, while the ledger recorded the brief as sent.
+
+- **`to="new:<name>"` with another `account`** (0.1.8, jgwill/Miadi#1301): the same, in that account's
+  own tmux server, through the host's door (`/usr/local/sbin/miadi-local-account`). The runner opens
+  the session, goes to `cwd` and checks the pane is there before it starts the agent, so a folder that
+  account cannot enter opens no agent. It reads the Remote Control address from the session's screen;
+  when it cannot, the receipt says `active: "unverified"`. The account reads the brief file in place
+  when its groups allow it, and otherwise gets a copy only it can read.
 
 Each block is delivered once. The ledger (`delivered.jsonl`) is keyed by the block's identity
 (file name, opening tag without its status, first body line) and records where it went, the pane,

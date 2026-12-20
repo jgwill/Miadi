@@ -13,6 +13,7 @@ export const BRIEF_ATTRIBUTES = Object.freeze({
   type: "what wrote the brief: connector-run, deepdive, review-workflow, …",
   record: "the connector record the brief carries out",
   cwd: "the folder a new session opens in (new:<name> only; default: the runner's defaultCwd)",
+  account: "the local account whose session receives the brief, or where new:<name> opens it (default: the runner's own), reached through the host's door",
   provider: "the agent CLI a new session starts: claude, codex, pi, copilot, or a launcher named in the config",
   launcher: "the exact command a new session starts; wins over provider",
   remote_control: '"0" (or false, off, no) starts a new Claude Code session without --remote-control <name>',
