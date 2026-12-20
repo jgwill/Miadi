@@ -321,6 +321,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`terminal-session-addressing/`](./terminal-session-addressing/) | Terminal session addressing: a session cited by `miadi-tmux:`, followed back through a door (jgwill/Miadi#968) |
 | [`tide-runtime/`](./tide-runtime/) | Tide runtime (`ironsilk`, `tide` CLI, `/tide` cockpit) |
 | [`tide-runtime/agent-kind-parity/`](./tide-runtime/agent-kind-parity/) | tide's restore resumes Codex, hermes-agent and pi sessions in their panes, as it does Claude Code: a resume rule per kind, with its system of drawings (built, miadisabelle/mightyeagle#46) |
+| [`tide-runtime/tmux-fork/`](./tide-runtime/tmux-fork/) | tmux from our own fork, pinned as `runtime/plannotator-tui` is, so tide can ask tmux what it now infers (stub, jgwill/Miadi#1320) |
 | [`view-system/`](./view-system/) | View System: file viewer and raw content exposure |
 | [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |
 | [`voice-mcp/`](./voice-mcp/) | Voice MCP |
