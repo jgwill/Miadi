@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fixture test of miadi-host-carry.py, in /var/tmp. Needs root: sudo scripts/ops/miadi-host-carry.test.sh
-set -u; T="$(cd "$(dirname "$0")" && pwd)"/miadi-host-carry.py; W=$(mktemp -d /var/tmp/carry-test.XXXX); trap 'kill $PY 2>/dev/null; rm -rf $W' EXIT
+set -u; T="$(cd "$(dirname "$0")" && pwd)"/miadi-host-carry.py; W=$(mktemp -d /var/tmp/carry-test.XXXX); trap 'kill $PY 2>/dev/null; umount $W/lay/root 2>/dev/null; rm -rf --one-file-system $W' EXIT
 bad=0; ok(){ if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; bad=1; fi; }
 mkdir -p $W/src/{keep,node_modules/x,.next,cache/deep,"odd [name]"} ; echo one >$W/src/keep/a; echo two >$W/src/keep/b; echo x >$W/src/node_modules/x/y; echo c >$W/src/cache/deep/c; echo s >$W/src/.env; chmod 600 $W/src/.env; chown 1007:1111 $W/src/keep/a; setfacl -m u:1212:r $W/src/keep/b; ln -s keep/a $W/src/link
 /usr/bin/python3 - "$W/src/odd [name]/live.db" $W/ready <<'P' & 
@@ -42,24 +42,41 @@ printf 'newer\tcopy\t%s/newer\t-\ta newer SQLite\n' $W > $W/n.tsv; MIADI_CARRY_M
 printf '#!/bin/bash\nwhile [[ "$1" == -* ]]; do shift 2; done; shift; exec sh -c "$*"\n' > $W/ssh; chmod 755 $W/ssh
 mkdir $W/near $W/big; echo n > $W/near/n; fallocate -l 300M $W/big/b
 { printf 'one\tcopy\t%s/src\tcache\tfixture\nnear\tnear\t%s/near\t-\tdisk only\n' $W $W; for d in a b g src srv home workspace opt etc usr/local var/lib root var/tmp; do printf 'x-%s\tskip\t/%s\t-\tnot in this test\n' ${d/\//-} $d; done; } > $W/d.tsv
-far(){ env MIADI_CARRY_SSH=$W/ssh MIADI_CARRY_REMOTE=far:$W/far MIADI_CARRY_WATCH=$W/watch "$@"; }
+far(){ env MIADI_CARRY_SLICES=1 MIADI_CARRY_SSH=$W/ssh MIADI_CARRY_REMOTE=far:$W/far MIADI_CARRY_WATCH=$W/watch "$@"; }
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/10.log 2>&1; rc=$?
 ok "a daily run ends complete, with copy rows and facts on the far host and near rows here only" "[ $rc = 0 ] && [ \"\$(cat $W/far/root$W/src/.env)\" = s ] && [ -s $W/far/facts/host.json ] && [ ! -e $W/far/root$W/near ] && [ -e $W/dest/root$W/near/n ] && [ -s $W/watch/complete ]"
-ok "the far host's files are compared by checksum" "grep -qE '[1-9][0-9]* files picked at random are identical' $W/10.log"
+ok "the far host's files are compared by checksum" "grep -qE '[1-9][0-9]* files read whole are identical on far, part 1 of 1\$' $W/10.log"
 X=$W/far/root$W/src/.env; cp -p $X $W/good; printf 'Z\n' > $X; touch -r $W/good $X
-far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/14.log 2>&1; rc=$?; ok "a far file that decayed with its size and date unchanged is found and named" "[ $rc = 1 ] && grep -q 'DIFFERS on far: root$W/src/.env' $W/14.log"; cp -p $W/good $X
-far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "the same day again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
-done_if(){ env MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B - "$T" "$1" <<'P'
-import datetime,importlib.util as u,json,sys,types
+far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/14.log 2>&1; rc=$?; ok "a far file that decayed with its size and date unchanged is found and named" "[ $rc = 1 ] && grep -q 'DIFFERS on far: root$W/src/.env' $W/14.log"
+K=$(/usr/bin/python3 -c "import zlib,sys;print(zlib.crc32(sys.argv[1].encode())%1000)" root$W/src/.env); part(){ sed -i "s/\"slice\": [0-9]*/\"slice\": $1/" $W/dest/state/_offhost.json; far env MIADI_CARRY_SLICES=1000 MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/$2.log 2>&1; }
+part $((K + 500)) 15; ok "it is named again in a round whose share does not hold it" "grep -q 'DIFFERS on far: root$W/src/.env' $W/15.log"
+cp -p $W/good $X; part $((K + 500)) 16; ok "and no longer once it is good" "[ $? = 0 ] && ! grep -q DIFFERS $W/16.log"
+printf 'Z\n' > $X; touch -r $W/good $X; part $(( (K + 999) % 1000 )) 17; ok "the rounds go through the shares, so the one that holds a file finds it" "grep -q 'DIFFERS on far: root$W/src/.env' $W/17.log && grep -q '\"slice\": $K,' $W/dest/state/_offhost.json"
+cp -p $W/good $X; far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > /dev/null 2>&1
+far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "in the same round again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
+due(){ env MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B - "$T" "$1" "$2" <<'P'
+import datetime,importlib.util as u,sys,types
 s=u.spec_from_file_location("c",sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m)
-now=datetime.datetime.now().astimezone(); start=now.replace(hour=m.DAY_STARTS[0],minute=m.DAY_STARTS[1],second=0,microsecond=0)
-if now<start: start-=datetime.timedelta(days=1)
-m.json=types.SimpleNamespace(load=lambda handle:{"finished":(start+datetime.timedelta(seconds=int(sys.argv[2]))).isoformat()})
-print(m.today_is_done())
+m.json=types.SimpleNamespace(load=lambda handle:{"finished":sys.argv[3]+"-05:00"})
+print(m.due(datetime.datetime.fromisoformat(sys.argv[2]+"-05:00")) or "nothing")
 P
 }
-ok "a copy finished since the last nightly hour stands for the day, one from before it does not" "[ \"\$(done_if 1)\" = True ] && [ \"\$(done_if -1)\" = False ]"
-H=$(sed -nE 's/^DAY_STARTS = \(([0-9]+), ([0-9]+)\).*/0\1:\2:00/p' "$T"); ok "the script and the timer name the same hour" "[ -n '$H' ] && grep -q 'OnCalendar=.* $H' \$(dirname $T)/etc/miadi-host-carry.timer"
+ok "a copy from before the nightly hour asks for the full run" "[ \$(due 2026-12-19T14:00:00 2026-12-19T04:19:59) = full ]"
+ok "a copy from before the last round asks for a round" "[ \$(due 2026-12-19T14:00:00 2026-12-19T12:19:59) = round ]"
+ok "a copy from this round asks for nothing, after midnight too" "[ \$(due 2026-12-19T14:00:00 2026-12-19T12:20:01) = nothing ] && [ \$(due 2026-12-20T02:00:00 2026-12-20T00:20:01) = nothing ]"
+ok "a run after a reset at 02:00 does not stand for the nightly one" "[ \$(due 2026-12-20T04:21:00 2026-12-20T02:30:00) = full ]"
+C=$(/usr/bin/python3 -B -c "import importlib.util as u,sys;s=u.spec_from_file_location('c','$T');m=u.module_from_spec(s);s.loader.exec_module(m);print('%02d/%d:%02d:00'%(m.NIGHTLY[0]%m.EVERY,m.EVERY,m.NIGHTLY[1]))"); ok "the script and the timer name the same hours" "grep -q '^OnCalendar=\*-\*-\* $C\$' \$(dirname $T)/etc/miadi-host-carry.timer"
+# A round between two nightly runs: a file changed, one added and one deleted reach both copies.
+echo v1 > $W/src/changed; echo gone > $W/src/deleted; far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T daily > /dev/null 2>&1
+echo v2 > $W/src/changed; rm $W/src/deleted; echo new > $W/src/added; touch $W/stamp
+round(){ far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B -c "import importlib.util as u,sys,types;s=u.spec_from_file_location('c','$T');m=u.module_from_spec(s);s.loader.exec_module(m);m.due=lambda:'round';sys.exit(m.cmd_daily(types.SimpleNamespace(if_due=True)))"; }
+round > $W/18.log 2>&1; rc=$?; same=yes; for c in $W/dest $W/far; do [ "$(cat $c/root$W/src/changed)$(cat $c/root$W/src/added)" = v2new ] && [ ! -e $c/root$W/src/deleted ] || same=no; done
+ok "a round brings a change, a new file and a deletion to both copies" "[ $rc = 0 ] && [ $same = yes ] && grep -q 'round run complete' $W/18.log"
+ok "and leaves the near rows, the facts and the coverage to the nightly run" "! grep -qE 'near:|facts written|in the manifest' $W/18.log && [ $W/stamp -nt $W/dest/facts/host.json ]"
+mkdir -p $W/lay/{up,work,root}; mount -t overlay overlay -o lowerdir=$W/dest/root,upperdir=$W/lay/up,workdir=$W/lay/work $W/lay/root
+$T carry --only one > $W/19.log 2>&1; rc=$?; umount $W/lay/root; ok "nothing is written to a copy a rehearsal runs from" "[ $rc = 1 ] && grep -q 'a rehearsal runs from this copy' $W/19.log"
+mount -t overlay overlay -o lowerdir=$W/far/root,upperdir=$W/lay/up,workdir=$W/lay/work $W/lay/root
+far env MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/20.log 2>&1; rc=$?; umount $W/lay/root; ok "nor to the far one" "[ $rc = 1 ] && grep -q 'a rehearsal runs from the copy on far' $W/20.log"
 sed -i 's/"finished": "20/"finished": "19/' $W/dest/state/near.json; sed 's#^near\tnear\t.*#gone\tnear\t/nope\t-\tnot here#' $W/d.tsv > $W/g.tsv; rm $W/watch/complete
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/g.tsv $T daily --if-due > $W/12.log 2>&1; rc=$?; ok "a failed row makes the day incomplete, named, and the later stages still run" "[ $rc = 1 ] && grep -q 'look at gone' $W/watch/last && grep -q 'in the manifest' $W/12.log && [ ! -e $W/watch/complete ]"
 printf 'big\tcopy\t%s/big\t-\tlarge\none\tcopy\t%s/src\tcache\tfixture\n' $W $W > $W/b.tsv; echo newer > $W/src/link-target; export MIADI_CARRY_MANIFEST=$W/b.tsv; $T carry > /dev/null 2>&1
@@ -67,7 +84,7 @@ far env MIADI_CARRY_RESERVE_GB=900000 $T offhost > $W/13.log 2>&1; rc=$?; ok "a 
 export MIADI_CARRY_MANIFEST=$W/m.tsv; P="$(dirname "$T")/etc/miadi-host-carry.profile.sh"
 mkdir $W/w; echo 'carry: look at gone' > $W/w/last; touch $W/w/complete; said(){ MIADI_CARRY_WATCH=$W/w script -qec "bash --norc --noprofile -ic '. $P'" /dev/null 2>/dev/null; }
 ok "a new terminal says nothing while the copy is recent" "[ -z \"\$(said | grep miadi:)\" ]"
-touch -d '3 days ago' $W/w/complete; ok "after two days it says so and why" "said | grep -q 'look at gone'"
+touch -d '3 days ago' $W/w/complete; ok "after a day it says so and why" "said | grep -q 'look at gone'"
 ok "a shell with no person in front of it stays silent" "[ -z \"\$(MIADI_CARRY_WATCH=$W/w bash -c '. $P' 2>&1)\" ]"
 printf 'bad line\n' > $W/bad.tsv; MIADI_CARRY_MANIFEST=$W/bad.tsv $T check --root / >/dev/null 2>&1; ok "a malformed manifest is refused" "[ $? = 2 ]"
 [ $bad = 0 ] || { tail -n 5 $W/*.log; }; exit $bad

@@ -16,8 +16,8 @@
 # The copy cannot be changed: it is the read-only lower layer of an overlay, and what the rehearsal
 # writes goes to WORK. The factory cannot act: the network serves to download packages (and the fonts
 # of a new build), and it is removed before the factory starts. Only Redis and the app are started,
-# never a bot, a gateway, a tunnel or tailscale. Everything is removed at 04:00, because the overlay
-# must be gone before the next carry writes to COPY.
+# never a bot, a gateway, a tunnel or tailscale. Everything is removed after two hours, because
+# miadi-host-carry.py writes nothing to a copy while a rehearsal runs from it.
 set -euo pipefail
 
 NAME=factory-rehearsal
@@ -57,7 +57,7 @@ prepare() {
         docker image inspect "$image" >/dev/null 2>&1 || echo "$image"
     done > "$WORK/.$NAME"
     systemctl stop "$NAME-end.timer" 2>/dev/null || true
-    systemd-run --quiet --unit="$NAME-end" --on-calendar='*-*-* 04:00:00' \
+    systemd-run --quiet --unit="$NAME-end" --on-active=2h \
         "$(realpath "$0")" stop "$COPY" "$WORK"
     mkdir -p "$WORK"/{upper,scratch,root}
     # redirect_dir lets a build rename a folder of the copy, as it does on a plain disk.

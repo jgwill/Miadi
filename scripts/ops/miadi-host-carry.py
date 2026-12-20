@@ -12,18 +12,22 @@ replaceable first. Tab separated: id, kind, path, excludes (comma separated, rel
 (MOVE-THE-FACTORY.md) are kept in a private one, in a folder given to `install --from`, and no
 destination is written here. Standard library only: `check` has to run on a machine that has nothing yet.
 
-  daily [--if-due]         what the timer runs: carry the `copy` rows, offhost, carry the `near` rows,
-                           coverage. Each stage runs even when one before it failed. With --if-due it
-                           ends at once when today's run is complete. /var/lib/miadi-host-carry/last
-                           says what went wrong, and a new terminal shows it after two days
-  carry [--only ID]... [--kind copy|near]
+  daily [--if-due]         carry the `copy` rows, offhost, carry the `near` rows, coverage. Each stage
+                           runs even when one before it failed. The timer runs it with --if-due every
+                           four hours and after each boot: all of it once a day, the first two stages
+                           in the rounds between, nothing when the round is complete already.
+                           /var/lib/miadi-host-carry/last says what went wrong, and a new terminal
+                           shows it after a day
+  carry [--only ID]... [--kind copy|near] [--no-facts]
                            mirror the rows into $DEST/root/<path>, then write the facts
   facts                    packages, units, users, images, routes and checkouts, into $DEST/facts
   coverage                 every path the running services, containers, crontabs and env files name
                            must be in the manifest; exits 1 and lists the ones that are not
   offhost                  send the `copy` rows and the facts to $REMOTE; `near` rows stay on $DEST's
                            disk. A row that does not fit there is named and left out, the others go.
-                           Then compares 200 files picked at random by checksum
+                           Then reads a share of the files whole on both sides and compares them:
+                           every file within 28 days of rounds, and one that differs in each round
+                           until it does not
   check [--root DIR]       compare a machine (default: this one) with the manifest and the facts;
                            exits 1 when something the factory needs is missing
   status                   when each row was last carried, and how large it is
@@ -38,6 +42,7 @@ Settings are this host's MIADI_* values, set with `sudo miadi-config set NAME VA
 disk, 20), MIADI_CARRY_KEEP_DAYS (how long replaced and deleted files are kept, 21). A value in the
 environment wins. Run from the carried disk on a computer that has no miadi.env, this reads the copy on
 that disk. MIADI_CARRY_MANIFEST names another manifest than the one beside this file or the installed one.
+While miadi-host-rehearsal.sh runs from a copy, nothing is written to that copy.
 
 A file that changed or disappeared at the source is moved to $DEST/replaced/<run>/ and never simply
 overwritten: a reset can leave a source file empty, and the next run would otherwise copy the loss.
@@ -50,7 +55,6 @@ import fnmatch
 import hashlib
 import json
 import os
-import random
 import re
 import shlex
 import shutil
@@ -60,6 +64,7 @@ import sys
 import tempfile
 import time
 import urllib.parse
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INSTALLED = "/usr/local/lib/miadi-host-carry"
@@ -95,8 +100,9 @@ RESERVE_GB = int(SET.get("MIADI_CARRY_RESERVE_GB", "20"))
 KEEP_DAYS = int(SET.get("MIADI_CARRY_KEEP_DAYS", "21"))
 WATCH = os.environ.get("MIADI_CARRY_WATCH", "/var/lib/miadi-host-carry")
 SSH = os.environ.get("MIADI_CARRY_SSH", "").split()   # the fixture test's stand-in for the far host
-DAY_STARTS = (4, 20)   # the OnCalendar time of etc/miadi-host-carry.timer
-SAMPLE = 200    # files compared by checksum with the far host after each send
+NIGHTLY = (4, 20)   # the hour of the full run, after the nightly dumps and archives
+EVERY = 4           # hours between rounds: with NIGHTLY, the OnCalendar of etc/miadi-host-carry.timer
+SLICES = int(SET.get("MIADI_CARRY_SLICES", 28 * 24 // EVERY))   # rounds in which every far file is compared once
 SMALL = 2**28   # a row that grows by less than this is sent even when the far disk is near its reserve
 
 # Rebuilt by an install or a build on any host, wherever they are found.
@@ -298,8 +304,15 @@ def need_dest():
         die("MIADI_CARRY_DEST is not set: sudo miadi-config set MIADI_CARRY_DEST /folder", 2)
 
 
+def rehearsed(folder):
+    """Counts the overlays that stand on this copy, for a shell here or on the far host."""
+    return f"grep -cF {shlex.quote('lowerdir=' + folder + '/root')} /proc/mounts || true"
+
+
 def take_lock():
     need_dest()
+    if run(["sh", "-c", rehearsed(DEST)]).stdout.strip() not in ("", "0"):
+        die("a rehearsal runs from this copy: nothing is written to it until miadi-host-rehearsal.sh stop")
     # The destination kept in miadi.env is on a disk of its own. With that disk unplugged the
     # folder would be created on the system disk and fill it.
     mount = DEST
@@ -365,7 +378,7 @@ def cmd_carry(args):
         if re.fullmatch(r"\d{12}", name) and os.path.getmtime(os.path.join(folder, name)) < limit:
             log(f"pruning replaced/{name}, older than {KEEP_DAYS} days")
             shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
-    if not args.only and args.kind != "near":
+    if not args.only and args.kind != "near" and not args.no_facts:
         cmd_facts(args)
     log(f"carry done: {len(rows) - len(bad)} of {len(rows)} rows" + (f", look at {', '.join(bad)}" if bad else ""))
     return 1 if bad else 0
@@ -573,21 +586,21 @@ def cmd_coverage(_args):
 
 # ── offhost ──────────────────────────────────────────────────────────────────────────────────────
 
-def sample(parts, count):
-    """`count` files picked evenly among all those under the parts, as sha256sum lines."""
-    picked, seen = [], 0
+def sample(parts, number, again):
+    """The files under the parts that fall in slice `number` of SLICES, and those named in `again`, as
+    sha256sum lines. A file's path decides its slice, so it is read once each time all have passed."""
+    picked = []
     for part in parts:
         base, _, name = part.partition("/./")
         for folder, _dirs, files in os.walk(os.path.join(base, name)):
             for file in files:
                 path = os.path.join(folder, file)
+                name = os.path.relpath(path, DEST)
+                if zlib.crc32(os.fsencode(name)) % SLICES != number and name not in again:
+                    continue
                 if os.path.islink(path) or not os.path.isfile(path) or "\n" in path or "\\" in path:
                     continue
-                seen += 1
-                if len(picked) < count:
-                    picked.append(path)
-                elif random.randrange(seen) < count:
-                    picked[random.randrange(count)] = path
+                picked.append(path)
     lines = []
     for path in picked:
         digest = hashlib.sha256()
@@ -623,9 +636,11 @@ def cmd_offhost(_args):
     # fit is left out by name without holding back the others.
     parts = [(row["id"], f"{DEST}/./root{row['path']}") for row in manifest() if row["kind"] == "copy"]
     parts += [(name, f"{DEST}/./{name}") for name in ("facts", "state", "miadi-host-carry.py") + PRIVATE]
+    if far(rehearsed(folder)):
+        die(f"a rehearsal runs from the copy on {host}: it is not written to until miadi-host-rehearsal.sh stop")
     far(f"sudo -n mkdir -p '{folder}' && sudo -n chown root:root '{folder}' && sudo -n chmod 0700 '{folder}' && echo 0")
     base = ["nice", "-n19", "rsync", "-aHAXR", "--numeric-ids", "--delete", "--partial-dir=.rsync-partial",
-            "-e", " ".join(ssh), "--rsync-path=sudo -n rsync"]
+            "-e", " ".join(ssh), "--rsync-path=sudo -n nice -n19 ionice -c3 rsync"]
     left_out, sent = [], []
     for name, part in parts:
         if not os.path.lexists(part):
@@ -653,21 +668,27 @@ def cmd_offhost(_args):
         log(f"sent {name}")
         sent.append(part)
     far(f"sudo -n sync -f '{folder}' && echo 0")
-    # rsync trusts size and date. A few files are read whole on both sides each day, so a copy that
-    # decays on the far disk is found while the good one still exists.
-    lines = sample([part for part in sent if "/./root/" in part], SAMPLE)
-    inside = f"cd {shlex.quote(folder)} && sha256sum -c --quiet - 2>&1"
-    read = run(ssh + [host, f"sudo -n sh -c {shlex.quote(inside)}"], input="".join(lines), errors="surrogateescape")
+    # rsync trusts size and date. A share of the files is read whole on both sides each round, so a copy
+    # that decays on either disk is found while a good one still exists.
+    try:
+        before = json.load(open(os.path.join(DEST, "state", "_offhost.json")))
+    except (OSError, ValueError):
+        before = {}
+    number = (before.get("slice", -1) + 1) % SLICES
+    lines = sample([part for part in sent if "/./root/" in part], number, set(before.get("differ", [])))
+    inside = f"cd {shlex.quote(folder)} && nice -n19 ionice -c3 sha256sum -c --quiet - 2>&1"
+    read = run(ssh + [host, f"sudo -n sh -c {shlex.quote(inside if lines else 'true')}"], input="".join(lines),
+               errors="surrogateescape")
     differ = [line.rsplit(":", 1)[0] for line in read.stdout.splitlines() if ": FAILED" in line]
     if read.returncode == 0:
-        log(f"{len(lines)} files picked at random are identical on {host}")
+        log(f"{len(lines)} files read whole are identical on {host}, part {number + 1} of {SLICES}")
     elif not differ:
         die(f"the files on {host} could not be compared: {(read.stdout + read.stderr).strip()[-300:]}")
     for name in differ:
         log(f"DIFFERS on {host}: {name}")
     write_durable(os.path.join(DEST, "state", "_offhost.json"), json.dumps(
         {"result": "partial" if left_out or differ else "ok", "remote": REMOTE, "left_out": left_out,
-         "compared": len(lines), "differ": differ,
+         "compared": len(lines), "differ": differ, "slice": number,
          "finished": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, indent=1))
     log("offhost done" + (f", without {', '.join(left_out)}" if left_out else "")
         + (f", {len(differ)} of {len(lines)} compared files differ" if differ else ""))
@@ -676,31 +697,41 @@ def cmd_offhost(_args):
 
 # ── the daily run ────────────────────────────────────────────────────────────────────────────────
 
-def today_is_done():
-    """Every carried row and the far host were finished since the last DAY_STARTS. A day that began
-    at midnight would let a run after a reset at 02:00 stand for the nightly one, and leave the
-    archives and database dumps of 03:00 to 04:00 uncarried until the next night."""
-    now = datetime.datetime.now().astimezone()
-    start = now.replace(hour=DAY_STARTS[0], minute=DAY_STARTS[1], second=0, microsecond=0)
-    if now < start:
-        start -= datetime.timedelta(days=1)
-    names = [row["id"] for row in manifest() if row["kind"] != "skip"] + ["_offhost"]
-    try:
-        return all(datetime.datetime.fromisoformat(json.load(open(os.path.join(DEST, "state", name + ".json")))["finished"])
-                   >= start for name in names)
-    except (OSError, ValueError, KeyError):
-        return False
+def due(now=None):
+    """"full" until every carried row and the far host were finished since the last NIGHTLY, then "round"
+    until the `copy` rows and the far host were since the last round's hour, then "". The day starts at
+    NIGHTLY, not at midnight, or a run after a reset at 02:00 would stand for the nightly one and leave
+    the archives and dumps of 03:00 to 04:00 uncarried until the next night."""
+    now = now or datetime.datetime.now().astimezone()
+    day = now.replace(hour=NIGHTLY[0], minute=NIGHTLY[1], second=0, microsecond=0)
+    if now < day:
+        day -= datetime.timedelta(days=1)
+    this_round = day + (now - day) // datetime.timedelta(hours=EVERY) * datetime.timedelta(hours=EVERY)
+
+    def finished(since, kinds):
+        names = [row["id"] for row in manifest() if row["kind"] in kinds] + ["_offhost"]
+        try:
+            return all(datetime.datetime.fromisoformat(json.load(open(os.path.join(DEST, "state", name + ".json")))["finished"])
+                       >= since for name in names)
+        except (OSError, ValueError, KeyError):
+            return False
+
+    return "full" if not finished(day, ("copy", "near")) else "" if finished(this_round, ("copy",)) else "round"
 
 
 def cmd_daily(args):
     need_root()
     need_dest()
-    if args.if_due and today_is_done():
-        log("today's copy is complete already")
+    what = due() if args.if_due else "full"
+    if not what:
+        log("this round's copy is complete already")
         return 0
+    stages = [["carry", "--kind", "copy"], ["offhost"], ["carry", "--kind", "near"], ["coverage"]]
+    if what == "round":
+        stages = [["carry", "--kind", "copy", "--no-facts"], ["offhost"]]
     os.makedirs(WATCH, mode=0o755, exist_ok=True)
     trouble = []
-    for stage in (["carry", "--kind", "copy"], ["offhost"], ["carry", "--kind", "near"], ["coverage"]):
+    for stage in stages:
         last = ""
         process = subprocess.Popen([sys.executable, os.path.abspath(__file__)] + stage, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, env=dict(os.environ, MIADI_CARRY_WAIT="1"))
@@ -716,7 +747,7 @@ def cmd_daily(args):
     if not trouble:
         write_durable(os.path.join(WATCH, "complete"),
                       datetime.datetime.now().astimezone().isoformat(timespec="seconds") + "\n", 0o644)
-    log("daily run " + ("complete" if not trouble else "INCOMPLETE: " + " | ".join(trouble)))
+    log(f"{what} run " + ("complete" if not trouble else "INCOMPLETE: " + " | ".join(trouble)))
     return 1 if trouble else 0
 
 
@@ -823,8 +854,9 @@ def cmd_status(_args):
             stale += 1
             continue
         total += state["bytes"]
-        stale += age > 48
-        print(f"{age:6.1f} h   {state['bytes'] / 2**30:7.2f} GiB  {row['id']}  {row['path']}" + ("  STALE" if age > 48 else ""))
+        old = age > (24 if row["kind"] == "copy" else 48)
+        stale += old
+        print(f"{age:6.1f} h   {state['bytes'] / 2**30:7.2f} GiB  {row['id']}  {row['path']}" + ("  STALE" if old else ""))
     print(f"{total / 2**30:.1f} GiB carried")
     try:
         far = json.load(open(os.path.join(DEST, "state", "_offhost.json")))
@@ -844,6 +876,7 @@ def main():
     carry = commands.add_parser("carry")
     carry.add_argument("--only", action="append", default=[])
     carry.add_argument("--kind", choices=("copy", "near"))
+    carry.add_argument("--no-facts", action="store_true")
     commands.add_parser("daily").add_argument("--if-due", action="store_true")
     for name in ("facts", "coverage", "offhost", "status"):
         commands.add_parser(name)

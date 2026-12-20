@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# miadi-redis-backup.sh — a nightly snapshot of Miadi's Redis, checked by loading it, kept where gaia's backup reads.
+# miadi-redis-backup.sh — a snapshot of Miadi's Redis every four hours, checked by loading it, kept where gaia's backup reads.
 #
 # WHY THIS EXISTS. miadi-redis (docker/compose.yml) keeps its data in the Docker volume miadi-redis-data,
 # which miadi-data-backup.sh does not archive: it reads /srv/miadi, /srv/git and /etc/miadi. This takes
 # a fresh RDB snapshot (BGSAVE), copies it to /srv/miadi/backups/redis/, then loads the copy in a
 # throwaway container of the same image and compares its key count with the live one. At 03:34
 # miadi-data-backup.timer archives /srv/miadi to /g, and the weekly offsite copy takes that off the host.
+# miadi-host-carry.timer takes the newest snapshot to the external disk and the second host an hour after it.
 # jgwill/Miadi#646.
 #
-#   scripts/ops/miadi-redis-backup.sh            snapshot, copy, check, keep the newest KEEP
+#   scripts/ops/miadi-redis-backup.sh            snapshot, copy, check, keep the newest six and one a day for KEEP days
 #   scripts/ops/miadi-redis-backup.sh install    copy the units from scripts/ops/etc/ and enable the timer
 #
 # The password stays inside the container: redis-cli reads it from the container's own environment.
@@ -73,6 +74,9 @@ else
     exit 2
 fi
 
-ls -1t "$DEST"/miadi-redis-*.rdb 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
+# Kept: the newest six, then the last of each day for KEEP days.
+ls -1 "$DEST"/miadi-redis-*.rdb 2>/dev/null | sort -r | awk -F'miadi-redis-' -v keep="$KEEP" '
+    { day = substr($NF, 1, 6); last = !(day in seen); seen[day] = 1; days += last }
+    !(NR <= 6 || (last && days <= keep))' | while read -r old; do
     rm -f "$old" "$old.sha256"
 done

@@ -28,19 +28,19 @@ those copies are now frozen provenance. **Make changes here.**
 
 ## Moving to another computer
 
-`miadi-host-carry.py` mirrors what the factory needs from this host (accounts, secrets, units, home folders, checkouts with unpushed work, `/srv`) to an external disk and a second host, daily at 04:20 (`miadi-host-carry.timer`, root). This repository is public, so the destinations are this host's `MIADI_CARRY_*` values in `/etc/miadi/miadi.env` (`sudo miadi-config set NAME VALUE`), which is carried with the rest, and the manifest and the guide are in `factory/gaia-migration/` of miadisabelle/workspace (private), checked out at `/home/mia/workspace`.
+`miadi-host-carry.py` mirrors what the factory needs from this host (accounts, secrets, units, home folders, checkouts with unpushed work, `/srv`) to an external disk and a second host, every four hours (`miadi-host-carry.timer`, root). Only what changed is sent, a deletion too. What was replaced or deleted stays on the external disk for 21 days. Redis and Asterion are dumped an hour before each round. This repository is public, so the destinations are this host's `MIADI_CARRY_*` values in `/etc/miadi/miadi.env` (`sudo miadi-config set NAME VALUE`), which is carried with the rest, and the manifest and the guide are in `factory/gaia-migration/` of miadisabelle/workspace (private), checked out at `/home/mia/workspace`.
 
 | Command (with sudo) | What it answers |
 |---|---|
-| `daily` | what the timer runs: copy, send to the second host, compare 200 random files there by checksum, look for anything uncovered. Twenty minutes after a boot it runs again if the day's copy is not complete |
+| `daily` | copy now, whatever is due: copy, send to the second host, read a share of the files whole on both and compare them (every file within 28 days), look for anything uncovered. The timer runs it with `--if-due`: whole at 04:20, the first three in the other rounds, and twenty minutes after a boot if the round is not complete |
 | `status` | how old each copy is |
 | `coverage` | does anything running here live in a place the manifest does not know |
 | `check` | does this computer have what the factory needs |
 | `install --from /home/mia/workspace/factory/gaia-migration` | puts a changed script, manifest or guide in service |
 
-After two days without a complete run, every new terminal on the host says so and why (`etc/miadi-host-carry.profile.sh`).
+After a day without a complete run, every new terminal on the host says so and why (`etc/miadi-host-carry.profile.sh`).
 
-`miadi-host-rehearsal.sh` starts the app and its Redis from such a copy, in a bare Ubuntu container on the computer that holds it: accounts and packages the way the guide says, then the launcher with the settings of its unit. The copy is read-only to it, its network is removed before the factory starts, and it takes itself away at 04:00.
+`miadi-host-rehearsal.sh` starts the app and its Redis from such a copy, in a bare Ubuntu container on the computer that holds it: accounts and packages the way the guide says, then the launcher with the settings of its unit. The copy is read-only to it, its network is removed before the factory starts, and it takes itself away after two hours. While it runs, nothing is written to that copy.
 
 | Command (with sudo, on the computer that holds the copy) | What it answers |
 |---|---|

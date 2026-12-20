@@ -1,8 +1,8 @@
 [Unit]
-Description=Miadi: a nightly Redis snapshot before miadi-data-backup (03:34) carries /srv/miadi to /g
+Description=Miadi: a Redis snapshot an hour before each round of miadi-host-carry, and before miadi-data-backup at night
 
 [Timer]
-OnCalendar=*-*-* 03:20
+OnCalendar=*-*-* 03/4:20
 Persistent=true
 
 [Install]
