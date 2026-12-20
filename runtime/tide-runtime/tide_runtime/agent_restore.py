@@ -1185,7 +1185,7 @@ def execute(
     send: Callable[[str, str, bool], None] = tmux_send,
     note: Callable[[str, str], None] = tmux_note,
     mark_typed: Callable[[str, str], None] = lambda pane_id, command: None,
-    paste: Callable[[str, str], None] | None = None,
+    paste: Callable[[str, str], str | None] | None = None,
     current_command: Callable[[str], str] = pane_command,
     commands_in_session: Callable[[str], list[str]] = session_commands,
     close: Callable[[str], None] = tmux_close,
@@ -1305,11 +1305,12 @@ def execute(
                     record(step)
                     continue
                 before_typing(step)
+                how = None
                 if paste is not None:
-                    paste(step.pane_id, step.command)
+                    how = paste(step.pane_id, step.command)  # draft_whole.place says how sure it is there
                 else:
                     send(step.pane_id, step.command, False)
-                step.done = "typed: draft" if ready else "typed: draft, no prompt seen"
+                step.done = ("typed: draft" if ready else "typed: draft, no prompt seen") + (f", {how}" if how else "")
             elif step.action == "relaunch":
                 if available() < memory_floor:
                     mark_typed(step.pane_id, sent_command(step))
@@ -1425,6 +1426,8 @@ def restore(
              + ", ".join(f"{entry.get('session')}:{entry.get('window')}.{entry.get('pane')}" for entry in lead))
     panes = current_panes()
     store = DraftStore(state_dir)
+    if not dry_run:
+        mend_drafts(store, started, echo)
     drafts = waiting(store, started)
     boxed = [draft for draft in drafts if draft.kind == "agent"]  # typed once their agents are back
     drafts = [draft for draft in drafts if draft.kind != "agent"]
@@ -1991,6 +1994,8 @@ def run_steps(
     The first wave runs on its own: its agents' drafts are typed back as soon as they show their input
     box, before the rest of the restore begins (jgwill/Miadi#1183). So are those of ``back_already``, the
     agents the lead pass brought back."""
+    from tide_runtime.draft_whole import place, prompt_empty
+
     record = recorder(state_dir, echo)
     claimed: dict[str, tuple[float, str]] = {}
 
@@ -2019,7 +2024,8 @@ def run_steps(
         if run_part is not None:
             return run_part(part)
         return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                       mark_typed=tmux_mark_typed, paste=tmux_paste, relaunch_prompt=relaunch_prompt,
+                       mark_typed=tmux_mark_typed, paste=lambda pane_id, text: place(store, pane_id, text),
+                       prompt_ready=lambda pane_id: prompt_empty(store, pane_id), relaunch_prompt=relaunch_prompt,
                        show=tmux_show_agent, shell_waits=pane_shell_waiting)
 
     idle = [step for step in tail if step.action in ("relaunch", "type") and not working(step)]
@@ -2244,11 +2250,27 @@ def pane_address(pane_id: str) -> tuple[str, int, int]:
     return session, int(window), int(pane)
 
 
+def mend_drafts(store: DraftStore, started: float, echo: Callable[[str], None]) -> None:
+    """``draft_whole.mend`` before drafts are typed back. A failure there never stops a restore."""
+    from tide_runtime.draft_whole import mend
+
+    try:
+        changed = mend(store, started)
+    except (OSError, ValueError) as error:
+        echo(f"drafts not mended: {error}")
+        return
+    if changed:
+        echo(f"{len(changed)} drafts had been read from a screen that held their line twice; one copy kept: "
+             + ", ".join(changed))
+
+
 def restore_drafts(state_dir: Path, *, dry_run: bool = False,
                    echo: Callable[[str], None] = print) -> list[RestoreStep]:
     """``tide drafts restore``: the drafts part alone, for when the restore after a start did not run."""
     _, started = tmux_server()
     store = DraftStore(state_dir)
+    if not dry_run:
+        mend_drafts(store, started, echo)
     drafts = waiting(store, started)
     if not drafts:
         echo("no unsent draft from before this tmux server started")

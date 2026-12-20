@@ -8,11 +8,18 @@ the panes, so the list is true for the running tmux server whichever restore wro
 restore keeps them. Listing reads tmux and the steering records and starts nothing. Opening types the
 noted resume command with Enter into the session's own pane, then removes the note, as ``tide agents
 resume`` does for one pane.
+
+A person who opens a parked session asked for it: the daemon brings its agent back once the pane has been
+in view for a moment (``open_viewed``). Until 2026-12-20 such a pane showed an empty prompt and nothing
+said an agent waited there, so the session looked lost for a week (jgwill/Miadi#1319). An agent that had
+exited is never started by tide (William, 2026-10-07): opening its pane shows how to bring it back.
+``MIADI_TIDE_OPEN_PARKED=0`` leaves both to ``tide agents recovery``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 import subprocess
 import time
 from typing import Callable
@@ -74,6 +81,65 @@ def resolve(targets: list[str], items: list[Noted]) -> list[Noted]:
         if matches[0] not in chosen:
             chosen.append(matches[0])
     return chosen
+
+
+OPEN_PARKED_ENV = "MIADI_TIDE_OPEN_PARKED"
+VIEWED_SECONDS = 2.5  # someone passing through a session on the way to another does not open it
+VIEWED_AGAIN_SECONDS = 600.0  # after a pane was handled, and its agent held back or only named
+
+
+def open_viewed(store: object, started: float, handled: dict[str, float], *,
+                items: Callable[[], list[Noted]] = noted,
+                views: Callable[[], dict] | None = None,
+                empty: Callable[[str], bool | None] | None = None,
+                waits: Callable[[int], bool] | None = None,
+                show: Callable[[str, str], None] | None = None,
+                sleep: Callable[[float], None] = time.sleep,
+                now: Callable[[], float] = time.time, **opening: object) -> list[tuple[Noted, str]]:
+    """Bring back the parked agent of each pane a person is looking at, at its empty prompt. A pane whose
+    agent had exited gets one line in the status bar instead. ``handled`` remembers both for a while."""
+    from tide_runtime import draft_whole, pane_drafts
+
+    if os.environ.get(OPEN_PARKED_ENV, "1").strip().lower() in {"0", "no", "off", "false"}:
+        return []
+    views = views or (lambda: pane_drafts.list_panes(pane_drafts.focus_for(store, started)))  # type: ignore[arg-type]
+    empty = empty or (lambda pane_id: draft_whole.prompt_empty(store, pane_id, timeout=0))  # type: ignore[arg-type]
+    waits = waits or pane_drafts.shell_waiting
+    show = show or _say
+
+    def looked_at() -> list[Noted]:
+        seen = views()
+        found = []
+        for item in items():
+            view = seen.get(item.pane.pane_id)
+            if view is not None and view.in_view and view.command in SHELLS and waits(view.pane_pid) \
+                    and now() - handled.get(item.pane.pane_id, 0.0) > VIEWED_AGAIN_SECONDS:
+                found.append(item)
+        return found
+
+    if not looked_at():
+        return []
+    sleep(VIEWED_SECONDS)
+    done: list[tuple[Noted, str]] = []
+    for item in looked_at():
+        pane_id = item.pane.pane_id
+        handled[pane_id] = now()
+        if item.state != PARKED:
+            show(pane_id, f"{item.name or item.session_id[:8]} had exited before the restart: "
+                          "`tide agents resume` here brings it back")
+            done.append((item, "named"))
+        elif empty(pane_id) is not True:
+            done.append((item, "held: its prompt holds words"))
+        else:
+            show(pane_id, f"bringing back {item.name or item.session_id[:8]}, kept down after a week without a message")
+            done += bring_back([item], echo=lambda line: None, **opening)  # type: ignore[arg-type]
+    return done
+
+
+def _say(pane_id: str, message: str) -> None:
+    """One line in the status bar of every client that shows this pane's session, for six seconds."""
+    for client in _tmux("list-clients", "-t", pane_id, "-F", "#{client_name}").splitlines():
+        _tmux("display-message", "-c", client, "-d", "6000", message.replace("#", "##"))
 
 
 def tmux_unnote(pane_id: str) -> None:

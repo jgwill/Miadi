@@ -139,7 +139,9 @@ the sessiondata root holds no capture of it. Items 1 to 3 are built (variants of
    it, and its launch line is never typed back as a draft. `tide agents recovery list` (read-only, parked
    first, last message, `--json`) and `tide agents recovery open <pane|tmux session|session id>…` or
    `--all` (paced, above the memory floor, only into a pane at a shell) read those notes
-   (`tide_runtime/recovery.py`). Not built: `show`, `continue`, the Recovery view on `/tide`, the
+   (`tide_runtime/recovery.py`). Since 2026-12-20 a person who opens a parked session brings it back
+   (`recovery.open_viewed`, jgwill/Miadi#1319): its pane showed an empty prompt and nothing said an agent
+   waited there, and Guillaume read it as a session "not restoring since 7 days". Not built: `show`, `continue`, the Recovery view on `/tide`, the
    oldest-first order and the history of each session.
 4. **The steering ledger read and written by others.** The cockpit's sends (`app/api/tide/steer`),
    the Codex and hermes hooks, and `@miadi/hooks-core` `prompt.submit` write the same line, so a

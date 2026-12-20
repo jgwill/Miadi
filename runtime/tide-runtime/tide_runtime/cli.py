@@ -1414,6 +1414,85 @@ def drafts_repair(dry_run: bool) -> None:
                f"{len(startup)} lines of startup output measured")
 
 
+@drafts.command("check")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per draft, without its words.")
+def drafts_check(as_json: bool) -> None:
+    """Prove that every open draft is whole: its words beside the line its shell holds now.
+
+    verified: the shell gave the same words, every character. seen: the screen of a shell that cannot give
+    its line, or an agent's input box, shows them. waiting: for a restore. Exits 1 when one differs."""
+    from tide_runtime.draft_whole import check
+    from tide_runtime.pane_drafts import DraftStore, observe
+
+    store = DraftStore(get_config_dir())
+    try:
+        observe(store)  # what a person typed since the daemon's last look is no difference
+        found = check(store)
+    except Exception as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    for row in found:
+        click.echo(json.dumps(row) if as_json else
+                   f"{row['verdict']:<9} {row['id']}  {row['pane']}  {row['chars']} chars" + (f"  ({row['why']})" if row["why"] else ""))
+    counts = {verdict: sum(1 for row in found if row["verdict"] == verdict) for verdict in
+              ("verified", "seen", "waiting", "unknown", "differs")}
+    if not as_json:
+        click.echo(f"{len(found)} open drafts: " + ", ".join(f"{n} {verdict}" for verdict, n in counts.items() if n))
+    if counts["differs"]:
+        raise SystemExit(1)
+
+
+@drafts.command("versions")
+@click.argument("draft_id")
+@click.option("--text", "with_text", is_flag=True, default=False, help="The words of each version too.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per version, with its words.")
+def drafts_versions(draft_id: str, with_text: bool, as_json: bool) -> None:
+    """The versions tide kept of a draft, oldest first, and of earlier drafts that named the same session."""
+    from tide_runtime.draft_whole import versions
+    from tide_runtime.pane_drafts import DraftStore
+
+    try:
+        rows = versions(DraftStore(get_config_dir()), draft_id)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    for row in rows:
+        if as_json:
+            click.echo(json.dumps(row))
+            continue
+        click.echo(f"{row['draft']}  v{row['version']:<3} {str(row['at'])[:16]}  {row['chars']} chars"
+                   + (f"\n{row['text']}\n" if with_text else f"  ...{' '.join(row['text'].split())[-60:]}"))
+
+
+@drafts.command("revert")
+@click.argument("draft_id")
+@click.option("--version", "version", type=int, required=True, help="The version to give back (`tide drafts versions`).")
+@click.option("--from", "source", default="", help="The earlier draft that version belongs to, when it is another id.")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_revert(draft_id: str, version: int, source: str, by: str) -> None:
+    """Give an earlier version of a draft back, at its prompt too, never with Enter: tide.draft.reverted.
+
+    Refused when the prompt holds other words than the draft's. The words before it stay a version."""
+    from tide_runtime.draft_whole import revert
+    from tide_runtime.pane_drafts import DraftStore
+
+    try:
+        event = revert(DraftStore(get_config_dir()), draft_id, version, source, by=by)
+    except (LookupError, RuntimeError) as error:
+        raise click.ClickException(str(error))
+    payload = event["payload"]
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {payload['pane']}  version {version}, "
+               f"{payload['chars']} chars, {payload['placed']}")
+
+
+@drafts.command("shell-setup")
+def drafts_shell_setup() -> None:
+    """Print the file an interactive bash sources to hand its line to tide: `source "$(tide drafts shell-setup)"`.
+
+    The package miadi-tide loads it in every login shell inside tmux."""
+    from tide_runtime.shell_line import SCRIPT
+
+    click.echo(str(SCRIPT))
+
+
 @drafts.command("restore")
 @click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
 def drafts_restore(dry_run: bool) -> None:

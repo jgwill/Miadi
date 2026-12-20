@@ -49,6 +49,7 @@ Each new behaviour has a setting that turns it off:
 |---|---|
 | wake-up messages to the leads only | `tide agents restore --wake-all`, or `MIADI_TIDE_WAKE_ALL=1` |
 | cold sessions stay down | `--cold-days 0`, or `MIADI_TIDE_COLD_DAYS=0` |
+| a parked session comes back when a person opens it (ironsilk 0.9.132) | `MIADI_TIDE_OPEN_PARKED=0` in a drop-in of `tide-runtime.service` |
 | first wave | `--first-wave 0`, or `MIADI_TIDE_FIRST_WAVE=0` |
 | standing duties | `tide agents duty pause <key>` |
 | the steering line (kit) | `MIADI_STEERING_LEDGER=off` in the session's environment |

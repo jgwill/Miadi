@@ -7,8 +7,13 @@ tmux session of its own, ``mctgo-<yyMMddHHmm>``, on a machine that had been cras
 shell keeps that line in memory only, so a crash takes it. tmux's save keeps the screen,
 which shows the words but gives no prompt to continue them at.
 
-tide reads the line from the pane's screen: the pane runs a shell in the foreground, and the
-text after the last prompt on its screen is the draft. An agent's input box is read the same way:
+tide asks the shell for that line (``shell_line``): bash hands over ``READLINE_LINE``, the words it
+holds. A shell that cannot answer, one started without ``shell/line.bash`` or one that is no bash, is read
+from the pane's screen: the text after the last prompt there is the draft. A screen is a drawing, and
+readline draws a long line again over its old rows when the pane changes size, so a reading that could be
+such a drawing never replaces the words tide holds (``doubtful``). Before 2026-12-20 every line was read
+from the screen: a draft of 3,050 characters was read as 4,703 from a phone, and typed back so after 16
+reboots (draft:f5b09b3112ea, jgwill/Miadi#1319). An agent's input box is read from the screen too:
 in a pane that runs Claude Code, the text between the last two rules after its ``❯`` is what the
 person typed and has not sent, kept as a draft of kind ``agent`` with the agent's session id.
 After a restore resumes that agent, its words are typed back into the box, never with Enter. An
@@ -117,7 +122,10 @@ import time
 import unicodedata
 from typing import Callable, Iterator
 
+from tide_runtime.shell_line import Shells
+
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
+SEARCHING = re.compile(r"\((?:failed )?(?:reverse-)?i-search\)`")
 OPEN_STATES = {"typing", "parked", "restored", "restoring", "ready", "launching"}
 TYPED_OPTION = "@miadi-typed"  # the line a restore typed for an agent without Enter
 RESUME_OPTION = "@miadi-resume"  # the note a restore leaves on a pane whose agent was not running
@@ -556,6 +564,9 @@ class Draft:
     box_shown: str = ""  # what the screen showed of a folded box when its whole text was read, "" for one read whole
     lost_at: float = 0.0  # when words tide typed back left the box with nobody at its keys, on this tmux server
     images: dict[str, str] = field(default_factory=dict)  # "[Image #1]" in its words: 1 -> the copy kept in drafts/images/<id>/
+    exact: bool = False  # its words came from the shell itself, not from its screen
+    doubt: str = ""  # why the last reading of the screen was not taken for its words, "" when it was
+    size: str = ""  # the pane's size, "120x34", when its words were last read
 
     @property
     def address(self) -> str:
@@ -599,6 +610,8 @@ class PaneView:
     session_created: float = 0.0
     machine: tuple[str, ...] = ()  # lines tide typed or noted for this pane: never a person's draft
     cursor: tuple[int, int] = (-1, -1)  # column and row of the pane's cursor; (-1, -1) unknown
+    size: tuple[int, int] = (0, 0)  # columns and rows; (0, 0) unknown
+    keys_elsewhere: bool = False  # copy mode, or synchronized panes: a key sent here does not reach this shell alone
 
 
 class DraftStore:
@@ -609,6 +622,13 @@ class DraftStore:
         self.path = self.root / "drafts.json"
         self.events_path = self.root / "events.jsonl"
         self.instance = instance or socket.gethostname()
+        self._shells: Shells | None = None
+
+    def shells(self) -> Shells:
+        """The shells of the running tmux server that hand their line over, with what they last answered."""
+        if self._shells is None:
+            self._shells = Shells(self.root, lambda *args: _tmux(*args))
+        return self._shells
 
     def actor(self) -> dict:
         """The person this account acts for once it is bound (``MIADI_ACCOUNT_PERSON`` from
@@ -811,18 +831,20 @@ def list_panes(focused: set[str] | None = None) -> dict[str, PaneView]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
                      "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
                      "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}",
-                     "#{session_created}", "#{cursor_x}", "#{cursor_y}",
+                     "#{session_created}", "#{cursor_x}", "#{cursor_y}", "#{pane_width}", "#{pane_height}",
+                     "#{?#{||:#{pane_in_mode},#{||:#{pane_synchronized},#{pane_input_off}}},1,0}",
                      "#{" + TYPED_OPTION + "}", "#{" + RESUME_OPTION + "}"])
     panes: dict[str, PaneView] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 16:
+        if len(parts) != 19:
             continue
         try:
             seen = in_view(parts[6] == "1", parts[7] == "1", int(parts[8] or 0), parts[9], focused)
             panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
                                        seen, parts[9], int(parts[10] or 0), float(parts[11] or 0),
-                                       machine_lines(parts[14], parts[15]), (int(parts[12] or -1), int(parts[13] or -1)))
+                                       machine_lines(parts[17], parts[18]), (int(parts[12] or -1), int(parts[13] or -1)),
+                                       (int(parts[14] or 0), int(parts[15] or 0)), parts[16] == "1")
         except ValueError:
             continue
     return panes
@@ -1530,8 +1552,8 @@ def repair(store: DraftStore, startup: set[str], *, prompt: re.Pattern[str] | No
                 continue
             if draft.box:
                 words = None if foreign_box(draft.text, startup, prompt) else draft.text
-            elif not screen_in(draft.text, startup, prompt):
-                continue
+            elif draft.exact or not screen_in(draft.text, startup, prompt):
+                continue  # words the shell gave hold no screen, whatever a person pasted into them
             elif redrawn(draft.text):
                 words = last_clean(draft.id, history, startup, prompt)
                 if words is None:
@@ -1647,6 +1669,140 @@ def from_saved_screen(text: str, saved: str) -> bool:
     return bool(saved) and text.rstrip().startswith(saved)
 
 
+REPEAT_CHARS = 60  # a passage this long standing twice in a reading is a line drawn twice
+
+
+def _flat(text: str) -> str:
+    return "".join(text.split())
+
+
+def repeated(text: str) -> bool:
+    """True when a passage of REPEAT_CHARS characters stands twice in ``text``, its spaces aside."""
+    flat, seen = _flat(text), {}
+    for at in range(len(flat) - REPEAT_CHARS + 1):
+        if at - seen.setdefault(flat[at:at + REPEAT_CHARS], at) >= REPEAT_CHARS:
+            return True
+    return False
+
+
+def _prompt_inside(text: str, prompt: re.Pattern[str]) -> bool:
+    return any(found.start() > 0 for found in re.compile(prompt.pattern.lstrip("^")).finditer(text))
+
+
+def last_drawing(text: str, prompt: re.Pattern[str]) -> str:
+    """``text`` from its last drawing on, when the screen held the line more than once: a prompt inside it,
+    and after that prompt the same first words again. Otherwise ``text``."""
+    head = text.lstrip()[:30]
+    if len(head) < 20:
+        return text
+    again = [found.end() for found in re.compile(prompt.pattern.lstrip("^")).finditer(text)
+             if found.start() > 0 and text[found.end():].lstrip().startswith(head)]
+    return text[again[-1]:] if again else text
+
+
+def doubtful(shown: str, draft: Draft, view: PaneView, prompt: re.Pattern[str],
+             pressed: Callable[[str, float], bool]) -> str:
+    """Why what the screen shows may be a drawing and not the line, or "" to take it for the draft's words.
+
+    Asked only when the shell did not give the line itself. Two marks of a line drawn twice are enough
+    alone. Otherwise words change because someone types: a reading that changed with no key pressed since
+    the last one taken, other than words added at its end, is a drawing, and so is one that lost words
+    when its pane changed size. In doubt the draft keeps the words it has: an older line is worth more
+    than half of the newest (draft:f5b09b3112ea, jgwill/Miadi#1319)."""
+    if _same(shown, draft.text):
+        return ""
+    if _prompt_inside(shown, prompt) and not _prompt_inside(draft.text, prompt):
+        return "a prompt is drawn inside it"
+    if repeated(shown) and not repeated(draft.text):
+        return "a passage stands in it twice"
+    now, kept = _flat(shown), _flat(draft.text)
+    resized = bool(draft.doubt) or bool(draft.size and view.size != (0, 0) and draft.size != _size(view))
+    if resized and len(now) < 0.9 * len(kept):
+        return "words are missing since its pane changed size"
+    if not pressed(view.pane_id, draft.seen_at) and (resized or not now.startswith(kept)):
+        return "it changed and nobody pressed a key"
+    return ""
+
+
+def _size(view: PaneView) -> str:
+    return f"{view.size[0]}x{view.size[1]}"
+
+
+def _after_prompt(screen: str, prompt: re.Pattern[str]) -> list[str]:
+    """The screen's lines below the one of its last prompt, all but none of them when it shows no prompt."""
+    lines = _screen_lines(screen)
+    at = max((index for index, line in enumerate(lines) if prompt.match(line)), default=len(lines) - 2)
+    return lines[at + 1:]
+
+
+def _continued(screen: str, prompt: re.Pattern[str]) -> bool:
+    """True when every line after the last prompt's own is one of bash's continuation lines (``> ``)."""
+    rest = _after_prompt(screen, prompt)
+    return bool(rest) and all(line.startswith(CONTINUATION) or line == CONTINUATION.strip() for line in rest)
+
+
+def _searching(screen: str, prompt: re.Pattern[str]) -> bool:
+    """True while a history search (Ctrl-R) is open at the prompt: a key there would end it."""
+    return any(SEARCHING.match(line) for line in _after_prompt(screen, prompt))
+
+
+def _whole(line: str, shown: str | None, continued: bool) -> str:
+    """The shell's ``line`` with the rows Enter already took from it. After an Enter inside an open quote
+    bash shows ``> `` and holds only that last row: the rows before it are read from the screen."""
+    rows = (shown or "").split("\n")
+    if continued and len(rows) > 1 and _flat(rows[-1]) == _flat(line) and _flat("".join(rows[:-1])):
+        return "\n".join([*rows[:-1], line])
+    return line
+
+
+def shell_line_of(shells: Shells, view: PaneView, screen: str, shown: str | None, draft: Draft | None,
+                  prompt: re.Pattern[str]) -> str | None:
+    """The line this pane's shell holds, asked of the shell, or None when it cannot say now.
+
+    It is asked once for each state of its screen, and never while someone types there: the pane is put
+    in ``shells.waiting`` and asked at the next look. A screen that does not show the line the shell
+    holds is an old drawing, so the shell draws the line again, once for each size and line."""
+    shells.waiting.discard(view.pane_id)
+    if not shells.can(view):
+        return None
+    seen = hashlib.sha256(f"{view.size} {view.cursor}\n{screen}".encode(errors="replace")).hexdigest()
+    known = shells.asked.get(view.pane_id)
+    if known and known[:2] == (view.pane_pid, seen):
+        return known[2]
+    if _searching(screen, prompt) or shells.typing(view):
+        if draft is not None or (shown or "").strip():
+            shells.waiting.add(view.pane_id)
+        return None
+    line = shells.ask(view)
+    if line is None:
+        return None
+    line = _whole(line, shown, _continued(screen, prompt))
+    drawing = (view.pane_pid, f"{view.size} {hashlib.sha256(line.encode(errors='replace')).hexdigest()}")
+    if line.strip() and not _same(shown, line) and shells.drawn.get(view.pane_id) != drawing:
+        shells.drawn[view.pane_id] = drawing
+        shells.ask(view, repaint=True)
+    else:
+        shells.asked[view.pane_id] = (view.pane_pid, seen, line)
+    return line
+
+
+def prompt_words(view: PaneView, prompt: re.Pattern[str], read_screen: Callable[[str, int], str],
+                 shells: Shells | None) -> tuple[str | None, bool]:
+    """The words at one pane's prompt now, and whether the shell itself gave them: ``(None, False)`` when
+    it shows no prompt. What the checks before an Enter, a restore and ``tide drafts check`` read."""
+    try:
+        screen = read_screen(view.pane_id, SCREEN_LINES)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return None, False
+    shown = draft_from_screen(screen, prompt)
+    if shells is not None and shells.can(view) and shell_waiting(view.pane_pid) \
+            and not _searching(screen, prompt) and not shells.typing(view):
+        line = shells.ask(view)
+        if line is not None:
+            return _whole(line, shown, _continued(screen, prompt)), True
+    return shown, False
+
+
 def observe(
     store: DraftStore,
     *,
@@ -1667,16 +1823,23 @@ def observe(
     read_rows: Callable[[str], str] | None = None,
     read_folded: Callable[[str], tuple[str, str] | None] | None = None,
     read_whole: Callable[[PaneView, str, str], str | None] | None = None,
+    shells: Shells | None = None,
+    pressed: Callable[[str, float], bool] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
-    A shell's prompt is read only while the shell waits for a key there (``shell_waiting``).
+    A shell's prompt is read only while the shell waits for a key there (``shell_waiting``). The shell
+    itself gives its line (``shells``); what its screen shows is used when it cannot, and only when it is
+    no drawing of an older state (``doubtful``).
 
     Drafts of an earlier tmux server are left as they are: they wait for the restore.
     ``only_pane`` observes one pane, as a hook on that pane does. Returns the events written."""
     now = time.time() if now is None else now
     started = tmux_server_started() if server_started is None else server_started
-    panes = list_panes(focus_for(store, started)) if panes is None else panes
+    if panes is None:  # the running server: its shells and its clients can be asked
+        shells, pressed = shells or store.shells(), pressed or key_pressed
+        panes = list_panes(focus_for(store, started))
+    pressed = pressed or (lambda pane_id, since: True)
     prompt = prompt or prompt_pattern()
     if read_folded is None:
         read_folded = read_folded_box if read_box is None else lambda pane_id: None
@@ -1728,9 +1891,9 @@ def observe(
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 continue
             text = draft_from_screen(screen, prompt)
-            if text is None or redrawn(text):
-                continue  # no prompt, or rows readline drew again: neither is what the line holds
-            if text.strip() and view.cursor[1] >= 0:  # a stale tail already stored reads the same each time
+            if text is not None and redrawn(text):
+                text = None  # rows readline drew again are not what the line holds
+            if text and text.strip() and view.cursor[1] >= 0:  # a stale tail already stored reads the same each time
                 try:
                     rows = read_rows(pane_id).split("\n")
                 except (OSError, RuntimeError, subprocess.SubprocessError):
@@ -1738,6 +1901,19 @@ def observe(
                 column, row = view.cursor
                 if row < len(rows):
                     text = without_stale_rows(text, "\n".join([rows[row][column:], *rows[row + 1:]]))
+            line = shell_line_of(shells, view, screen, text, draft, prompt) if shells is not None else None
+            exact = line is not None
+            if line is not None:
+                text = line
+            if text is None:
+                continue  # no prompt on the screen, and the shell did not say
+            if draft and text.strip() and _same(text, draft.text) and (not exact or draft.state == "ready"):
+                text = draft.text  # the screen drops spaces; and a flag holds for its words, not their spacing
+                exact = exact or draft.exact
+            elif draft and text.strip() and not exact:
+                draft.doubt = doubtful(text, draft, view, prompt, pressed)
+                if draft.doubt:
+                    continue
             if not text.strip():
                 if draft:
                     try:
@@ -1750,6 +1926,9 @@ def observe(
                         if ran != first:  # finished after the last observation: the words that ran are the version
                             draft.text, draft.changed_at = ran + draft.text[len(first):], now
                         events += _send(store, draft, now)
+                    elif not exact and (view.pane_id in getattr(shells, "waiting", ())
+                                        or not pressed(pane_id, draft.seen_at)):
+                        draft.doubt = "its prompt shows nothing, and nobody is known to have emptied it"
                     else:
                         events += _close(store, draft, "cleared", now)
                 continue
@@ -1757,11 +1936,14 @@ def observe(
                 if draft is not None and draft.kind == "shell":
                     events += _close(store, draft, "dismissed", now, reason="a line tide typed itself, not a person's draft")
                 continue
-            if draft is None and pane_id in withdrawn_here and withdrawn_here[pane_id].text == text:
+            if draft is None and pane_id in withdrawn_here and _same(withdrawn_here[pane_id].text, text):
                 continue  # withdrawn or dismissed and still on the screen: not a new draft until it changes
             saved = saved_here.get((view.session, view.window, view.pane)) if draft is None else None
             if saved is not None and from_saved_screen(text, saved.text):
-                continue  # the screen tmux restored, the old draft on it: the restore types the draft back
+                if not exact:
+                    continue  # the screen tmux restored, the old draft on it: the restore types the draft back
+                draft = saved  # the shell holds its words: the draft is at its prompt again
+                draft.server_started, draft.pane_id = started, pane_id
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
                               pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,
@@ -1771,6 +1953,7 @@ def observe(
                 events.append(store.emit(draft, "opened", now))
             elif text != draft.text:
                 draft.text, draft.changed_at = text, now
+            draft.exact, draft.doubt, draft.size = exact, "", _size(view) if view.size != (0, 0) else draft.size
             draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
             draft.in_view, draft.seen_at = view.in_view, now
             if draft.state == "ready":
@@ -2070,15 +2253,12 @@ def paste_line(pane_id: str, text: str) -> None:
     tmux_paste(pane_id, text)
 
 
-def _shows(pane_id: str, text: str, store: DraftStore, read_screen: Callable[[str, int], str],
-           prompt: re.Pattern[str], sleep: Callable[[float], None], tries: int = 20) -> bool:
-    """Whether the pane's prompt shows ``text``, read again for up to five seconds while it is drawn."""
+def _shows(view: PaneView, text: str, read_screen: Callable[[str, int], str], prompt: re.Pattern[str],
+           sleep: Callable[[float], None], shells: Shells | None, tries: int = 20) -> bool:
+    """Whether the pane's prompt holds ``text``, read again for up to five seconds while it is drawn."""
     for _ in range(tries):
-        try:
-            shown = draft_from_screen(read_screen(pane_id, SCREEN_LINES), prompt)
-        except (OSError, RuntimeError, subprocess.SubprocessError):
-            shown = None
-        if shown is not None and store.digest(shown) == store.digest(text):
+        held, exact = prompt_words(view, prompt, read_screen, shells)
+        if held == text or (not exact and _same(held, text)):
             return True
         sleep(0.25)
     return False
@@ -2086,22 +2266,25 @@ def _shows(pane_id: str, text: str, store: DraftStore, read_screen: Callable[[st
 
 def _complete_at_prompt(store: DraftStore, draft: Draft, now: float, *, read_screen: Callable[[str, int], str],
                         cancel: Callable[[str], None], paste: Callable[[str, str], None],
-                        sleep: Callable[[float], None], prompt: re.Pattern[str]) -> tuple[str, list[str], list[dict]]:
+                        sleep: Callable[[float], None], prompt: re.Pattern[str], view: PaneView,
+                        shells: Shells | None = None) -> tuple[str, list[str], list[dict]]:
     """Make the draft's line complete at its prompt before Enter (``complete_line``).
 
-    Ctrl-C drops the line, the completed line is pasted at the empty prompt and becomes the
-    draft's text, its next version and, when flagged, the text the flag holds: the session starts
-    from a version. Returns why it could not ("" when the line is complete), what changed, and the
+    The shell takes the completed line when it can (``shells``). Otherwise Ctrl-C drops the line and the
+    completed one is pasted at the empty prompt. It becomes the draft's text, its next version and, when
+    flagged, the text the flag holds: the session starts from a version. Returns why it could not ("" when the line is complete), what changed, and the
     events. When the completed line does not show, the typed text is put back."""
     typed = draft.text
     completed, changes = complete_line(typed, prompt)
     if not changes:
         return "", [], []
-    cancel(draft.pane_id)
-    if wait_for_prompt(draft.pane_id, 10.0, read_screen=read_screen, prompt=prompt, sleep=sleep) is False:
-        return "the prompt did not come back empty after Ctrl-C", changes, []
-    paste(draft.pane_id, completed)
-    if not _shows(draft.pane_id, completed, store, read_screen, prompt, sleep):
+    given = shells is not None and shells.can(view) and shells.ask(view, put=completed) == completed
+    if not given:
+        cancel(draft.pane_id)
+        if wait_for_prompt(draft.pane_id, 10.0, read_screen=read_screen, prompt=prompt, sleep=sleep) is False:
+            return "the prompt did not come back empty after Ctrl-C", changes, []
+        paste(draft.pane_id, completed)
+    if not given and not _shows(view, completed, read_screen, prompt, sleep, shells):
         cancel(draft.pane_id)
         wait_for_prompt(draft.pane_id, 10.0, read_screen=read_screen, prompt=prompt, sleep=sleep)
         paste(draft.pane_id, typed)
@@ -2134,6 +2317,7 @@ def run(
     sleep: Callable[[float], None] = time.sleep,
     now: float | None = None,
     prompt: re.Pattern[str] | None = None,
+    shells: Shells | None = None,
 ) -> list[dict]:
     """Run a mctgo draft now: ``tide.draft.run``, Enter typed once or held with the reason.
 
@@ -2164,18 +2348,21 @@ def run(
             raise LookupError(f"draft {draft.id} is not flagged judged: an agent runs only a draft its person flagged judged")
         if draft.server_started != started:
             raise LookupError(f"draft {draft.id} belongs to an earlier tmux server: it waits for the restore")
-        panes = list_panes(focus_for(store, started)) if panes is None else panes
+        if panes is None:
+            panes, shells = list_panes(focus_for(store, started)), shells or store.shells()
 
         def ran(sent: bool, **extra: object) -> dict:
             return store.emit(draft, "run", now, by=by, by_kind="agent" if agent else "person", sent=sent,
                               scheduler=draft.scheduler or None, flagged_by=draft.ready_by or None, **extra)
 
         expected = draft.ready_digest if draft.state == "ready" else store.digest(draft.text)
-        reason = _hold_reason(draft, store, panes, read_screen, guard, prompt, expected=expected, focus=agent)
+        reason = _hold_reason(draft, store, panes, read_screen, guard, prompt, expected=expected, focus=agent,
+                              shells=shells)
         if reason:
             return [ran(False, reason=reason)]
         reason, changes, versioned = _complete_at_prompt(store, draft, now, read_screen=read_screen, cancel=cancel,
-                                                         paste=paste, sleep=sleep, prompt=prompt)
+                                                         paste=paste, sleep=sleep, prompt=prompt,
+                                                         view=panes[draft.pane_id], shells=shells)
         if reason:
             return [ran(False, reason=reason, completion=changes)]
         events += versioned
@@ -2198,6 +2385,7 @@ def due(
     sleep: Callable[[float], None] = time.sleep,
     now: float | None = None,
     prompt: re.Pattern[str] | None = None,
+    shells: Shells | None = None,
 ) -> list[dict]:
     """At a ready draft's ``send_at``, press Enter once, or hold and say why (R2): ``tide.draft.due``.
 
@@ -2211,14 +2399,17 @@ def due(
                    and d.send_at <= now and not d.pressed_at]
         if not moments:
             return []
-        panes = list_panes(focus_for(store, started)) if panes is None else panes
+        if panes is None:
+            panes, shells = list_panes(focus_for(store, started)), shells or store.shells()
         for draft in moments:
             late = now - draft.send_at > (draft.send_window or DEFAULT_WINDOW_SECONDS)
-            reason = "its window closed" if late else _hold_reason(draft, store, panes, read_screen, guard, prompt)
+            reason = "its window closed" if late else _hold_reason(draft, store, panes, read_screen, guard, prompt,
+                                                                   shells=shells)
             changes: list[str] = []
             if not reason:
                 reason, changes, versioned = _complete_at_prompt(store, draft, now, read_screen=read_screen,
-                                                                 cancel=cancel, paste=paste, sleep=sleep, prompt=prompt)
+                                                                 cancel=cancel, paste=paste, sleep=sleep, prompt=prompt,
+                                                                 view=panes[draft.pane_id], shells=shells)
                 events += versioned
             if not reason:
                 press(draft.pane_id)
@@ -2237,7 +2428,8 @@ def due(
 
 def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
                  read_screen: Callable[[str, int], str], guard: Callable[[str], int],
-                 prompt: re.Pattern[str], *, expected: str = "", focus: bool = True) -> str:
+                 prompt: re.Pattern[str], *, expected: str = "", focus: bool = True,
+                 shells: Shells | None = None) -> str:
     """Why Enter must not be pressed now, or "" when all three checks of R2 hold.
 
     ``expected`` is the digest the screen must show (the flagged text's by default). ``focus``
@@ -2247,10 +2439,9 @@ def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
         return "its pane is gone"
     if view.command not in SHELLS:
         return f"the pane runs {view.command}"
-    try:
-        text = draft_from_screen(read_screen(draft.pane_id, SCREEN_LINES), prompt)
-    except (OSError, RuntimeError, subprocess.SubprocessError):
-        text = None
+    text, exact = prompt_words(view, prompt, read_screen, shells)
+    if not exact and _same(text, draft.text):
+        text = draft.text  # the screen drops the spaces that end a row
     if text is None or store.digest(text) != (expected or draft.ready_digest):
         return "the pane does not show the flagged text" if draft.ready_digest else "the pane does not show the draft's text"
     try:
@@ -2278,7 +2469,7 @@ def dismiss(store: DraftStore, ref: str, reason: str, now: float | None = None) 
     return event
 
 
-def on_screen(draft: Draft) -> tuple[float, str, str] | None:
+def on_screen(draft: Draft, shells: Shells | None = None) -> tuple[float, str, str] | None:
     """The running server's pane at the draft's address when its prompt holds words now:
     ``(server started, pane id, the words)``, else None."""
     try:
@@ -2287,14 +2478,14 @@ def on_screen(draft: Draft) -> tuple[float, str, str] | None:
                      if (v.session, v.window, v.pane) == (draft.session, draft.window, draft.pane)), None)
         if view is None or view.command not in SHELLS:
             return None
-        text = draft_from_screen(capture(view.pane_id), prompt_pattern())
+        text, _ = prompt_words(view, prompt_pattern(), capture, shells)
     except (OSError, RuntimeError, subprocess.SubprocessError):
         return None
     return (started, view.pane_id, text) if text and text.strip() else None
 
 
 def reopen(store: DraftStore, ref: str, reason: str = "", now: float | None = None, by: str = "",
-           locate: Callable[[Draft], tuple[float, str, str] | None] = on_screen) -> dict:
+           locate: Callable[[Draft], tuple[float, str, str] | None] | None = None) -> dict:
     """Undo a closure that was wrong: ``tide.draft.reopened``, with the state it had been closed as.
 
     The draft keeps its id, session id, labels and versions. When the pane at its address shows
@@ -2312,7 +2503,7 @@ def reopen(store: DraftStore, ref: str, reason: str = "", now: float | None = No
         closed_as, closed_by = draft.state, draft.reason
         draft.state, draft.closed_at, draft.sent_event, draft.sent_at = "parked", 0.0, "", 0.0
         draft.reason = reason.strip() or "reopened by the person"
-        here = locate(draft)
+        here = locate(draft) if locate else on_screen(draft, store.shells())
         if here:
             draft.server_started, draft.pane_id, draft.text, draft.changed_at = (*here, now)
         else:

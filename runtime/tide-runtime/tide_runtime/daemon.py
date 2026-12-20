@@ -44,6 +44,8 @@ from tide_runtime.schedule import Schedule
 from tide_runtime import agent_restore
 from tide_runtime import draft_judge
 from tide_runtime import pane_drafts
+from tide_runtime import recovery
+from tide_runtime import shell_line
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
@@ -353,7 +355,8 @@ class NavigatorDaemon:
         """Observe the drafts until cancelled, more often than snapshots: a crash takes what was typed since."""
         store = pane_drafts.DraftStore(get_config_dir())
         wake = store.root / "wake"
-        hooked = 0.0
+        hooked = pruned = 0.0
+        opened: dict[str, float] = {}  # panes a person opened whose noted agent was handled, and when
         while True:
             looked = time.time()
             try:
@@ -369,10 +372,19 @@ class NavigatorDaemon:
                     self._context_wake.set()
                 await asyncio.to_thread(pane_drafts.due, store, server_started=started)
                 await asyncio.to_thread(agent_restore.retype_lost, store, started)
+                for item, outcome in await asyncio.to_thread(recovery.open_viewed, store, started, opened):
+                    self._audit.log_daemon_event("recovery.viewed", pane=item.address, session_id=item.session_id,
+                                                 state=item.state, outcome=outcome)
+                if looked - pruned > 3600:
+                    await asyncio.to_thread(shell_line.prune, store.shells().folder)
+                    pruned = looked
             except Exception as error:
                 self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
-            # Look again at the interval, or within a second of a hook touching the wake file.
-            for _ in range(max(int(interval), 1)):
+            # Look again at the interval, within a second of a hook touching the wake file, or soon when a
+            # person was typing at a prompt: their shell gives its line once they pause (jgwill/Miadi#1319).
+            for second in range(max(int(interval), 1)):
+                if second >= shell_line.QUIET_SECONDS + 1 and store.shells().waiting:
+                    break
                 await asyncio.sleep(1.0)
                 try:
                     if wake.stat().st_mtime > looked:

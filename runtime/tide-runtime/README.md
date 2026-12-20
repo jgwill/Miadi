@@ -310,6 +310,12 @@ apart, while 16 GiB of memory stays available, in this order:
 
 A session that shows a window of idle shells is switched to the window where its agent came back.
 
+A session nobody sent a message for 7 days is kept down (`MIADI_TIDE_COLD_DAYS`). It comes back when a person
+opens it: once its pane has been in view for 2.5 seconds at an empty prompt, the daemon types its noted resume
+command, above the memory floor (jgwill/Miadi#1319). An agent that had exited is never started by tide: opening
+its pane shows one line in the status bar saying that `tide agents resume` brings it back. Set
+`MIADI_TIDE_OPEN_PARKED=0` in a drop-in of `tide-runtime.service` to leave both to `tide agents recovery`.
+
 A companion the restore left out (its person silent for longer than the window), or whose tmux session
 was closed, comes back when it is needed: `tide companion open --episode <N> --run`, which the phone
 service runs for a take nobody listens to, resumes the session the seat last held, from its last binding
@@ -372,7 +378,29 @@ tide drafts list --json     # the words too
 tide drafts observe         # read every shell prompt now (the daemon does it every 20 s)
 tide drafts restore --dry-run
 tide drafts repair --dry-run  # what a screen left in the open drafts (jgwill/Miadi#1299)
+tide drafts check           # every open draft beside the line its shell holds now; exits 1 when one differs
+tide drafts versions <id>   # the versions kept, with those of earlier drafts naming the same session
+tide drafts revert <id> --version <n> [--from <earlier id>]   # give one back, at its prompt too, never with Enter
 ```
+
+**Where the words come from** (jgwill/Miadi#1319). The shell gives its own line. `tide_runtime/shell/line.bash`,
+loaded in every interactive bash inside tmux (`/etc/profile.d/miadi-tide-line.sh` from the package
+`miadi-tide`, `scripts/fn_miadi.sh` here, or `source "$(tide drafts shell-setup)"`), binds Ctrl-X Ctrl-^. tide
+writes a question, sends that key, and bash writes `READLINE_LINE` to `<state root>/drafts/lines` (0700), which
+tide reads and deletes. The words are the same at every pane size, in emacs and vi mode, wherever the cursor is.
+A shell is asked when its screen changed, never within 3 seconds of a key pressed there, in copy mode or during a
+history search. When its screen shows an older drawing of the line, the shell draws it once more.
+
+The screen is a drawing, and before 0.9.132 it was the only source. When a pane changes size readline draws a long
+line again over its old rows: one unchanged line of 3,050 characters was read as 2,963, 4,043 and 4,646, and a
+draft read as 4,703 was typed back so after 16 reboots. A shell started before the hand-over was installed, or one
+that is no bash, is still read from its screen. Such a reading never replaces the words tide holds when a prompt or
+a repeated passage stands in it, when words are missing since the pane changed size, or when it changed and nobody
+pressed a key.
+
+**A restore proves what it gives back.** The shell takes the words into its line and gives them back, and the log
+says `typed: draft, verified`. `seen on its screen` and `not confirmed on its screen` are for a shell that cannot
+answer. A draft read before 0.9.132 from a screen that held its line twice keeps one copy before it is typed back.
 
 A shell's prompt is read only while its shell waits for a key there (read from `/proc`, as a restore
 does), and a line whose quote closes ends the draft. From 2026-12-13 to 2026-12-15 the daemon read
@@ -392,8 +420,8 @@ below the cursor: when the text from the cursor on repeats words the draft alrea
 ends at the cursor.
 
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
-drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
-from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
+drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon asks the shell
+for it every 20 seconds, and 4 seconds after a look that found someone typing, and keeps it in `<state root>/drafts/drafts.json` (0600).
 A pane is in view when a client whose terminal has focus shows it (tmux `client_flags`
 `focused`); on a server where no client ever reported focus, an attached session stands in. The
 daemon sets the tmux hooks `client-focus-out`, `client-session-changed` and `client-detached`

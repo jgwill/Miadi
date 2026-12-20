@@ -395,6 +395,13 @@ mctshcodemode() {
 }
 alias mctshcm=mctshcodemode
 
+# tide asks an interactive bash inside tmux for its unsent line (jgwill/Miadi#1319). A login shell has this
+# from /etc/profile.d/miadi-tide-line.sh (package miadi-tide); a shell that is not one gets it here.
+for __tide_shell in /usr/share/miadi-tide/shell/line.bash "${MIADI_SRC:-/a/src/Miadi}/runtime/tide-runtime/tide_runtime/shell/line.bash"; do
+	[ -r "$__tide_shell" ] && { . "$__tide_shell"; break; }
+done
+unset __tide_shell
+
 # mctdraft [--code] [--model <id>] — a session of its own to draft a mctgo line in:
 # mctgo-<yyMMddHHmm>, attached, with `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the
 # cursor, no Enter: write the team, a space, the session's name, and the minute is already its end
