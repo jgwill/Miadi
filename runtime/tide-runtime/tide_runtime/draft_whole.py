@@ -14,6 +14,7 @@ import subprocess
 import time
 from typing import Callable
 
+from tide_runtime.shell_line import MISSES
 from tide_runtime.pane_drafts import (OPEN_STATES, SCREEN_LINES, SHELLS, Draft, DraftStore, PaneView, _now_iso, _same,
                                       _tmux, _version, capture, find, last_drawing, list_panes, person, prompt_pattern,
                                       prompt_words, read_agent_box, read_folded_box, shell_waiting, tmux_server_started,
@@ -70,13 +71,24 @@ def place(store: DraftStore, pane_id: str, text: str, *, paste: Callable[[str, s
     from tide_runtime.agent_restore import tmux_paste
 
     shells, prompt = store.shells(), prompt_pattern()
-    view = view_of(pane_id)
-    if view is not None and shells.can(view) and waiting_of(view.pane_pid):
-        held = shells.ask(view)
-        if held is not None and held.strip() and held != text:
+    asked = False
+    for _ in range(MISSES):  # a boot loads the machine: a shell can take the words and answer too late
+        view = view_of(pane_id)
+        if view is None or not shells.can(view) or not waiting_of(view.pane_pid):
+            break
+        asked, held = True, shells.ask(view)
+        if held == text:
+            return VERIFIED
+        if held is not None and held.strip():
             raise RuntimeError("the prompt already holds words")
         if held is not None and shells.ask(view, put=text, repaint=True) == text:
             return VERIFIED
+    if asked and view is not None:  # no answer in time: never paste over words the shell took after all
+        held, _ = prompt_words(view, prompt, read_screen, None)
+        if held and held.strip():
+            if _same(last_drawing(held, prompt), text):
+                return SEEN
+            raise RuntimeError("the prompt already holds words")
     (paste or tmux_paste)(pane_id, text)
     for _ in range(tries):
         sleep(0.25)
@@ -84,6 +96,8 @@ def place(store: DraftStore, pane_id: str, text: str, *, paste: Callable[[str, s
         if view is None:
             continue
         held, exact = prompt_words(view, prompt, read_screen, shells)
+        if exact and held == text + text:  # it took them late, and the paste too
+            held = shells.ask(view, put=text, repaint=True)
         if exact and held == text:
             return VERIFIED
         if not exact and held and _same(last_drawing(held, prompt), text):

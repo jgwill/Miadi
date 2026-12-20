@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from tide_runtime.draft_whole import check, mend, prompt_empty, revert, versions
+from tide_runtime.draft_whole import SEEN, VERIFIED, check, mend, place, prompt_empty, revert, versions
 from tide_runtime.pane_drafts import (Draft, DraftStore, PaneView, doubtful, last_drawing, observe, prompt_pattern, ready,
                                       repeated, run)
 
@@ -199,3 +199,61 @@ def test_an_empty_prompt_is_the_shells_word_not_the_restored_screens(tmp_path: P
     assert prompt_empty(store, "%13", waiting_of=lambda pid: True, look=lambda pane: True, **kw) is False
     shells.answering = False
     assert prompt_empty(store, "%13", waiting_of=lambda pid: True, look=lambda pane: True, **kw) is True
+
+
+class Loaded(Asked):
+    """The shell of a machine a boot loads: it takes what it is given, and answers only some questions."""
+
+    def __init__(self, answered: list[bool], takes: bool = True) -> None:
+        super().__init__(line="")
+        self.answered, self.takes, self.pasted = answered, takes, 0
+
+    def can(self, view) -> bool:
+        return bool(self.answered)
+
+    def ask(self, view, *, repaint: bool = False, put: str | None = None) -> str | None:
+        answers = self.answered.pop(0)
+        if put is not None and self.takes:
+            self.lines["line"] = put
+        return self.lines["line"] if answers else None
+
+    def place(self, store: DraftStore, later: list[bool] | None = None) -> str:
+        def paste(pane_id: str, text: str) -> None:
+            self.pasted += 1
+            self.lines["line"] += text
+            self.answered += later or []
+        store.shells = lambda: self  # type: ignore[method-assign]
+        return place(store, "%13", LINE, paste=paste, view_of=lambda pane: VIEW, waiting_of=lambda pid: True,
+                     read_screen=lambda pane, lines: P + self.lines["line"] + "\n", sleep=lambda s: None)
+
+
+def test_words_a_loaded_shell_took_late_are_never_pasted_a_second_time(tmp_path: Path) -> None:
+    store = DraftStore(tmp_path)
+    for answered, takes, how, pasted in (
+            ([True, True], True, VERIFIED, 0),
+            ([True, False, True], True, VERIFIED, 0),  # took the words, said so at the next question
+            ([True, False, False, False], True, SEEN, 0),  # never said so: its screen shows them
+            ([False, True, False, True, True], False, SEEN, 1)):  # never took them: pasted once
+        shell = Loaded(list(answered), takes)
+        assert (shell.place(store), shell.lines["line"], shell.pasted) == (how, LINE, pasted), answered
+    shell = Loaded([False, False, False])
+    shell.lines["line"] = "words someone typed"
+    try:
+        shell.place(store)
+        raise AssertionError("it pasted over words someone typed")
+    except RuntimeError:
+        assert shell.lines["line"] == "words someone typed"
+
+
+def test_words_taken_twice_after_all_are_made_one(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("tide_runtime.pane_drafts.shell_waiting", lambda pid: True)
+    shell, store = Loaded([False]), DraftStore(tmp_path)
+    monkeypatch.setattr(store, "shells", lambda: shell)
+
+    def paste(pane_id: str, text: str) -> None:
+        shell.lines["line"] = text + text  # the late words, and these
+        shell.answered += [True] * 4
+
+    assert place(store, "%13", LINE, paste=paste, view_of=lambda pane: VIEW, waiting_of=lambda pid: True,
+                 read_screen=lambda pane, lines: P + "\n", sleep=lambda s: None) == VERIFIED
+    assert shell.lines["line"] == LINE

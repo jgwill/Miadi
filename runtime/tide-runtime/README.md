@@ -400,7 +400,8 @@ pressed a key.
 
 **A restore proves what it gives back.** The shell takes the words into its line and gives them back, and the log
 says `typed: draft, verified`. `seen on its screen` and `not confirmed on its screen` are for a shell that cannot
-answer. A draft read before 0.9.132 from a screen that held its line twice keeps one copy before it is typed back.
+answer. On a machine a boot loads, a shell that answers too late is asked again, up to three times, and words it
+took late are never pasted a second time. A draft read before 0.9.132 from a screen that held its line twice keeps one copy before it is typed back.
 
 A shell's prompt is read only while its shell waits for a key there (read from `/proc`, as a restore
 does), and a line whose quote closes ends the draft. From 2026-12-13 to 2026-12-15 the daemon read

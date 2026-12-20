@@ -177,7 +177,8 @@ def test_a_shell_that_stops_answering_is_not_asked_for_ever(lab: Lab) -> None:
     for _ in range(5):
         assert ask(lab.lines, pid, lambda *keys: sent.append(keys), timeout=0.02) is None
     assert len(sent) == shell_line.MISSES
-    (lab.lines / f"{pid}.missed").write_bytes(b"..")
+    missed = lab.lines / f"{pid}.missed"
+    os.utime(missed, (time.time() - shell_line.ASK_AGAIN_SECONDS - 1,) * 2)
     lab.paste("echo back")
     assert lab.ask() == "echo back"  # an answer clears what was missed
     assert not (lab.lines / f"{pid}.missed").exists()

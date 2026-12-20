@@ -3,15 +3,18 @@
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
 import pytest
 
 from tide_runtime.agent_restore import restore_drafts
-from tide_runtime.draft_whole import check
+from tide_runtime.draft_whole import check, place
 from tide_runtime.pane_drafts import DraftStore, observe
 from tide_runtime.shell_line import SCRIPT
 
@@ -143,3 +146,28 @@ def test_words_typed_before_the_restore_are_left_and_the_draft_waits(host) -> No
     assert step.done == "skipped: the prompt already holds text"
     assert "ls what I was typing" in machine.settle()
     assert LINE in [draft.text for draft in DraftStore(machine.state).read()]
+
+
+@pytest.mark.parametrize("stopped", [0.5, 2.6, 5.2, 14.0])
+def test_a_shell_the_machine_holds_up_gets_the_words_once(host, stopped: float) -> None:
+    """Held up for longer than a question waits (2 s), for two questions, and for all of them."""
+    machine = host()
+    machine.boot(120, 34)
+    time.sleep(0.6)
+    machine.settle()
+    pid = int(machine.tmux("display-message", "-p", "-t", f"={NAME}:", "#{pane_pid}"))
+    os.kill(pid, signal.SIGSTOP)
+    timer = threading.Timer(stopped, os.kill, (pid, signal.SIGCONT))
+    timer.start()
+    try:
+        how = place(DraftStore(machine.state), machine.tmux("display-message", "-p", "-t", f"={NAME}:", "#{pane_id}").strip(),
+                    LINE, waiting_of=lambda pid: True)
+    finally:
+        timer.join()
+    machine.settle()
+    time.sleep(0.5)
+    missed = machine.state / "drafts" / "lines" / f"{pid}.missed"
+    missed.unlink(missing_ok=True)
+    assert machine.look() == [LINE]
+    if stopped < 5:
+        assert how == "verified"

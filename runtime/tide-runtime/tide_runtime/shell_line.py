@@ -39,6 +39,7 @@ SCRIPT = Path(__file__).parent / "shell" / "line.bash"
 KEY = ("18", "1e")  # Ctrl-X Ctrl-^, as send-keys -H takes them
 ANSWER_SECONDS = 2.0
 MISSES = 3
+ASK_AGAIN_SECONDS = 600.0  # a machine loaded by a boot makes every shell slow: it is asked again later
 SUFFIXES = (".shell", ".ask", ".put", ".line", ".done", ".missed")
 
 
@@ -68,7 +69,8 @@ def _private(folder: Path) -> bool:
 
 
 def answers(folder: Path, pid: int, *, proc: Path = Path("/proc")) -> bool:
-    """Whether the shell ``pid`` hands its line over: it said so itself, and it is still that process."""
+    """Whether the shell ``pid`` hands its line over: it said so itself, and it is still that process. One
+    that missed ``MISSES`` questions in a row is left alone for ``ASK_AGAIN_SECONDS``."""
     if pid <= 0 or not _private(folder):
         return False
     try:
@@ -78,7 +80,8 @@ def answers(folder: Path, pid: int, *, proc: Path = Path("/proc")) -> bool:
     if not said or said != _identity(pid, proc):
         return False
     try:
-        return (folder / f"{pid}.missed").stat().st_size < MISSES
+        missed = (folder / f"{pid}.missed").stat()
+        return missed.st_size < MISSES or time.time() - missed.st_mtime > ASK_AGAIN_SECONDS
     except OSError:
         return True
 
