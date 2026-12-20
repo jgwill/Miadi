@@ -28,6 +28,8 @@ export function redactRecord(r: ConnectorRecord, viewer: RecordViewer | undefine
   if (body.reading) body.reading = { visibility: "source_owner_or_factory_operator" };
   // A steer's binding, pane, target and artifact path name the seat as the session does (#922 R2).
   for (const k of ["session", "cwd", "session_id", "binding", "pane"]) delete body[k];
+  // So does the account a Mission opens in (jgwill/Miadi#1301).
+  if (r.kind === "run_request" || r.kind === "work_proposal") for (const k of ["account", "default_account"]) delete body[k];
   // One sent under a standing permission goes to a person's own session: its words, account and session stay theirs (jgwill/Miadi#1306).
   const standing = r.kind === "session_steer_request" && typeof body.standing_permission === "string";
   if (standing) {
@@ -37,7 +39,7 @@ export function redactRecord(r: ConnectorRecord, viewer: RecordViewer | undefine
   if (r.kind === "steering_permission" || r.kind === "steering_revocation") delete body.note;
   for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
   const receipt = r.completion_receipt ? { ...r.completion_receipt } : undefined;
-  if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact", "model_routing"]) delete receipt[k];
+  if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact", "model_routing", "account", "account_pane"]) delete receipt[k];
   // A steer's message names its target pane.
   if (receipt && r.kind === "session_steer_request") delete receipt.message;
   if (receipt && standing) delete receipt.runtime_session_id;

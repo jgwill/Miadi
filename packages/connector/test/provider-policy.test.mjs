@@ -144,7 +144,7 @@ test("the #913 preflight without Jev: Codex is ineligible until chosen, and a re
 // The check where a brief is written: an approval and every rerun go through executeApproved.
 const ledgerOf = (records) => ({ all: () => records, append: (r) => (records.push(r), r) });
 const approver = { id: "person:guillaume", name: "Guillaume", api_tier: "write", token: "t" };
-const deps = (records, factoryDir) => ({ config: { stateDir: factoryDir, reviewUrl: "http://reviews.test" }, ledger: ledgerOf(records), miadi: {}, identify: async () => null, factoryDir, tmuxSessions: () => [] });
+const deps = (records, factoryDir) => ({ config: { stateDir: factoryDir, reviewUrl: "http://reviews.test" }, ledger: ledgerOf(records), miadi: {}, identify: async () => null, factoryDir, tmuxSessions: () => [], startAccounts: async () => ({ state: "unsupported", accounts: [], why: "an older Miadi" }) });
 
 test("dispatch: an approved Codex run with no binding choice writes no brief; with one, the brief carries it", async () => {
   const factoryDir = mkdtempSync(join(tmpdir(), "connector-926-"));

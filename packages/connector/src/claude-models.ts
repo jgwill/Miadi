@@ -181,8 +181,10 @@ export type ModelSource = "request" | "approver" | "jev" | "configured_fallback"
 /** Who set a label the choice was made from: the requester, the approver when approving with changes, or nobody (the default). */
 export type LabelSource = "requester" | "approver" | "default";
 
-/** What the person approving with changes set for the model, in fields; their instructions are text and are not among them (jgwill/Miadi#1029). */
+/** What the person approving with changes set in fields: the model, and the account the session opens in. Their instructions are text and are not among them (jgwill/Miadi#1029). */
 export interface ApproverRouting {
+  /** A local account of the factory host (./mission-account.ts, jgwill/Miadi#1301); it takes no part in the model choice. */
+  account?: string;
   model?: string;
   task_type?: TaskType;
   criticality?: Criticality;

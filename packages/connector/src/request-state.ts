@@ -255,6 +255,8 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
       outstanding.push(`${(ctx.queue as { note?: string }).note ?? "The factory runner refused to launch it."} Nothing is running for it.`);
     }
     const lines = [...decisionLines(decision), outcomeWord ? `Outcome: ${outcomeWord}.` : "Outcome: queued for the factory intake."];
+    const place = placeLine(receipt);
+    if (place) lines.push(place);
     if (delivered) lines.push("Delivered to an agent session.");
     lines.push(...outstanding);
     return finish(
@@ -294,6 +296,15 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     },
     lines,
   );
+}
+
+/** Where the approval sent the Mission, so a person reads that the account they chose was used (jgwill/Miadi#1301). */
+function placeLine(receipt: Record<string, any>): string {
+  const account = text(receipt.account);
+  const to = text(receipt.to);
+  if (!account || !to) return "";
+  const why = receipt.account_by === "approver" ? ", chosen by the approver" : receipt.account_by === "request" ? ", which the request names" : "";
+  return to.startsWith("new:") ? `Opens in account ${account}${why}, as session ${to.slice(4)}.` : `Goes to session ${to} in account ${account}${why}.`;
 }
 
 function finish(p: Omit<RequestProjection, "lines" | "version">, lines: string[]): Omit<RequestProjection, "version"> {

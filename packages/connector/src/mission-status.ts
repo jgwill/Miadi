@@ -549,10 +549,10 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   // A lister that fails says nothing: unknown, never absent (#922 R10).
   let live: Set<string> | undefined;
   // A run in another account is looked for on that account's server; the factory's panes say nothing of it. The account
-  // is the request's, else the one its approval found, else the one the runner delivered to (jgwill/Miadi#1282).
+  // is the one its approval sent it to, else the request's, else the one the runner delivered to (jgwill/Miadi#1282, #1301).
   const deliveredTo = (deps.factoryReceiptsOf?.(record.id) ?? []).find((rc) => rc.account)?.account;
   const accountNamed =
-    str((record.body as Record<string, unknown>).account) || str(((record.completion_receipt ?? {}) as Record<string, unknown>).account) || deliveredTo || undefined;
+    str(((record.completion_receipt ?? {}) as Record<string, unknown>).account) || str((record.body as Record<string, unknown>).account) || deliveredTo || undefined;
   const account = accountNamed && accountNamed !== deps.ownAccount ? accountNamed : undefined;
   const ownPanes = !account;
   try {

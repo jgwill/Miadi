@@ -240,3 +240,62 @@ test("1282: a Mission's account is the request's, else its approval's, else its 
   assert.equal(bound.account, "jgi");
   assert.equal(bound.live, "running");
 });
+
+// A new session in another account (jgwill/Miadi#1301).
+const KNOWN = { state: "known", accounts: [{ account: "jgi", owner: "Guillaume", own: true, factory: false }, { account: "mia", owner: "Mia", own: false, factory: true }] };
+const LYN = { id: "person:lyn", name: "Lyn", api_tier: "write", token: "l".repeat(20) };
+
+test("1301: a session named in an account where it does not run opens there under that name, for a person who may start there", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "connector-1301-new-"));
+  const absent = async () => ({ ok: false, absent: true, why: "Miadi lists no session t8-connector in account jgi for you." });
+  const ok = await executeApproved(run(), approver, deps([run()], dir, { accountReach: absent, startAccounts: async () => KNOWN }));
+  assert.equal(ok.outcome, "queued", ok.message);
+  assert.equal(ok.account, "jgi");
+  assert.match(readFileSync(join(dir, "queue", ok.file), "utf8"), /<input to="new:t8-connector" account="jgi" status="send"/);
+
+  const none = mkdtempSync(join(tmpdir(), "connector-1301-none-"));
+  const refused = await executeApproved(run(), LYN, deps([run()], none, { accountReach: absent, startAccounts: async () => ({ state: "known", accounts: [{ account: "lyn", own: true, factory: false }] }) }));
+  assert.equal(refused.outcome, "failed");
+  assert.match(refused.message, /Miadi lists no session t8-connector in account jgi/);
+  assert.deepEqual(queued(none), []);
+
+  const dotted = run({ body: { ...run().body, session: "t8.connector" } });
+  const named = await executeApproved(dotted, approver, deps([dotted], none, { accountReach: absent, startAccounts: async () => KNOWN }));
+  assert.match(named.message, /opens a session named with/);
+});
+
+test("1301: a session listed but refused to the approver is never opened a second time beside it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "connector-1301-listed-"));
+  const out = await executeApproved(run(), approver, deps([run()], dir, { accountReach: async () => ({ ok: false, why: "Miadi refuses you writing to t8-connector of account jgi (403)." }), startAccounts: async () => KNOWN }));
+  assert.equal(out.outcome, "failed");
+  assert.deepEqual(queued(dir), []);
+});
+
+test("1301: a reading job stays on the factory's account and asks Miadi nothing about accounts", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "connector-1301-reading-"));
+  const r = run({ body: { task: "read", resolved_provider: "claude", reading: { id: "x" } } });
+  const { placeMission } = await import("../dist/mission-account.js");
+  const place = await placeMission(r, approver, { own: "mia", chosen: "jgi" }, { sessions: [], accounts: async () => assert.fail("asked"), reach: async () => assert.fail("asked"), infer: async () => assert.fail("asked") });
+  assert.deepEqual(place, { account: "mia", by: "factory", existing: false });
+  assert.deepEqual(queued(dir), []);
+});
+
+test("1301: Miadi's listing may be minutes old, so a session not in it is looked for again before it counts as absent", async () => {
+  const asked = [];
+  const row = { account: { user: "jgi" }, session_name: "t8-connector", pane_id: "%9" };
+  const miadi = { request: async (_t, method, path) => (asked.push(path), path.endsWith("fresh=1") ? [row] : path === "/api/tide/terminals" ? [] : {}) };
+  const reached = await approverReaches(miadi, approver.token, "jgi", "t8-connector");
+  assert.equal(reached.ok, true, JSON.stringify(reached));
+  assert.ok(asked.includes("/api/tide/terminals?fresh=1"));
+  const gone = await approverReaches({ request: async () => [] }, approver.token, "jgi", "t8-connector");
+  assert.equal(gone.absent, true);
+});
+
+test("1301: choosing another account for a request that names a session says the running one is left as it is", async () => {
+  const { accountChoiceOf } = await import("../dist/mission-account.js");
+  const named = accountChoiceOf(run(), approver, KNOWN, { own: "mia" });
+  assert.equal(named.line, "As requested it goes to t8-connector in account jgi, and opens it there when it does not run there.");
+  assert.equal(named.choices[0].line, "With your changes it goes to t8-connector in account mia, and opens it there when it does not run there. A t8-connector running in another account is left as it is.");
+  const free = accountChoiceOf(run({ body: { task: "x", session: "t8-connector", default_account: "jgi" } }), approver, KNOWN, { own: "mia" });
+  assert.equal(free.line, "As requested it goes to t8-connector where it runs. When it does not run, it opens in account jgi, where your missions open.");
+});

@@ -57,7 +57,8 @@ import { sourceWordsOf } from "./source-words.js";
 import { capabilitiesLine, changedOf, completionEffect, declaredOf, landHoldings } from "./capabilities.js";
 import { CAPABILITY_CSS, capabilitiesSection } from "./capabilities-html.js";
 import { canReadReading } from "./reading/privacy.js";
-import { accountTmux, approverReaches, inferSessionAccount, missionAccountOf, otherAccountOf, ownAccount, type AccountReach } from "./account-door.js";
+import { ACCOUNT_NAME, accountTmux, approverReaches, inferSessionAccount, missionAccountOf, otherAccountOf, ownAccount, type AccountReach } from "./account-door.js";
+import { accountChoiceOf, accountRefusal, choosesAccount, openAccounts, placeMission, startAccountsOf, type AccountChoice, type PlanOptions, type StartAccounts } from "./mission-account.js";
 import {
   authorizationReceipt,
   authorizeProvider,
@@ -95,6 +96,8 @@ export interface ApprovalDeps {
   accountReach?: (approver: MiadiPerson, account: string, session: string) => Promise<AccountReach>;
   /** The account a request that names only a session means, from the sessions Miadi lists for the approver. */
   sessionAccount?: (approver: MiadiPerson, session: string, own: string) => Promise<string | null>;
+  /** The accounts a person may start a session in, as Miadi answers them (jgwill/Miadi#1301). */
+  startAccounts?: (person: MiadiPerson) => Promise<StartAccounts>;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
@@ -189,7 +192,7 @@ function text(v: unknown): string {
 }
 
 /** How a proposal launches, which the brief's attributes carry: not part of the work (jgwill/Miadi#943). */
-const LAUNCH_FIELDS: ReadonlySet<string> = new Set(["resolved_provider", "model", "model_routing", "task_type", "criticality", "capabilities"]);
+const LAUNCH_FIELDS: ReadonlySet<string> = new Set(["resolved_provider", "model", "model_routing", "task_type", "criticality", "capabilities", "account", "default_account"]);
 
 /** The task a work proposal asks for, written from the proposal's own fields. */
 export function proposalTask(record: ConnectorRecord): string {
@@ -210,7 +213,7 @@ export function runBrief(
   providerAttrs: Record<string, string> = {},
   openAspects: { aspect: string; name: string; ask: string; settled_by?: string }[] = [],
   own: string = ownAccount(),
-  resolvedAccount?: string | null,
+  place?: { account: string; existing: boolean },
 ): { to: string; brief: string } {
   const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as {
     task: string;
@@ -223,10 +226,11 @@ export function runBrief(
   // A work proposal resolves its provider too, and one recorded before that names none (jgwill/Miadi#943).
   const provider = (record.body as { resolved_provider?: string }).resolved_provider ?? body.provider;
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
-  // A session of another account is named as it is: the runner reaches it there, and never opens a stand-in seat
-  // of that name on the factory's account (jgwill/Miadi#1282).
-  const account = resolvedAccount !== undefined ? resolvedAccount : record.kind === "run_request" ? otherAccountOf(record.body, own) : null;
-  const to = account && body.session ? body.session : body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
+  // The place was checked as the approver before this is written (placeMission): a session that runs is named as it is,
+  // and the runner reaches or opens it in that account, never as a stand-in on the factory's (jgwill/Miadi#1282, #1301).
+  const account = otherAccountOf(place ?? record.body, own);
+  const existing = place ? place.existing : Boolean(account && body.session) || Boolean(body.session && sessions.includes(body.session));
+  const to = existing && body.session ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
   const cwd = body.cwd;
   const open = [
@@ -380,11 +384,31 @@ export function isClaudeRouted(r: ConnectorRecord): boolean {
 export type ApproverRoutingCheck = { routing?: ApproverRouting } | { refusal: { code: string; message: string; permitted?: string[] } };
 
 /**
- * The model fields a person sets when approving with changes, checked as a request's are: a model on the permitted
- * list, a task type and criticality from their lists, and only on a mission whose model is routed on Claude Code
- * (jgwill/Miadi#1029). Empty fields are no change.
+ * The fields a person sets when approving with changes, checked as a request's are: an account this person may start a
+ * session in (jgwill/Miadi#1301), a model on the permitted list, a task type and criticality from their lists, the last
+ * three only on a mission whose model is routed on Claude Code (jgwill/Miadi#1029). Empty fields are no change.
  */
-export function approverRoutingOf(r: ConnectorRecord, fields: { model?: unknown; task_type?: unknown; criticality?: unknown }, permitted: string[]): ApproverRoutingCheck {
+export function approverRoutingOf(
+  r: ConnectorRecord,
+  fields: { account?: unknown; model?: unknown; task_type?: unknown; criticality?: unknown },
+  permitted: string[],
+  starts?: { person: MiadiPerson; accounts: StartAccounts; own: string },
+): ApproverRoutingCheck {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const account = text(fields.account);
+  if (account) {
+    const refuse = (message: string) => ({ refusal: { code: "account_not_permitted", message: `${message} Nothing was decided.` } });
+    if (!choosesAccount(r)) return refuse("No account is chosen for this request.");
+    if (!ACCOUNT_NAME.test(account)) return refuse("That is not a local account name.");
+    const why = starts ? accountRefusal({ account, by: "approver" }, r, starts.person, starts.accounts, starts.own) : "The accounts you may start in were not read.";
+    if (why) return refuse(`${why}${starts ? openAccounts(starts.accounts) : ""}`);
+  }
+  const model = modelFieldsOf(r, fields, permitted);
+  if ("refusal" in model) return model;
+  return account || model.routing ? { routing: { ...(account ? { account } : {}), ...model.routing } } : {};
+}
+
+function modelFieldsOf(r: ConnectorRecord, fields: { model?: unknown; task_type?: unknown; criticality?: unknown }, permitted: string[]): ApproverRoutingCheck {
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
   const model = text(fields.model);
   const task_type = text(fields.task_type);
@@ -406,11 +430,27 @@ export function approverRoutingOf(r: ConnectorRecord, fields: { model?: unknown;
   return { routing: { ...(model ? { model } : {}), ...(task_type ? { task_type: task_type as TaskType } : {}), ...(criticality ? { criticality: criticality as Criticality } : {}) } };
 }
 
-/** The model fields a decision carries, as recorded in its receipt; a rerun runs with them again. */
+/** The fields a decision carries, as recorded in its receipt; a rerun runs with them again. */
 const routingOfReceipt = (receipt: Record<string, unknown>): ApproverRouting | undefined => {
   const c = receipt.routing_changes;
   return c && typeof c === "object" && Object.keys(c).length ? (c as ApproverRouting) : undefined;
 };
+
+/** The account this connector runs as, and the operator's default account for a person (`person_default_account` in factory.json). */
+export function accountPlanOf(deps: Pick<ApprovalDeps, "ownAccount" | "factoryDir">, personId: string): PlanOptions {
+  const set = (readFactoryConfig(deps.factoryDir ?? factoryDir()) as { person_default_account?: Record<string, string> } | null)?.person_default_account?.[personId];
+  return { own: deps.ownAccount ?? ownAccount(), ...(typeof set === "string" && set ? { setting: set } : {}) };
+}
+
+/** The accounts this person may start a session in, as Miadi answers them now. */
+export const startAccountsFor = (deps: Pick<ApprovalDeps, "miadi" | "startAccounts">, person: MiadiPerson): Promise<StartAccounts> =>
+  deps.startAccounts ? deps.startAccounts(person) : startAccountsOf(deps.miadi, person.token);
+
+/** Why approving this request as it stands, or with the account chosen, would open nothing: said before anything is recorded. */
+export function accountRefusedNow(r: ConnectorRecord, person: MiadiPerson, accounts: StartAccounts, plan: PlanOptions): string | null {
+  const choice = accountChoiceOf(r, person, accounts, plan);
+  return choice?.refused ? `${choice.refused_short}${choice.choices.length ? " Choose an account and press Approve with my changes." : ""} Nothing was decided.` : null;
+}
 
 export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string, approverRouting?: ApproverRouting): Promise<Record<string, unknown>> {
   const f = deps.fetchImpl ?? fetch;
@@ -432,25 +472,19 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     } catch {
       sessions = [];
     }
-    // A session of another account: Miadi says whether this approver may write to it, before anything is written (jgwill/Miadi#1282).
+    // Where it goes, checked by Miadi as this approver before anything is written: the session it names where that runs,
+    // else a new one in the approver's choice, the request's account or its requester's own (jgwill/Miadi#1282, #1301).
     const own = deps.ownAccount ?? ownAccount();
-    // A request that names only its session, written before account existed or by someone who did not know it, is
-    // looked up among the sessions Miadi lists for the approver: it goes where that session's agent runs, never to a
-    // stand-in seat of the same name on the factory's account (jgwill/Miadi#1282).
-    const namedAccount = record.kind === "run_request" ? otherAccountOf(b, own) : null;
-    const inferred =
-      record.kind === "run_request" && !namedAccount && !(typeof b.account === "string" && b.account) && typeof b.session === "string" && b.session
-        ? await (deps.sessionAccount ?? ((p, s, o) => inferSessionAccount(deps.miadi, p.token, s, o)))(approver, b.session, own)
-        : null;
-    const account = namedAccount ?? inferred;
-    let reached: AccountReach | null = null;
-    if (account) {
-      if (typeof b.session !== "string" || !b.session) return { outcome: "failed", message: `No brief was written. The request names account ${account} but no session in it.` };
-      reached = await (deps.accountReach ?? ((p, a, s) => approverReaches(deps.miadi, p.token, a, s)))(approver, account, b.session);
-      if (!reached.ok) return { outcome: "failed", account, message: `No brief was written. ${reached.why}` };
-    }
+    const chosen = approverRouting?.account;
+    const place = await placeMission(record, approver, { ...accountPlanOf(deps, approver.id), ...(chosen ? { chosen } : {}) }, {
+      sessions,
+      accounts: () => startAccountsFor(deps, approver),
+      reach: (account, session) => (deps.accountReach ?? ((p, a, s) => approverReaches(deps.miadi, p.token, a, s)))(approver, account, session),
+      infer: (session) => (deps.sessionAccount ?? ((p, s, o) => inferSessionAccount(deps.miadi, p.token, s, o)))(approver, session, own),
+    });
+    if ("refused" in place) return { outcome: "failed", ...(place.account ? { account: place.account } : {}), message: `No brief was written. ${place.refused}` };
     // A session already running keeps its model: a named one cannot be honoured, and Jev is not asked (jgwill/Miadi#943).
-    const existingSession = record.kind === "run_request" && typeof b.session === "string" && (Boolean(account) || sessions.includes(b.session));
+    const existingSession = place.existing;
     const named = approverRouting?.model ?? (typeof b.model === "string" && b.model ? b.model : null);
     if (existingSession && named) {
       return { outcome: "failed", message: `No brief was written. Session ${b.session} is already running on its own model, so ${named} cannot apply. Run it again once that session has ended, or make a new request with another session name.` };
@@ -459,7 +493,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     if (routing?.source === "unavailable") {
       return { outcome: "failed", model_routing: routing, message: `No brief was written. ${routing.why}, and no other provider stands in for it. Run it again once it is back.` };
     }
-    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing) }, deps.draftReview?.stored(record)?.needs_revision ?? [], own, account);
+    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing) }, deps.draftReview?.stored(record)?.needs_revision ?? [], own, place);
     const file = runBriefFile(record);
     try {
       writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
@@ -470,7 +504,10 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     return {
       outcome: "queued",
       to,
-      ...(account ? { account, account_pane: reached?.ok ? reached.pane : undefined, ...(inferred ? { account_found: "the approver's sessions in Miadi" } : {}) } : {}),
+      account: place.account,
+      account_by: place.by,
+      ...(place.pane ? { account_pane: place.pane } : {}),
+      ...(place.found ? { account_found: place.found } : {}),
       file,
       ...(authorization ? { provider_authorization: authorizationReceipt(authorization) } : {}),
       ...(routing ? { model_routing: routing } : {}),
@@ -815,7 +852,7 @@ export function approvalStateOf(choice: Decision): NonNullable<ConnectorRecord["
 
 const routingKey = (r: unknown) => {
   const o = (r ?? {}) as Record<string, unknown>;
-  return ["model", "task_type", "criticality"].map((k) => String(o[k] ?? "")).join("|");
+  return ["account", "model", "task_type", "criticality"].map((k) => String(o[k] ?? "")).join("|");
 };
 const sameDecision = (a: { choice: string; instructions?: unknown; routing?: unknown }, b: { choice: string; instructions?: unknown; routing?: unknown }) =>
   a.choice === b.choice && String(a.instructions ?? "").trim() === String(b.instructions ?? "").trim() && routingKey(a.routing) === routingKey(b.routing);
@@ -1201,8 +1238,19 @@ export function consequenceOf(
   records: ConnectorRecord[] = [],
   steering?: { steerable: boolean; basis: string; reason?: string },
   floorUnmet = false,
+  account?: AccountChoice | null,
 ): string {
   const b = r.body as Record<string, any>;
+  if (account?.refused && !floorUnmet) return `Approving as requested is refused. ${account.refused}${account.choices.length ? " Choose an account below and press Approve with my changes." : ""}`;
+  // A session the request names is reached where it runs, so the account is only where a new one opens.
+  const where = account ? ` in account ${account.label}` : "";
+  const reach = !account
+    ? "opens or reaches an agent session within minutes"
+    : !account.session
+      ? `opens an agent session${where} within minutes`
+      : account.by === "request" || account.by === "approver"
+        ? `reaches ${account.session}${where}, or opens it there, within minutes`
+        : `reaches ${account.session} where it runs, or opens it${where}, within minutes`;
   // A floor no permitted model meets: the first thing read is that approving as requested is refused (jgwill/Miadi#1028).
   if (floorUnmet && (r.kind === "run_request" || r.kind === "work_proposal")) {
     return `Approving as requested is refused: no permitted Claude Code model meets the floor this request sets (${String(b.model_floor)}). Approving with your changes runs it on the model you name.`;
@@ -1211,11 +1259,11 @@ export function consequenceOf(
     case "run_request":
       return authorization && !authorization.authorized
         ? `Approving is refused until ${r.actor.name} chooses ${authorization.provider} for this mission on its approval page; approving does not choose it. Declining or sending it back stays possible.`
-        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}${modelWords(b)}.${
+        : `Approving queues a brief for the factory intake, which ${reach}${authorization?.provider ? ` with ${authorization.provider}` : ""}${modelWords(b)}.${
             !steering ? "" : !steering.steerable ? ` This session could not be corrected once it works: ${steering.reason ?? "no steering adapter."}` : steering.basis === "tested" ? " A person can correct it while it works." : " A person can correct it while it works, though this version of the agent has not been tested on it."
           }`;
     case "work_proposal":
-      return `Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session${typeof b.resolved_provider === "string" ? ` with ${b.resolved_provider}` : ""}${modelWords(b)}.`;
+      return `Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session${where}${typeof b.resolved_provider === "string" ? ` with ${b.resolved_provider}` : ""}${modelWords(b)}.`;
     case "review_operation_request":
       if (b.operation === "create") {
         return `Approving calls the review service once to create the review, then stores the video's YouTube captions as its transcript, with no model call for the transcript. ${
@@ -1275,12 +1323,21 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return void res.status(403).type("html").send(signInToRead(r, `Reading and deciding this request needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.`));
     }
     const requester = r.actor.person_id === person.id && isPersonId(person.id);
-    if (!body.decision) return void res.type("html").send(approvePage(deps, r, { token: writer ? token : undefined, chooserToken: requester ? token : undefined }));
+    // The accounts this person may open a session in, read once for this answer: the page offers them, and a choice is checked
+    // against them (jgwill/Miadi#1301). Declining, and running again what was approved, choose nothing.
+    const choosing = writer && choosesAccount(r) && r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && !["decline", "rerun", "choose_provider"].includes(String(body.decision ?? ""));
+    const accountPlan = accountPlanOf(deps, person.id);
+    const starts = choosing ? { person, accounts: await startAccountsFor(deps, person), own: accountPlan.own } : undefined;
+    const show = (live: ConnectorRecord, o: Omit<PageOptions, "account">) => {
+      const account = starts ? accountChoiceOf(live, person, starts.accounts, accountPlan) : null;
+      return approvePage(deps, live, { ...o, ...(account ? { account } : {}) });
+    };
+    if (!body.decision) return void res.type("html").send(show(r, { token: writer ? token : undefined, chooserToken: requester ? token : undefined }));
     if (body.decision === "choose_provider") {
       // The requester's own, separate choice of a provider that needs one, for this version only (jgwill/Miadi#926).
       const live = find(r.id)!;
       const again = (status: number, error: string) =>
-        void res.status(status).type("html").send(approvePage(deps, live, { token: writer ? token : undefined, chooserToken: requester ? token : undefined, error }));
+        void res.status(status).type("html").send(show(live, { token: writer ? token : undefined, chooserToken: requester ? token : undefined, error }));
       if (!requester) {
         return again(
           403,
@@ -1308,13 +1365,13 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
         });
         logDecision(deps, { phase: "provider_chosen", record: live.id, provider, version: versionOf(live) });
       }
-      return void res.type("html").send(approvePage(deps, find(r.id)!, { token: writer ? token : undefined, chooserToken: token }));
+      return void res.type("html").send(show(find(r.id)!, { token: writer ? token : undefined, chooserToken: token }));
     }
-    if (!writer) return void res.status(403).type("html").send(approvePage(deps, r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
+    if (!writer) return void res.status(403).type("html").send(show(r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
     if (r.kind === "participant_consent_request" && body.decision === "send_consent_mail") {
       // The admin read this email on the page and pressed Send: it goes once, to the address Miadi holds for the person.
       const b = r.body as Record<string, any>;
-      const again = (status: number, error?: string) => void res.status(status).type("html").send(approvePage(deps, find(r.id)!, { token, ...(error ? { error } : {}) }));
+      const again = (status: number, error?: string) => void res.status(status).type("html").send(show(find(r.id)!, { token, ...(error ? { error } : {}) }));
       if (r.approval_state !== "awaiting_approval") return again(409, "This request was already answered.");
       if (!b.decider_person_id || !deps.consentLink) return again(400, "This request names no Miadi person to mail.");
       if (consentMailSent(deps, r.id)) return again(409, "This email was already sent.");
@@ -1331,14 +1388,14 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return again(200);
     }
     if (r.kind === "participant_consent_request") {
-      return void res.status(403).type("html").send(approvePage(deps, r, { token, error: `Only ${String(r.body.decider_name)} decides this, on the link made for them.` }));
+      return void res.status(403).type("html").send(show(r, { token, error: `Only ${String(r.body.decider_name)} decides this, on the link made for them.` }));
     }
     if (body.decision === "rerun") {
       let ran: Awaited<ReturnType<typeof rerun>>;
       try {
         ran = await rerun(r, person, deps, { via: String(body.via ?? "approval-page").slice(0, 60) });
       } catch (error) {
-        if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
+        if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(show(find(r.id)!, { token, error: error.message }));
         throw error;
       }
       const failedAgain = ran.receipt.outcome === "failed";
@@ -1347,21 +1404,25 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     const choice = (DECISIONS as readonly string[]).includes(String(body.decision)) ? (body.decision as Decision) : "decline";
     const instructions = String(body.instructions ?? "").trim().slice(0, 20000) || undefined;
     const via = String(body.via ?? "approval-page").slice(0, 60);
-    // The model fields take part in the choice; they are a change, so they go with Approve with my changes (jgwill/Miadi#1029).
-    const fieldsCheck = approverRoutingOf(r, { model: body.model, task_type: body.task_type, criticality: body.criticality }, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf).permitted);
+    // The fields take part in the choice; they are a change, so they go with Approve with my changes (jgwill/Miadi#1029).
+    const fieldsCheck = approverRoutingOf(r, { account: body.account, model: body.model, task_type: body.task_type, criticality: body.criticality }, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf).permitted, starts);
     // A refused form comes back as it was sent: the words and the fields stay (critic U2).
-    const kept: KeptForm = { instructions, model: body.model, task_type: body.task_type, criticality: body.criticality };
-    if ("refusal" in fieldsCheck && (choice === "approve" || choice === "approve_with_changes")) return void res.status(400).type("html").send(approvePage(deps, r, { token, error: fieldsCheck.refusal.message, kept }));
+    const kept: KeptForm = { instructions, account: body.account, model: body.model, task_type: body.task_type, criticality: body.criticality };
+    if ("refusal" in fieldsCheck && (choice === "approve" || choice === "approve_with_changes")) return void res.status(400).type("html").send(show(r, { token, error: fieldsCheck.refusal.message, kept }));
     const routing = "routing" in fieldsCheck && choice === "approve_with_changes" ? fieldsCheck.routing : undefined;
     if ("routing" in fieldsCheck && fieldsCheck.routing && choice === "approve") {
-      return void res.status(400).type("html").send(approvePage(deps, r, { token, error: "A model field changes the request: press Approve with my changes to apply it, or set the fields back to Keep.", kept }));
+      return void res.status(400).type("html").send(show(r, { token, error: "A field you set changes the request: press Approve with my changes to apply it, or set the fields back to Keep.", kept }));
     }
     // Only a decision that would be recorded now needs its instructions; a form sent again after it was recorded is answered below (#924).
     if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((choice === "approve_with_changes" && !routing) || choice === "request_revision") && !instructions) {
       return void res
         .status(400)
         .type("html")
-        .send(approvePage(deps, r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set a model field.", kept }));
+        .send(show(r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set one of the fields.", kept }));
+    }
+    if (starts && approvalStateOf(choice) === "approved" && !routing?.account) {
+      const why = accountRefusedNow(r, person, starts.accounts, accountPlan);
+      if (why) return void res.status(409).type("html").send(show(r, { token, error: why, kept }));
     }
     let decided: Decided;
     try {
@@ -1384,11 +1445,11 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       decided = settled;
     } catch (error) {
       if (error instanceof ProviderChoiceRequired) {
-        return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, chooserToken: requester ? token : undefined, error: error.message }));
+        return void res.status(409).type("html").send(show(find(r.id)!, { token, chooserToken: requester ? token : undefined, error: error.message }));
       }
-      if (error instanceof StaleVersion) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
-      if (error instanceof ModelFloorUnmet) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message, kept }));
-      if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
+      if (error instanceof StaleVersion) return void res.status(409).type("html").send(show(find(r.id)!, { token, error: error.message }));
+      if (error instanceof ModelFloorUnmet) return void res.status(409).type("html").send(show(find(r.id)!, { token, error: error.message, kept }));
+      if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(show(find(r.id)!, { error: error.message }));
       throw error;
     }
     const { decision, receipt, replayed } = decided;
@@ -1772,7 +1833,7 @@ const ARROW_DOWN_TO_LINE = `<svg aria-hidden="true" viewBox="0 0 24 24" width="1
 const stateLine = (label: string, paths: string, html: string) => `<p class="state">${glyph(label, paths)}<span>${html}</span></p>`;
 
 /** The mission standard's open aspects, for the person deciding: what only they can answer first, and no verdict (jgwill/Miadi#939). */
-function draftReviewSection(r: ConnectorRecord, review: DraftReview | undefined, canAnswer = false): string {
+function draftReviewSection(r: ConnectorRecord, review: DraftReview | undefined, canAnswer = false, asItStands = canAnswer): string {
   if (r.kind !== "run_request" && r.kind !== "work_proposal") return "";
   const body = r.body as { delivery?: string; person_words?: string };
   const open = review ? [...review.needs_revision].sort((a, b) => Number(b.settled_by === "person") - Number(a.settled_by === "person") || a.aspect.localeCompare(b.aspect)) : [];
@@ -1809,7 +1870,7 @@ ${place}${words}
 ${items ? `<ul class="aspects">${items}</ul>` : stateLine("Nothing flagged", DASHED_PATHS, "Nothing flagged on the aspects checked.")}
 ${uncheckedLine}
 ${canAnswer && open.some((f) => f.settled_by === "drafter") ? `<p class="muted">To put the drafting agent's questions to it, say what to revise under Instructions and send it back.</p>` : ""}
-${canAnswer && open.length ? `<p class="muted">Approving as it stands starts the session, and the worker reads these questions with the task.</p>` : ""}
+${canAnswer && asItStands && open.length ? `<p class="muted">Approving as it stands starts the session, and the worker reads these questions with the task.</p>` : ""}
 </section>`;
 }
 
@@ -1819,9 +1880,48 @@ const SET_BY: Record<LabelSource, string> = { requester: "set by the requester",
 /** What a refused form keeps, so a person never retypes their instructions or rechooses their fields (jgwill/Miadi#1029, critic U2). */
 interface KeptForm {
   instructions?: string;
+  account?: string;
   model?: string;
   task_type?: string;
   criticality?: string;
+}
+
+interface PageOptions {
+  token?: string;
+  chooserToken?: string;
+  error?: string;
+  kept?: KeptForm;
+  /** Where its session opens and what this person may choose instead (jgwill/Miadi#1301). */
+  account?: AccountChoice;
+}
+
+const USER_PATHS = `<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>`;
+
+/** What was kept from a refused form, as the page shows it: the account chosen is the one it now speaks of. */
+function withKeptAccount(a: AccountChoice | undefined, kept: KeptForm = {}): { account?: AccountChoice; picked?: AccountChoice["choices"][number] } {
+  const picked = a?.choices.find((c) => c.account === kept.account);
+  if (!a || !picked) return a ? { account: a } : {};
+  const { refused: _refused, refused_short: _short, ...open } = a;
+  return { account: { ...open, account: picked.account, label: picked.label, by: "approver", line: picked.line }, picked };
+}
+
+/** Whose account the session opens in, before the click, and the field to choose another (jgwill/Miadi#1301). */
+function accountBlock(a: AccountChoice | undefined, deciding: boolean, kept: KeptForm = {}): string {
+  if (!a) return "";
+  const { picked } = withKeptAccount(a, kept);
+  const press = "Choose an account and press Approve with my changes.";
+  const said = picked
+    ? stateLine("Chosen by you", USER_PATHS, `${escapeHtml(picked.line)} Press Approve with my changes to apply it.`)
+    : a.refused
+      ? `<p class="state stopped">${glyph("Refused", TRIANGLE_ALERT_PATHS)}<span>${escapeHtml(a.refused_short!)}${deciding && a.choices.length ? ` ${press}` : ""}</span></p>`
+      : stateLine("Account", USER_PATHS, `${escapeHtml(a.line)}${deciding && a.how ? ` ${a.how}` : ""}`);
+  const field =
+    deciding && a.choices.length
+      ? `<div class="model-fields" role="group" aria-label="Choose the account">
+<div class="pair"><label for="ac">Account</label><select id="ac" name="account"><option value="">${escapeHtml(a.refused ? "Choose an account" : `Keep: ${a.label}`)}</option>${a.choices.map((c) => `<option value="${escapeHtml(c.account)}"${kept.account === c.account ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}</select></div>
+</div>`
+      : "";
+  return `<section class="standard" aria-label="The account"><h2>The account</h2>${said}${field}</section>`;
 }
 
 /**
@@ -1881,15 +1981,20 @@ const FILE_PLUS_PATHS = `<path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.
  * What approving does, then what declining does. An ending that files capability holdings in an episode says so on a line
  * of its own with its icon: it is the one consequence here that cannot be taken back (jgwill/Miadi#993).
  */
-function effectParagraphs(effect: string): string {
+function effectParagraphs(effect: string, stopped: { to?: string } | null = null): string {
   const tail = "Declining records your refusal. Either is kept in the ledger with your name.";
+  // A refusal is a state: it carries its glyph, and the way to the field that answers it.
+  if (stopped) {
+    const go = stopped.to ? `<a class="iconbtn" href="#${stopped.to}" aria-label="Go to Account" title="Go to Account">${ARROW_DOWN_TO_LINE}</a>` : "";
+    return `<div class="who"><p class="gv stopped">${glyph("Refused", TRIANGLE_ALERT_PATHS)}<span>${escapeHtml(effect)}</span></p>${go}</div><p>${tail}</p>`;
+  }
   const at = effect.indexOf("Approving also files");
   if (at < 0) return `<p>${escapeHtml(effect)} ${tail}</p>`;
   return `<p>${escapeHtml(effect.slice(0, at).trim())}</p>${stateLine("Files holdings in an episode", FILE_PLUS_PATHS, `<strong>${escapeHtml(effect.slice(at))}</strong>`)}<p>${tail}</p>`;
 }
 
 /** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
-function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; chooserToken?: string; error?: string; kept?: KeptForm } = {}): string {
+function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: PageOptions = {}): string {
   const open = r.approval_state === "awaiting_approval";
   // A decision being recorded offers no buttons: a second click would decide the same request again.
   const actionable = open && !isBeingDecided(r.id);
@@ -1898,6 +2003,10 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   const blocked = Boolean(authorization && !authorization.authorized);
   // A floor no permitted model meets: Approve and run would be refused, so only Approve with my changes (naming a model) is offered (jgwill/Miadi#1028).
   const floorUnmetHere = open && Boolean(floorRefusal(r, undefined, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf)));
+  const kept = withKeptAccount(o.account, o.kept);
+  const changeable = [...(o.account?.choices.length ? ["account"] : []), ...(isClaudeRouted(r) ? ["model"] : [])];
+  // With an account to choose first, the other changes alone would be refused, so they are not offered as a way to approve.
+  const changeHint = o.account?.refused && o.account.choices.length ? "To approve, choose an account below; what you write here goes with it." : `To approve with changes, write them${changeable.length ? ` or set the ${changeable.join(" or the ")} below` : ""}.`;
   // Signed in and able to decide: the decision comes before the record's details, and no line says it waits for someone else.
   const asksSomeone = r.kind === "participant_consent_request";
   const canDecideHere = Boolean(actionable && o.token && !asksSomeone);
@@ -1919,13 +2028,13 @@ ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt
 ${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a button below.</p>` : ""}
 ${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, deps) : ""}
 ${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
-${actionable ? effectParagraphs(consequenceOf(r, authorization, current(deps.ledger.all()), undefined, floorUnmetHere)) : ""}
+${actionable ? effectParagraphs(consequenceOf(r, authorization, current(deps.ledger.all()), undefined, floorUnmetHere, kept.account), floorUnmetHere ? {} : kept.account?.refused ? { ...(canDecideHere && !blocked && kept.account.choices.length ? { to: "ac" } : {}) } : null) : ""}
 ${runSteeringLine(r, authorization?.provider ?? undefined, deps)}
 ${capabilitiesSection(r, deps.config.miadiPublicUrl)}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
-${open && o.token && !(canDecideHere && !blocked) ? modelBlock(r, deps, false) : ""}
-${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}
+${open && o.token && !(canDecideHere && !blocked) ? `${accountBlock(o.account, false)}${modelBlock(r, deps, false)}` : ""}
+${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked, !blocked && !floorUnmetHere && !o.account?.refused) : ""}
 ${o.error ? `<p class="err" role="alert" id="decide">${escapeHtml(o.error)}</p>` : ""}
 ${
   asksSomeone && open && o.token && deps.consentLink && (r.body as Record<string, any>).decider_person_id && !consentMailSent(deps, r.id)
@@ -1938,14 +2047,14 @@ ${
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <input type="hidden" name="version" value="${versionOf(r)}">
 <label for="i">Instructions</label>
-<p class="muted hint" id="ih">Needed to send back. To approve with changes, write them or set the model below.</p>
+<p class="muted hint" id="ih">Needed to send back. ${changeHint}</p>
 <textarea id="i" name="instructions" rows="4" aria-describedby="ih">${escapeHtml(o.kept?.instructions ?? "")}</textarea>
-${blocked ? "" : modelBlock(r, deps, true, o.kept)}
+${blocked ? "" : `${accountBlock(o.account, true, o.kept)}${modelBlock(r, deps, true, o.kept)}`}
 <div class="row">
 ${
   blocked
     ? ""
-    : `${floorUnmetHere ? "" : `<button${r.kind === "run_request" || r.kind === "work_proposal" ? "" : ' class="primary"'} type="submit" name="decision" value="approve">Approve and run</button>
+    : `${floorUnmetHere || o.account?.refused ? "" : `<button${r.kind === "run_request" || r.kind === "work_proposal" ? "" : ' class="primary"'} type="submit" name="decision" value="approve">Approve and run</button>
 `}<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>`
 }
 <button type="submit" name="decision" value="request_revision">Send back for revision</button>

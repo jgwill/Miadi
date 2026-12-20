@@ -141,6 +141,7 @@ details[open]>summary .closedL{display:none}
 blockquote{margin:4px 0 0;padding-left:8px;border-left:2px solid var(--line);font-size:14px;overflow-wrap:anywhere}
 summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mf{border-top:1px solid var(--line);margin:8px 0 0;padding-top:8px;display:grid;gap:6px}
+.mf+.mf{margin-top:12px}
 .mf .pair{display:grid;grid-template-columns:96px minmax(0,18rem);gap:8px;align-items:center;font-size:14px}
 .asp.state.stopped .gl{color:var(--err)}
 .asp.state.stopped p{color:var(--fg)}
@@ -209,15 +210,38 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   }
   var SETTLED={drafter:"The drafting agent can answer this.",person:"Only you can answer this. Write it under Instructions.",bystander:"Only the person deciding can answer this, in their instructions.",local_agent:"A local agent can settle this from the running system."};
   var ARROW='<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>';
-  var DASHED='<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>';var TRI='<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>';var USERCHECK='<path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>';var CPU='<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>';var EYE='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+  var DASHED='<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>';var TRI='<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>';var USERCHECK='<path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>';var USER='<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>';var CPU='<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>';var EYE='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
   function glyph(label,paths){return '<svg role="img" aria-label="'+label+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';}
   // A redraw rebuilds the card: what the person typed and which reasons they opened stay.
   var typed={};var whyOpen={};var boxes={};
-  // The model fields a person set on a card, by request: they take part in the model choice, the instructions do not (jgwill/Miadi#1029).
+  // The fields a person set on a card, by request: the account (jgwill/Miadi#1301) and the model fields; the instructions set neither (jgwill/Miadi#1029).
   var chosen={};
-  function fieldsOf(id){var c=chosen[id]||{};var out={};["model","task_type","criticality"].forEach(function(k){if(c[k])out[k]=c[k];});return out;}
+  function fieldsOf(id){var c=chosen[id]||{};var out={};["account","model","task_type","criticality"].forEach(function(k){if(c[k])out[k]=c[k];});return out;}
   // A floor no permitted model meets, and no model named: approving as requested is refused (jgwill/Miadi#1028).
   function floorUnmet(r){var m=r.model_choice;return Boolean(m&&m.floor&&!m.requested_model&&!(m.met_by&&m.met_by.length));}
+  // The account the request opens in is not open to this person, and they chose no other (jgwill/Miadi#1301).
+  function accountRefused(r){var a=r.account_choice;return Boolean(a&&a.refused&&!fieldsOf(r.id).account);}
+  // One labelled select; the card is drawn again on a change so its lines and buttons say what is true now, and focus returns to it (critic U16).
+  function picker(r,box,name,label,keep,options){
+    var c=chosen[r.id]||(chosen[r.id]={});
+    var row=el("div",{class:"pair"});var id="mf-"+name+"-"+String(r.id).replace(/[^A-Za-z0-9-]/g,"");
+    row.appendChild(el("label",{for:id},label));
+    var sel=el("select",{id:id,name:name});sel.appendChild(el("option",{value:""},keep));
+    options.forEach(function(o){sel.appendChild(el("option",{value:o[0]},o[1]));});
+    sel.value=c[name]||"";
+    sel.addEventListener("change",function(){c[name]=sel.value;render();var again=document.getElementById(id);if(again&&again!==root&&again.focus)again.focus();});
+    row.appendChild(sel);box.appendChild(row);
+  }
+  // Whose account the session opens in, and the choice of another, before the click (jgwill/Miadi#1301).
+  function accountBlock(r){
+    var a=r.account_choice;var box=el("div",{class:"mf",role:"group","aria-label":"The account this mission opens in"});
+    var set=fieldsOf(r.id).account;var picked=(a.choices||[]).filter(function(c){return c.account===set;})[0];
+    if(picked)box.appendChild(stateLine("Set by you",USERCHECK,function(t){t.textContent=picked.line;},"set"));
+    else if(a.refused)box.appendChild(stateLine("Refused",TRI,function(t){t.textContent=a.refused_short+(a.choices.length?" Choose an account and press Approve with my changes.":"");},"stopped"));
+    else box.appendChild(stateLine("Account",USER,function(t){t.textContent=a.line+(a.how?" "+a.how:"");}));
+    if(a.choices&&a.choices.length)picker(r,box,"account","Account",a.refused?"Choose an account":"Keep: "+a.label,a.choices.map(function(c){return [c.account,c.label];}));
+    return box;
+  }
   function modelBlock(r){
     var m=r.model_choice;var box=el("div",{class:"mf",role:"group","aria-label":"The model for this mission"});
     var c=chosen[r.id]||(chosen[r.id]={});
@@ -229,16 +253,7 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     if(set.model)box.appendChild(stateLine("Set by you",USERCHECK,function(t){t.textContent="With your changes it runs on "+set.model+", set by you; Jev is not asked."+(m.floor&&(m.met_by||[]).indexOf(set.model)===-1?" That is below the requester's floor ("+m.floor+").":"");},"set"));
     else if(set.task_type||set.criticality)box.appendChild(stateLine("Set by you",USERCHECK,function(t){t.textContent="With your changes Jev chooses from task type "+(set.task_type||m.labels.task_type.value)+" and criticality "+(set.criticality||m.labels.criticality.value)+".";},"set"));
     box.appendChild(stateLine("Instructions do not choose the model",CPU,function(t){t.textContent="What you write goes to the agent and does not choose the model. To change the model, set it here and press Approve with my changes.";}));
-    function pick(name,label,keep,values,noteOf){
-      var row=el("div",{class:"pair"});var id="mf-"+name+"-"+String(r.id).replace(/[^A-Za-z0-9-]/g,"");
-      row.appendChild(el("label",{for:id},label));
-      var sel=el("select",{id:id,name:name});sel.appendChild(el("option",{value:""},keep));
-      values.forEach(function(v){sel.appendChild(el("option",{value:v},v+(noteOf?noteOf(v):"")));});
-      sel.value=c[name]||"";
-      // The card is drawn again so its lines and buttons say what is true now; focus returns to this select (critic U16).
-      sel.addEventListener("change",function(){c[name]=sel.value;render();var again=document.getElementById(id);if(again&&again!==root&&again.focus)again.focus();});
-      row.appendChild(sel);box.appendChild(row);
-    }
+    function pick(name,label,keep,values,noteOf){picker(r,box,name,label,keep,values.map(function(v){return [v,v+(noteOf?noteOf(v):"")];}));}
     var lab=function(l){return l.value+(l.set_by==="default"?" (default)":"");};
     var below=function(v){return m.floor&&(m.met_by||[]).indexOf(v)===-1?" (below the floor)":"";};
     pick("model","Model",m.requested_model?"Keep: "+m.requested_model:floorUnmet(r)?"Choose a model":"Keep: Jev chooses",m.permitted||[],below);
@@ -310,7 +325,7 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       rest.forEach(function(n,i){if(i)t.appendChild(el("span",null," · "));t.appendChild(el("span",{class:"code"},n.aspect));t.appendChild(el("span",null," "+n.name));});
     }));
     if(canAnswer&&list.some(function(f){return f.settled_by==="drafter";}))s.appendChild(el("p",{class:"small"},"To put the drafting agent's questions to it, say what to revise under Instructions and send it back."));
-    var refused=r.provider_authorization&&r.provider_authorization.authorized===false;
+    var refused=(r.provider_authorization&&r.provider_authorization.authorized===false)||floorUnmet(r)||(r.account_choice&&r.account_choice.refused);
     if(canAnswer&&list.length&&!refused)s.appendChild(el("p",{class:"small"},"Approving as it stands starts the session, and the worker reads these questions with the task."));
     return s;
   }
@@ -319,9 +334,12 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     a.appendChild(el("span",{class:"kind"},r.kind_label||r.kind));
     a.appendChild(el("h2",null,r.title));
     a.appendChild(el("p",{class:"meta"},"Asked by "+r.by+(r.via?" through "+r.via:"")+" · "+new Date(r.created_at).toLocaleString()+(r.circle?" · "+r.circle+" circle":"")));
-    // With a model field set, this sentence is what approving as requested does; the model block says what the changes do (critic U1).
-    var changed=Boolean(r.model_choice&&Object.keys(fieldsOf(r.id)).length&&!floorUnmet(r));
-    a.appendChild(el("p",{class:changed?"does asreq":"does"},changed?"As requested, "+r.consequence.charAt(0).toLowerCase()+r.consequence.slice(1):r.consequence));
+    // With a field set, this sentence is what approving as requested does; the blocks below say what the changes do (critic U1).
+    var changed=Boolean(Object.keys(fieldsOf(r.id)).length&&!floorUnmet(r)&&!accountRefused(r));
+    var closed=Boolean(r.account_choice&&r.account_choice.refused);
+    // A refusal is a state, so it carries its glyph, until the person chose an account that answers it.
+    if(!decided[r.id]&&(floorUnmet(r)||accountRefused(r)))a.appendChild(stateLine("Refused",TRI,function(t){t.className="does";t.textContent=r.consequence;},"stopped"));
+    else a.appendChild(el("p",{class:changed?"does asreq":"does"},changed?(closed?"As requested it is refused. "+r.account_choice.refused_short:"As requested, "+r.consequence.charAt(0).toLowerCase()+r.consequence.slice(1)):r.consequence));
     if(r.intention)a.appendChild(el("p",null,r.intention));
     if(!decided[r.id]&&!pending[r.id]&&r.projection&&r.projection.stage==="awaiting_decision"&&(r.kind==="run_request"||r.kind==="work_proposal"||r.draft_review||r.delivery||r.person_words))a.appendChild(standardBlock(r,token));
     var det=el("details");det.appendChild(el("summary",null,"What exactly is asked"));det.appendChild(el("pre",null,r.detail||""));a.appendChild(det);
@@ -351,12 +369,14 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     if(!token||!host()||!host().callTool){a.appendChild(approvalLink());return a;}
     // With model fields, the rule for instructions is a line of its own: a placeholder is clipped and leaves once typing starts (critic U8).
     var hintId="ih-"+String(r.id).replace(/[^A-Za-z0-9-]/g,"");
-    if(r.model_choice)a.appendChild(el("p",{class:"small hint",id:hintId},"Instructions are needed to send back. To approve with changes, write them or set the model below."));
-    var hint=r.model_choice?"Instructions or changes":"Instructions or changes (needed to approve with changes or send back)";
-    var ta=el("textarea",r.model_choice?{"aria-label":hint,placeholder:hint,"aria-describedby":hintId}:{"aria-label":hint,placeholder:hint});
+    var choosable=[];if(r.account_choice&&r.account_choice.choices.length)choosable.push("account");if(r.model_choice)choosable.push("model");
+    if(choosable.length)a.appendChild(el("p",{class:"small hint",id:hintId},"Instructions are needed to send back. "+(r.account_choice&&r.account_choice.refused&&r.account_choice.choices.length?"To approve, choose an account below; what you write here goes with it.":"To approve with changes, write them or set the "+choosable.join(" or the ")+" below.")));
+    var hint=choosable.length?"Instructions or changes":"Instructions or changes (needed to approve with changes or send back)";
+    var ta=el("textarea",choosable.length?{"aria-label":hint,placeholder:hint,"aria-describedby":hintId}:{"aria-label":hint,placeholder:hint});
     ta.value=typed[r.id]||"";boxes[r.id]=ta;
     ta.addEventListener("input",function(){typed[r.id]=ta.value;});
     a.appendChild(ta);
+    if(r.account_choice)a.appendChild(accountBlock(r));
     if(r.model_choice)a.appendChild(modelBlock(r));
     var row=el("div",{class:"row"});
     // The ring on a mission would move with its report and read as a verdict, so a mission's buttons carry none (jgwill/Miadi#939).
@@ -364,15 +384,16 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     var buttons=[["approve","Approve",mission?"":"primary"],["approve_with_changes","Approve with my changes",""],["request_revision","Send back for revision",""],["decline","Decline",""]];
     var btns=[];
     // A field set, or a floor no model meets, leaves only Approve with my changes: the plain Approve would be refused (critic U1, U5).
-    var asRequestedOff=Boolean(r.model_choice&&(floorUnmet(r)||Object.keys(fieldsOf(r.id)).length));
-    buttons.forEach(function(b){var x=el("button",{type:"button",class:b[2]},b[1]);x.addEventListener("click",function(){go(b[0]);});if(b[0]==="approve"&&asRequestedOff){x.disabled=true;x.setAttribute("title",floorUnmet(r)?"No permitted model meets the floor: name one and use Approve with my changes":"A model field is set: use Approve with my changes, or set it back to Keep");}btns.push(x);row.appendChild(x);});
+    var asRequestedOff=Boolean(floorUnmet(r)||accountRefused(r)||Object.keys(fieldsOf(r.id)).length);
+    buttons.forEach(function(b){var x=el("button",{type:"button",class:b[2]},b[1]);x.addEventListener("click",function(){go(b[0]);});if(b[0]==="approve"&&asRequestedOff){x.disabled=true;x.setAttribute("title",floorUnmet(r)?"No permitted model meets the floor: name one and use Approve with my changes":accountRefused(r)?"You may not start a session in that account: choose one and use Approve with my changes":"A field is set: use Approve with my changes, or set it back to Keep");}btns.push(x);row.appendChild(x);});
     a.appendChild(row);a.appendChild(status);
     if(errors[r.id]){status.className="fail";status.textContent=errors[r.id];if(relink[r.id])a.appendChild(approvalLink());}
     function go(choice){
       var text=ta.value.trim();
-      var set=r.model_choice?fieldsOf(r.id):{};var any=Object.keys(set).length>0;
-      if(any&&choice==="approve"){status.className="fail";status.textContent="A model field changes the request: press Approve with my changes, or set it back to Keep.";return;}
-      if((choice==="approve_with_changes"&&!text&&!any)||(choice==="request_revision"&&!text)){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply, or set a model field.";ta.focus();return;}
+      var set=fieldsOf(r.id);var any=Object.keys(set).length>0;
+      if(any&&choice==="approve"){status.className="fail";status.textContent="A field you set changes the request: press Approve with my changes, or set it back to Keep.";return;}
+      if(choice==="approve_with_changes"&&accountRefused(r)){status.className="fail";status.textContent="Choose an account you may start a session in.";return;}
+      if((choice==="approve_with_changes"&&!text&&!any)||(choice==="request_revision"&&!text)){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply, or set one of the fields.";ta.focus();return;}
       btns.forEach(function(x){x.disabled=true;});status.className="note";status.textContent="Recording your decision…";pending[r.id]=true;delete errors[r.id];
       var args={record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token};
       if(choice==="approve_with_changes")for(var k in set)args[k]=set[k];

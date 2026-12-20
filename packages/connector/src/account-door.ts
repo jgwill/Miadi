@@ -104,13 +104,14 @@ export function accountTmux(user: string, { door = process.env.MIADI_LOCAL_ACCOU
 }
 
 /**
- * The account a Mission's session runs in, when it is not the factory's own: what the request names, else what
- * its approval found, else where the factory runner delivered it.
+ * The account a Mission's session runs in, when it is not the factory's own: where its approval sent it (the
+ * approver may choose another than the request names, jgwill/Miadi#1301), else what the request names, else where
+ * the factory runner delivered it.
  */
 export function missionAccountOf(record: { body?: unknown; completion_receipt?: unknown }, delivered?: { account?: string }, own: string = ownAccount()): string | null {
   const body = (record.body ?? {}) as Record<string, unknown>;
   const decided = (record.completion_receipt ?? {}) as Record<string, unknown>;
-  const named = [body.account, decided.account, delivered?.account].find((a) => typeof a === "string" && a);
+  const named = [decided.account, body.account, delivered?.account].find((a) => typeof a === "string" && a);
   return otherAccountOf({ account: named }, own);
 }
 
@@ -142,7 +143,8 @@ export async function inferSessionAccount(miadi: MiadiClient, token: string, ses
   return holding.length === 1 && ACCOUNT_NAME.test(holding[0]!) ? holding[0]! : null;
 }
 
-export type AccountReach = { ok: true; pane: string } | { ok: false; why: string };
+/** `absent`: Miadi lists no such session for the approver in that account, as opposed to refusing them one it lists. */
+export type AccountReach = { ok: true; pane: string } | { ok: false; why: string; absent?: true };
 
 /**
  * Whether the approver may send a Mission to `session` of `account`, answered by Miadi as the approver:
@@ -150,15 +152,18 @@ export type AccountReach = { ok: true; pane: string } | { ok: false; why: string
  * Miadi's write gate. A witness, or a person who holds nothing on the account, is refused there.
  */
 export async function approverReaches(miadi: MiadiClient, token: string, account: string, session: string): Promise<AccountReach> {
-  let listed: unknown;
+  const find = async (path: string): Promise<Record<string, any> | undefined> => {
+    const listed = await miadi.request(token, "GET", path, undefined, 20_000);
+    return ((Array.isArray(listed) ? listed : []) as Array<Record<string, any>>).find((r) => r?.account?.user === account && r?.session_name === session && typeof r?.pane_id === "string");
+  };
+  let row: Record<string, any> | undefined;
   try {
-    listed = await miadi.request(token, "GET", "/api/tide/terminals", undefined, 20_000);
+    // Miadi's listing may be some minutes old: a session not in it is looked for once more, read now.
+    row = (await find("/api/tide/terminals")) ?? (await find("/api/tide/terminals?fresh=1"));
   } catch (error) {
     return { ok: false, why: `Miadi could not list the sessions you reach (${error instanceof Error ? error.message : String(error)}). Try again in a minute.` };
   }
-  const rows = (Array.isArray(listed) ? listed : []) as Array<Record<string, any>>;
-  const row = rows.find((r) => r?.account?.user === account && r?.session_name === session && typeof r?.pane_id === "string");
-  if (!row) return { ok: false, why: `Session ${session} of account ${account} is not among the sessions Miadi lets you reach, so no Mission is sent to it in your name.` };
+  if (!row) return { ok: false, absent: true, why: `Session ${session} of account ${account} is not among the sessions Miadi lets you reach, so no Mission is sent to it in your name.` };
   try {
     // Miadi writes an account as <user>@<host> (lib/tide-account-rows.ts), from the row it listed.
     const address = typeof row.account?.host === "string" && row.account.host ? `${account}@${row.account.host}` : account;

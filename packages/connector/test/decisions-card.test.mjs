@@ -278,3 +278,33 @@ test("#1029 card: a field set with a plain Approve is refused on the card, and a
   assert.equal(mount({}, { kind: "run_request" }).root.find((n) => n.tag === "select").length, 0);
   assert.equal(mount({}).root.find((n) => n.tag === "select").length, 0);
 });
+
+const ACCOUNTS = { account: "jgi", label: "jgi (yours)", by: "requester_default", line: "As requested it opens in account jgi, where your missions open.", how: "To change the account, choose another here and press Approve with my changes.", choices: [{ account: "mia", label: "mia (Mia's, the factory's)", line: "With your changes it opens in account mia." }] };
+
+test("#1301 card: the account is the first field, set to the person's own, and the one chosen is sent with the changes", async () => {
+  const c = mount({ decide_request: [{ projection: completed }] }, { kind: "run_request", account_choice: ACCOUNTS, model_choice: CHOICE });
+  const selects = c.root.find((n) => n.tag === "select");
+  assert.deepEqual(selects.map((s) => s.attrs.name), ["account", "model", "task_type", "criticality"]);
+  assert.equal(selects[0].children[0].own, "Keep: jgi (yours)");
+  assert.match(c.text(), /As requested it opens in account jgi, where your missions open\. To change the account/);
+  selects[0].value = "mia";
+  selects[0].listeners.change[0]();
+  assert.match(c.text(), /With your changes it opens in account mia\./);
+  await c.approve();
+  assert.equal(c.calls.filter((x) => x.name === "decide_request").length, 0, "a plain Approve does not drop the choice in silence");
+  c.root.find((n) => n.tag === "button" && n.own === "Approve with my changes")[0].click();
+  await new Promise((r) => setImmediate(r));
+  const sent = c.calls.find((x) => x.name === "decide_request");
+  assert.equal(sent.args.account, "mia");
+  assert.equal(sent.args.model, undefined);
+});
+
+test("#1301 card: an account this person may not start in says so, and approving waits for another", async () => {
+  const c = mount({}, { kind: "run_request", account_choice: { ...ACCOUNTS, account: "ava", label: "ava", refused: "You may not start a session in account ava.", refused_short: "Account ava is closed to you." } });
+  assert.match(c.text(), /Account ava is closed to you\. Choose an account/);
+  assert.match(c.text(), /To approve, choose an account below/);
+  assert.equal(c.root.find((n) => n.tag === "select")[0].children[0].own, "Choose an account");
+  c.root.find((n) => n.tag === "button" && n.own === "Approve with my changes")[0].click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(c.calls.filter((x) => x.name === "decide_request").length, 0);
+});

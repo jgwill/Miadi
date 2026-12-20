@@ -46,6 +46,11 @@ const PEOPLE = {
   [DELIVERY_AGENT]: { id: "node:agent:1237:member", name: "Synthetic agent", role: "participant", api_tier: null, permissions: [] },
   [DELIVERY_UNRELATED]: { id: "node:human:1237:unrelated", name: "Synthetic unrelated", role: "participant", api_tier: null, permissions: [] },
 };
+// Who may start a session in which account of the factory host, as Miadi's door answers it (jgwill/Miadi#1301). Off, the
+// fake Miadi has no such door and answers 404, as one before it does.
+const JGI = { address: "jgi@gaia", owner: "Guillaume", own: true, default: false };
+const MIA = { address: "mia@gaia", owner: "Mia", own: false, default: true };
+const startFixture = { on: false, down: false, accounts: { [ADMIN]: [{ ...JGI, address: "guillaume@gaia" }, JGI, MIA], [READER]: [{ address: "contributor@gaia", owner: "A contributor", own: true, default: false }], [OTHER_ADMIN]: [{ address: "other@gaia", owner: "Another admin", own: true, default: false }] } };
 const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
 // Reviews whose new version the fake review service accepts, and one whose call times out (jgwill/Miadi#889).
 const REVIEW_OK = "9a1f2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
@@ -200,6 +205,8 @@ const connectorDeps = () => ({
   draftReviewEnv: {},
   fetchImpl: fakeFetch,
   factoryDir: factory,
+  // The factory's account, whoever runs these tests.
+  ownAccount: "mia",
   // The lister fails while a test has the tmux server down (jgwill/Miadi#922 R16).
   tmuxSessions: () => {
     if (tmuxFixture.up === false) throw new Error("no server running on /tmp/tmux-test/default");
@@ -345,6 +352,11 @@ async function fakeFetch(url, init = {}) {
       if (!p) return json(200, { person: { id: "x" } });
       const permissions = p.permissions.filter((x) => x !== "chronicle_foundations_read" || foundationGrants.has(token));
       return json(200, { person: { id: p.id }, permissions: token === NOTIER && foundationGrants.has(NOTIER) ? [...permissions, "chronicle_foundations_read"] : permissions });
+    }
+    if (u.pathname === "/api/tide/start-accounts" && startFixture.on) {
+      if (startFixture.down) return json(502, { error: "wheel unavailable" });
+      const mine = startFixture.accounts[String(init.headers?.authorization ?? "").replace(/^Bearer /, "")] ?? [];
+      return json(200, { host: "gaia", accounts: mine });
     }
     if (u.pathname === "/api/circles") {
       if (circlesDown) return json(503, { error: "wheel unavailable" });
@@ -3588,6 +3600,135 @@ test("1029: decide_request takes the same fields from the card, checked as the p
   assert.equal(refused.structuredContent.error, "model_provider_mismatch");
   assert.deepEqual(briefsFor(onCopilot.data.id), []);
 });
+
+// The account a Mission opens in (jgwill/Miadi#1301).
+const withAccounts = async (body) => {
+  startFixture.on = true;
+  writeFileSync(join(factory, "factory.json"), JSON.stringify({ person_default_account: { "person:guillaume": "jgi" } }));
+  try {
+    return await body();
+  } finally {
+    startFixture.on = false;
+    startFixture.down = false;
+    rmSync(join(factory, "factory.json"));
+  }
+};
+
+test("1301: a mission opens in its requester's own account, and the approval page offers the others that person may choose", () =>
+  withAccounts(async () => {
+    const caps = (await call(ADMIN, "get_capabilities")).data.mission_accounts;
+    assert.equal(caps.default, "jgi", "the operator's setting among this person's own accounts");
+    assert.deepEqual(caps.may_choose.map((a) => a.account), ["guillaume", "jgi", "mia"]);
+
+    const r = await call(ADMIN, "request_authorized_run", { task: "1301 the default.", circle: "engineering" });
+    assert.equal(r.data.body.account, undefined, "nobody named one");
+    assert.equal(r.data.body.default_account, "jgi");
+    assert.equal(r.data.runs_in.account, "jgi");
+    assert.equal(r.data.runs_in.chosen_by, "your_default");
+
+    const shown = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+    const account = shown.indexOf('<select id="ac" name="account">');
+    assert.ok(account > 0, "the account is a field of the form");
+    assert.ok(account < shown.indexOf('aria-label="Change the model"'), "above the model");
+    assert.match(shown, /<option value="">Keep: jgi \(yours\)<\/option>/);
+    assert.match(shown, /<option value="mia">mia \(Mia&#39;s, the factory&#39;s\)<\/option>/);
+    assert.match(shown, /opens an agent session in account jgi \(yours\) within minutes/, "the first sentence says where");
+
+    assert.equal((await approve943(r)).status, 200);
+    assert.match(brief943(r.data.id).split("\n")[0], /to="new:connector-[^"]+"[^>]* account="jgi"/);
+    const receipt = await receipt1028(r.data.id);
+    assert.equal(receipt.account, "jgi");
+    assert.equal(receipt.account_by, "requester_default");
+  }));
+
+test("1301: the approver's choice on the page sends it to mia, goes only with Approve with my changes, and is kept when refused", () =>
+  withAccounts(async () => {
+    const r = await call(ADMIN, "propose_work", { title: "1301 in mia", desired_outcome: "A page exists.", circle: "engineering", refs: ["jgwill/Miadi#1301"] });
+    assert.equal(r.data.runs_in.account, "jgi");
+    const plain = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1", account: "mia" });
+    assert.equal(plain.status, 400);
+    const kept = await plain.text();
+    assert.match(kept, /press Approve with my changes/);
+    assert.match(kept, /<option value="mia" selected>/);
+    assert.match(kept, /queued for an agent session in account mia/, "a page that holds the choice speaks of it, not of the default");
+    assert.doesNotMatch(kept, /As requested it opens in account jgi/);
+    const stranger = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", account: "ava" });
+    assert.equal(stranger.status, 400);
+    assert.match(await stranger.text(), /You may not start a session in account ava/);
+    assert.deepEqual(briefsFor(r.data.id), []);
+
+    const ok = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", account: "mia", model: "fable" });
+    assert.equal(ok.status, 200);
+    assert.match(await ok.text(), /Opens in account mia, chosen by the approver, as session connector-/, "the page after the decision says where it went");
+    const receipt = await receipt1028(r.data.id);
+    assert.equal(receipt.account, "mia");
+    assert.equal(receipt.account_by, "approver");
+    assert.deepEqual(receipt.routing_changes, { account: "mia", model: "fable" });
+    assert.equal(receipt.model_routing.source, "approver", "an account takes no part in the model choice");
+  }));
+
+test("1301: an approver who may not start in the requester's account chooses one of theirs, and is told before the click", () =>
+  withAccounts(async () => {
+    const r = await call(READER, "request_authorized_run", { task: "1301 another person's default.", circle: "engineering" });
+    assert.equal(r.data.body.default_account, "contributor");
+    const shown = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+    assert.match(shown, /Approving as requested is refused\. You may not start a session in account contributor, where A contributor&#39;s missions open: it is not yours, and Miadi records no full trust/);
+    assert.doesNotMatch(shown, /value="approve">Approve and run/);
+    assert.match(shown, /<option value="">Choose an account<\/option>/);
+    assert.match(shown, /To approve, choose an account below; what you write here goes with it/);
+    assert.match(shown, /href="#ac" aria-label="Go to Account"/);
+    assert.doesNotMatch(shown, /Approving as it stands starts the session/, "the page does not say both");
+    const refused = await approve943(r);
+    assert.equal(refused.status, 409);
+    assert.deepEqual(briefsFor(r.data.id), []);
+    assert.equal((await call(ADMIN, "get_run_result", { record_id: r.data.id })).data.record.approval_state, "awaiting_approval");
+    assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", account: "jgi" })).status, 200);
+    assert.match(brief943(r.data.id).split("\n")[0], / account="jgi"/);
+  }));
+
+test("1301: an account is named in the request or a revision only when that person may start there", () =>
+  withAccounts(async () => {
+    const no = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "1301 refused.", circle: "engineering", account: "mia" } });
+    assert.match(no.body.result.content[0].text, /account_not_permitted/);
+    const r = await call(ADMIN, "request_authorized_run", { task: "1301 named.", circle: "engineering", account: "mia" });
+    assert.equal(r.data.body.account, "mia");
+    assert.equal(r.data.body.default_account, "jgi");
+    const revised = await call(ADMIN, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "Back to the default.", changes: { account: null } });
+    assert.equal(revised.isError, false, JSON.stringify(revised.data));
+    assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "2" })).status, 200);
+    assert.match(brief943(r.data.id).split("\n")[0], / account="jgi"/);
+  }));
+
+test("1301: the card carries the same choice, checked by the same rule", () =>
+  withAccounts(async () => {
+    const r = await call(ADMIN, "request_authorized_run", { task: "1301 on the card.", circle: "engineering" });
+    const { admin, token } = await cardFor(r.data.id);
+    const choice = (await raw(admin, "show_decisions", { record_id: r.data.id })).structuredContent.decisions[0].account_choice;
+    assert.equal(choice.account, "jgi");
+    assert.deepEqual(choice.choices.map((c) => c.account), ["guillaume", "mia"]);
+    const bad = await raw(admin, "decide_request", { record_id: r.data.id, decision: "approve_with_changes", account: "ava", decision_token: token });
+    assert.equal(bad.structuredContent.error, "account_not_permitted");
+    const ok = await raw(admin, "decide_request", { record_id: r.data.id, decision: "approve_with_changes", account: "mia", decision_token: token });
+    assert.equal(ok.isError, undefined, JSON.stringify(ok.structuredContent));
+    assert.equal((await receipt1028(r.data.id)).account, "mia");
+  }));
+
+test("1301: a request made before accounts were recorded opens in its requester's account, and nothing opens while Miadi cannot answer", () =>
+  withAccounts(async () => {
+    startFixture.on = false;
+    const r = await call(ADMIN, "request_authorized_run", { task: "1301 an older request.", circle: "engineering" });
+    assert.equal(r.data.body.default_account, undefined);
+    startFixture.on = true;
+    startFixture.down = true;
+    const down = await approve943(r);
+    assert.equal(down.status, 409);
+    assert.match(await down.text(), /Try again in a minute/);
+    assert.deepEqual(briefsFor(r.data.id), []);
+    startFixture.down = false;
+    assert.equal((await approve943(r)).status, 200);
+    assert.match(brief943(r.data.id).split("\n")[0], / account="jgi"/);
+    assert.equal((await receipt1028(r.data.id)).account_by, "approver_default");
+  }));
 
 // A record is shared through a talking circle or with one person, as a shelf report is (jgwill/Miadi#1005):
 // a link from its author, relation shared_with; share_withdrawn ends it. The record page admits by it.

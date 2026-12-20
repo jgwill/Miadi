@@ -45,7 +45,10 @@ import {
   STILL_RUNNING,
   StaleVersion,
   approvalStateOf,
+  accountPlanOf,
+  accountRefusedNow,
   approverRoutingOf,
+  startAccountsFor,
   consequenceOf,
   decide,
   decisionWaitOf,
@@ -108,6 +111,7 @@ import { endStanding, looksLikeSessionId, parseSessionAddress, reachSession, SAM
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { accountTmux, missionAccountOf, ownAccount } from "./account-door.js";
+import { accountChoiceOf, accountLabel, accountRefusal, choosesAccount, defaultAccountOf, openAccounts, type StartAccounts } from "./mission-account.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { associationOf, missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
@@ -327,13 +331,13 @@ const primaryIssue = z
   .describe("owner/repo#n: the one issue this mission implements. Other refs stay related. Without it, mission_status can only infer the mission from the first issue in refs (jgwill/Miadi#913).");
 
 const deliveryField = z.string().min(1).max(500).optional().describe("The one exact place the result lands: a path, a branch, a pull request, an issue, a review or an episode. Not a kind of place or a choice among places (jgwill/Miadi#939).");
-/** The local account whose tmux server holds a run's session, when it is not the factory's own (jgwill/Miadi#1282). */
+/** The local account a mission opens in, or the one its named session runs in (jgwill/Miadi#1282, #1301). */
 const accountField = z
   .string()
   .regex(/^[a-z_][a-z0-9_-]{0,31}$/)
   .optional()
   .describe(
-    "The local account on the factory host whose tmux server holds `session`, when it is not the factory's own (for example jgi). The approver must be able to write to that session in Miadi, which is checked when they approve; the session must already run there, as no new session opens in another account. Leave it out for a session on the factory's own account.",
+    "The local account on the factory host the mission runs in. Leave it out: it opens in the requester's own account. Name one only when the person asks for another, for example mia. Miadi decides which a person may start in: their own, and those of people they hold full trust toward (get_capabilities.mission_accounts lists them); the approver is checked too and may choose another. With `session`, the account that session runs in, or where it opens when it does not run.",
   );
 const personWordsField = z.string().min(1).max(4000).optional().describe("The person's own words, verbatim from your conversation, for any rule, correction or decision the mission credits to them. The person reads them on the card and the worker reads them in the brief.");
 
@@ -648,6 +652,35 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
   /** What a new session of this provider on this host can promise, before anyone depends on it. */
   const steeringOf = (providerId: string, cliVersion?: string | null): SteeringSupport => steeringSupport(providerId, cliVersion, { factory: factoryConfig(), ...ctx.steeringProbe });
   const steeringOfCard = runSteering(() => discoverProviders(ctx.providersProbe), () => ({ factory: factoryConfig(), ...ctx.steeringProbe }));
+  /** The accounts this person may start a mission in, asked of Miadi as them (jgwill/Miadi#1301). */
+  const startsOf = (person: MiadiPerson): Promise<StartAccounts> => startAccountsFor(ctx.approval ?? { miadi }, person);
+  const planOf = (personId: string) => accountPlanOf({ ...(ctx.ownAccount ? { ownAccount: ctx.ownAccount } : {}), factoryDir: ctx.factoryDir }, personId);
+  const choicesOut = (known: StartAccounts) => known.accounts.map((x) => ({ account: x.account, ...(x.owner ? { owner: x.owner } : {}), yours: x.own, factory: x.factory }));
+  /**
+   * Where a new mission of this person opens: the account they name, checked when no session is named (a session is checked
+   * where it runs, at approval), and their own default, kept apart so that naming nobody stays readable on the record.
+   */
+  const missionAccount = async (person: MiadiPerson, named: string | undefined, session: string | undefined) => {
+    const known = await startsOf(person);
+    const plan = planOf(person.id);
+    if (named && !session && known.state !== "unavailable") {
+      const why = accountRefusal({ account: named, by: "request" }, { kind: "run_request", body: {}, actor: { person_id: person.id, name: person.name } } as unknown as ConnectorRecord, person, known, plan.own);
+      if (why) throw new ToolRefusal("account_not_permitted", `${why}${openAccounts(known)} Nothing was recorded.`, { accounts: choicesOut(known) });
+    }
+    const fallback = defaultAccountOf(known, plan.setting);
+    const account = named ?? fallback ?? plan.own;
+    return {
+      fields: { ...(named ? { account: named } : {}), ...(fallback ? { default_account: fallback } : {}) },
+      runs_in: {
+        account,
+        label: accountLabel(account, known, plan.own),
+        chosen_by: named ? "request" : fallback ? "your_default" : "factory_default",
+        ...(session ? { session: `${session} is reached where it runs; a new one opens in ${account} only when it does not run.` } : {}),
+        may_choose: choicesOut(known),
+        ...(known.state === "known" ? {} : { note: known.why }),
+      },
+    };
+  };
   const runProvider = (r: ConnectorRecord): string | undefined => {
     const b = r.body as Record<string, unknown>;
     return r.kind === "run_request" && typeof (b.resolved_provider ?? b.provider) === "string" ? String(b.resolved_provider ?? b.provider) : undefined;
@@ -669,6 +702,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const { person, auth } = who(extra, "none");
       let fresh: string[] | undefined;
       let kind: unknown;
+      const startable = startsOf(person);
       const miadiUp = await miadi.get<{ permissions?: unknown; kind?: unknown }>(person.token, "/api/identity/me").then(
         (me) => {
           if (Array.isArray(me?.permissions)) fresh = me.permissions.map(String);
@@ -684,6 +718,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const clientTools = ctx.clientTools
         ? clientToolsBlock({ key: ctx.clientTools.key, entry: ctx.clientTools.lists.read(ctx.clientTools.key), version: VERSION, offered, client: { name: oauthClient?.client_name, redirect_uris: oauthClient?.redirect_uris } })
         : null;
+      const starts = await startable;
+      const startPlan = planOf(person.id);
       return {
         service: "@miadi/connector",
         version: VERSION,
@@ -727,6 +763,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           contract: STEERING_CONTRACT,
           // Host truth, as provider_capabilities is: what this host would load into a new session.
           ...(person.api_tier !== "write" ? {} : { on_this_host: Object.fromEntries(Object.values(ADAPTERS).map((a) => { const s = steeringOf(a.provider); return [a.provider, { steerable: s.steerable, adapter: s.adapter?.version ?? null, ...(s.reason ? { reason: s.reason } : {}) }]; })) }),
+        },
+        // Where a mission this person asks for opens, and the other accounts they may name (jgwill/Miadi#1301).
+        mission_accounts: {
+          default: defaultAccountOf(starts, startPlan.setting) ?? startPlan.own,
+          may_choose: choicesOut(starts),
+          choose_with: "account, on request_authorized_run, propose_work and revise_pending_request; the approver may choose another on the approval page or the card",
+          ...(starts.state === "known" ? {} : { note: starts.why }),
         },
         // The Screenwalk Registry, read as the person through Miadi's registry door (jgwill/Miadi#1180).
         screenwalk_registry: {
@@ -2814,6 +2857,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         delivery: deliveryField,
         person_words: personWordsField,
         capabilities: capabilitiesInput.optional(),
+        account: accountField,
         intention_id: intentionField,
         ...launchModelFields,
         ...base,
@@ -2830,6 +2874,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted, a.model_floor);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
+      const place = await missionAccount(person, a.account, undefined);
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -2842,6 +2887,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           title: a.title,
           desired_outcome: a.desired_outcome,
           repo: a.repo,
+          ...place.fields,
           resolved_provider: resolution.provider.id,
           ...(intentionId ? { intention_id: intentionId } : {}),
           ...plan.fields,
@@ -2853,7 +2899,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           ...(capabilities ? { capabilities } : {}),
         },
       });
-      return { ...r, approval_url: approvalUrl(r.id), draft_review: await draftReviewOf(r) };
+      return { ...r, runs_in: place.runs_in, approval_url: approvalUrl(r.id), draft_review: await draftReviewOf(r) };
     }),
   );
 
@@ -3122,7 +3168,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted, a.model_floor);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
-      if (a.account && !a.session) throw new ToolRefusal("invalid_request", `account ${a.account} names where a session runs, so the request also names that session. Nothing was recorded.`);
+      const place = await missionAccount(person, a.account, a.session);
       const r = append("run_request", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -3134,7 +3180,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         body: {
           task: a.task,
           session: a.session,
-          ...(a.account ? { account: a.account } : {}),
+          ...place.fields,
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
@@ -3153,6 +3199,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       return {
         ...r,
         draft_review: await draftReviewOf(r),
+        runs_in: place.runs_in,
         provider: {
           requested: a.provider ?? null,
           resolved: resolution.provider.id,
@@ -3215,7 +3262,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
             person_words: personWordsField,
             capabilities: capabilitiesInput.optional().describe("The whole new list of capabilities the mission reaches, replacing the old one; an empty list names none. Each address is checked as request_authorized_run checks it."),
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
-            account: accountField.nullable().describe("Agent run: the local account whose tmux server holds the session, as request_authorized_run takes it. null returns the run to the factory's own account."),
+            account: accountField.nullable().describe("The local account the mission runs in, as request_authorized_run takes it. null removes it, so the mission opens in its requester's own account."),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
             model: z.string().regex(MODEL_NAME).nullable().optional().describe("The Claude Code model, as request_authorized_run takes it. null removes a model named earlier, so Jev chooses."),
@@ -3245,9 +3292,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       let provider: Record<string, unknown> | undefined;
       if (live?.kind === "run_request") {
         for (const k of ["task", "session", "cwd"]) if (c[k] !== undefined) body[k] = c[k];
-        if (c.account === null) delete body.account;
-        else if (c.account !== undefined) body.account = c.account;
-        if (body.account && !body.session) throw new ToolRefusal("invalid_request", `account ${body.account} names where a session runs, so the run also names that session. Nothing was revised.`);
         if (c.steering !== undefined) body.steering = c.steering;
         if (c.provider !== undefined) {
           const resolution = resolveProvider(c.provider, discoverProviders(ctx.providersProbe));
@@ -3260,6 +3304,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       } else if (live?.kind === "work_proposal") {
         if (c.provider !== undefined) throw new ToolRefusal("invalid_request", "A work proposal names no provider: it runs on its requester's default, else Claude Code. To run on another provider, make a run request. Nothing was recorded.");
         for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
+      }
+      let runsIn: Record<string, unknown> | undefined;
+      if (live && c.account !== undefined) {
+        if (!choosesAccount(live)) throw new ToolRefusal("invalid_request", "No account is chosen for this request: this job runs on the factory's own. Nothing was revised.");
+        if (c.account === null) delete body.account;
+        else {
+          runsIn = (await missionAccount(person, c.account, live.kind === "run_request" ? (body.session as string | undefined) : undefined)).runs_in;
+          body.account = c.account;
+        }
       }
       if (live?.kind === "run_request" || live?.kind === "work_proposal") {
         for (const k of ["task_type", "criticality"]) if (c[k] !== undefined) body[k] = c[k];
@@ -3310,6 +3363,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         draft_review: await draftReviewOf(all().find((x) => x.id === (record.supersedes ?? record.id)) ?? record),
         revised: record.revision,
         ...(provider ? { provider } : {}),
+        ...(runsIn ? { runs_in: runsIn } : {}),
         ...(revisedAuthorization ? { provider_authorization: authorizationOut(revisedAuthorization) } : {}),
         note: `One request, one approval: its page and card now show version ${record.revision!.version}. Earlier versions stay readable with get_request_history.`,
       };
@@ -4484,6 +4538,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           : !writer
             ? `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}. The requests are listed with their approval pages.`
             : "This sign-in does not allow approving inside this client. Reconnect and tick \"Let me approve requests on cards inside this client\", or use each request's approval page.";
+        // Read once for every card of this answer, as the person who would decide (jgwill/Miadi#1301).
+        const starts = writer && waiting.some((r) => choosesAccount(r) && r.approval_state === "awaiting_approval") ? await startsOf(person) : undefined;
+        const accountOf = (r: ConnectorRecord) => (starts && r.approval_state === "awaiting_approval" ? accountChoiceOf(r, person, starts, planOf(person.id)) : null);
         const decisions = waiting.map((r) => ({
           id: r.id,
           kind: r.kind,
@@ -4495,7 +4552,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           created_at: r.created_at,
           circle: r.circle,
           intention: r.intention,
-          consequence: consequenceOf(r, providerAuthorizationOf(r), records(), runProvider(r) ? steeringOfCard(runProvider(r)!) : undefined, Boolean(floorRefusal(r, undefined, modelConfig()))),
+          consequence: consequenceOf(r, providerAuthorizationOf(r), records(), runProvider(r) ? steeringOfCard(runProvider(r)!) : undefined, Boolean(floorRefusal(r, undefined, modelConfig())), accountOf(r)),
           detail: detailOf(r),
           ...(r.kind === "run_request" || r.kind === "work_proposal"
             ? {
@@ -4504,6 +4561,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
                 draft_review: ctx.draftReview?.stored(r) ?? null,
               }
             : {}),
+          ...(accountOf(r) ? { account_choice: accountOf(r) } : {}),
           ...(isClaudeRouted(r) ? { model_choice: modelChoiceOf(r) } : {}),
           ...(r.kind === "run_request" ? { provider_authorization: authorizationOut(providerAuthorizationOf(r)!) } : {}),
           approval_url: approvalUrl(r.id),
@@ -4543,6 +4601,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         record_id: z.string().min(1),
         decision: z.enum(DECISIONS),
         instructions: z.string().max(20000).optional(),
+        account: z.string().max(32).optional().describe("Approve with my changes: the local account the session opens in, from those this person may start in. It wins over the request's."),
         model: z.string().max(80).optional().describe("Approve with my changes: the Claude Code model this mission runs on, from the permitted list. It wins over the request's model and over Jev."),
         task_type: z.enum(TASK_TYPES).optional().describe("Approve with my changes: the task type Jev chooses the model from, in place of the request's."),
         criticality: z.enum(CRITICALITIES).optional().describe("Approve with my changes: the criticality Jev chooses the model from, in place of the request's."),
@@ -4552,7 +4611,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
       // A card-only tool renders nothing itself: ChatGPT refuses a widget on a private tool.
       _meta: { ui: { visibility: ["app"] }, "openai/widgetAccessible": true },
     },
-    async (a: { record_id: string; decision: Decision; instructions?: string; model?: string; task_type?: string; criticality?: string; decision_token: string }, extra: Extra) => {
+    async (a: { record_id: string; decision: Decision; instructions?: string; account?: string; model?: string; task_type?: string; criticality?: string; decision_token: string }, extra: Extra) => {
       try {
         const { person, auth } = who(extra);
         if (!auth.scopes.includes(SCOPE_APPROVE)) throw new ToolRefusal("insufficient_scope", "This sign-in does not allow approving inside this client.");
@@ -4576,13 +4635,19 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         }
         if (check !== "ok") throw new ToolRefusal("invalid_token", "This decision did not come from the person's card.");
         const instructions = a.instructions?.trim() || undefined;
-        // The model fields take part in the choice, checked as the approval page checks them (jgwill/Miadi#1029).
-        const fields = approverRoutingOf(r, { model: a.model, task_type: a.task_type, criticality: a.criticality }, modelConfig().permitted);
+        // The account and the model fields take part in the choice, checked as the approval page checks them (jgwill/Miadi#1029, #1301).
+        const approving = approvalStateOf(a.decision) === "approved" && r.approval_state === "awaiting_approval" && !isBeingDecided(r.id);
+        const starts = choosesAccount(r) && (approving || a.account) ? await startsOf(person) : undefined;
+        const fields = approverRoutingOf(r, { account: a.account, model: a.model, task_type: a.task_type, criticality: a.criticality }, modelConfig().permitted, starts ? { person, accounts: starts, own: planOf(person.id).own } : undefined);
         if ("refusal" in fields) throw new ToolRefusal(fields.refusal.code, fields.refusal.message, fields.refusal.permitted ? { permitted: fields.refusal.permitted } : undefined);
-        if (fields.routing && a.decision !== "approve_with_changes") throw new ToolRefusal("fields_need_changes", "A model field changes the request: decide it with approve_with_changes.");
+        if (fields.routing && a.decision !== "approve_with_changes") throw new ToolRefusal("fields_need_changes", "A field the person set changes the request: decide it with approve_with_changes.");
         const routing = fields.routing;
         if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((a.decision === "approve_with_changes" && !routing) || a.decision === "request_revision") && !instructions) {
-          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set a model field.");
+          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set one of the fields.");
+        }
+        if (approving && starts && !routing?.account) {
+          const why = accountRefusedNow(r, person, starts, planOf(person.id));
+          if (why) throw new ToolRefusal("account_not_permitted", why, { approval_url: approvalUrl(r.id) });
         }
         const client = ctx.oauthState.read().clients[auth.clientId];
         const via = `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`;
