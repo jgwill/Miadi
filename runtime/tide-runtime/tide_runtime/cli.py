@@ -1024,14 +1024,17 @@ def agents_return(ctx: click.Context, run_it: bool, fmt: str) -> None:
         if run_it and r.action != "return":
             continue
         shown.append(r)
-    from tide_runtime.agent_return import accept_credit_switches, accept_trust_prompts
+    from tide_runtime.agent_return import accept_credit_switches, accept_resume_dialogs, accept_trust_prompts
     switched = accept_credit_switches(dry=not run_it)
+    resumed = accept_resume_dialogs(dry=not run_it)
     trusted = accept_trust_prompts(dry=not run_it)
     if fmt == "json":
         click.echo(json.dumps([r.to_dict() for r in shown], indent=2))
         return
     for pane, name in switched:
         click.echo(f"{'accepted' if run_it else 'would accept'} the switch off a usage-credits model in {pane} ({name})")
+    for pane, name in resumed:
+        click.echo(f"{'chose' if run_it else 'would choose'} Resume in {pane} ({name}): Claude Code asked before a long conversation")
     for pane, name, directory in trusted:
         click.echo(f"{'trusted' if run_it else 'would trust'} {directory} in {pane} ({name}): its own command line names it")
     for r in shown:

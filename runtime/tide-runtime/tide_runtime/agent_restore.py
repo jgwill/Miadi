@@ -1936,10 +1936,11 @@ def watch_for_limit(done: list[RestoreStep], since: float, *, echo: Callable[[st
 
 
 def accept_trust() -> object:
-    """The trust prompts of relaunched agents whose own command lines answer them (jgwill/Miadi#1285)."""
-    from tide_runtime.agent_return import accept_trust_prompts
+    """The prompts that hold a relaunched agent before its input box: "Resume this conversation?", and the
+    trust prompts its own command line answers (jgwill/Miadi#1285)."""
+    from tide_runtime.agent_return import accept_resume_dialogs, accept_trust_prompts
 
-    return accept_trust_prompts()
+    return accept_resume_dialogs() + accept_trust_prompts()
 
 
 def recorder(state_dir: Path, echo: Callable[[str], None] = print) -> Callable[[RestoreStep], None]:

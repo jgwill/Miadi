@@ -365,7 +365,8 @@ resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux ser
 `tide-agents-return.timer` runs `tide agents return --run` every minute. It brings back a
 session cut mid-work while tmux kept running, and once the boot restore is over, a session no
 restore brought back. It answers the trust prompt Claude Code shows a resumed session for an
-`--add-dir` folder, when the session's own command line names that folder. In a Codex seat that resumes a
+`--add-dir` folder, when the session's own command line names that folder. It chooses "Resume"
+when Claude Code asks "Resume this conversation?" before a long, inactive one. In a Codex seat that resumes a
 session, it answers "Trust all and continue" when a plugin update changed hooks the person
 already trusted. A hook source never trusted is left for the person. A seat the restore
 relaunched that meets a usage limit is told to continue once the limit resets.

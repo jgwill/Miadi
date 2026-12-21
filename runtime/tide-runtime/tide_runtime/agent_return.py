@@ -397,6 +397,50 @@ def accept_trust_prompts(*, panes: Callable[[], list[tuple[str, str]]] | None = 
     return answered
 
 
+# Claude Code asks before it resumes a long conversation after a long break (since 2.1.304; seen in
+# 2.1.353 on hu, 2026-12-21):
+#   Resume this conversation?
+#   This conversation has been inactive for 2d 22h 22m and is 284k tokens long. Resuming it will use …
+#   ❯ 1. Resume
+#     2. Start a new conversation  Claude can look this one up if you refer to it later
+#   enter to confirm · esc to resume
+# Choosing Resume sends nothing: usage is spent by the first message after it.
+RESUME_ASKS = "Resume this conversation?"
+RESUME_CHOSEN = re.compile(r"^\s*❯\s*(?:1\.\s*)?Resume(?:\s{2,}\S.*)?\s*$", re.M)
+RESUME_FOOT = "enter to confirm · esc to resume"
+
+
+def on_resume_dialog(screen: str) -> bool:
+    """True when ``screen`` ends with Claude Code's "Resume this conversation?" dialog, Resume selected.
+    The dialog's own foot is the last text of the screen: a session that only quotes the dialog has its
+    input box below, and an Enter there would send what a person is typing."""
+    foot = " ".join(" ".join(line for line in screen.splitlines() if line.strip()).split()[-7:]).lower()
+    tail = _foot(screen.rstrip())
+    return foot == RESUME_FOOT and RESUME_ASKS in tail and bool(RESUME_CHOSEN.search(tail))
+
+
+def accept_resume_dialogs(*, panes: Callable[[], list[tuple[str, str]]] | None = None,
+                          screen_of: Callable[[str], str | None] | None = None,
+                          key: Callable[[str, str], None] = _tmux_key, own: str | None = None,
+                          dry: bool = False) -> list[tuple[str, str]]:
+    """Choose "Resume" in each agent pane stopped at "Resume this conversation?". A person who moved the
+    choice to "Start a new conversation" is left to finish it. Guillaume, 2026-12-21: tide selects
+    "1. Resume" so the session is ready and not stuck there (jgwill/Miadi#1285). Returns the
+    (pane, session) answered."""
+    from tide_runtime import agent_open as ao
+
+    screen_of = screen_of or ao.pane_screen
+    own = os.environ.get("TMUX_PANE", "") if own is None else own
+    answered: list[tuple[str, str]] = []
+    for pane, name in (panes or agent_panes)():
+        if pane == own or not on_resume_dialog(screen_of(pane) or ""):
+            continue
+        if not dry:
+            key(ao.checked_pane(pane), "Enter")
+        answered.append((pane, name))
+    return answered
+
+
 CODEX_HOOK_REVIEW = re.compile(r"^\s*Hooks need review\s*$", re.M)
 CODEX_TRUST_ALL = re.compile(r"^\s*›\s*2\.\s*Trust all and continue\s*$", re.M)
 
