@@ -38,6 +38,15 @@ Contains:
 
 Real-time ceremonial interface transforming development work into immersive story scenes read from three perspectives. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
 
+### 🎯 [stcgoal-factory-role/](./stcgoal-factory-role/)
+**stcgoal: the factory role that keeps the structural tension work** — 📋 Specified, not built
+
+An account and a seat for the role, a daily round over the sessions it is given sight of, one chart per
+piece of work, and the exercise with the person who holds the chart. Phase 1, the sight, is jgwill/Miadi#1321.
+
+- **Spec**: `SPEC.md`, with `stcgoal-factory-role.kin.md`
+- **Builds on**: `factory-charts/`, `community/10-trust-between-accounts.spec.md`, `stc-steering/`
+
 ### 🤝 [a2a/](./a2a/)
 **Agent-to-Agent Communication** — Foundation working, integration in progress
 
