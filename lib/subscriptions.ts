@@ -34,6 +34,8 @@ export interface AccountNote {
   own: boolean
   /** The account did not answer at all. */
   unread?: true
+  /** Its tide is older than `tide usage` (ironsilk 0.9.136): asking again changes nothing until it is updated. */
+  older?: true
   /** Programs of the account that did not answer. */
   unread_programs?: string[]
   /** Programs that are there and signed out, with the command its holder runs. */
@@ -89,17 +91,21 @@ export async function subscriptionsFor(sources: ListingSources, reader: UsageRea
   const answers = await Promise.all(reached.map(async ({ account, who }) => {
     const factory = sameTideAccount(account, sources.factory)
     if (!factory && !sources.reader.reach(account).reachable) return { who, told: null }
-    return { who, told: await toldBy(account, factory, reader, now).catch((err: unknown) => {
-      console.error(`[subscriptions] ${who.address} was not read: ${err instanceof Error ? err.message : String(err)}`)
-      return null
-    }) }
+    try {
+      return { who, told: await toldBy(account, factory, reader, now) }
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err)
+      if (/No such command/.test(why)) return { who, told: null, older: true as const }
+      console.error(`[subscriptions] ${who.address} was not read: ${why}`)
+      return { who, told: null }
+    }
   }))
 
   const byKey = new Map<string, Subscription>()
   const notes: AccountNote[] = []
-  for (const { who, told } of answers) {
+  for (const { who, told, older } of answers) {
     if (!told) {
-      notes.push({ ...who, unread: true })
+      notes.push({ ...who, ...(older ? { older } : { unread: true as const }) })
       continue
     }
     if (told.length === 0) notes.push({ ...who, none: true })

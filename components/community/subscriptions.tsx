@@ -143,6 +143,7 @@ function NoteRows({ note, again }: { note: AccountNote; again: ReactNode }) {
     ));
   }
   if (note.none) return <Row data-account-note="none" glyph={<Glyph icon={Unplug} says="No agent program" className="text-muted-foreground" />} title={<><p className="text-muted-foreground">No Claude Code and no Codex</p>{account}</>} />;
+  if (note.older) return <Row data-account-note="older" glyph={<Glyph icon={CircleDashed} says="Not known" className="text-muted-foreground" />} title={<><p className="text-muted-foreground">Not known: its tide is older than this</p>{account}</>}><p className="text-muted-foreground">It is listed here once miadi-tide is updated on {note.address.split("@")[1]}.</p></Row>;
   return <Row data-account-note="unread" glyph={<Glyph icon={TriangleAlert} says="Not read" className={WARN} />} title={<><p className={WARN}>{note.unread_programs ? `${note.unread_programs.join(" and ")} did not answer` : "This account's tide did not answer"}</p>{account}</>}><div className="flex items-center gap-2"><p className="min-w-0 flex-1 text-muted-foreground">It is asked again every quarter hour.</p>{again}</div></Row>;
 }
 

@@ -200,9 +200,11 @@ function sshRunner(account: TideAccount): DoorRunner {
       return reject(shape("invalid text for remote pane"))
     }
     const command = sshDoorCommand(account, argv)
-    const child = execFile("/usr/bin/ssh", ["-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes", "--", `${account.user}@${account.host}`, command], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => {
+    const child = execFile("/usr/bin/ssh", ["-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5", "-o", "ClearAllForwardings=yes", "--", `${account.user}@${account.host}`, command], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (!err) return resolve(stdout)
-      reject(new AccountDoorError(`SSH ${account.user}@${account.host} ${argv[2]} failed`, err.killed ? "timeout" : "failed"))
+      // A tide older than the verb says so in these words. Nothing else the far side writes is repeated.
+      const older = /No such command '[a-z-]+'/.exec(String(stderr ?? ""))?.[0]
+      reject(new AccountDoorError(`SSH ${account.user}@${account.host} ${argv[2]} failed${older ? `: ${older}` : ""}`, err.killed ? "timeout" : "failed"))
     })
     child.stdin?.on("error", () => reject(new AccountDoorError("SSH input could not be delivered", "failed")))
     child.stdin?.end(stdin ?? "")

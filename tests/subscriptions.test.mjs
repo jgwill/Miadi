@@ -88,6 +88,15 @@ test("a program that never answered is named, and the account's other subscripti
   assert.deepEqual(notes, [{ address: "mia@test", owner: "Mia", own: true, unread_programs: ["Codex"] }])
 })
 
+test("an account whose tide has no usage yet is said to be older, not silent", async () => {
+  const old = async (account, factory) => {
+    if (account.user === "gmusic") throw new door.AccountDoorError("SSH gmusic@hu usage failed: No such command 'usage'", "failed")
+    return reader()(account, factory)
+  }
+  const { notes } = await subs.subscriptionsFor(sources(GUILLAUME), old)
+  assert.deepEqual(notes.find((n) => n.address === "gmusic@test"), { address: "gmusic@test", owner: "Guillaume", own: true, older: true })
+})
+
 test("an account is asked once a minute, however many pages ask", async () => {
   const asked = []
   await Promise.all([1, 2, 3].map(() => subs.subscriptionsFor(sources(MIA), reader(asked))))
