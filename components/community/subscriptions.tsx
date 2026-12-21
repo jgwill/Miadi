@@ -105,13 +105,13 @@ function SubscriptionRow({ item, again }: { item: Subscription; again: ReactNode
       glyph={item.stale ? <Glyph icon={TriangleAlert} says="The last look got no answer" className={WARN} /> : spent ? <Glyph icon={Gauge} says="Limit reached" className={SPENT} /> : <Glyph icon={CircleDot} says="Signed in" />}
       title={
         <>
-          <p className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{item.title}</span>{plans.length === 1 && <span className="text-muted-foreground">{planName(plans[0]!)}</span>}</p>
+          {/* The time stands in the title's line, so the accounts below have the row's whole width. */}
+          <p className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{item.title}</span>{plans.length === 1 && <span className="text-muted-foreground">{planName(plans[0]!)}</span>}{item.observed_at && <span className={`ml-auto whitespace-nowrap font-mono text-xs leading-5 ${item.stale ? WARN : "text-muted-foreground"}`}>read {when(item.observed_at)}</span>}</p>
           <ul className="flex flex-wrap gap-x-4 gap-y-0.5" aria-label={item.accounts.length > 1 ? "The accounts that share this limit" : "The account signed in with it"}>
             {item.accounts.map((a) => <li key={a.address}><Account {...a} /></li>)}
           </ul>
         </>
       }
-      right={item.observed_at && <span className={`whitespace-nowrap font-mono text-xs leading-5 ${item.stale ? WARN : "text-muted-foreground"}`}>read {when(item.observed_at)}</span>}
     >
       {item.windows.length > 0
         ? <ul className="space-y-2.5 sm:space-y-1.5" aria-label={`Use of ${item.title}`}>{item.windows.map((w) => <WindowLine key={w.name} window={w} of={item.title} />)}</ul>
