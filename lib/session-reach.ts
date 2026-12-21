@@ -11,9 +11,15 @@
  *
  * Only the person whose sessions are reached, or the one who answers for them
  * (`holds-responsibility-for`), says who reaches them (M6 D1). An admin is not that person (D2).
+ *
+ * A relation reaches every account of the target, the accounts the target names, on any host, or
+ * one session (jgwill/Miadi#1321, jgwill/medicine-wheel#210). Its holder is any person or agent.
  */
 
 import {
+  accountOfScope,
+  accountScope,
+  AGENT_SERVICE_EDGE,
   agentSessionGrants,
   personFromNode,
   planSessionReach,
@@ -26,6 +32,7 @@ import {
   type SessionGrantKind,
   type SessionReach,
 } from "@medicine-wheel/community-identity"
+import { parseAccountAddress } from "@/lib/tide-account-rows"
 import { isAgentPerson } from "@/lib/agent-kinship"
 import type { ServedPerson, ViewerRelations } from "@/lib/cockpit-accounts"
 import { factoryAccount } from "@/lib/cockpit-accounts"
@@ -64,13 +71,13 @@ export function relationsFrom(reaches: readonly SessionReach[], holderId?: strin
   const toward = new Map(reaches.map((reach) => [reach.target_id, reach]))
   return {
     owners: () => reaches.filter((reach) => reach.state === "active" && reach.grants.length > 0).map((reach) => reach.target_id),
-    grantFor: (ownerId, sessionKey) => {
-      const grant = sessionGrantFor(toward.get(ownerId), sessionKey)
+    grantFor: (ownerId, key) => {
+      const grant = sessionGrantFor(toward.get(ownerId), key)
       return grant ? { kind: grant.kind, scope: grant.scope } : null
     },
     scoped: (ownerId) => {
       const reach = toward.get(ownerId)
-      return reach?.state === "active" && reach.grants.some((grant) => grant.scope !== "all")
+      return reach?.state === "active" && reach.grants.some((grant) => grant.scope.startsWith("session:"))
     },
   }
 }
@@ -125,6 +132,30 @@ export function servedFrom(edges: readonly KinshipEdge[], agentId: string): Serv
 
 const served = new Map<string, Held<ServedPerson[]>>()
 
+/** An agent that reads sessions through the person it serves, as the owner of those sessions is told. */
+export interface ReachThrough {
+  id: string
+  kind: SessionGrantKind
+}
+
+/**
+ * The agents that reach a person's sessions through one holder of a relation toward them: each agent
+ * that serves the holder and was given a reach by the holder, at most at what the holder holds. The
+ * owner reads them beside the holder, because the relation the owner gave is what they read through.
+ */
+export function agentsThrough(edges: readonly KinshipEdge[], reach: SessionReach): ReachThrough[] {
+  if (reach.state !== "active" || !reach.grants.length) return []
+  const widest: SessionGrantKind = reach.grants.some((grant) => grant.kind === "session_full") ? "session_full" : "session_witness"
+  const agents = new Set(edges.filter((edge) => edge.to_id === reach.holder_id && edge.kinship_type === AGENT_SERVICE_EDGE).map((edge) => edge.from_id))
+  return [...agents].flatMap((id) => {
+    const given = agentSessionGrants(id, edges).find((grant) => grant.person_id === reach.holder_id)?.reach
+    return given ? [{ id, kind: given === "session_full" ? widest : given }] : []
+  })
+}
+
+/** Every edge the wheel holds, for the owner's page: it reads who reaches them, and through whom. */
+export const kinshipEdges = everyEdge
+
 /**
  * What the viewer inherits as an agent of the persons it serves, read like `viewerRelations`: at
  * most every ten seconds for a listing, from the wheel at the moment of an act that writes. A
@@ -161,10 +192,17 @@ export interface ReachStatement {
   target_id?: string
   state?: "active" | "paused" | "ended"
   kind?: SessionGrantKind
+  /**
+   * The accounts the relation covers, each as `<user>@<host>`. Absent, it covers every account of
+   * the target. What was sent is kept as it was sent: an entry that names no account refuses the
+   * whole statement, so a mistake never widens a relation to every account.
+   */
+  accounts?: string[]
   words?: string
 }
 
-export type ReachWritten = { ok: true; reach: SessionReach; replaced: boolean } | { ok: false; status: 400 | 403 | 404 | 502; error: string }
+/** `not_held`: the accounts named that the target does not hold on the wheel yet. They give nothing until the target does. */
+export type ReachWritten = { ok: true; reach: SessionReach; replaced: boolean; not_held: string[] } | { ok: false; status: 400 | 403 | 404 | 502; error: string }
 
 const str = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined)
 
@@ -180,6 +218,7 @@ export function statementFrom(raw: unknown): ReachStatement | null {
     ...(str(body.target_id) ? { target_id: str(body.target_id) } : {}),
     ...(state === "active" || state === "paused" || state === "ended" ? { state } : {}),
     ...(kind === "session_witness" || kind === "session_full" ? { kind } : {}),
+    ...(body.accounts !== undefined && body.accounts !== null ? { accounts: (Array.isArray(body.accounts) ? body.accounts : [body.accounts]).map((a) => (typeof a === "string" ? a.trim() : "")) } : {}),
     ...(str(body.words) ? { words: str(body.words) } : {}),
   }
 }
@@ -199,15 +238,33 @@ export function agentKind(person: Pick<Person, "being" | "role" | "local_account
   return { name: hosts.length ? "server" : "client", hosts }
 }
 
+/** The scopes of the accounts a statement names, each once, or the entry that names no account. */
+function scopesOf(accounts: readonly string[]): { ok: true; scopes: string[] } | { ok: false; error: string } {
+  if (!accounts.length) return { ok: false, error: "Name at least one account, or leave accounts out to cover them all." }
+  const scopes = new Set<string>()
+  for (const said of accounts) {
+    const account = parseAccountAddress(said)
+    const scope = account ? accountScope(account) : null
+    if (!scope) return { ok: false, error: `"${said}" is not an account. An account is written <user>@<host>.` }
+    scopes.add(scope)
+  }
+  return { ok: true, scopes: [...scopes] }
+}
+
 /**
- * Says one relation, as the signed-in person: gives a capability at the scope of all sessions,
- * pauses the relation, or ends it. The wheel's rules decide (`planSessionReach`). This door adds
- * the bound of this build: a relation is given to a person who holds an account on this host
- * (other hosts are M7, jgwill/Miadi#1173). Ending or pausing is never bound that way.
+ * Says one relation, as the signed-in person: gives a capability over all the target's sessions or
+ * over the accounts named, pauses the relation, or ends it. The wheel's rules decide
+ * (`planSessionReach`). What is said about accounts replaces what the relation gave over accounts;
+ * a grant on one session (M10, jgwill/Miadi#1171) stays beside it.
+ *
+ * Witness is given to any active person or agent on the wheel, with an account here or without one
+ * (jgwill/Miadi#1321). Full trust types in the owner's terminal, and stays with a person who holds
+ * an account on this host. Ending or pausing is never bound.
  */
 export async function sayReach(speaker: Pick<Person, "id">, statement: ReachStatement): Promise<ReachWritten> {
   const target_id = statement.target_id ?? speaker.id
   const state = statement.state ?? "active"
+  let held = new Set<string>()
   try {
     if (state === "active") {
       const [holder, target] = await Promise.all([wheel().nodes.get(statement.holder_id).catch(() => null), wheel().nodes.get(target_id).catch(() => null)])
@@ -215,12 +272,18 @@ export async function sayReach(speaker: Pick<Person, "id">, statement: ReachStat
       const targetPerson = personFromNode(target)
       if (!holderPerson || !targetPerson) return { ok: false, status: 404, error: "No such person on the wheel." }
       if (holderPerson.status !== "active") return { ok: false, status: 400, error: `${holderPerson.name} is deactivated: nothing is given to a seat nobody holds.` }
-      if (!onThisHost(holderPerson)) return { ok: false, status: 400, error: `${holderPerson.name} holds no account on this host. A relation across hosts is not built yet (jgwill/Miadi#1173).` }
+      if (statement.kind === "session_full" && !onThisHost(holderPerson)) return { ok: false, status: 400, error: `${holderPerson.name} holds no account on this host. Full trust is given to a person who does; witness is given to anyone on the wheel.` }
+      held = new Set((targetPerson.local_accounts ?? []).flatMap((account) => accountScope(account) ?? []))
     }
+    const named = state === "active" && statement.accounts ? scopesOf(statement.accounts) : null
+    if (named && !named.ok) return { ok: false, status: 400, error: named.error }
     // The relation as held, and who answers for the target. The wheel's rules match both ends themselves.
     const edges = await everyEdge()
+    const before = sessionReachOf(edges, target_id).reached_by.find((reach) => reach.holder_id === statement.holder_id)
+    const oneSession = before && before.state !== "ended" ? before.grants.filter((grant) => grant.scope.startsWith("session:")).map(({ kind, scope }) => ({ kind, scope })) : []
+    const scopes = named?.scopes ?? ["all"]
     const plan = planSessionReach(
-      { holder_id: statement.holder_id, target_id, state, ...(state === "active" && statement.kind ? { grant: { kind: statement.kind } } : {}), ...(statement.words ? { words: statement.words } : {}), said_by: speaker.id },
+      { holder_id: statement.holder_id, target_id, state, ...(state === "active" && statement.kind ? { grants: [...scopes.map((scope) => ({ kind: statement.kind!, scope })), ...oneSession] } : {}), ...(statement.words ? { words: statement.words } : {}), said_by: speaker.id },
       { edges },
     )
     if (!plan.ok) return plan
@@ -229,7 +292,8 @@ export async function sayReach(speaker: Pick<Person, "id">, statement: ReachStat
     forgetRelations(statement.holder_id)
     const reach = sessionReachFromEdge(plan.edge)
     if (!reach) return { ok: false, status: 502, error: "The wheel kept the relation and it does not read back." }
-    return { ok: true, reach, replaced: plan.replaced }
+    const not_held = state === "active" ? reach.grants.flatMap((grant) => (accountOfScope(grant.scope) && !held.has(grant.scope) ? [accountOfScope(grant.scope)!] : [])) : []
+    return { ok: true, reach, replaced: plan.replaced, not_held }
   } catch (err) {
     return { ok: false, status: 502, error: `The wheel did not keep it: ${err instanceof Error ? err.message : String(err)}` }
   }

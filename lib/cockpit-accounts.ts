@@ -23,7 +23,7 @@
 import { hostname, userInfo } from "node:os"
 import { inheritedSessionCapability, normalizeLocalAccount, personFromNode, personMayStart, type Person } from "@medicine-wheel/community-identity"
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
-import { accountRead, doorPresent, AccountDoorError, sshAccountConfigured } from "./account-door"
+import { accountRead, doorPresent, AccountDoorError, sshAccountConfigured, sshAccountMode } from "./account-door"
 import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type InheritedAnswer, type ResolvableSession, type SessionCapability } from "./session-capability"
 import { rowSessionKey, sameTideAccount, type AccountRow } from "./tide-account-rows"
 import type { StartAccount } from "./tide-team-session"
@@ -45,6 +45,8 @@ export interface OtherAccountReader {
   reach(account: TideAccount): AccountReach
   /** The account's rows for one verb: live terminals (`TideTerminalTarget`) or the snapshot's panes (`TerminalContext`). */
   read(account: TideAccount, verb: AccountReadVerb, options?: { domain?: string }): Promise<AccountRead<AccountRow>>
+  /** Whether this host reads the account and never types in it. What a viewer holds there is then at most witness, their own seat included. */
+  observeOnly?(account: TideAccount): boolean
 }
 
 export const ON_ANOTHER_HOST = "on another host"
@@ -108,7 +110,7 @@ export async function readOtherAccount(account: TideAccount, verb: AccountReadVe
   }
 }
 
-export const otherAccounts: OtherAccountReader = { reach: otherAccountReach, read: readOtherAccount }
+export const otherAccounts: OtherAccountReader = { reach: otherAccountReach, read: readOtherAccount, observeOnly: (account) => sshAccountMode(account) === "observe" }
 
 /** The viewer as the listing needs them: who they are and the accounts they hold. Null for a request with no person. */
 export type CockpitViewer = Pick<Person, "id" | "local_accounts"> | null
@@ -117,8 +119,12 @@ export type CockpitViewer = Pick<Person, "id" | "local_accounts"> | null
 export interface ViewerRelations {
   /** The persons toward whom the viewer holds an active relation with at least one grant. */
   owners(): readonly string[]
-  /** The grant that answers for one session of this owner: the session's own scope first, then `all`. With no session, the grant at scope `all`. */
-  grantFor(ownerId: string, sessionKey?: string): { kind: GrantedCapability; scope: string } | null
+  /**
+   * The grant that answers for one session (`<user>@<host>/<session>`) or one account (`<user>@<host>`)
+   * of this owner: the session's own scope first, then its account's, then `all`. With no key, the
+   * grant at scope `all`.
+   */
+  grantFor(ownerId: string, key?: string): { kind: GrantedCapability; scope: string } | null
   /** Whether the viewer holds a grant on one session of this owner (M10, jgwill/Miadi#1171). */
   scoped(ownerId: string): boolean
 }
@@ -182,10 +188,12 @@ export function slotsOf(relations: ViewerRelations | null | undefined, ceremonyS
     sessionGrant: (_viewer, owner, session) => {
       const key = session.account && session.session_name ? rowSessionKey({ account: session.account as TideAccount, session_name: session.session_name }) : null
       const grant = key ? relations.grantFor(owner.id, key) : null
-      return grant && grant.scope !== "all" ? grant.kind : null
+      return grant?.scope.startsWith("session:") ? grant.kind : null
     },
-    relation: (_viewer, owner) => {
-      const grant = relations.grantFor(owner.id)
+    relation: (_viewer, owner, session) => {
+      // The account the session runs in, as the wheel writes one: a relation may name it (jgwill/Miadi#1321).
+      const account = session.account ? normalizeLocalAccount(session.account) : null
+      const grant = relations.grantFor(owner.id, account ? tideAccountAddress(account) : undefined)
       return grant ? grant.kind : null
     },
     ceremonySeat,
@@ -242,7 +250,13 @@ export async function resolutionFor(sources: ListingSources): Promise<Resolution
     if (person) people.set(person.id, person)
   }
   const inherited = inheritedSlot(nodes, served ?? [], people)
-  const resolve = sessionCapabilityResolver(viewer.id, { nodes, ...slotsOf(relations, sources.ceremonySeat), ...(inherited ? { inherited } : {}) })
+  const held = sessionCapabilityResolver(viewer.id, { nodes, ...slotsOf(relations, sources.ceremonySeat), ...(inherited ? { inherited } : {}) })
+  // An account this host only observes gives nobody more than witness from here, its holder included.
+  const resolve: Resolution["resolve"] = (session) => {
+    const answer = held(session)
+    if (!answer.capability || answer.capability === "session_witness" || !session.account || !sources.reader.observeOnly?.(session.account)) return answer
+    return { ...answer, capability: "session_witness", why: `${answer.why}; this host observes the account and types nothing in it` }
+  }
 
   const candidates: TideAccount[] = []
   const add = (held: Person["local_accounts"]) => {
@@ -390,6 +404,8 @@ export async function mergedListing<Row extends AccountRow>(
     const wide = resolve({ account })
     // An account two persons claim, or whose holder is deactivated, resolves to nothing and is left out.
     if (wide.owner_id === undefined) continue
+    // A relation may name some of a person's accounts. One the viewer holds nothing on is not read for them.
+    if (!wide.capability && !resolution.scoped(wide.owner_id)) continue
     const entry: AccountListing = { address: tideAccountAddress(account), account, factory: false, ...(wide.capability ? { capability: wide.capability } : {}), ...(nameOf(wide.owner_id) ? { owner: nameOf(wide.owner_id) } : {}), reachable: false, listed: 0 }
     const reach = reader.reach(account)
     if (!reach.reachable) {

@@ -74,7 +74,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
-    "@medicine-wheel/ontology-core": "^0.34.0",
+    "@medicine-wheel/ontology-core": "^0.34.1",
     "@miadi/hooks-core": "workspace:^",
     "@miadi/hooks-gateway": "workspace:^",
     "@miadi/inquiry-weave": "workspace:*",

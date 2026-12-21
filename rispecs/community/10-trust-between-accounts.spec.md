@@ -122,7 +122,7 @@ A grant is (holder, target, capability, scope). Holder and target are the relati
 | field | values |
 |---|---|
 | `kind` | `session_witness` or `session_full` |
-| `scope` | `all`: every session in every account of the target. `session:<account address>/<session identity>`: one session, which M10 builds (jgwill/Miadi#1171). M10 settles what the session identity is |
+| `scope` | `all`: every session in every account of the target. `account:<user>@<host>`: every session of one account of the target, on any host (jgwill/Miadi#1321, jgwill/medicine-wheel#210). `session:<account address>/<session identity>`: one session, which M10 builds (jgwill/Miadi#1171). M10 settles what the session identity is |
 | `granted_by` | who gave this grant: the target, or the one who answers for the target (D1) |
 | `since` | when it was given |
 
@@ -131,9 +131,11 @@ A grant is (holder, target, capability, scope). Holder and target are the relati
 **Rules.**
 
 1. A relation holds at most one grant per scope. One scope, one capability.
-2. At most one grant has scope `all`. Any number have scope `session:…`.
+2. At most one grant has scope `all`. Any number have scope `account:…` or `session:…`. On one session, its own scope answers first, then its account's, then `all`.
 3. A grant whose kind or scope the reader does not know is left out, never guessed (the wheel's rule for service grants, `serviceGrantsOf`). The wheel's reader keeps one grant per kind. This reader keeps one per scope.
-4. Witness from a ceremony seat (M12, jgwill/Miadi#1172) is not a grant. It follows the seat, is not stored here, and joins resolution as its own source (part 4, step 5).
+4. An account scope may name an account the target does not hold yet. It gives nothing until the target does, and the target reads it as not recorded yet.
+5. Witness is given to any active person or agent on the wheel. Full trust is given to a person who holds an account on this host, because its holder types in the target's terminal.
+6. Witness from a ceremony seat (M12, jgwill/Miadi#1172) is not a grant. It follows the seat, is not stored here, and joins resolution as its own source (part 4, step 5).
 
 **Guillaume's configuration of 2026-12-01 as records.** Holder to target, one grant each, scope `all`:
 
@@ -189,7 +191,7 @@ An act is allowed when the answered capability contains it (part 2). The check r
 
 ## Part 5. The configuration surface (outline only)
 
-1. **On `/me`:** a card listing both directions. Who reaches my sessions, with each capability and scope, where I state, pause or end each relation. Whom I reach, read-only, with a way to leave a relation I hold.
+1. **On `/me`:** a card listing both directions. Who reaches my sessions, with each capability and scope, where I state, pause or end each relation. Whom I reach, read-only, with a way to leave a relation I hold. Built 2026-12-21 with the accounts of each relation, the agents who read through its holder, and, before a relation is ended or changed, what an agent falls back on through the person it serves (jgwill/Miadi#1321).
 2. **On a person's page:** the same card for a person one answers for (an agent), under D1.
 3. **On a session in the cockpit:** the session grant of M10, writing the same record with scope `session:…`.
 4. **The door:** one write door that checks `stated_by` and `granted_by` against the signed-in person, following `lib/agent-kinship.ts`.

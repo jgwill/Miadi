@@ -49,15 +49,20 @@ beforeEach(() => {
   globalThis.__ownStartTest = { gate: own, acts: [], reads: [], reached: [relation(FRIEND, "session_full"), relation(WATCHER, "session_witness")] }
 })
 
-test("the fingerprint names each active relation over all sessions, whatever their order, and nothing else", () => {
-  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached)
+const HERE = "owner@test"
+test("the fingerprint names each active relation that covers the account, whatever their order, and nothing else", () => {
+  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached, HERE)
   assert.equal(shown, `${FRIEND}=session_full,${WATCHER}=session_witness`)
-  assert.equal(words.listedToFingerprint([relation(WATCHER, "session_witness"), relation(FRIEND, "session_full")]), shown)
-  assert.equal(words.listedToFingerprint([relation(FRIEND, "session_full", "ended"), relation(WATCHER, "session_witness", "active", "session:owner@test/one")]), "")
+  assert.equal(words.listedToFingerprint([relation(WATCHER, "session_witness"), relation(FRIEND, "session_full")], HERE), shown)
+  assert.equal(words.listedToFingerprint([relation(FRIEND, "session_full", "ended"), relation(WATCHER, "session_witness", "active", "session:owner@test/one")], HERE), "")
+  // A relation over the accounts it names is told on those, and on no other of the person's (jgwill/Miadi#1321).
+  const named = [relation(WATCHER, "session_witness", "active", "account:owner@test"), relation(FRIEND, "session_witness", "active", "account:owner@elsewhere")]
+  assert.equal(words.listedToFingerprint(named, HERE), `${WATCHER}=session_witness`)
+  assert.equal(words.listedToFingerprint(named, "owner@elsewhere"), `${FRIEND}=session_witness`)
 })
 
 test("Start with the fingerprint of what was shown starts the session, in the account, through the door", async () => {
-  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached)
+  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached, HERE)
   const r = await start({ session: "notes-2612022200", expect_listed_to: shown })
   assert.equal(r.status, 200)
   assert.deepEqual(r.body, { state: "started", session: "notes-2612022200", account: "owner@test" })
@@ -66,7 +71,7 @@ test("Start with the fingerprint of what was shown starts the session, in the ac
 })
 
 test("a relation given after the plan was shown: nothing starts, and the answer is the new fingerprint", async () => {
-  const shown = words.listedToFingerprint([relation(WATCHER, "session_witness")])
+  const shown = words.listedToFingerprint([relation(WATCHER, "session_witness")], HERE)
   const r = await start({ session: "notes-2612022200", expect_listed_to: shown })
   assert.equal(r.status, 409)
   assert.equal(r.body.state, "changed")
@@ -75,7 +80,7 @@ test("a relation given after the plan was shown: nothing starts, and the answer 
 })
 
 test("a relation ended after the plan was shown: nothing starts either", async () => {
-  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached)
+  const shown = words.listedToFingerprint(globalThis.__ownStartTest.reached, HERE)
   globalThis.__ownStartTest.reached = [relation(FRIEND, "session_full", "ended"), relation(WATCHER, "session_witness")]
   const r = await start({ session: "notes-2612022200", expect_listed_to: shown })
   assert.equal(r.status, 409)

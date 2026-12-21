@@ -138,10 +138,21 @@ function remoteAccount(account: TideAccount): boolean {
   return account.host !== hostname().split(".")[0].toLowerCase()
 }
 
+/**
+ * What the operator configured for one exact account on another host. MIADI_TIDE_SSH_ACCOUNTS names
+ * the accounts the factory reads and steers over SSH, MIADI_TIDE_SSH_OBSERVE those it reads and
+ * never types in (jgwill/Miadi#1321). An account named in both is observed: the narrower one holds.
+ */
+export function sshAccountMode(account: TideAccount, env: Record<string, string | undefined> = process.env): "steer" | "observe" | null {
+  if (!remoteAccount(account) || !USER.test(account.user) || !HOST.test(account.host)) return null
+  const names = (list: string | undefined) => (list ?? "").split(/[\s,]+/).includes(`${account.user}@${account.host}`)
+  if (names(env.MIADI_TIDE_SSH_OBSERVE)) return "observe"
+  return names(env.MIADI_TIDE_SSH_ACCOUNTS) ? "steer" : null
+}
+
 /** Only an operator-configured, exact account may use the factory's SSH credentials. */
-export function sshAccountConfigured(account: TideAccount, env = process.env): boolean {
-  const configured = (env.MIADI_TIDE_SSH_ACCOUNTS ?? "").split(/[\s,]+/)
-  return remoteAccount(account) && USER.test(account.user) && HOST.test(account.host) && configured.includes(`${account.user}@${account.host}`)
+export function sshAccountConfigured(account: TideAccount, env: Record<string, string | undefined> = process.env): boolean {
+  return sshAccountMode(account, env) !== null
 }
 
 // OpenSSH passes its command through the remote login shell. Quote every word, including
@@ -178,7 +189,9 @@ export function sshDoorCommand(account: TideAccount, argv: string[]): string {
 
 function sshRunner(account: TideAccount): DoorRunner {
   return (argv, { stdin, timeoutMs }) => new Promise((resolve, reject) => {
-    if (!sshAccountConfigured(account)) return reject(new AccountDoorError("SSH account is not configured", "absent"))
+    const mode = sshAccountMode(account)
+    if (!mode) return reject(new AccountDoorError("SSH account is not configured", "absent"))
+    if (mode === "observe" && argv[0] !== "tide-read") return reject(new AccountDoorError(`this factory observes ${account.user}@${account.host} and types nothing there`, "refused"))
     if (stdin !== undefined && (!stdin || Buffer.byteLength(stdin) > DOOR_TYPE_BYTES || /[\x00-\x1f\x7f]/.test(stdin))) {
       return reject(shape("invalid text for remote pane"))
     }

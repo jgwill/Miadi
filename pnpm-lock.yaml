@@ -55,88 +55,88 @@ importers:
         version: 1.4.0
       '@hookform/resolvers':
         specifier: ^3.9.1
-        version: 3.10.0(react-hook-form@7.93.0(@types/react@19.2.17)(react@19.2.8))
+        version: 3.10.0(react-hook-form@7.94.0(@types/react@19.2.17)(react@19.2.8))
       '@medicine-wheel/app':
-        specifier: ^0.34.0
-        version: 0.34.0(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.9)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
+        specifier: ^0.34.1
+        version: 0.34.1(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.9)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
       '@medicine-wheel/brainstorming':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/ceremonial-diary':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/ceremony-protocol':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/client':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/community-identity':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/community-review':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/consent-lifecycle':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/creative-problem-solving':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/data-store':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/data-store-postgres':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/fire-keeper':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/github-ceremony':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/graph-viz':
-        specifier: ^0.34.0
-        version: 0.34.0(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^0.34.1
+        version: 0.34.1(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@medicine-wheel/importance-unit':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/memory':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/narrative-cluster':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/narrative-engine':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/ontology-core':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/perception-layer':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/prompt-decomposition':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/relational-index':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/relational-query':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/session-reader':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/storage-provider':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/transformation-tracker':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/ui-components':
-        specifier: ^0.34.0
-        version: 0.34.0(react@19.2.8)
+        specifier: ^0.34.1
+        version: 0.34.1(react@19.2.8)
       '@miadi/annotate-core':
         specifier: workspace:*
         version: link:packages/annotate-core
@@ -427,7 +427,7 @@ importers:
         version: 1.5.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       js-yaml:
         specifier: latest
-        version: 5.6.0
+        version: 5.6.1
       lodash.isplainobject:
         specifier: ^4.0.6
         version: 4.0.6
@@ -473,13 +473,13 @@ importers:
         version: 19.2.8(react@19.2.8)
       react-hook-form:
         specifier: latest
-        version: 7.93.0(@types/react@19.2.17)(react@19.2.8)
+        version: 7.94.0(@types/react@19.2.17)(react@19.2.8)
       react-markdown:
         specifier: latest
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
       react-resizable-panels:
         specifier: latest
-        version: 4.27.5(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.27.6(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-syntax-highlighter:
         specifier: latest
         version: 16.1.2(react@19.2.8)
@@ -527,8 +527,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@medicine-wheel/honcho':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@types/jest':
         specifier: ^29.0.0
         version: 29.5.14
@@ -1004,8 +1004,8 @@ importers:
   packages/connector:
     dependencies:
       '@medicine-wheel/ontology-core':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@miadi/hooks-core':
         specifier: workspace:^
         version: link:../hooks-core
@@ -1390,8 +1390,8 @@ importers:
   packages/pde-core:
     dependencies:
       '@medicine-wheel/ontology-core':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
     devDependencies:
       typescript:
         specifier: ^5.4.0
@@ -1465,11 +1465,11 @@ importers:
   packages/relational-git-repository-mapper:
     dependencies:
       '@medicine-wheel/capabilities':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@medicine-wheel/developer-repository-mapping':
-        specifier: ^0.34.0
-        version: 0.34.0
+        specifier: ^0.34.1
+        version: 0.34.1
       '@miadi/hooks-interpreter':
         specifier: workspace:^
         version: link:../hooks-interpreter
@@ -3244,57 +3244,57 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@medicine-wheel/app@0.34.0':
-    resolution: {integrity: sha512-SWs8bNkT1ekCDu8mqikXxKqU1ejxqRNlYLa0yCGokTdO12+Efzcr4nuoWrUghm/a4DcmpXCabUOWdfDnHkkQIw==}
+  '@medicine-wheel/app@0.34.1':
+    resolution: {integrity: sha512-SSoNnMtMNg5syNcZwSwpKp7nQwWtB6FFA1ykjC2+DifJrxZ4GNRG8u2YjG2bwALKi0JiSjOLWSL/Hy9FSAiX0Q==}
     hasBin: true
 
-  '@medicine-wheel/brainstorming@0.34.0':
-    resolution: {integrity: sha512-uVjOUAP7z5JfFmvX9n9RgRUQxD8r2Q1vXHi2vufWREQbAXuDW0yGnESAxJrcrizbB4ISEoIwSOGXTx/HZpRCIg==}
+  '@medicine-wheel/brainstorming@0.34.1':
+    resolution: {integrity: sha512-+CB9fRDN7n4DLIHsxPdv3QVHGm6R+Q0SB4zmaHmPhfSi5toee4f8o/V/iTo6qGLnRqYJRfn0cHyxNmKowR7LSQ==}
 
   '@medicine-wheel/brainstorming@0.5.4':
     resolution: {integrity: sha512-vUY1f0/Yxg9uugOK5O6sAs+iUxCmRqVxpPJ50QJ452i5KF8FE7iX6ijOB5z/zA8Uxs5Vabb5XDAeJp0qJ08HRw==}
 
-  '@medicine-wheel/capabilities@0.34.0':
-    resolution: {integrity: sha512-vBMQzZxSDOsNCn90KqwpuTnT/zhSvZPnMIEjFibvBIlAulCz09+T7RKlJ8mNxeM9B2IvaJ+56LFEMAFzi9RelA==}
+  '@medicine-wheel/capabilities@0.34.1':
+    resolution: {integrity: sha512-sBX33RvVN5a/jHEJVhkWtL7KOYSzZqRC0EF1cfWoRFbfc8rm7VHriLsTy/n2lLaVxPpyoNBcMekBEZ1ATHOyZQ==}
 
-  '@medicine-wheel/ceremonial-diary@0.34.0':
-    resolution: {integrity: sha512-V4y36EgN7HjT6EnybGf88nxqdPZWonIcolC2QLHiQBz1cSIefRWgKV0BvvFx0zozvA0FeGvrO7IDEbGSpRM9SQ==}
+  '@medicine-wheel/ceremonial-diary@0.34.1':
+    resolution: {integrity: sha512-ZIe7wCNkY1H6WyT+O7bEdnSlaa0ms4AHd5cEzWMjw4ctNCE+zTfJWv7o4YlxVjI8xlmEcwXEPADcGd/vMETWGw==}
 
-  '@medicine-wheel/ceremony-protocol@0.34.0':
-    resolution: {integrity: sha512-E2h3u+W1N9ZK2xvzIiS3bRbMlFfv947ZNkEPoBU81McTTlWDnpRNCxgbUU5c5zyBIxKXNHxq7RHvkiSwRhPvhg==}
+  '@medicine-wheel/ceremony-protocol@0.34.1':
+    resolution: {integrity: sha512-jG1MCZCMlnpuN3KQbL4ZdCu4l38JOVDcuBG4IOz6gD5XgEvB9xDVUiqN/MOnbvHAlkjFxGrs5I5qTo1m4PRIJw==}
 
-  '@medicine-wheel/client@0.34.0':
-    resolution: {integrity: sha512-luVqRl5rdF6wkHgSNOVPVRVO50UWwedRFny+E4IWPnbwio5pc650aNCdSeT7Iew1RVJUio+8ZaCMJ9Ut2IHYLA==}
+  '@medicine-wheel/client@0.34.1':
+    resolution: {integrity: sha512-12lssrjkBXam9NkS3UXJz/o3kXCfKKCA4qgTxBjTZtbVBlx5tSO+JzOlmCFXc+xfxj/Kh4RdD6qwtMFpP+fMOQ==}
 
-  '@medicine-wheel/community-identity@0.34.0':
-    resolution: {integrity: sha512-AapKvk6izvX3VD507/79Ojz1GHJDMa9NoAX3PqUHNdsXjoeo4HI38tjIeJEud7arsK25/3YEYJ9G1wYersFd3g==}
+  '@medicine-wheel/community-identity@0.34.1':
+    resolution: {integrity: sha512-mroU6O6RFyI1tbNCCP7XukI/0E8H3sywCR1KT46looq6O6wFVgL3kNcMjtTDjsct8I0GGtPccME+LKJcLRhr2g==}
 
-  '@medicine-wheel/community-review@0.34.0':
-    resolution: {integrity: sha512-IdLCvPFOtVfXxRaUzW6L14lOdZwXMybrBQ1fChHkbrS1b1KI9NXlXO98S2NrVx1leKuSZkpglzt4eR7w0+oDBg==}
+  '@medicine-wheel/community-review@0.34.1':
+    resolution: {integrity: sha512-xWsnTzle0VJjwA05r9XVdsROYNDeWcVucYPw/R3UbaVcA9FgIS0dpirKMrXfUg/QLz5+YrVsTn9R+8JH2kz7eg==}
 
-  '@medicine-wheel/consent-lifecycle@0.34.0':
-    resolution: {integrity: sha512-P/hTUbAezbGQlzkhl1lN6Zj05KLHTV8IDm/Dz4s6bFpI8Fz+tWQJATAtjXzzNeyL3nnOX+/w8hx4hCP2s5l/aw==}
+  '@medicine-wheel/consent-lifecycle@0.34.1':
+    resolution: {integrity: sha512-mmHnnn6xVXfusdA+qKEl86sM0oqporNVFb+uc3670WRE4C6dwszmeDURzKjAPjXVWS4upXV7hdlJIFRUQNYV7g==}
 
-  '@medicine-wheel/creative-orientation@0.34.0':
-    resolution: {integrity: sha512-j+ez4QgVXC26yoyn5vKy0Vh7mhgXNdJNbzesf5hRdsyG2hoWrM8FPnx1LyI9VmSwpEmuVZ3J2+IKPFCyzRPm+g==}
+  '@medicine-wheel/creative-orientation@0.34.1':
+    resolution: {integrity: sha512-OMiL9RYcDcWwIdgTHidGM6Ws+sDG4rPBnLw3eO3iJsbuh5iOLsJhxVMTyXgWZyWtkHOV71Hj/G3WnIl9vDULJg==}
 
   '@medicine-wheel/creative-orientation@0.5.10':
     resolution: {integrity: sha512-+ZrCLirGoV7HcnX3E+cZ5vhJKPtwy3EGV4WJRcyqcqimg+09QWfS5WLemHmRM7IIxrHRk7bVDnfBtbc1iOTrFQ==}
 
-  '@medicine-wheel/creative-problem-solving@0.34.0':
-    resolution: {integrity: sha512-4VogblTu1DeubAnU4jTFIAmi3BzpUP/04E70e3riLSnvyeK/+W/vRypHeIf7KkOeYqAwA8Lb247nubZHtN6AnA==}
+  '@medicine-wheel/creative-problem-solving@0.34.1':
+    resolution: {integrity: sha512-lNovJ5nvQgOzQs/oyQ4jgOnlcJV62AHy/CwKwDFi72SvPgk3OshOUTPfbUY4xKpwUlmaXVvgRNT3NvvGBxHs3Q==}
 
   '@medicine-wheel/creative-problem-solving@0.5.4':
     resolution: {integrity: sha512-rBFGhZXrYqk/gFBfFsap+F4lqe+gmfkMLNh5qYvRNqm05YG4y9Jpnl1uMZbAruO6u+1f9wjIAdlhdfNW/nC/fw==}
 
-  '@medicine-wheel/data-store-postgres@0.34.0':
-    resolution: {integrity: sha512-TX/zlq5iAigALniNB5Wn98vX150idx1I7hqX2KJQV6KHnhKzF+0vMCALZ3mDXY/+/4E447zXOoLv3PLhf8a9vw==}
+  '@medicine-wheel/data-store-postgres@0.34.1':
+    resolution: {integrity: sha512-5ZswpsXTJRRAdY70jgVGor7hVTbxryeBcAcAWw6wBxGqx+VZbzK0F1qbP44ynPAJJrjuk3sNabr2Z1neCW/8xA==}
 
-  '@medicine-wheel/data-store@0.34.0':
-    resolution: {integrity: sha512-7FV3sY7O3X4+Tt5Mw9LIXcYK7WyeTYGVhTv8gNqtZI48UnXJlN2PHLAHitXDm9VMGgSXGu3qLCYb1tYsobQIhA==}
+  '@medicine-wheel/data-store@0.34.1':
+    resolution: {integrity: sha512-AhRfwXCA3pbdkvshD+kce9MP3bPywzaDCWEg9ZOIgakxAvAv4uXp9vpve28NYRoFpXXTxYbVnpBSD0p5HcRoSw==}
 
-  '@medicine-wheel/developer-repository-mapping@0.34.0':
-    resolution: {integrity: sha512-t3UQCLOoaU8Tbu6yWADyFLBc4HXpoIQQVk9oIKsMnjRy7F+2RnkVtoaKj60GECbh+MCQRDnKNX2FYlg2qHb8qw==}
+  '@medicine-wheel/developer-repository-mapping@0.34.1':
+    resolution: {integrity: sha512-hZ7zD9VZrc5fWR9Ia/Ntr6GuRVaBE00xzAzeU68paL1hdNDkXfHTsyosgDyUQxHAwSZK0kaMW3FsAXyCyL2UTg==}
     engines: {node: '>=19'}
     hasBin: true
 
@@ -3310,8 +3310,8 @@ packages:
       react-dom:
         optional: true
 
-  '@medicine-wheel/episode-ui@0.34.0':
-    resolution: {integrity: sha512-gFgY0rYi4C93KHqHM0kuDftuZgzv/b2ZJ7bVa7YT0vDEfDbhHMeqhZ7QH2ZkfoqYRD0GImeBWnC2HFYENmxtZQ==}
+  '@medicine-wheel/episode-ui@0.34.1':
+    resolution: {integrity: sha512-WFlVY1uXoXT7yVfzPlDP4MkLy5yzgPQ5owFLub5MqGbymn4u3kYqhEYROz1P6nsYTpfKJt0F0pCjPdTYOAL87g==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18'
@@ -3326,26 +3326,26 @@ packages:
     resolution: {integrity: sha512-S713v7/ETjuKrgb6idxiCdFohEhFPjis2YeOFyihiXIQJ/VIr2VknLu1yJKzFd/Sh+AYuuW3FRM8zheF4GWT2A==}
     engines: {node: '>=20'}
 
-  '@medicine-wheel/episode-vessel@0.34.0':
-    resolution: {integrity: sha512-C8HM7RbHQYAh9IJWHnYWvgaz8kSJebOORsAy16XtpdDXnUx3HnlLnSqbMqQLtPLzmP5QOdRZjyhGq3F6BPSDjw==}
+  '@medicine-wheel/episode-vessel@0.34.1':
+    resolution: {integrity: sha512-qXR/srl491GwOXHvRQSE41yxEUAwZcVCJL08WHFndKvub0co/JVqHd/GYThKwsINJE7fBQ6zf/yJLdbEkRPHyg==}
     engines: {node: '>=20'}
 
-  '@medicine-wheel/events@0.34.0':
-    resolution: {integrity: sha512-o5p2e526Z0Bcx5CvqNWtjJZXiJbbPxJuT2eZ6HotpD4e+yDlqxQ/nK1UPOXe2kVtArLa/l1KyWCdduOCP/Nagw==}
+  '@medicine-wheel/events@0.34.1':
+    resolution: {integrity: sha512-WfyL4WLb/QQrgfFfqrF8M5QxSvqHTmc192nIHiRFfFD3CQ1Abvdz4USd1GwXkWsU8MmSrGRDLvGU+lx+jdyTCg==}
     engines: {node: '>=19'}
     hasBin: true
 
-  '@medicine-wheel/fire-keeper@0.34.0':
-    resolution: {integrity: sha512-WvVl5Y4NWsJP/UUVPUcthfBWAI+Qa2igZxWyas6lI+XkApQCzmXUKQIYmG/zjbmNmMfPVE8Xu/pdn7igYQ8Qyg==}
+  '@medicine-wheel/fire-keeper@0.34.1':
+    resolution: {integrity: sha512-YGYODOdvpFNupaKpG1d4lrG/spnx/+h8Am4eLQ7nTUA6UcckeKtTnVXQwQA7LL0I3MtzYUzDGSC0tgJf/XyqoQ==}
 
-  '@medicine-wheel/gap-analysis@0.34.0':
-    resolution: {integrity: sha512-EqkQTya5qMepKhcO0qKV30/6pFmxr0n2LnXzYu0jsA88PjoFqz0JSbyth21fVjCyCU9qGlSsIV0p/zwezJ4l4Q==}
+  '@medicine-wheel/gap-analysis@0.34.1':
+    resolution: {integrity: sha512-rlqWEd56xC6CoqlR9rQ61OCQ8292eh41rTl7DK2P3voRpyoWqNF3F/plkSAqMWnOUbicfLAtY+PuFj7K3v4DQQ==}
 
-  '@medicine-wheel/github-ceremony@0.34.0':
-    resolution: {integrity: sha512-VEofBlGHiTtD7U2p6/1dDjxuH7Mv4cRkUKY/ZmFVUj8RZDHuRGUp8WecaPI87kJ8yzmqNzyXKMy1e7v3/DHzZg==}
+  '@medicine-wheel/github-ceremony@0.34.1':
+    resolution: {integrity: sha512-c0ptjZEd4ZQn4sZyFf/pcRyk59hdnXFCfJEsNubX0R4XFY7PdgPFw+7NzyzcHfhCGeyTxrqScWlWjCUiXzYDrg==}
 
-  '@medicine-wheel/graph-viz@0.34.0':
-    resolution: {integrity: sha512-iMEhP7XPtGnIpbsuiC22tFIHU1626pBapuB9FrRpnuKPDpkbPXXpvCKnqFFxU+6WXBXIcbYU6BG9cV+2QX5EeQ==}
+  '@medicine-wheel/graph-viz@0.34.1':
+    resolution: {integrity: sha512-j1xUV+++TI9FUZMgSXI0oB5SLMWrP27IZWuzZCjXdVq4NfGW8dCseSz1UKWk8zYTevfoTSvPIDx+ds3GnLTtTw==}
     peerDependencies:
       '@xyflow/react': '>=12.0.0'
       react: '>=18.0.0'
@@ -3354,54 +3354,54 @@ packages:
       '@xyflow/react':
         optional: true
 
-  '@medicine-wheel/honcho@0.34.0':
-    resolution: {integrity: sha512-sOPpT3ynT9yHm6xzEPEZamHlERHdvOz+cmA5ncR7HPk2+4JyHUaXRL50zuu4xYI/d3ajtyC2DKFdieU1TmjO8g==}
+  '@medicine-wheel/honcho@0.34.1':
+    resolution: {integrity: sha512-tPvGyN4G8w2c0U2Cgbq1H64r940EmHepf2pgfBBClPucBEe6YMEeTQCxa4JXu5PUcYJ5QeoMTJUqHY9+1KCelw==}
 
-  '@medicine-wheel/importance-unit@0.34.0':
-    resolution: {integrity: sha512-nI1v6V5GRk9ykb1htKVh68Wy/WBvPyNYMP7RItfIXOjrH/Tw58d8aNF8ph5Ae6xe1bGbMS1fNy8g+KLqWcFZww==}
+  '@medicine-wheel/importance-unit@0.34.1':
+    resolution: {integrity: sha512-FWL9udSWLmC8fktxhoyk1MkPPmK1sHmfXdX+EioB8a9C82ymyoBXF05Iursve/43q6S/zwiUcBzWQFn9Tfd+fg==}
 
-  '@medicine-wheel/infra@0.34.0':
-    resolution: {integrity: sha512-T0SByJvnFrtUrIaPdsPuV4CZEox2W+6Ieac7dlc2xUFmETI0sIwEsODNb5IVBI9ISS5+hx3nGL6fV1ndv6n/Aw==}
+  '@medicine-wheel/infra@0.34.1':
+    resolution: {integrity: sha512-q+2ie23651LOuMR83Xrn5D0q3o/azBxDswucAr52fgvorRRpAzyglfF/BNEYktKp5db3gXM8VVchZ0BaYSyyIA==}
 
-  '@medicine-wheel/mcp@4.34.0':
-    resolution: {integrity: sha512-c4zyxW6vh4AWSi1q3VSsc5TQQZRqwI7mbaECv+H5kBasE4m2Ci+mIogqrTVrgptVOJMH2NsS5RSl32nL+l/thA==}
+  '@medicine-wheel/mcp@4.34.1':
+    resolution: {integrity: sha512-E8INEVyUM4fJjg+P/bNrDaY9+HQf2yK/rZbCecbt1yqOTzNsktDcXyVkIrykEZDsfDLBkBmRzXoQaxPgOa9tSw==}
     hasBin: true
 
-  '@medicine-wheel/memory@0.34.0':
-    resolution: {integrity: sha512-h708b0eyvCfEaoBvLMsjsR22M40CynkuykCYRvPifhT+IxfjruKRngzi4xwFHdvQvcEqKM4kMYMLc+W53MgYXw==}
+  '@medicine-wheel/memory@0.34.1':
+    resolution: {integrity: sha512-kpEmGiG+BmyRU4FffM3pjeSZD4uQSrZKDOsu/oihJTBxtffJLydoLYlnhQiY7OYt0MPY0TdBTVL5p69EovaHwg==}
 
-  '@medicine-wheel/narrative-cluster@0.34.0':
-    resolution: {integrity: sha512-15w55XDPBDG8q+pcTqgsbXqih5K2hiVZ8RIBnqNQk8WqvkXgydCS7xNhFMd365jNasTHG+k7ToIbPQwQ1GrtrQ==}
+  '@medicine-wheel/narrative-cluster@0.34.1':
+    resolution: {integrity: sha512-FBGVgleG1NFglpNL0K8n7nx8ryB8TE+AwqYoTBiHKeRN0IwN7s3dmWPbJo6K9ZbDK733TLTNB0Wy4pJ1x0WmcQ==}
 
-  '@medicine-wheel/narrative-engine@0.34.0':
-    resolution: {integrity: sha512-oCZYGm2UjyK7VyFtaL9lWhZjaPgcU8jZyFTx94xUVSP7BemvpVygusBdiW36RE984zafWqou1g5qZOYQ5KFj6Q==}
+  '@medicine-wheel/narrative-engine@0.34.1':
+    resolution: {integrity: sha512-BiF+YAQCLIaybP923nleyD10gVCaNlKmg+kw5YlA8gll31Ehi6KasNHGdihsC2k+eVI9UbmcTK7Tkr5gjr8NqA==}
 
-  '@medicine-wheel/ontology-core@0.34.0':
-    resolution: {integrity: sha512-XUyshpvvsOZqzhrF2fW/jJ0XTgFZYGt63HS/AVUWN8txwKIOxGAWFm4YTi96TYbwLeNIby2jOvleU0ZQScjHsQ==}
+  '@medicine-wheel/ontology-core@0.34.1':
+    resolution: {integrity: sha512-BWC60vvIu7D2sNtMeRllCnI6SKzKjHJEEIK4yJzvrp5v+YLzMbu29ylfIkeJC4v+sd9D3aPF3F3T4Oj67lPRkg==}
 
-  '@medicine-wheel/perception-layer@0.34.0':
-    resolution: {integrity: sha512-RV6AMQNUUvNhbS4FWt0i6LnoyzB4wbdgMEzEGK460/+e7xa6y9TerLXraj73ypq43BJPHtT94GBa+fyKgkzeaw==}
+  '@medicine-wheel/perception-layer@0.34.1':
+    resolution: {integrity: sha512-dm89ruNvJ+Lo4Uv4xqA+VePu87qxrnnj+QvGyeIreTyWze1DJv2VueDO8IKtHSRFGKu8rCR9rkyrlUO4UZea5Q==}
 
-  '@medicine-wheel/prompt-decomposition@0.34.0':
-    resolution: {integrity: sha512-g1bfGRDcdNNjZ87P1+llefxj/tXdDMghwADDEzNDCgcmo+SrccAdKfWcYLzKjujSo62oS6dcLjdpnUWA+Irlmw==}
+  '@medicine-wheel/prompt-decomposition@0.34.1':
+    resolution: {integrity: sha512-OAYrVs3RlpYtGMda55XaSCz9gh7P6sKwHI/tT3ktLgDZ/7MvRQWyjyLQPnx/3MHTTxWr0i8M+l3qqmMVBLJRPg==}
 
-  '@medicine-wheel/relational-index@0.34.0':
-    resolution: {integrity: sha512-sp94zF5bIB8mV+GUcyxxJCwAbmDmCIBKLqfLPXaeyYs2j/WFkySbKuna7Li7UsK5f1OHe7GFkxS/2gYgrvX0yg==}
+  '@medicine-wheel/relational-index@0.34.1':
+    resolution: {integrity: sha512-blVhwJk6L538en1gx7Vzupq+z8AsvNWLDnMX4rQpZoJdPEtsKadQKgBmvHu0K1mI7ChfBL8MkA4gdpatDNm8aA==}
 
-  '@medicine-wheel/relational-query@0.34.0':
-    resolution: {integrity: sha512-ulVc4W5WpaDpSD8fGkpUvLTZz5bV1J1rcV1Y0rZuBBsM3n8NdCIraPrAl8s2+7vLQQ3+hQiS4TnmONVT3WSY4A==}
+  '@medicine-wheel/relational-query@0.34.1':
+    resolution: {integrity: sha512-keYwM1ZPrFqtMnRIYXDmoLfa6ULnKx1S9QJGc70CrzTkEexrv8u7XeeME3LBURkUHXLgBNEo0jmG2YKHwVytjw==}
 
-  '@medicine-wheel/session-reader@0.34.0':
-    resolution: {integrity: sha512-8UGbwNmWL2LZXIb7nCDBDIzpEIy8P9yrL3qUw1bvMK+OfcqQm6hH5i81ogSSCsPfbj/jXpV7Mr98SAOids2ZSg==}
+  '@medicine-wheel/session-reader@0.34.1':
+    resolution: {integrity: sha512-9rafCemjBPuI1fub8SIoQ57oxfiSEtj6akrx+mu1OT5eIc9FKTt8/XwKxZxW/rzzteQRChIdPDKbKXsbrFBBTg==}
 
-  '@medicine-wheel/storage-provider@0.34.0':
-    resolution: {integrity: sha512-thOvIVZlAlFAGEQJuXf29/KBQeFSSmxg5SB61m3zU6ZZUdi6++h8q6rfFrbCAug4Vp2QdvJGeQhcVithLVw9Lg==}
+  '@medicine-wheel/storage-provider@0.34.1':
+    resolution: {integrity: sha512-LYvg+j1Csfz+QczGi7xljGs+3IURO1ID5cyhwDUvXGDwHA8RoUg3jEg9IJAKxBWVpXefpqoC8Ka5kX9UZYwqfg==}
 
-  '@medicine-wheel/transformation-tracker@0.34.0':
-    resolution: {integrity: sha512-v2cZo9vlh4jlDrarA7+Aq5qzQPkY7EIFlo/EXbjWv57jPwU9K9SYUxkVE704JuySHfNyPPfrQUTldOpAWsBbaw==}
+  '@medicine-wheel/transformation-tracker@0.34.1':
+    resolution: {integrity: sha512-OCcoWeWOdbHVLElVfooaVl2QXjrd6JttgfGHJnHGbP6Rp7yUQ2+1+zvzQko42vtv3PXf1H2eBHtSVHAc9ByfQg==}
 
-  '@medicine-wheel/ui-components@0.34.0':
-    resolution: {integrity: sha512-VlKBj0NRX+lh2E11yRiBSslWfxVKG/+7B1C3uFzuAmzqPEP2HfJCBo7KguidSKj4CSivelyNElIjPtYK22Dzog==}
+  '@medicine-wheel/ui-components@0.34.1':
+    resolution: {integrity: sha512-Q7k2MyDlk03tYpJhy2HuBFBTMwVd37LWfF1i8IfTnLwDAR1F5RBxrY2wfHhJ207h+Qg+v0kGIm3r3PAOeY5FGA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -4395,19 +4395,6 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-primitive@2.2.3':
-    resolution: {integrity: sha512-ZjzQ6DzzYzcdRDYq9IuA5sjee7PN+a0/WvFzfTuhrWk8KVSZzheX+9FKi5gytinF0WDf72LLP5xlyDg6dlduIg==}
-    peerDependencies:
-      '@types/react': '*'
-      '@types/react-dom': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-
   '@radix-ui/react-primitive@2.2.4':
     resolution: {integrity: sha512-Q5UwgP/iJhukWCtm4w2X7TdpecryJe8cEybAFf3bceXZX06sLECO21ekOeZJlFsVEE5lKC3p8av8t/06nH+a8Q==}
     peerDependencies:
@@ -4510,15 +4497,6 @@ packages:
       '@types/react':
         optional: true
       '@types/react-dom':
-        optional: true
-
-  '@radix-ui/react-slot@1.5.3':
-    resolution: {integrity: sha512-PUCzX7PM79VFt+jMLiZGZc6zUYrslrWvUt6aqDZJmH8/5Jlt4rio6ctY7IReD3Uyjn8wW11xorBuwX8bvbxL1Q==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
         optional: true
 
   '@radix-ui/react-slot@1.5.4':
@@ -4682,23 +4660,6 @@ packages:
       '@types/react':
         optional: true
       '@types/react-dom':
-        optional: true
-
-  '@radix-ui/utils@0.0.5':
-    resolution: {integrity: sha512-oWD8ir4kwvjnW3Qk6NJLRSYxnzZeQWuLX1uGu5X3RR3IXMoGIGRipKLoVAXpYE0AGjZIs3rIQI/LTjN+7/ZmeA==}
-    peerDependencies:
-      '@types/react': '*'
-      '@types/react-dom': '*'
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-      react:
-        optional: true
-      react-dom:
         optional: true
 
   '@radix-ui/utils@0.0.6':
@@ -7128,8 +7089,8 @@ packages:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
     hasBin: true
 
-  js-yaml@5.6.0:
-    resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
+  js-yaml@5.6.1:
+    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -8258,8 +8219,8 @@ packages:
       react: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
       react-dom: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
 
-  react-hook-form@7.93.0:
-    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
+  react-hook-form@7.94.0:
+    resolution: {integrity: sha512-ebG11u+E3Lu652Gvm5aoX6UjUnbXttjXfdUWMPYnrw8qzEnYHvicgruSyX0ITOxhKABm6Mzaswbe568ZUzDvEA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@types/react': '*'
@@ -8339,8 +8300,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@4.27.5:
-    resolution: {integrity: sha512-XZ0xHXUgs6DKxnRbcadH5NU8E973mOKn4GK816E3WWRWj3ldKgPJ7cWqhLzuDfVrgsj0lirhkm9S1DrbMk53Lw==}
+  react-resizable-panels@4.27.6:
+    resolution: {integrity: sha512-EDJa5+6wR5PexavRaAfEShP6cJlYLEuWkTQB/Zx/43Z8iRkq7RZFu/qPtgfiewvOGcMTvV/8PFB9AkMQ46e18w==}
     peerDependencies:
       '@types/react': ^18.2.6 || ^19.0.0
       react: ^18.0.0 || ^19.0.0
@@ -10827,9 +10788,9 @@ snapshots:
     dependencies:
       hono: 4.13.17
 
-  '@hookform/resolvers@3.10.0(react-hook-form@7.93.0(@types/react@19.2.17)(react@19.2.8))':
+  '@hookform/resolvers@3.10.0(react-hook-form@7.94.0(@types/react@19.2.17)(react@19.2.8))':
     dependencies:
-      react-hook-form: 7.93.0(@types/react@19.2.17)(react@19.2.8)
+      react-hook-form: 7.94.0(@types/react@19.2.17)(react@19.2.8)
 
   '@humanwhocodes/config-array@0.13.0(supports-color@8.1.1)':
     dependencies:
@@ -11339,37 +11300,37 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@medicine-wheel/app@0.34.0(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.9)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)':
+  '@medicine-wheel/app@0.34.1(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.9)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)':
     dependencies:
-      '@medicine-wheel/ceremonial-diary': 0.34.0
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/community-identity': 0.34.0
-      '@medicine-wheel/community-review': 0.34.0
-      '@medicine-wheel/consent-lifecycle': 0.34.0
-      '@medicine-wheel/creative-orientation': 0.34.0
-      '@medicine-wheel/data-store': 0.34.0
-      '@medicine-wheel/data-store-postgres': 0.34.0
-      '@medicine-wheel/episode-ui': 0.34.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@medicine-wheel/episode-vessel': 0.34.0
-      '@medicine-wheel/events': 0.34.0
-      '@medicine-wheel/fire-keeper': 0.34.0
-      '@medicine-wheel/github-ceremony': 0.34.0
-      '@medicine-wheel/graph-viz': 0.34.0(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@medicine-wheel/honcho': 0.34.0
-      '@medicine-wheel/importance-unit': 0.34.0
-      '@medicine-wheel/mcp': 4.34.0(@cfworker/json-schema@4.1.9)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(zod@3.25.76)
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/narrative-cluster': 0.34.0
-      '@medicine-wheel/narrative-engine': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
-      '@medicine-wheel/perception-layer': 0.34.0
-      '@medicine-wheel/prompt-decomposition': 0.34.0
-      '@medicine-wheel/relational-index': 0.34.0
-      '@medicine-wheel/relational-query': 0.34.0
-      '@medicine-wheel/session-reader': 0.34.0
-      '@medicine-wheel/storage-provider': 0.34.0
-      '@medicine-wheel/transformation-tracker': 0.34.0
-      '@medicine-wheel/ui-components': 0.34.0(react@19.2.8)
+      '@medicine-wheel/ceremonial-diary': 0.34.1
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/community-identity': 0.34.1
+      '@medicine-wheel/community-review': 0.34.1
+      '@medicine-wheel/consent-lifecycle': 0.34.1
+      '@medicine-wheel/creative-orientation': 0.34.1
+      '@medicine-wheel/data-store': 0.34.1
+      '@medicine-wheel/data-store-postgres': 0.34.1
+      '@medicine-wheel/episode-ui': 0.34.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@medicine-wheel/episode-vessel': 0.34.1
+      '@medicine-wheel/events': 0.34.1
+      '@medicine-wheel/fire-keeper': 0.34.1
+      '@medicine-wheel/github-ceremony': 0.34.1
+      '@medicine-wheel/graph-viz': 0.34.1(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@medicine-wheel/honcho': 0.34.1
+      '@medicine-wheel/importance-unit': 0.34.1
+      '@medicine-wheel/mcp': 4.34.1(@cfworker/json-schema@4.1.9)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(zod@3.25.76)
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/narrative-cluster': 0.34.1
+      '@medicine-wheel/narrative-engine': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
+      '@medicine-wheel/perception-layer': 0.34.1
+      '@medicine-wheel/prompt-decomposition': 0.34.1
+      '@medicine-wheel/relational-index': 0.34.1
+      '@medicine-wheel/relational-query': 0.34.1
+      '@medicine-wheel/session-reader': 0.34.1
+      '@medicine-wheel/storage-provider': 0.34.1
+      '@medicine-wheel/transformation-tracker': 0.34.1
+      '@medicine-wheel/ui-components': 0.34.1(react@19.2.8)
       '@neondatabase/serverless': 0.10.4
       '@xyflow/react': 12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       clsx: 2.1.1
@@ -11398,80 +11359,80 @@ snapshots:
       - sass
       - supports-color
 
-  '@medicine-wheel/brainstorming@0.34.0':
+  '@medicine-wheel/brainstorming@0.34.1':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.34.0
+      '@medicine-wheel/creative-orientation': 0.34.1
 
   '@medicine-wheel/brainstorming@0.5.4':
     dependencies:
       '@medicine-wheel/creative-orientation': 0.5.10
 
-  '@medicine-wheel/capabilities@0.34.0':
+  '@medicine-wheel/capabilities@0.34.1':
     dependencies:
-      '@medicine-wheel/infra': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/infra': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/ceremonial-diary@0.34.0':
+  '@medicine-wheel/ceremonial-diary@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
-      '@medicine-wheel/storage-provider': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
+      '@medicine-wheel/storage-provider': 0.34.1
 
-  '@medicine-wheel/ceremony-protocol@0.34.0':
+  '@medicine-wheel/ceremony-protocol@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/client@0.34.0':
+  '@medicine-wheel/client@0.34.1':
     dependencies:
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
-      '@medicine-wheel/storage-provider': 0.34.0
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
+      '@medicine-wheel/storage-provider': 0.34.1
 
-  '@medicine-wheel/community-identity@0.34.0':
+  '@medicine-wheel/community-identity@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/community-review@0.34.0':
+  '@medicine-wheel/community-review@0.34.1':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/consent-lifecycle@0.34.0':
+  '@medicine-wheel/consent-lifecycle@0.34.1':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/creative-orientation@0.34.0': {}
+  '@medicine-wheel/creative-orientation@0.34.1': {}
 
   '@medicine-wheel/creative-orientation@0.5.10': {}
 
-  '@medicine-wheel/creative-problem-solving@0.34.0':
+  '@medicine-wheel/creative-problem-solving@0.34.1':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.34.0
+      '@medicine-wheel/creative-orientation': 0.34.1
 
   '@medicine-wheel/creative-problem-solving@0.5.4':
     dependencies:
       '@medicine-wheel/creative-orientation': 0.5.10
 
-  '@medicine-wheel/data-store-postgres@0.34.0':
+  '@medicine-wheel/data-store-postgres@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       pg: 8.23.0
     transitivePeerDependencies:
       - pg-native
 
-  '@medicine-wheel/data-store@0.34.0':
+  '@medicine-wheel/data-store@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       redis: 4.7.1
 
-  '@medicine-wheel/developer-repository-mapping@0.34.0':
+  '@medicine-wheel/developer-repository-mapping@0.34.1':
     dependencies:
-      '@medicine-wheel/capabilities': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/capabilities': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
   '@medicine-wheel/episode-ui@0.25.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
@@ -11490,7 +11451,7 @@ snapshots:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
-  '@medicine-wheel/episode-ui@0.34.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@medicine-wheel/episode-ui@0.34.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@codemirror/lang-json': 6.0.2
       '@codemirror/lang-markdown': 6.5.2
@@ -11510,72 +11471,72 @@ snapshots:
     dependencies:
       ignore: 7.0.10
 
-  '@medicine-wheel/episode-vessel@0.34.0':
+  '@medicine-wheel/episode-vessel@0.34.1':
     dependencies:
       ignore: 7.0.10
 
-  '@medicine-wheel/events@0.34.0': {}
+  '@medicine-wheel/events@0.34.1': {}
 
-  '@medicine-wheel/fire-keeper@0.34.0':
+  '@medicine-wheel/fire-keeper@0.34.1':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/gap-analysis@0.34.0':
+  '@medicine-wheel/gap-analysis@0.34.1':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.34.0
+      '@medicine-wheel/creative-orientation': 0.34.1
 
-  '@medicine-wheel/github-ceremony@0.34.0':
+  '@medicine-wheel/github-ceremony@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
-      '@medicine-wheel/storage-provider': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
+      '@medicine-wheel/storage-provider': 0.34.1
 
-  '@medicine-wheel/graph-viz@0.34.0(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@medicine-wheel/graph-viz@0.34.1(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     optionalDependencies:
       '@xyflow/react': 12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
-  '@medicine-wheel/honcho@0.34.0':
+  '@medicine-wheel/honcho@0.34.1':
     dependencies:
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/importance-unit@0.34.0':
+  '@medicine-wheel/importance-unit@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/infra@0.34.0':
+  '@medicine-wheel/infra@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/mcp@4.34.0(@cfworker/json-schema@4.1.9)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(zod@3.25.76)':
+  '@medicine-wheel/mcp@4.34.1(@cfworker/json-schema@4.1.9)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/community-identity': 0.34.0
-      '@medicine-wheel/community-review': 0.34.0
-      '@medicine-wheel/consent-lifecycle': 0.34.0
-      '@medicine-wheel/creative-orientation': 0.34.0
-      '@medicine-wheel/events': 0.34.0
-      '@medicine-wheel/fire-keeper': 0.34.0
-      '@medicine-wheel/gap-analysis': 0.34.0
-      '@medicine-wheel/graph-viz': 0.34.0(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@medicine-wheel/honcho': 0.34.0
-      '@medicine-wheel/importance-unit': 0.34.0
-      '@medicine-wheel/infra': 0.34.0
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/narrative-engine': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
-      '@medicine-wheel/prompt-decomposition': 0.34.0
-      '@medicine-wheel/relational-index': 0.34.0
-      '@medicine-wheel/relational-query': 0.34.0
-      '@medicine-wheel/session-reader': 0.34.0
-      '@medicine-wheel/transformation-tracker': 0.34.0
-      '@medicine-wheel/ui-components': 0.34.0(react@19.2.8)
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/community-identity': 0.34.1
+      '@medicine-wheel/community-review': 0.34.1
+      '@medicine-wheel/consent-lifecycle': 0.34.1
+      '@medicine-wheel/creative-orientation': 0.34.1
+      '@medicine-wheel/events': 0.34.1
+      '@medicine-wheel/fire-keeper': 0.34.1
+      '@medicine-wheel/gap-analysis': 0.34.1
+      '@medicine-wheel/graph-viz': 0.34.1(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@medicine-wheel/honcho': 0.34.1
+      '@medicine-wheel/importance-unit': 0.34.1
+      '@medicine-wheel/infra': 0.34.1
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/narrative-engine': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
+      '@medicine-wheel/prompt-decomposition': 0.34.1
+      '@medicine-wheel/relational-index': 0.34.1
+      '@medicine-wheel/relational-query': 0.34.1
+      '@medicine-wheel/session-reader': 0.34.1
+      '@medicine-wheel/transformation-tracker': 0.34.1
+      '@medicine-wheel/ui-components': 0.34.1(react@19.2.8)
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.9)(supports-color@8.1.1)(zod@3.25.76)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -11585,55 +11546,55 @@ snapshots:
       - supports-color
       - zod
 
-  '@medicine-wheel/memory@0.34.0': {}
+  '@medicine-wheel/memory@0.34.1': {}
 
-  '@medicine-wheel/narrative-cluster@0.34.0':
+  '@medicine-wheel/narrative-cluster@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/narrative-engine@0.34.0':
+  '@medicine-wheel/narrative-engine@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/ontology-core@0.34.0':
+  '@medicine-wheel/ontology-core@0.34.1':
     dependencies:
       zod: 3.25.76
 
-  '@medicine-wheel/perception-layer@0.34.0':
+  '@medicine-wheel/perception-layer@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/prompt-decomposition@0.34.0':
+  '@medicine-wheel/prompt-decomposition@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/relational-index@0.34.0':
+  '@medicine-wheel/relational-index@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/relational-query@0.34.0':
+  '@medicine-wheel/relational-query@0.34.1':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
 
-  '@medicine-wheel/session-reader@0.34.0': {}
+  '@medicine-wheel/session-reader@0.34.1': {}
 
-  '@medicine-wheel/storage-provider@0.34.0':
+  '@medicine-wheel/storage-provider@0.34.1':
     dependencies:
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       '@neondatabase/serverless': 0.10.4
       '@upstash/redis': 1.41.1
 
-  '@medicine-wheel/transformation-tracker@0.34.0':
+  '@medicine-wheel/transformation-tracker@0.34.1':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ceremony-protocol': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       zod: 3.25.76
 
-  '@medicine-wheel/ui-components@0.34.0(react@19.2.8)':
+  '@medicine-wheel/ui-components@0.34.1(react@19.2.8)':
     dependencies:
-      '@medicine-wheel/memory': 0.34.0
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/memory': 0.34.1
+      '@medicine-wheel/ontology-core': 0.34.1
       react: 19.2.8
 
   '@mermaid-js/core@13.0.0': {}
@@ -12602,15 +12563,6 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-primitive@2.2.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      '@radix-ui/react-slot': 1.5.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
-    optionalDependencies:
-      '@types/react': 19.2.17
-      '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
   '@radix-ui/react-primitive@2.2.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/react-slot': 1.5.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12736,17 +12688,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
-  '@radix-ui/react-slot@1.5.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      '@radix-ui/react-compose-refs': 1.1.7(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/utils': 0.0.5(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
-    transitivePeerDependencies:
-      - '@types/react-dom'
-      - react-dom
 
   '@radix-ui/react-slot@1.5.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
@@ -12916,13 +12857,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
-
-  '@radix-ui/utils@0.0.5(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    optionalDependencies:
-      '@types/react': 19.2.17
-      '@types/react-dom': 19.2.3(@types/react@19.2.17)
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
 
   '@radix-ui/utils@0.0.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     optionalDependencies:
@@ -14416,7 +14350,7 @@ snapshots:
       '@radix-ui/react-compose-refs': 1.1.7(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-dialog': 1.3.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.7(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-primitive': 2.2.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-primitive': 2.2.4(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     transitivePeerDependencies:
@@ -14432,7 +14366,7 @@ snapshots:
 
   coaia-narrative@0.29.0(coaia-memory@2.3.3):
     dependencies:
-      '@medicine-wheel/ontology-core': 0.34.0
+      '@medicine-wheel/ontology-core': 0.34.1
       '@modelcontextprotocol/sdk': 0.6.1
       coaia-memory: 2.3.3
       dotenv: 15.0.1
@@ -16198,7 +16132,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.6.0:
+  js-yaml@5.6.1:
     dependencies:
       argparse: 3.0.3
 
@@ -17510,7 +17444,7 @@ snapshots:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  react-hook-form@7.93.0(@types/react@19.2.17)(react@19.2.8):
+  react-hook-form@7.94.0(@types/react@19.2.17)(react@19.2.8):
     dependencies:
       react: 19.2.8
     optionalDependencies:
@@ -17588,7 +17522,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  react-resizable-panels@4.27.5(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-resizable-panels@4.27.6(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)

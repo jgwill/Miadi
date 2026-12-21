@@ -33,6 +33,8 @@ To check which host answers a public address, compare build IDs: `cat <checkout>
 
 - HU runs `miadi-tide` in Guillaume's `jgi` account. Measured from Gaia as `mia` with `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes jgi@hu 'hostname -s; id -un; tide doctor --require-daemon'`.
 - The wheel records `jgi@hu` alongside `jgi@gaia` for Guillaume. Gaia's service environment declares `MIADI_TIDE_SSH_ACCOUNTS=jgi@hu`. The cockpit lists and reaches existing sessions according to the person's own, full-trust or witness capability (jgwill/Miadi#1313). The kit describes enrollment in `packages/miadi/deb/README.md` (jgwill/miadi-orchestration-kit#260).
+- Mia's account there is a worker too since 2026-12-21: `tide service install --now` as `mia` on HU, then `tide doctor --require-daemon` answered READY 0.9.135. It had no tmux session that day.
+- **Accounts Gaia only reads** (jgwill/Miadi#1321): `MIADI_TIDE_SSH_OBSERVE=mia@hu mia@eury`. The cockpit lists their sessions to who holds a relation, and refuses every keystroke there, from anyone. Who may type into sessions on eury, Jerry's machine, is Guillaume's to say, so eury stays in this list. `mia@eury` answered READY 0.9.129 with 17 panes on 2026-12-21. `jgi@eury` does not exist: `ssh jgi@eury` is refused and `getent passwd jgi` on eury answers nothing.
 - Ilex's SSH session reported `localhost` and an Android application-account user on 2026-12-18. A stable device-bound account identity is tracked in jgwill/medicine-wheel#208.
 
 ## ilex, eury's repository and gmtermux (2026-12-13)

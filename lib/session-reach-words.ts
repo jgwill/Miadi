@@ -63,15 +63,23 @@ export function showsReach(reach: PaneReach | null | undefined, otherAccount: bo
   return Boolean(reach) && (reach!.capability !== "own" || otherAccount)
 }
 
+/** What an active relation gives on one account (`<user>@<host>`): the grant that names it, else the one over all accounts. */
+export function grantOnAccount<G extends { kind: string; scope: string }>(grants: readonly G[], address: string): G | undefined {
+  return grants.find((g) => g.scope === `account:${address}`) ?? grants.find((g) => g.scope === "all")
+}
+
 /**
- * Who is listed a person's sessions, as one string: each active relation over all their sessions,
+ * Who is listed the sessions of one account, as one string: each active relation that covers it,
  * its holder and what it gives. A start plan shows who that is, and its confirm sends this back, so
  * a start is refused when the answer changed since the plan was shown.
  */
-export function listedToFingerprint(reached: readonly { holder_id: string; state: string; grants: readonly { kind: string; scope: string }[] }[]): string {
+export function listedToFingerprint(reached: readonly { holder_id: string; state: string; grants: readonly { kind: string; scope: string }[] }[], address: string): string {
   return reached
     .filter((r) => r.state === "active")
-    .flatMap((r) => r.grants.filter((g) => g.scope === "all").map((g) => `${r.holder_id}=${g.kind}`))
+    .flatMap((r) => {
+      const grant = grantOnAccount(r.grants, address)
+      return grant ? [`${r.holder_id}=${grant.kind}`] : []
+    })
     .sort()
     .join(",")
 }

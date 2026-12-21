@@ -65,14 +65,17 @@ const fixtureReader = (byAddress) => {
 }
 
 /**
- * A viewer's relations from two tables: a capability over all of a person's sessions, and a
- * capability on one session, keyed by `<user>@<host>/<session>`.
+ * A viewer's relations from three tables: a capability over all of a person's sessions, on one
+ * session, keyed by `<user>@<host>/<session>`, and on one account, keyed by `<user>@<host>`.
  */
-const relationsOf = (wide = {}, one = {}) => async () => ({
-  owners: () => [...new Set([...Object.keys(wide), ...Object.keys(one)])],
+const relationsOf = (wide = {}, one = {}, account = {}) => async () => ({
+  owners: () => [...new Set([...Object.keys(wide), ...Object.keys(one), ...Object.keys(account)])],
   grantFor: (ownerId, key) => {
     const onThis = key ? one[ownerId]?.[key] : undefined
     if (onThis) return { kind: onThis, scope: `session:${key}` }
+    const address = key?.split("/")[0]
+    const onAccount = address ? account[ownerId]?.[address] : undefined
+    if (onAccount) return { kind: onAccount, scope: `account:${address}` }
     return wide[ownerId] ? { kind: wide[ownerId], scope: "all" } : null
   },
   scoped: (ownerId) => Boolean(one[ownerId]),
@@ -268,6 +271,32 @@ test("a grant on one session lists that session alone, and governs it before the
   const ofMia = relationsOf({}, { [MIA]: { "mia@gaia/work": "session_witness" } })
   const factoryOne = await cockpit.mergedListing(OWN, "terminals", sources(AVA, fixtureReader({}), { relations: ofMia }))
   assert.deepEqual(sessions(factoryOne.rows), ["mia@gaia/work", null])
+})
+
+test("a relation that names accounts lists those and no other, on any host, and the others are not read (jgwill/Miadi#1321)", async () => {
+  const reader = fixtureReader({ "guillaume@gaia": [row("guillaume@gaia", "private", "%0")], "jgi@gaia": [row("jgi@gaia", "work", "%0")], "jgi@hu": [row("jgi@hu", "work", "%0")] })
+  // A person with no account anywhere, given witness on three accounts of two people. guillaume@gaia is not one of them.
+  const STSEE = "node:human:test:stsee"
+  const named = { [MIA]: { "mia@gaia": "session_witness" }, [GUILLAUME]: { "jgi@gaia": "session_witness", "jgi@hu": "session_witness", "jgi@eury": "session_witness" } }
+  const viewer = (relations) => ({ ...sources(AVA, reader, { relations }), viewer: { id: STSEE, local_accounts: [] } })
+  const { rows, accounts } = await cockpit.mergedListing(OWN, "terminals", viewer(relationsOf({}, {}, named)))
+  assert.deepEqual(sessions(rows), ["mia@gaia/work", "mia@gaia/t8-other", null, "jgi@gaia/work", "jgi@hu/work"])
+  for (const key of ["mia@gaia/work", "jgi@gaia/work", "jgi@hu/work"]) assert.deepEqual([one(rows, key).reach.capability, one(rows, key).reach.source], ["session_witness", "relation"], key)
+  assert.ok(!rows.some((r) => r.session_name === "private"))
+  assert.ok(!accounts.some((a) => a.address === "guillaume@gaia"), "an account they hold nothing on is not named either")
+  assert.deepEqual(reader.calls, ["terminals jgi@gaia", "terminals jgi@hu"])
+  // What a relation says of an account governs before what it says of all of them.
+  const mixed = await cockpit.mergedListing(OWN, "terminals", viewer(relationsOf({ [GUILLAUME]: "session_witness" }, {}, { [GUILLAUME]: { "jgi@hu": "session_full" } })))
+  assert.deepEqual([one(mixed.rows, "jgi@hu/work").reach.capability, one(mixed.rows, "guillaume@gaia/private").reach.capability], ["session_full", "session_witness"])
+})
+
+test("an account this host observes gives witness at most, to its own holder too (jgwill/Miadi#1321)", async () => {
+  const reader = { ...fixtureReader({ "jgi@hu": [row("jgi@hu", "work", "%0")] }), observeOnly: (account) => account.host === "hu" }
+  const his = await cockpit.mergedListing(OWN, "terminals", sources(GUILLAUME, reader))
+  assert.deepEqual(one(his.rows, "jgi@hu/work").reach, { capability: "session_witness", source: "seat", owner: "Guillaume" })
+  assert.equal(one(his.rows, "mia@gaia/work").reach.capability, "session_full")
+  const mia = await cockpit.mergedListing(OWN, "terminals", sources(MIA, reader))
+  assert.equal(one(mia.rows, "jgi@hu/work").reach.capability, "session_witness")
 })
 
 test("test 4, absence: a row with no account is never shown in another account's cockpit", async () => {

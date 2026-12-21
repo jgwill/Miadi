@@ -111,6 +111,25 @@ gave them full trust. The form and the plan name the account. A witness starts n
 plain shell in another account stays with the own seat (jgwill/Miadi#1301,
 `rispecs/community/11-account-choice-in-team-session-form.spec.md`).
 
+A relation covers every account of the person who gives it, or only the accounts they name, on any
+host (jgwill/Miadi#1321). The card "Sessions and trust" on `/me` gives it, to a person or an agent
+of the wheel, and lists who reads through whom. Full trust needs a holder with an account on this
+host; witness does not. Through the API:
+
+```bash
+curl -X POST "$MIADI_URL_BASE/api/identity/session-reach" -H "Authorization: Bearer $MIADI_PERSON_TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"holder_id":"<person id>","kind":"session_witness","accounts":["jgi@gaia","jgi@hu"],"words":"<your own words>"}'
+```
+
+Said again, the accounts named replace the ones before. An entry that names no account refuses the
+whole statement. The answer's `not_held` lists the accounts that give nothing yet, because the owner
+does not hold them on the wheel.
+
+An account on another host is read over SSH when the service names it. `MIADI_TIDE_SSH_ACCOUNTS`
+lists the accounts the factory reads and steers, `MIADI_TIDE_SSH_OBSERVE` those it reads and never
+types in, whoever asks. An account in both lists is only read.
+
 A session that resolves to nothing for the reader is not listed. On gaia, a person signed in
 as Ava sees Mia's sessions as a witness: Guillaume checked it on 2026-12-03, in Ava's account,
 and could view Mia's terminal but not steer it.

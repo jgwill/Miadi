@@ -32,6 +32,24 @@ test("SSH targets require an exact configured account and verify the remote host
   assert.throws(() => door.sshDoorCommand(remote, door.actArgv("jgi", { verb: "session-new", name: "work" })))
 })
 
+test("an account the factory observes over SSH is read, and nothing is typed in it (jgwill/Miadi#1321)", async () => {
+  const env = { MIADI_TIDE_SSH_ACCOUNTS: "jgi@hu, mia@both", MIADI_TIDE_SSH_OBSERVE: "mia@hu mia@both" }
+  assert.equal(door.sshAccountMode({ user: "jgi", host: "hu" }, env), "steer")
+  assert.equal(door.sshAccountMode({ user: "mia", host: "hu" }, env), "observe")
+  assert.equal(door.sshAccountMode({ user: "mia", host: "both" }, env), "observe", "named in both, the narrower one holds")
+  assert.equal(door.sshAccountMode({ user: "ava", host: "hu" }, env), null)
+  assert.equal(door.sshAccountConfigured({ user: "mia", host: "hu" }, env), true)
+  // The runner itself refuses the act, before any ssh runs.
+  const before = process.env.MIADI_TIDE_SSH_OBSERVE
+  process.env.MIADI_TIDE_SSH_OBSERVE = "mia@observed-host"
+  try {
+    await assert.rejects(door.accountAct({ user: "mia", host: "observed-host" }, { verb: "key", pane: "%1", key: "Enter" }), (err) => err.kind === "refused" && /observes mia@observed-host/.test(err.message))
+  } finally {
+    if (before === undefined) delete process.env.MIADI_TIDE_SSH_OBSERVE
+    else process.env.MIADI_TIDE_SSH_OBSERVE = before
+  }
+})
+
 /** A runner that records each call and answers what it is given. */
 const recorder = (answer = "") => {
   const calls = []

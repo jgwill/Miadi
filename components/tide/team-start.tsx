@@ -61,7 +61,7 @@ import {
 } from "lucide-react"
 import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
-import { listedToFingerprint } from "@/lib/session-reach-words"
+import { grantOnAccount, listedToFingerprint } from "@/lib/session-reach-words"
 import type { StartPlace } from "@/lib/tide-start-places"
 import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, accountWords, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
@@ -606,15 +606,15 @@ function OwnStart({ address, teams, open, onOpen }: { address: string; teams: bo
       }
       setSeen({
         names: body.reached_by
-          .filter((l) => l.state === "active" && l.grants.some((g) => g.scope === "all"))
-          .map((l) => `${l.person.name} (${l.grants.find((g) => g.scope === "all")?.kind === "session_full" ? "full trust" : "witness"})`),
-        fingerprint: listedToFingerprint(body.reached_by.map((l) => ({ holder_id: l.person.id, state: l.state, grants: l.grants }))),
+          .filter((l) => l.state === "active" && grantOnAccount(l.grants, address))
+          .map((l) => `${l.person.name} (${grantOnAccount(l.grants, address)?.kind === "session_full" ? "full trust" : "witness"})`),
+        fingerprint: listedToFingerprint(body.reached_by.map((l) => ({ holder_id: l.person.id, state: l.state, grants: l.grants })), address),
       })
     } catch {
       setSeen(null)
       setUnread(true)
     }
-  }, [])
+  }, [address])
   useEffect(() => {
     if (!open) return
     setSeen(null)

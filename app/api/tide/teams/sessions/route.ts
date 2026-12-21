@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
       // nothing starts: the page shows the new answer and the person confirms that one. An agent
       // starting in its person's account was shown its own listing, not the person's: no check.
       if (typeof expect === "string" && gate.viewer && !gate.agent_of) {
-        const now = listedToFingerprint(await reachedBy(gate.viewer.id))
+        const now = listedToFingerprint(await reachedBy(gate.viewer.id), tideAccountAddress(gate.account))
         if (now !== expect) {
           const reason = "Who may see your sessions changed since this plan was shown."
           return json({ state: "changed", reason, error: reason, listed_to: now }, 409)
