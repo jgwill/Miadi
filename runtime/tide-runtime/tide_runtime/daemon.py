@@ -43,9 +43,11 @@ from tide_runtime import clock
 from tide_runtime.schedule import Schedule
 from tide_runtime import agent_restore
 from tide_runtime import draft_judge
+from tide_runtime import limit_watch
 from tide_runtime import pane_drafts
 from tide_runtime import recovery
 from tide_runtime import shell_line
+from tide_runtime import subscriptions
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
@@ -348,6 +350,25 @@ class NavigatorDaemon:
             await asyncio.sleep(max(interval, 1.0))
 
     # ------------------------------------------------------------------
+    # The account's subscriptions, and the seats the usage limit stopped (jgwill/Miadi#850)
+    # ------------------------------------------------------------------
+
+    async def _run_usage(self, interval: float = 60.0) -> None:
+        """Keep subscriptions.json fresh and enrol the seats that wait for a reset. The first look is one
+        interval after the start, past a boot's restore. A failing look is logged, never fatal."""
+        while True:
+            await asyncio.sleep(interval)
+            try:
+                for session, what in await asyncio.to_thread(limit_watch.look):
+                    self._audit.log_daemon_event("limit." + what, session=session)
+            except Exception as error:
+                self._audit.log_daemon_event("limit.error", error=f"{type(error).__name__}: {error}")
+            try:
+                await asyncio.to_thread(subscriptions.refresh)
+            except Exception as error:
+                self._audit.log_daemon_event("usage.error", error=f"{type(error).__name__}: {error}")
+
+    # ------------------------------------------------------------------
     # Unsent drafts at shell prompts (tide_runtime/pane_drafts.py)
     # ------------------------------------------------------------------
 
@@ -448,11 +469,12 @@ class NavigatorDaemon:
                 schedule_task = asyncio.create_task(self._run_schedule())
                 drafts_task = asyncio.create_task(self._run_drafts())
                 judge_task = asyncio.create_task(self._run_judge())
+                usage_task = asyncio.create_task(self._run_usage())
                 shutdown_task = asyncio.create_task(shutdown_event.wait())
 
                 try:
                     done, _ = await asyncio.wait(
-                        {engine_task, server_task, clock_task, schedule_task, drafts_task, judge_task, shutdown_task},
+                        {engine_task, server_task, clock_task, schedule_task, drafts_task, judge_task, usage_task, shutdown_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
                     # Re-raise unexpected task failures (not triggered by shutdown)
@@ -460,7 +482,7 @@ class NavigatorDaemon:
                         for task in done:
                             task.result()
                 finally:
-                    for task in (engine_task, server_task, clock_task, schedule_task, drafts_task, judge_task, shutdown_task):
+                    for task in (engine_task, server_task, clock_task, schedule_task, drafts_task, judge_task, usage_task, shutdown_task):
                         if not task.done():
                             task.cancel()
                     await asyncio.gather(
@@ -470,6 +492,7 @@ class NavigatorDaemon:
                         schedule_task,
                         drafts_task,
                         judge_task,
+                        usage_task,
                         shutdown_task,
                         return_exceptions=True,
                     )

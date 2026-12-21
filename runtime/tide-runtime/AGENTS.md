@@ -34,6 +34,8 @@ Naming is in flux — use the table below as the source of truth. `tide` is the 
 - `recovery.py` — `tide agents recovery list|open`: the sessions a restore kept down (no message for `--cold-days`, pane note state `parked`) and the exited ones, brought back on demand (jgwill/Miadi#1183)
 - `pane_drafts.py` — `tide drafts`: the unsent line at each shell prompt, kept and typed back after a restore
 - `draft_judge.py` — `tide drafts judge` and `judge-timer`: the factory asks Jev whether now is the moment for a draft flagged judged, runs it at the bar or says why not; the daemon's timer is off until turned on (jgwill/Miadi#1025)
+- `subscriptions.py` — `tide usage`: the Claude Code and Codex subscriptions this account is signed in with, the use of each window and its reset, asked of the programs without a model turn. The daemon looks every quarter hour (jgwill/Miadi#850)
+- `limit_watch.py` — `tide usage continue on|off|status [--session NAME]`: a live seat the usage limit stopped is told once to go on after the reset, when Claude Code did not do it by itself (jgwill/Miadi#850)
 - `clock.py` — the clock of delayed resolution: a delay's event and its circle shortly before its date, run by the daemon (`tide clock list|tick`, config `<state root>/clock.yml`, jgwill/Miadi#824)
 
 ## Build & Install

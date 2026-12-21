@@ -10,6 +10,10 @@ A seat that starts while the account is limited opens ``/rate-limit-options`` by
 want to do? 1. Stop and wait for limit to reset ..."). While that dialog is open nothing can be typed and
 Claude Code's own "continue automatically" does not run. Episode 590's companion, relaunched at 15:42 and
 at 19:12 on 2026-12-06, sat in it until a person came. Esc closes it to an empty prompt.
+
+Claude Code 2.1.353 lets a turn that meets the limit finish on a grace allowance. That turn leaves no error:
+its last line is a notice, "Usage limit reached · set to continue automatically at 2:30pm", and the notice
+"Usage limit reset · Continuing automatically" follows when it goes on (jgwill/Miadi#850).
 """
 from __future__ import annotations
 
@@ -38,8 +42,25 @@ def is_limit(entry: object) -> bool:
             and bool(entry.get("isApiErrorMessage")) and entry.get("error") == "rate_limit")
 
 
+def _notice(entry: object) -> str:
+    """Claude Code's own notice in a transcript, "" for any other entry."""
+    if isinstance(entry, dict) and entry.get("type") == "system" and entry.get("subtype") == "informational":
+        return str(entry.get("content") or "")
+    return ""
+
+
+def is_limit_notice(entry: object) -> bool:
+    return _notice(entry).startswith("Usage limit reached")
+
+
+def _limit_text(entry: dict) -> str:
+    return _notice(entry).replace("set to continue automatically at", "resets") or _text(entry)
+
+
 def _is_reply(entry: dict) -> bool:
-    return entry.get("type") == "assistant" and not entry.get("isApiErrorMessage")
+    """Requests go through: an answer, or the notice that the limit has reset."""
+    return (entry.get("type") == "assistant" and not entry.get("isApiErrorMessage")
+            or _notice(entry).startswith("Usage limit reset"))
 
 
 def _text(entry: dict) -> str:
@@ -79,14 +100,20 @@ def _scan(transcript: Path) -> tuple[tuple[float, float] | None, float]:
     """The transcript's newest limit as (met at, resets at), and the time of its newest reply."""
     limit, reply = None, 0.0
     for entry in _last_entries(transcript, TAIL_BYTES):
-        if limit is None and is_limit(entry):
+        if limit is None and (is_limit(entry) or is_limit_notice(entry)):
             met = _epoch(str(entry.get("timestamp") or ""))
-            limit = (met, resets_at(_text(entry), met))
+            limit = (met, resets_at(_limit_text(entry), met))
         elif not reply and _is_reply(entry):
             reply = _epoch(str(entry.get("timestamp") or ""))
         if limit is not None and reply:
             break
     return limit, reply
+
+
+def stopped(transcript: Path) -> tuple[float, float] | None:
+    """(met at, resets at) of the usage limit that stopped this session, None when it replied since."""
+    limit, reply = _scan(transcript)
+    return limit if limit and limit[0] > reply else None
 
 
 def account_limit(now: float | None = None, projects: Path | None = None) -> float | None:
@@ -119,13 +146,17 @@ def account_limit(now: float | None = None, projects: Path | None = None) -> flo
 
 
 def after(transcript: Path, since: float) -> tuple[str, float]:
-    """What the session recorded after ``since``: "replied" when any reply was recorded, else "limited"
-    (with when that limit resets) when its newest answer was the usage limit, "error" for another API error,
-    and "nothing" when no answer was recorded."""
+    """What the session recorded after ``since``: "limited" (with when that limit resets) when the newest
+    thing recorded is the notice that the limit stopped its turn, "replied" when any reply was recorded,
+    else "limited" when its newest answer was the usage limit, "error" for another API error, and "nothing"
+    when no answer was recorded."""
     state, reset = "nothing", 0.0
     for entry in _last_entries(transcript, TAIL_BYTES):
         if _epoch(str(entry.get("timestamp") or "")) < since:
             continue
+        if state == "nothing" and is_limit_notice(entry):
+            met = _epoch(str(entry.get("timestamp") or ""))
+            return "limited", resets_at(_limit_text(entry), met)
         if _is_reply(entry):
             return "replied", 0.0
         if state == "nothing" and is_limit(entry):
