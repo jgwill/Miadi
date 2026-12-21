@@ -9,6 +9,7 @@ from datetime import datetime
 
 import click
 
+from . import session_message
 from .schedule import Schedule, due_time
 from .scheduled_prompt import bind, prompt_text
 
@@ -48,12 +49,21 @@ def schedule():
 @click.option("--after-limit", is_flag=True,
               help="When the seat shows Claude Code's usage-limit dialog, wait until the limit has reset, "
                    "close the dialog (Esc), then deliver.")
+@click.option("--from", "sent_by", hidden=True, help="The sending session, as JSON. Set by `tide message`.")
+@click.option("--quiet", is_flag=True, hidden=True, help="A message that wakes no idle seat.")
 @checked
-def add(session, pane, at, file, after_limit):
-    """Authorize the saved prompt for unattended delivery."""
+def add(session, pane, at, file, after_limit, sent_by, quiet):
+    """Authorize the saved prompt for unattended delivery.
+
+    It is typed as saved, and the agent reads it as a prompt. To write to another agent's session as this
+    session, use `tide message`: it reaches a busy session in the same turn, and says who wrote it."""
     due = due_time(at)
     target = bind(session, pane)
     queue = Schedule()
+    if sent_by:
+        payload = session_message.new_payload(target, file.read(), session_message.check_sender(json.loads(sent_by)), quiet)
+        click.echo(f"{queue.add(session_message.KIND, payload, due)}  {session}  {local_time(due)}  worker: {worker_status(queue)}")
+        return
     payload = {"target": target, "text": prompt_text(file.read())}
     if after_limit:
         payload["after_limit"] = True
@@ -115,6 +125,37 @@ def cancel(job):
 def delete(job):
     status = Schedule().change(job, "delete")
     click.echo(f"Deleted {job} (previous state: {status})")
+
+
+@click.command()
+@click.argument("to")
+@click.option("--file", type=click.File("r", encoding="utf-8"), default="-", show_default=True)
+@click.option("--pane", help="Pane ID when the named session has several agents.")
+@click.option("--at", help="Later, in the host's timezone. Now when absent.")
+@click.option("--wait", type=click.IntRange(0, 600), default=30, show_default=True,
+              help="Seconds to wait for the session to read it, before answering why it still waits.")
+@checked
+def message(to, file, pane, at, wait):
+    """Send a message from this agent's session to another agent's session on this host.
+
+    TO is miadi-tmux://<account>@<host>:<tmux session>, or a tmux session of this account. The other agent
+    reads it at its next step, even in the middle of a turn, as a message from this session and not from a
+    person. When it still waits after three minutes, this session is told why, and told again once it is read.
+    Follow it with `tide schedule show <job>` in the account that runs TO."""
+    who = session_message.sender()
+    user, session = session_message.parse_address(to)
+    text = prompt_text(file.read())
+    if at:
+        due_time(at)
+    job = session_message.saved(user, session, text, who, pane=pane, at=at)
+    until = time.time() + (0 if at else wait)
+    while True:
+        item = json.loads(session_message.run_in(user, ["schedule", "show", job]))
+        if at or item["status"] not in ("pending", "handed", "dispatching", "submitted") or time.time() >= until:
+            break
+        time.sleep(2)
+    state = "saved for " + item["local_due"] if at else item["reason"] or item["status"]
+    click.echo(f"{job}  {session_message.address(session, user)}  {state}")
 
 
 def doctor_schedule(report):

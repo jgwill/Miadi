@@ -15,7 +15,6 @@ When a person pressed Esc there, the words are gone, and the seat is withdrawn: 
 from __future__ import annotations
 
 import json
-import re
 import time
 from pathlib import Path
 from typing import Callable
@@ -25,12 +24,11 @@ from .codex_rollout import codex_rollout_path
 from .paths import get_config_dir
 from .schedule import Schedule
 from .scheduled_prompt import Recipient, recipients
+from .usage_limit import transcript_of, waits_to_continue
 
 CONTINUE = ("The usage limit that stopped you has reset. Continue the task you were working on, "
             "and do not repeat what is already done.")
 EXPIRES_AFTER = 12 * 3600.0
-_RULE = re.compile(r"[─━]{10,}")
-_CONTINUING = re.compile(r"\bcontinuing (?:automatically|shortly)\b", re.I)
 
 
 def settings_path() -> Path:
@@ -57,23 +55,6 @@ def switch(on: bool, session: str | None = None, path: Path | None = None) -> di
     return settings
 
 
-def waits_to_continue(pane: str, text: str) -> bool | None:
-    """True when the pane says the seat goes on at the reset, False when it shows its foot without saying so,
-    None when the foot is out of sight (a pane as small as a phone cuts it)."""
-    if usage_limit.limit_dialog(pane, text):
-        return True
-    lines = [line for line in text.splitlines() if line.strip()]
-    rules = [index for index, line in enumerate(lines) if _RULE.search(line)]
-    foot = lines[rules[-1] + 1:] if len(rules) >= 2 else []
-    if not foot:
-        return None
-    return any(_CONTINUING.search(line) for line in foot)
-
-
-def _transcript(session_id: str, projects: Path) -> Path | None:
-    return max(projects.glob(f"*/{session_id}.jsonl"), key=lambda path: path.stat().st_mtime, default=None)
-
-
 def look(queue: Schedule | None = None, now: float | None = None, *, settings: dict | None = None,
          seats: Callable[[], list[Recipient]] = recipients, projects: Path | None = None,
          rollout: Callable[[str], Path | None] = codex_rollout_path,
@@ -97,7 +78,7 @@ def look(queue: Schedule | None = None, now: float | None = None, *, settings: d
                 queue.change(job["id"], "cancel")
                 done.append((seat.session, "withdrawn"))
             continue
-        path = _transcript(seat.session_id, projects) if seat.agent == "claude" else rollout(seat.session_id)
+        path = transcript_of(seat.session_id, projects) if seat.agent == "claude" else rollout(seat.session_id)
         limit = usage_limit.stopped(path) if path and path.stat().st_mtime > now - 8 * 86400 else None
         if limit is None or limit[1] <= now:
             continue  # it goes on, or the reset has passed: an enrolled job decides by itself

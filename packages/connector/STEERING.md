@@ -30,11 +30,11 @@ A pane echo, a spinner, an inbox file and a hook's stdout prove none of the midd
 
 ## The inbox
 
-`<factory>/steering/<session_id>/`, owned by one Unix account, mode 0700.
+`<root>/<session_id>/`, owned by one Unix account, mode 0700. `<root>` is `<factory>/steering` for the account that owns the factory folder, and `~/.miadi/steering` for every other account, so each local account's sessions have one (jgwill/Miadi#942). `MIADI_STEERING_DIR` names another.
 
 | path | written by | meaning |
 |---|---|---|
-| `adapter.json` | adapter, at session start | this session loaded its adapter: `protocol`, `contract`, `provider`, `adapter`, `adapter_version`, `session_id`, `transcript_path`, `pid`, `pane`, `tmux_socket`, `guarantee` |
+| `adapter.json` | adapter, at session start, or at the next prompt of a session that started before its adapter | this session loaded its adapter: `protocol`, `contract`, `accepts`, `provider`, `adapter`, `adapter_version`, `session_id`, `transcript_path`, `pid`, `pane`, `tmux_socket`, `guarantee` |
 | `pending/<order>-<steer>.json` | connector, by one rename after fsync | the envelope: `protocol`, `steer`, `grant`, `session_id`, `provider`, `instruction`, `instruction_sha256`, `from`, `queued_at`, `expires_at`, `decided`, `transcript_path`, `transcript_offset` |
 | `claimed/` | adapter, by one rename | taken for delivery, exactly once, never replayed |
 | `expired/`, `withdrawn/`, `rejected/` | adapter or connector | never shown to the model, each with its receipt |
@@ -89,6 +89,10 @@ Run the connector version before this one, and restart `miadi-connector`. A stee
 ## Related
 
 `jgwill/Miadi` is a private repository. jgwill/Miadi#942 holds the evidence for this contract, its production baseline included. jgwill/Miadi#930 holds the correction it was built from: the runtime owns delivery to the model. jgwill/Miadi#926 is why Codex is never a default.
+
+## A message from another agent's session (jgwill/Miadi#942)
+
+`tide message` writes the same envelope, with `from.kind` `agent` and the sender's `address`, `account`, `session`, `pane` and `session_id`. Its `steer` and `grant` are both `session_message:<tide job>`. The adapter presents it as a colleague's message, never a person's correction: it carries no permissions and asks no `steer … received`. Tide's own line about a message it carries has `from.kind` `tide`. Tide puts an envelope only where `adapter.json` has `message` in `accepts`, and writes `woken/<name>` first, so the factory runner leaves the wake to tide. The job ends `read` on the adapter's `emitted` receipt.
 
 ## A person's standing permission (jgwill/Miadi#1306)
 

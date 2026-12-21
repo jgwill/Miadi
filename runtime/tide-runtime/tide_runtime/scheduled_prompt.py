@@ -15,6 +15,7 @@ from .agent_restore import current_panes, tmux_server
 from .pane_agents import bindings_path, load_bindings, PaneAgentResolver, sessiondata_root
 from .pane_drafts import read_agent_box
 from . import subscriptions, usage_limit
+from .codex_rollout import codex_rollout_path
 
 GUARD = Path(__file__).with_name("pane-write-guard.sh")
 
@@ -114,6 +115,23 @@ def through_limit_dialog(pane):
     return "" if usage_limit.close_dialog(pane) else "the usage-limit dialog did not close"
 
 
+def limit_wait(recipient, now=None):
+    """Why a seat the usage limit stopped takes no prompt yet, or ''. A prompt typed there meets the limit
+    again, and Claude Code's "Continuing automatically at" is the seat's own next step (jgwill/Miadi#942)."""
+    now = time.time() if now is None else now
+    path = (usage_limit.transcript_of(recipient.session_id) if recipient.agent == "claude"
+            else codex_rollout_path(recipient.session_id) if recipient.agent == "codex" else None)
+    limit = usage_limit.stopped(path) if path else None
+    if limit is None or limit[1] + CONTINUE_GRACE_SECONDS <= now:
+        return ""
+    waits = recipient.agent != "claude" or usage_limit.waits_to_continue(recipient.pane, usage_limit.pane_text(recipient.pane))
+    if waits is False:
+        return ""  # a person pressed Esc there, or signed in with another subscription: they decided
+    if limit[1] > now:
+        return f"waiting for the usage limit to reset at {usage_limit.clock(limit[1])}"
+    return "the limit has reset; leaving Claude Code its own continue first" if recipient.agent == "claude" else ""
+
+
 def prepare(payload):
     recipient = _recipient(payload["target"])
     if recipient is None:
@@ -122,7 +140,7 @@ def prepare(payload):
         waiting = through_limit_dialog(recipient.pane)
         if waiting:
             return None, waiting
-    waiting = _ready(recipient.pane)
+    waiting = limit_wait(recipient) or _ready(recipient.pane)
     return (None, waiting) if waiting else (recipient.pane, "")
 
 
@@ -205,6 +223,15 @@ def cursor(payload):
     return None
 
 
+# Claude Code records a paste of several lines inside this element (2.1.353).
+_PASTED = re.compile(r"</?pasted_content\b[^>]*>")
+
+
+def same_prompt(recorded, text):
+    """The words tide typed, whatever the agent did to the line breaks around them."""
+    return isinstance(recorded, str) and _PASTED.sub(" ", recorded).split() == text.split()
+
+
 def received(payload, start):
     path = capture_path(payload)
     if not path or start is None:
@@ -219,7 +246,7 @@ def received(payload, start):
                     event = json.loads(line)
                 except (ValueError, UnicodeError):
                     continue
-                if isinstance(event, dict) and event.get("prompt") == payload["text"]:
+                if isinstance(event, dict) and same_prompt(event.get("prompt"), payload["text"]):
                     return True
     except FileNotFoundError:
         pass
@@ -232,5 +259,5 @@ def send_continue(pane, payload):
 
 def continue_text(briefing: str) -> str:
     """The one line a seat stopped by the usage limit after the restore is told: its briefing, on one line
-    (a pasted line break arrives as pasted content, which ``received`` never matches)."""
+    (a pasted line break arrives as pasted content, which a model reads as someone else's words)."""
     return ("The usage limit stopped you after the restart and has reset now. " + " ".join(briefing.split()))

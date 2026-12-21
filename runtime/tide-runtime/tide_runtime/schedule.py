@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Any
 
-from . import scheduled_prompt
+from . import scheduled_prompt, session_message
 from .paths import get_config_dir
 
 
@@ -32,7 +32,14 @@ ACTIONS: dict[str, Action] = {
     # usage limit stopped that seat after the restore, and ends "settled" otherwise.
     "continue_after_limit": Action(scheduled_prompt.prepare_continue, scheduled_prompt.send_continue,
                                    scheduled_prompt.cursor, scheduled_prompt.received),
+    # `tide message` (jgwill/Miadi#942): the recipient's inbox takes it, and these type it where there is none.
+    session_message.KIND: Action(
+        scheduled_prompt.prepare,
+        lambda pane, payload: scheduled_prompt.send(pane, session_message.typed(payload)),
+        scheduled_prompt.cursor,
+        lambda payload, start: scheduled_prompt.received(session_message.typed(payload), start)),
 }
+OPEN = ("pending", "handed", "dispatching", "uncertain")
 
 
 def due_time(text: str) -> float:
@@ -74,7 +81,7 @@ class Schedule:
         return job
 
     def list(self, all_jobs=False):
-        where = "" if all_jobs else "WHERE status IN ('pending','dispatching','uncertain')"
+        where = "" if all_jobs else f"WHERE status IN {OPEN}"
         with self.transaction() as db:
             return [self.decode(r) for r in db.execute(f"SELECT * FROM jobs {where} ORDER BY due,id")]
 
@@ -99,10 +106,13 @@ class Schedule:
                 raise ValueError("Unknown schedule ID")
             if revision is not None and row["revision"] != revision:
                 raise ValueError("Schedule changed during edit")
+            handed = row["status"] == "handed" and operation in ("cancel", "delete")
+            if handed and not session_message.withdraw(job, json.loads(row["payload"])):
+                raise ValueError("The session has already taken this message")
             if operation == "delete" and row["status"] != "dispatching":
                 db.execute("DELETE FROM jobs WHERE id=?", (job,))
                 return row["status"]
-            if operation not in ("edit", "cancel") or row["status"] != "pending":
+            if operation not in ("edit", "cancel") or row["status"] != "pending" and not handed:
                 raise ValueError(f"Cannot {operation} a {row['status']} instruction")
             history = json.loads(row["history"]) + [[time.time(), operation]]
             db.execute("""UPDATE jobs SET payload=?, due=?, revision=revision+1, reason='',
@@ -119,6 +129,14 @@ class Schedule:
                 (status, reason, json.dumps(cursor), json.dumps(history), row["id"],
                  row["revision"], row["status"])).rowcount == 1
 
+    def note(self, job, text):
+        """One line in the job's history. Its status and reason stay."""
+        with self.transaction() as db:
+            row = db.execute("SELECT history FROM jobs WHERE id=?", (job,)).fetchone()
+            if row:
+                db.execute("UPDATE jobs SET history=? WHERE id=?",
+                           (json.dumps(json.loads(row["history"]) + [[time.time(), text]]), job))
+
     def tick(self):
         # A process death releases flock. A committed dispatching marker precedes
         # terminal I/O, so recovery can never type twice after an ambiguous exit.
@@ -129,7 +147,7 @@ class Schedule:
                 return
             with self.transaction() as db:
                 rows = db.execute("""SELECT * FROM jobs WHERE
-                    (status='pending' AND due<=?) OR status IN ('submitted','dispatching')
+                    (status='pending' AND due<=?) OR status IN ('handed','submitted','dispatching')
                     ORDER BY due,id""", (time.time(),)).fetchall()
             for raw in rows:
                 row = self.decode(raw)
@@ -139,13 +157,39 @@ class Schedule:
                     current = self.show(row["id"])
                     if current["status"] == "dispatching":
                         self.transition(current, "uncertain", type(exc).__name__, current["cursor"])
-                    elif current["status"] == "pending" and row["reason"] != type(exc).__name__:
-                        self.transition(row, "pending", type(exc).__name__)
+                    elif current["status"] in ("pending", "handed") and current["reason"] != type(exc).__name__:
+                        self.transition(current, current["status"], type(exc).__name__, current["cursor"])
+                if row["kind"] == session_message.KIND:
+                    self.tell_sender(row["id"])
             (self.directory / "heartbeat").touch()
+
+    def tell_sender(self, job):
+        try:
+            current = self.show(job)
+        except ValueError:
+            return  # deleted meanwhile
+        line = session_message.tell(current)
+        if line:
+            self.note(job, line)
 
     def dispatch(self, row):
         action = ACTIONS[row["kind"]]
         payload = row["payload"]
+        if row["status"] == "handed":
+            status, reason, cursor = session_message.follow(row)
+            if (status, reason, cursor or None) != ("handed", row["reason"], row["cursor"] or None):
+                self.transition(row, status, reason, cursor)
+            return
+        if row["kind"] == session_message.KIND and row["status"] == "pending":
+            where = session_message.hand(row["id"], payload)
+            if where:
+                # Cancelled in this instant: the envelope goes back too.
+                if not self.transition(row, "handed", where):
+                    session_message.withdraw(row["id"], payload)
+                return
+            if payload.get("quiet"):
+                self.transition(row, "settled", "its session has no inbox, and this line wakes nobody")
+                return
         if row["status"] == "dispatching":
             self.transition(row, "uncertain", "worker interrupted during submission", row["cursor"])
         elif row["status"] == "submitted":

@@ -202,6 +202,28 @@ def limit_dialog(pane: str, text: str | None = None) -> bool:
     return any(_OPTION.match(line) for line in foot) and any(_CONFIRM.lower() in line.lower() for line in foot)
 
 
+_RULE = re.compile(r"[─━]{10,}")
+_CONTINUING = re.compile(r"\bcontinuing (?:automatically|shortly)\b", re.I)
+
+
+def waits_to_continue(pane: str, text: str) -> bool | None:
+    """True when the pane says the seat goes on at the reset, False when it shows its foot without saying so,
+    None when the foot is out of sight (a pane as small as a phone cuts it)."""
+    if limit_dialog(pane, text):
+        return True
+    lines = [line for line in text.splitlines() if line.strip()]
+    rules = [index for index, line in enumerate(lines) if _RULE.search(line)]
+    foot = lines[rules[-1] + 1:] if len(rules) >= 2 else []
+    if not foot:
+        return None
+    return any(_CONTINUING.search(line) for line in foot)
+
+
+def transcript_of(session_id: str, projects: Path | None = None) -> Path | None:
+    projects = projects or Path.home() / ".claude" / "projects"
+    return max(projects.glob(f"*/{session_id}.jsonl"), key=lambda path: path.stat().st_mtime, default=None)
+
+
 def close_dialog(pane: str, wait: float = 3.0) -> bool:
     """Esc on the dialog; True once the pane shows an empty prompt instead."""
     subprocess.run(["tmux", "send-keys", "-t", pane, "Escape"], check=True, timeout=5)
