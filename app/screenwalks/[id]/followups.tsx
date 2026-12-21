@@ -89,7 +89,7 @@ function GroupGlyph({ group, empty = false }: { group: string; empty?: boolean }
   if (group === "in-hand") return <CircleUser {...props} color={empty ? PALETTE.faint : PALETTE.textDim} />
   // The south ink only where something is blocked: an empty group stays faint.
   if (group === "blocked") return <CircleAlert {...props} color={empty ? PALETTE.faint : SOUTH_INK} />
-  if (group === "done") return <CircleCheck {...props} color={PALETTE.textDim} />
+  if (group === "done") return <CircleCheck {...props} color={empty ? PALETTE.faint : PALETTE.textDim} />
   return <Ban {...props} color={PALETTE.faint} />
 }
 
@@ -211,7 +211,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity }: { found: Fo
         .filter((g) => g.items.length > 0)
         .map((g) => (
           <div key={g.key} style={{ marginBottom: 12 }}>
-            <h3 style={{ alignItems: "center", color: g.key === "blocked" ? SOUTH_INK : PALETTE.text, display: "flex", fontSize: 14, fontWeight: 650, gap: 6, margin: "14px 0 6px" }}>
+            <h3 style={{ alignItems: "center", color: PALETTE.text, display: "flex", fontSize: 14, fontWeight: 650, gap: 6, margin: "14px 0 6px" }}>
               <GroupGlyph group={g.key} />
               {g.label}
             </h3>

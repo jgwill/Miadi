@@ -7,7 +7,7 @@
 // registration or a log that moved meanwhile is refused. jgwill/Miadi#1323, over the lifecycle of jgwill/Miadi#1241.
 import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
-import { BookMarked, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, Info, ListPlus, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react"
+import { BookMarked, ChevronDown, ChevronUp, Circle, CircleDashed, Info, ListPlus, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { useChronicleWords } from "./landing"
 
@@ -87,17 +87,18 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
     }
     setBusy(false)
     setBornNote(`Born ${born.length}: ${born.join(", ")}.`)
-    if (notLanded.length) setOwed(`Born, and not yet landed in the chronicle: ${notLanded.join("; ")}.`)
-    else setOpen(false)
+    if (notLanded.length) setOwed(`Not yet landed in the chronicle: ${notLanded.join("; ")}.`)
+    setOpen(false)
     router.refresh()
   }
 
-  if (!total) {
-    // After the birth the row has nothing left to offer: what was born is said in its place, and announced.
+  if (!total || bornNote) {
+    // After the birth the row has nothing left to offer: what was born is said in its place at once, before the
+    // page's refresh brings the rows, and announced.
     return (
-      <p role="status" aria-live="polite" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
-        {owed ? <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 1 }} /> : <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 1 }} />}
-        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{owed ?? bornNote}</span>
+      <p role="status" aria-live="polite" style={{ alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, margin: "0 0 10px" }}>
+        {owed ? <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} /> : <ListPlus aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 2 }} />}
+        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{owed ? `${bornNote ?? ""} ${owed}` : bornNote}</span>
       </p>
     )
   }
