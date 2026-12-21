@@ -14,7 +14,7 @@ from pathlib import Path
 from .agent_restore import current_panes, tmux_server
 from .pane_agents import bindings_path, load_bindings, PaneAgentResolver, sessiondata_root
 from .pane_drafts import read_agent_box
-from . import usage_limit
+from . import subscriptions, usage_limit
 
 GUARD = Path(__file__).with_name("pane-write-guard.sh")
 
@@ -146,14 +146,17 @@ def prepare_continue(payload, now=None):
         raise Settled("the seat replied after the restore")
     if state == "error":
         raise Settled("the seat's answer after the restore was an API error other than the usage limit")
-    until = usage_limit.account_limit(now)
+    if recipient.agent == "claude":
+        until = usage_limit.account_limit(now)
+    else:
+        until = reset if reset > now else subscriptions.spent_until(recipient.agent, now)
     if until:
         return None, f"waiting for the usage limit to reset at {usage_limit.clock(until)}"
     if usage_limit.limit_dialog(recipient.pane):
         if not usage_limit.close_dialog(recipient.pane):
             return None, "the usage-limit dialog did not close"
         return None, "usage-limit dialog closed; the seat is told at the next pass if it stays idle"
-    if state == "limited" and now < reset + CONTINUE_GRACE_SECONDS:
+    if recipient.agent == "claude" and state == "limited" and now < reset + CONTINUE_GRACE_SECONDS:
         return None, "the limit has reset; leaving Claude Code its own continue first"
     if state == "nothing" and now < payload["since"] + SILENT_SECONDS:
         return None, "waiting for the seat's first answer after the restore"

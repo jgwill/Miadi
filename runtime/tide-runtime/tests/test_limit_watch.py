@@ -84,7 +84,7 @@ def test_a_waiting_seat_is_enrolled_once_and_withdrawn_when_a_person_stops_it(wo
 def test_a_seat_a_person_stopped_or_that_replied_or_is_past_its_reset_is_left(world):
     write, queue, look, _ = world
     assert look(STOPPED) == [] and look(SMALL) == []
-    assert look(WAITING, agent="codex") == []
+    assert look(WAITING, agent="pi") == []
     assert look(WAITING, now=AT + 1) == []
     write(REPLY, NOTICE, RESET)
     assert look(WAITING) == []
@@ -110,6 +110,46 @@ def test_a_restores_own_watch_on_the_seat_is_not_doubled_nor_withdrawn(world):
     queue.add("continue_after_limit", {"target": {"session": "mia", "agent": "claude", "session_id": "sid"}}, AT)
     assert look(WAITING) == [] and look(STOPPED) == []
     assert len(queue.list()) == 1
+
+
+# Codex on gaia, 2026-09-06, as its rollout records it.
+CODEX_REPLY = {"type": "response_item", "timestamp": "2026-12-21T18:08:14Z", "payload": {"type": "message", "role": "assistant", "content": []}}
+CODEX_LIMIT = {"type": "event_msg", "timestamp": "2026-12-21T18:09:22Z", "payload": {"type": "task_complete", "last_agent_message": None, "error": {
+    "message": "You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) or try again at Dec 21st, 2026 2:30 PM.",
+    "codex_error_info": "usage_limit_exceeded"}}}
+
+
+def test_a_codex_seat_is_told_to_go_on_when_its_own_limit_resets(world, monkeypatch):
+    from tide_runtime import scheduled_prompt, subscriptions
+    write, queue, _, path = world
+    write(CODEX_REPLY, CODEX_LIMIT)
+    seat = Recipient("orpheus", "codex", "sid", "%7")
+    look = lambda now=NOW: limit_watch.look(queue, now, settings={"on": True, "off": []}, seats=lambda: [seat],
+                                            rollout=lambda session_id: path, pane_text=lambda pane: "")
+    assert look() == [("orpheus", "watched")] and look() == []
+    payload = queue.list()[0]["payload"]
+    monkeypatch.setattr(scheduled_prompt, "_recipient", lambda target: seat)
+    monkeypatch.setattr(scheduled_prompt, "_ready", lambda pane: "")
+    monkeypatch.setattr(usage_limit, "limit_dialog", lambda pane: False)
+    # Claude Code's limit on the same account says nothing of Codex.
+    monkeypatch.setattr(usage_limit, "account_limit", lambda now: now + 9999)
+    stored = {"subscriptions": []}
+    monkeypatch.setattr(subscriptions, "load", lambda path=None: stored)
+    assert scheduled_prompt.prepare_continue(payload, NOW)[0] is None
+    assert scheduled_prompt.prepare_continue(payload, AT + 5) == ("%7", "")
+    stored["subscriptions"] = [{"program": "codex", "windows": [{"used_percent": 100, "resets_at": "2026-12-22T19:30:00+00:00"}]}]
+    assert scheduled_prompt.prepare_continue(payload, AT + 5)[0] is None  # its week is all used too
+    write(CODEX_REPLY, CODEX_LIMIT, {**CODEX_REPLY, "timestamp": "2026-12-21T19:31:00Z"})
+    with pytest.raises(scheduled_prompt.Settled):
+        scheduled_prompt.prepare_continue(payload, AT + 90)
+
+
+def test_codex_words_give_the_reset_on_the_same_day_or_on_a_date():
+    def reset(words):
+        entry = {**CODEX_LIMIT, "payload": {**CODEX_LIMIT["payload"], "error": {"codex_error_info": "usage_limit_exceeded", "message": words}}}
+        return usage_limit.resets_at(usage_limit._limit_text(entry), NOW)
+    assert reset("You've hit your usage limit or try again at 2:30 PM.") == AT
+    assert reset("You've hit your usage limit or try again at Dec 26th, 2026 5:34 PM.") == epoch("2026-12-26T22:34:00Z")
 
 
 def test_the_guard_holds_a_pane_too_small_to_show_its_box():

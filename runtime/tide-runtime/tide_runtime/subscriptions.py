@@ -231,6 +231,14 @@ def look_is_due(stored: dict | None, now: float) -> bool:
     return any(looked < reset + AFTER_RESET <= now for reset in resets)
 
 
+def spent_until(program: str, now: float, stored: dict | None = None) -> float | None:
+    """Until when a window of this program is all used, as last read, None when none is."""
+    items = (stored or load() or {}).get("subscriptions", [])
+    resets = [_epoch(window.get("resets_at")) for item in items if item.get("program") == program
+              for window in item.get("windows") or [] if window.get("used_percent", 0) >= 100]
+    return max((reset for reset in resets if reset > now), default=None)
+
+
 def refresh(force: bool = False, now: float | None = None) -> dict:
     """The stored answer, looked up again when it is due or ``force``."""
     now = time.time() if now is None else now

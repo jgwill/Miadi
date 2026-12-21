@@ -14,6 +14,9 @@ at 19:12 on 2026-12-06, sat in it until a person came. Esc closes it to an empty
 Claude Code 2.1.353 lets a turn that meets the limit finish on a grace allowance. That turn leaves no error:
 its last line is a notice, "Usage limit reached · set to continue automatically at 2:30pm", and the notice
 "Usage limit reset · Continuing automatically" follows when it goes on (jgwill/Miadi#850).
+
+Codex ends a turn that meets its limit with ``codex_error_info: "usage_limit_exceeded"`` and "try again at
+7:00 AM" in its rollout, and never goes on by itself. The same readers take both records.
 """
 from __future__ import annotations
 
@@ -37,7 +40,17 @@ _CONFIRM = "Esc to cancel"
 _cache: dict[str, tuple[float, tuple[tuple[float, float] | None, float]]] = {}
 
 
+def _codex_error(entry: object) -> dict:
+    """The error a Codex turn ended with, {} for any other entry."""
+    payload = entry.get("payload") if isinstance(entry, dict) and entry.get("type") == "event_msg" else None
+    if not isinstance(payload, dict) or payload.get("type") != "task_complete":
+        return {}
+    return payload.get("error") if isinstance(payload.get("error"), dict) else {}
+
+
 def is_limit(entry: object) -> bool:
+    if _codex_error(entry).get("codex_error_info") == "usage_limit_exceeded":
+        return True
     return (isinstance(entry, dict) and entry.get("type") == "assistant"
             and bool(entry.get("isApiErrorMessage")) and entry.get("error") == "rate_limit")
 
@@ -59,11 +72,19 @@ def _limit_text(entry: dict) -> str:
 
 def _is_reply(entry: dict) -> bool:
     """Requests go through: an answer, or the notice that the limit has reset."""
+    payload = entry.get("payload") if entry.get("type") == "response_item" else None
+    if isinstance(payload, dict):
+        return payload.get("type") == "message" and payload.get("role") == "assistant"
     return (entry.get("type") == "assistant" and not entry.get("isApiErrorMessage")
             or _notice(entry).startswith("Usage limit reset"))
 
 
 def _text(entry: dict) -> str:
+    if _codex_error(entry):
+        # "try again at Sep 6th, 2026 2:01 AM", or "try again at 7:00 AM" on the same day.
+        return re.sub(r"try again at (?:([A-Z][a-z]{2}) (\d{1,2})(?:st|nd|rd|th), \d{4} )?",
+                      lambda found: "resets " + (f"{found[1]} {found[2]}, " if found[1] else ""),
+                      str(_codex_error(entry).get("message") or ""))
     content = (entry.get("message") or {}).get("content")
     if isinstance(content, str):
         return content
@@ -162,7 +183,7 @@ def after(transcript: Path, since: float) -> tuple[str, float]:
         if state == "nothing" and is_limit(entry):
             met = _epoch(str(entry.get("timestamp") or ""))
             state, reset = "limited", resets_at(_text(entry), met)
-        elif state == "nothing" and entry.get("type") == "assistant" and entry.get("isApiErrorMessage"):
+        elif state == "nothing" and (_codex_error(entry) or entry.get("type") == "assistant" and entry.get("isApiErrorMessage")):
             state = "error"
     return state, reset
 
