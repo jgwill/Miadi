@@ -87,10 +87,10 @@ function Account({ address, owner, own }: { address: string; owner?: string; own
   return (
     <span className="inline-flex items-start gap-1.5 text-xs leading-5">
       <Server aria-hidden size={15} strokeWidth={1.9} className="mt-0.5 shrink-0 text-muted-foreground" style={ICON} />
-      {/* The address stays whole: when the holder does not fit beside it, the holder goes under it. */}
-      <span className="flex min-w-0 flex-wrap gap-x-1.5">
-        <span className="max-w-full shrink-0 font-mono [overflow-wrap:anywhere]">{address}</span>
-        {!own && owner && <span className="whitespace-nowrap text-muted-foreground">held by {owner}</span>}
+      {/* Text flow: the line breaks at the space before the holder, only when the holder does not fit. */}
+      <span className="min-w-0">
+        <span className="font-mono [overflow-wrap:anywhere]">{address}</span>
+        {!own && owner && <> <span className="whitespace-nowrap text-muted-foreground">held by {owner}</span></>}
       </span>
     </span>
   );
