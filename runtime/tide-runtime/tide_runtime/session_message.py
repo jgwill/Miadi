@@ -255,7 +255,9 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
     waiting = scheduled_prompt.limit_wait(seat, now) or scheduled_prompt._ready(seat.pane)
     if waiting:
         return "handed", {"busy": "working: it reads it at its next step",
-                          "composing": "idle, with text in its input box"}.get(waiting, waiting), cursor
+                          # The pane guard says so of a working seat too: words in the box are all it knows.
+                          "composing": "someone's words are in its input box: it reads it at its next step, "
+                                       "or with the next prompt"}.get(waiting, waiting), cursor
     if payload.get("quiet"):
         return "handed", "idle: it reads it with its next prompt", cursor
     if seat.agent in SELF_WAKING or now - path.stat().st_mtime < WAKE_AFTER:

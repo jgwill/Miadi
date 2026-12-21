@@ -90,7 +90,7 @@ def test_a_busy_seat_with_text_in_its_box_gets_it_in_its_inbox_and_nothing_is_ty
     host.age(60)
     assert host.tick(job) == ("handed", "working: it reads it at its next step")
     host.ready = "composing"
-    assert host.tick(job)[1] == "idle, with text in its input box"
+    assert host.tick(job)[1] == "someone's words are in its input box: it reads it at its next step, or with the next prompt"
     assert host.typed == []
 
 
