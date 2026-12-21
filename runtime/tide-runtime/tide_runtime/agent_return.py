@@ -406,17 +406,29 @@ def accept_trust_prompts(*, panes: Callable[[], list[tuple[str, str]]] | None = 
 #   enter to confirm · esc to resume
 # Choosing Resume sends nothing: usage is spent by the first message after it.
 RESUME_ASKS = "Resume this conversation?"
-RESUME_CHOSEN = re.compile(r"^\s*❯\s*(?:1\.\s*)?Resume(?:\s{2,}\S.*)?\s*$", re.M)
+RESUME_CHOSEN = re.compile(r"^\s*❯\s*(?:1\.\s*)?Resume(?:\s{2,}\S.*)?\s*$")
 RESUME_FOOT = "enter to confirm · esc to resume"
+
+
+def _resume_dialog_rows(screen: str) -> list[str]:
+    """The rows from the dialog's title to the end of ``screen``, without the panel Claude Code draws on
+    their right (the /diff panel, from 110 columns): each row is cut at the edge the title's row shows."""
+    rows = screen.splitlines()
+    at = max((i for i, row in enumerate(rows) if RESUME_ASKS in row), default=None)
+    if at is None:
+        return []
+    edge = rows[at].find("│", rows[at].index(RESUME_ASKS))
+    rows = [row[:edge] if edge >= 0 and row[edge:edge + 1] == "│" else row for row in rows[at:]]
+    return [row.rstrip() for row in rows if row.strip()]
 
 
 def on_resume_dialog(screen: str) -> bool:
     """True when ``screen`` ends with Claude Code's "Resume this conversation?" dialog, Resume selected.
     The dialog's own foot is the last text of the screen: a session that only quotes the dialog has its
     input box below, and an Enter there would send what a person is typing."""
-    foot = " ".join(" ".join(line for line in screen.splitlines() if line.strip()).split()[-7:]).lower()
-    tail = _foot(screen.rstrip())
-    return foot == RESUME_FOOT and RESUME_ASKS in tail and bool(RESUME_CHOSEN.search(tail))
+    rows = _resume_dialog_rows(screen)
+    foot = " ".join(" ".join(rows).split()[-7:]).lower()
+    return foot == RESUME_FOOT and any(RESUME_CHOSEN.search(row) for row in rows)
 
 
 def accept_resume_dialogs(*, panes: Callable[[], list[tuple[str, str]]] | None = None,

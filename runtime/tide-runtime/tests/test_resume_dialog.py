@@ -20,6 +20,24 @@ DIALOG = """
 
 
 """
+# The same version with its /diff panel open on the right, at 120 columns: the panel opens a few seconds
+# after the dialog, and its edge runs beside every row (captured on hu, 2026-12-21).
+PANEL = """
+                                                                      │ 1 +Subproject commit c767dcb1f677b4819a2ef5f1df
+                                                                      │   +d79035225e4a81
+──────────────────────────────────────────────────────────────────────│
+  Resume this conversation?                                           │+24 files edited before this session (show)
+                                                                      │
+  This conversation has been inactive for 23d 19h and is 359.8k       │
+  tokens long. Resuming it will use about 7% of your 5-hour usage     │
+  limit.                                                              │
+                                                                      │
+  ❯ 1. Resume                                                         │
+    2. Start a new conversation  Claude can look this one up if you   │
+                                 refer to it later                    │
+                                                                      │
+  enter to confirm · esc to resume                                    │
+"""
 NEW_CHOSEN = DIALOG.replace("❯ 1. Resume", "  1. Resume").replace("  2. Start", "❯ 2. Start")
 NARROW = DIALOG.replace("  enter to confirm · esc to resume", "  enter to confirm · esc to\n  resume")
 QUOTED = DIALOG.rstrip() + """
@@ -42,6 +60,14 @@ def _answer(screens: dict[str, str | None], **kw) -> tuple[list[tuple[str, str]]
 def test_the_dialog_is_read_with_resume_selected() -> None:
     assert on_resume_dialog(DIALOG)
     assert on_resume_dialog(NARROW)
+
+
+def test_the_dialog_is_read_beside_the_diff_panel() -> None:
+    assert on_resume_dialog(PANEL)
+    assert not on_resume_dialog(PANEL.replace("❯ 1. Resume", "  1. Resume").replace("  2. Start", "❯ 2. Start"))
+    typing = "─" * 120 + "\n❯ a line a person is typing\n" + "─" * 120 + "\n  ⏵⏵ auto mode on (shift+tab to cycle)\n"
+    assert not on_resume_dialog(PANEL + typing)
+    assert not on_resume_dialog(PANEL + "─" * 120 + "\n❯ \n" + "─" * 120 + "\n")
 
 
 def test_what_is_not_the_waiting_dialog_is_not_read_as_one() -> None:
