@@ -83,11 +83,12 @@ function FollowUpGlyph({ state }: { state: FollowUpState }) {
 }
 
 /** One glyph per group, the glyph of the state that leads it. */
-function GroupGlyph({ group }: { group: string }) {
+function GroupGlyph({ group, empty = false }: { group: string; empty?: boolean }) {
   const props = { "aria-hidden": true as const, size: 15, strokeWidth: 1.9, style: ICON }
-  if (group === "needs-attention") return <Circle {...props} color={PALETTE.text} />
-  if (group === "in-hand") return <CircleUser {...props} color={PALETTE.textDim} />
-  if (group === "blocked") return <CircleAlert {...props} color={SOUTH_INK} />
+  if (group === "needs-attention") return <Circle {...props} color={empty ? PALETTE.faint : PALETTE.text} />
+  if (group === "in-hand") return <CircleUser {...props} color={empty ? PALETTE.faint : PALETTE.textDim} />
+  // The south ink only where something is blocked: an empty group stays faint.
+  if (group === "blocked") return <CircleAlert {...props} color={empty ? PALETTE.faint : SOUTH_INK} />
   if (group === "done") return <CircleCheck {...props} color={PALETTE.textDim} />
   return <Ban {...props} color={PALETTE.faint} />
 }
@@ -174,7 +175,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity }: { found: Fo
       <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 4px" }}>
         {groups.map((g) => (
           <span key={g.key} style={{ alignItems: "center", display: "inline-flex", gap: 4 }}>
-            <GroupGlyph group={g.key} />
+            <GroupGlyph group={g.key} empty={!g.items.length} />
             {g.label.toLowerCase()} <span style={{ color: g.items.length ? (g.key === "blocked" ? SOUTH_INK : PALETTE.text) : PALETTE.faint }}>{g.items.length}</span>
           </span>
         ))}
@@ -186,9 +187,8 @@ export function FollowUpsSection({ found, mayAct, actor, capacity }: { found: Fo
       </p>
       {list.length > 0 && (
         <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 10px" }}>
-          <span>born</span>
           {bornBy(list).map((b) => (
-            <span key={b}>{b}</span>
+            <span key={b}>born: {b}</span>
           ))}
         </p>
       )}
@@ -211,7 +211,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity }: { found: Fo
         .filter((g) => g.items.length > 0)
         .map((g) => (
           <div key={g.key} style={{ marginBottom: 12 }}>
-            <h3 style={{ alignItems: "center", color: g.key === "blocked" ? SOUTH_INK : PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: "12px 0 6px" }}>
+            <h3 style={{ alignItems: "center", color: g.key === "blocked" ? SOUTH_INK : PALETTE.text, display: "flex", fontSize: 14, fontWeight: 650, gap: 6, margin: "14px 0 6px" }}>
               <GroupGlyph group={g.key} />
               {g.label}
             </h3>

@@ -7,7 +7,7 @@
 // registration or a log that moved meanwhile is refused. jgwill/Miadi#1323, over the lifecycle of jgwill/Miadi#1241.
 import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
-import { BookMarked, ChevronDown, ChevronUp, Circle, CircleDashed, Info, ListPlus, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react"
+import { BookMarked, ChevronDown, ChevronUp, Circle, CircleCheck, CircleDashed, Info, ListPlus, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { useChronicleWords } from "./landing"
 
@@ -50,11 +50,12 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [owed, setOwed] = useState<string | null>(null)
+  const [bornNote, setBornNote] = useState<string | null>(null)
   const ordered = [...lists].sort((a, b) => (a.purpose === b.purpose ? 0 : a.purpose === "follow-up" ? -1 : 1))
   const plain = ordered.filter((l) => l.purpose === "follow-up").flatMap((l) => l.segments)
   const inferred = ordered.filter((l) => l.purpose === "unfinished").flatMap((l) => l.segments)
   const total = plain.length + inferred.length
-  if (!total && !owed) return null
+  if (!total && !owed && !bornNote) return null
 
   async function birth() {
     setBusy(true)
@@ -85,23 +86,25 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
       if (answer.landing?.state === "owed") notLanded.push(answer.landing.observed ?? "see the server log")
     }
     setBusy(false)
+    setBornNote(`Born ${born.length}: ${born.join(", ")}.`)
     if (notLanded.length) setOwed(`Born, and not yet landed in the chronicle: ${notLanded.join("; ")}.`)
     else setOpen(false)
     router.refresh()
   }
 
   if (!total) {
+    // After the birth the row has nothing left to offer: what was born is said in its place, and announced.
     return (
-      <p role="note" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
-        <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 1 }} />
-        <span>{owed}</span>
+      <p role="status" aria-live="polite" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
+        {owed ? <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 1 }} /> : <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 1 }} />}
+        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{owed ?? bornNote}</span>
       </p>
     )
   }
-  const words = `${total} ${total === 1 ? "follow-up" : "follow-ups"} this walk carries, not born yet`
+  const words = `${total} ${total === 1 ? "follow-up" : "follow-ups"} not born yet`
   const Toggle = open ? ChevronUp : ChevronDown
   return (
-    <div style={{ background: PALETTE.card, border: `1px solid ${open ? PALETTE.accent : PALETTE.border}`, borderRadius: 10, display: "flex", flexDirection: "column", margin: "0 0 12px", minWidth: 0, transition: "border-color .15s" }}>
+    <div className="miadi-row" style={{ border: `1px solid ${open ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, display: "flex", flexDirection: "column", margin: "0 0 12px", minWidth: 0, transition: "border-color .15s" }}>
       <button
         type="button"
         className="miadi-press"
@@ -110,11 +113,11 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
         title={open ? "Close the plan" : "See what will be born before anything is written"}
         disabled={busy}
         onClick={() => setOpen(!open)}
-        style={{ alignItems: "center", background: "transparent", border: "none", borderRadius: 10, boxSizing: "border-box", color: PALETTE.text, cursor: busy ? "default" : "pointer", display: "flex", gap: 8, minHeight: 40, outlineColor: PALETTE.accent, padding: "3px 3px 3px 10px", textAlign: "left", width: "100%" }}
+        style={{ alignItems: "center", border: "none", borderRadius: 10, boxSizing: "border-box", color: PALETTE.text, cursor: busy ? "default" : "pointer", display: "flex", gap: 8, minHeight: 40, outlineColor: PALETTE.accent, padding: "3px 3px 3px 10px", textAlign: "left", width: "100%" }}
       >
         <ListPlus aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>birth</span>
-        <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>{words}</span>
+        <span title={words} style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{words}</span>
         <span style={{ alignItems: "center", display: "inline-flex", flex: "0 0 auto", height: 34, justifyContent: "center", width: 34 }}>
           <Toggle aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
         </span>
@@ -169,7 +172,7 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
               className="miadi-press"
               aria-label="Close the plan"
               title="Close the plan"
-              style={{ alignItems: "center", background: "transparent", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: busy ? PALETTE.faint : PALETTE.textDim, cursor: busy ? "default" : "pointer", display: "inline-flex", height: 40, justifyContent: "center", outlineColor: PALETTE.accent, width: 40 }}
+              style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: busy ? PALETTE.faint : PALETTE.textDim, cursor: busy ? "default" : "pointer", display: "inline-flex", height: 40, justifyContent: "center", outlineColor: PALETTE.accent, width: 40 }}
             >
               <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
             </button>
