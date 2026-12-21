@@ -78,7 +78,7 @@ is the one host action the app calls (`sudo -n`):
 | `create <user>` | `useradd`, lingering user manager, tide daemon started |
 | `bind <user> <person-id>` | token on stdin; writes `~/.miadi/person.env` (`MIADI_ACCOUNT_PERSON`, `MIADI_ACCOUNT_TOKEN`), sourced by the account's `~/.bashrc` and its `tide-runtime.service` |
 | `tide <user>` | lingering user manager, tide daemon started with the stale-pid guard |
-| `tide-read <user> <verb> …` | reads that account's tide as that account: `context`, `terminals [<domain>]`, `peek`, `transcript`, `drafts`, `pane-session` (jgwill/Miadi#1165) |
+| `tide-read <user> <verb> …` | reads that account's tide as that account: `context`, `terminals [<domain>]`, `peek`, `transcript`, `drafts`, `pane-session` (jgwill/Miadi#1165), `usage` (jgwill/Miadi#850) |
 | `tide-act <user> <verb> …` | acts on that account's sessions as that account: `type` (one line from stdin, at most 8000 bytes, no Enter), `key` (Up, Down or Enter, once), `session-new <name>` |
 
 `tide-read` and `tide-act` are the one door from the factory's account to another account's
@@ -92,6 +92,21 @@ by the helper. A person at a terminal is `MIADI_PERSON_TOKEN`, else `MIADI_ACCOU
 `tan` and `miadi-chronicle` apply that one rule, and `miadi-config check` says who it names
 (jgwill/Miadi#937). The session binding line records `account_person` from
 `MIADI_ACCOUNT_PERSON` (miadi-session-observability 0.1.26).
+
+### The subscriptions the accounts work with (jgwill/Miadi#850)
+
+`/me` lists, under Subscriptions, each Claude Code and Codex subscription the reader's accounts are
+signed in with, and those of the accounts whose sessions the reader reaches: its plan, how much of
+each window is used and when the window resets. Accounts signed in with one subscription share its
+limit and are listed together. `GET /api/identity/subscriptions` answers the same.
+
+Nothing is typed in to register one. Each account's tide asks the programs of its account every
+quarter hour (`tide usage`, no model turn), so a subscription appears once the account is signed in:
+`claude auth login` or `codex login` in that account, by its holder. An account is a person's when the
+wheel names it in their `local_accounts`. No address, token or organisation id leaves the account.
+
+`tide usage continue off` stops an account's tide from telling the seats a usage limit stopped to go on
+after the reset, and `--session NAME` does it for one session.
 
 ### One cockpit, several accounts on a host (jgwill/Miadi#1165)
 

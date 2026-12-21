@@ -9,7 +9,8 @@
 #   tide <user>                 keep an existing user's manager running and start its tide daemon
 #   tide-read <user> <verb> …   read that account's tide, as that account (jgwill/Miadi#1165, H8 = T1):
 #                                 context | terminals [<domain>] | peek <%pane> [<lines>] |
-#                                 transcript <%pane> [<limit>] | drafts | pane-session <%pane>
+#                                 transcript <%pane> [<limit>] | drafts | pane-session <%pane> |
+#                                 usage [now]   its agent subscriptions and their use, asked again with now (jgwill/Miadi#850)
 #   tide-act <user> <verb> …    act on that account's sessions, as that account:
 #                                 type <%pane>          the text on stdin, at most 8000 bytes, one line, no Enter
 #                                 key <%pane> <key>     one of Up, Down, Enter, pressed once
@@ -142,11 +143,16 @@ case "$cmd" in
       drafts)
         no_more $#; audit "tide-read account=$user verb=drafts"
         as_account "$user" "$TIDE" drafts list --json ;;
+      usage)
+        now=${1:-}; [ -z "$now" ] || [ "$now" = now ] || die "usage takes now, or nothing"; no_more $(( $# > 1 ? $# - 1 : 0 ))
+        audit "tide-read account=$user verb=usage${now:+ now}"
+        if [ -n "$now" ]; then as_account "$user" "$TIDE" usage --refresh --json
+        else as_account "$user" "$TIDE" usage --json; fi ;;
       pane-session)
         pane=${1:-}; valid_pane "$pane"; no_more $(( $# > 1 ? $# - 1 : 0 ))
         audit "tide-read account=$user verb=pane-session pane=$pane"
         as_account "$user" "$TMUX_BIN" display-message -p -t "$pane" '#{session_name}' ;;
-      *) die "tide-read verbs: context | terminals [<domain>] | peek <%pane> [<lines>] | transcript <%pane> [<limit>] | drafts | pane-session <%pane>" ;;
+      *) die "tide-read verbs: context | terminals [<domain>] | peek <%pane> [<lines>] | transcript <%pane> [<limit>] | drafts | usage [now] | pane-session <%pane>" ;;
     esac
     ;;
   tide-act)

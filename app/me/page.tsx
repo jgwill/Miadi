@@ -14,6 +14,7 @@ import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
 import { agentAnchor, AgentRelationLines, SeatState, seesLabel, SessionsGlyph, sessionsShort } from "@/components/community/agents";
 import { SessionReachCard } from "@/components/community/session-reach";
+import { SubscriptionsCard } from "@/components/community/subscriptions";
 import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
@@ -266,6 +267,9 @@ export default function MePage() {
           </CardContent>
         </Card>
       )}
+
+      {/* What the accounts this person reaches work with, how much is used and when it resets (jgwill/Miadi#850). */}
+      {!m.system && !onWritingHost && <SubscriptionsCard holdsAccounts={Boolean(m.person.local_accounts?.length)} />}
 
       {/* Who may see the sessions of this person's accounts, and whose they may see (jgwill/Miadi#1165). */}
       {!m.system && !onWritingHost && <SessionReachCard />}

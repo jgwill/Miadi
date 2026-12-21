@@ -38,6 +38,7 @@ export type DoorRead =
   | { verb: "peek"; pane: string; lines?: number }
   | { verb: "transcript"; pane: string; limit?: number }
   | { verb: "drafts" }
+  | { verb: "usage"; now?: boolean }
   | { verb: "pane-session"; pane: string }
 
 export type DoorAct =
@@ -79,6 +80,8 @@ export function readArgv(user: string, read: DoorRead): string[] {
     case "context":
     case "drafts":
       return head
+    case "usage":
+      return read.now ? [...head, "now"] : head
     case "terminals": {
       const domain = read.domain?.trim()
       if (domain && !NAME.test(domain)) throw shape(`not a domain name: ${domain}`)
@@ -174,6 +177,7 @@ export function sshDoorCommand(account: TideAccount, argv: string[]): string {
       case "peek": command = ["tide", "operator", "peek", pane, "--lines", count, "--format", "json"]; break
       case "transcript": command = ["tide", "operator", "transcript", pane, "--limit", count, "--format", "json"]; break
       case "drafts": command = ["tide", "drafts", "list", "--json"]; break
+      case "usage": command = ["tide", "usage", ...(pane === "now" ? ["--refresh"] : []), "--json"]; break
       case "pane-session": command = ["tmux", "display-message", "-p", "-t", pane, "#{session_name}"]; break
       default: throw shape("unknown SSH read verb")
     }
@@ -232,7 +236,7 @@ const sudoRunner: DoorRunner = (argv, { stdin, timeoutMs }) =>
   })
 
 /** How long one read may take. `terminals` walks every pane (packages/tide, TERMINALS_TIMEOUT_MS). */
-const READ_TIMEOUT_MS: Record<DoorRead["verb"], number> = { context: 20_000, terminals: 240_000, peek: 15_000, transcript: 25_000, drafts: 20_000, "pane-session": 10_000 }
+const READ_TIMEOUT_MS: Record<DoorRead["verb"], number> = { context: 20_000, terminals: 240_000, peek: 15_000, transcript: 25_000, drafts: 20_000, usage: 90_000, "pane-session": 10_000 }
 
 /** One read of another account's tide, as that account. Answers the tool's stdout. */
 export function accountRead(target: DoorTarget, read: DoorRead, runner: DoorRunner = runnerFor(target)): Promise<string> {
