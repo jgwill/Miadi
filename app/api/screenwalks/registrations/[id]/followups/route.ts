@@ -4,8 +4,10 @@
 // POST /api/screenwalks/registrations/<id>/followups              one follow-up born from a cited source:
 //      { source: { kind: segment, purpose, segment } | { kind: question, question } | { kind: validation, ref }
 //                | { kind: discovery, ref } | { kind: addition, said_by, where },
-//        text?, kind?, candidate?, capacity?, agent?, expected_seq? }
-//      or every segment of a purpose list not yet born: { seed: { purpose: "follow-ups" }, capacity?, agent? }
+//        text?, kind?, candidate?, capacity?, agent?, expected_seq?, expected_revision? }
+//      or every segment of a purpose list not yet born: { seed: { purpose: "follow-ups" }, capacity?, agent?, expected_seq?, expected_revision? }
+//      expected_revision: the registration revision the birth was read at; refused when the registration moved since
+//      (the record page's birth act sends it, jgwill/Miadi#1323).
 //
 // Iggy's Portal, the FollowUp lifecycle: the registration's segment stays the source citation, the FollowUp carries the
 // lifecycle in an append-only log beside it. jgwill/Miadi#1241.
@@ -64,6 +66,10 @@ export async function POST(request: Request, { params }: Context) {
   const { identity, found } = access
   const body = await bodyOf(request)
   if (!body) return portalJson({ error: "bad_request", message: "Send a JSON object: { source, text?, kind? } or { seed: { purpose } }." }, 400)
+  const expectedRevision = body.expected_revision
+  if (expectedRevision !== undefined && expectedRevision !== null && expectedRevision !== "" && Number(expectedRevision) !== found.record.revision) {
+    return portalJson({ error: "conflict", message: `The registration moved since it was read: it is at revision ${found.record.revision}, not ${expectedRevision}. Read it again.` }, 409)
+  }
   const file = portalFile(found, SCREENWALK_FOLLOWUP_FILE)
   const registration = found.record as unknown as CitableRegistration
   let born: FollowUpEvent[]

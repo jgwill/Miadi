@@ -94,6 +94,7 @@ import {
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
 import { CopyText, RouteSegment, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
+import { FollowUpsSection } from "./followups"
 import { LandingProvider } from "./landing"
 import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
@@ -391,6 +392,15 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const checker = rights.person && (rights.reviewer || rights.steward)
   // A correction goes through the entry door, as the registration did: the registrant or a steward, signed in as a person.
   const mayCorrect = rights.person && (rights.steward || isRegistrant(identity, r))
+  // Blue's follow-through step (jgwill/Miadi#1323): who may birth the walk's follow-ups from this page, and the capacity
+  // the birth records. The portal's door checks the same rights again on the write.
+  const registrant = isRegistrant(identity, r)
+  const followUpCapacity = {
+    capacity: registrant
+      ? "Registrant of this walk, birthing the follow-ups its registration carries (Blue's follow-through step)"
+      : `${rights.steward ? "Steward of screenwalk registrations" : "Reviewer of screenwalk names"}, birthing on ${shortName(r.registered.by.name)}'s record the follow-ups it carries (Blue's follow-through step)`,
+    mandate_source: "jgwill/Miadi#1323",
+  }
   const transcript = readTranscriptText(found)
   const ownTranscript = k.transcript.state === "stored" && transcript !== null
   const own = ownTranscript ? ownTranscriptFacts(k.transcript.source ?? "", transcript) : null
@@ -1001,6 +1011,8 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           </ul>
         )}
       </section>
+
+      <FollowUpsSection found={found} mayAct={rights.person && (rights.steward || rights.reviewer || registrant)} actor={identity.person.name} capacity={followUpCapacity} />
 
       <section style={SECTION} aria-label="The Blue responsibility">
         <SectionTitle icon={<ListTodo aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>The six steps of the Blue responsibility</SectionTitle>
