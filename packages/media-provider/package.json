@@ -1,0 +1,59 @@
+{
+  "name": "@miadi/media-provider",
+  "version": "0.1.0",
+  "description": "The media layer of the Miadi Factory: media objects identified by the SHA-256 of their bytes and addressed as miadi-media:<digest>, the provider interface every storage adapter implements, the factory's provider configuration and placement rules (what is stored where, by scope, production stage, nature, role and MIME class, held under digest keys or named paths), the host-disk provider, MediaService (put with placement, reference a file where it is, read with failover, signed reads, promotion between stages) and the conformance suite every adapter passes. No vendor SDK here; @miadi/media-provider-dropbox and @miadi/media-provider-r2 are the adapters.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./conformance": {
+      "types": "./dist/conformance.d.ts",
+      "import": "./dist/conformance.js",
+      "default": "./dist/conformance.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "media",
+    "storage",
+    "provider",
+    "sha256",
+    "r2",
+    "dropbox"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/media-provider"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  }
+}
