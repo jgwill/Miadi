@@ -63,7 +63,7 @@ import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
 import { grantOnAccount, listedToFingerprint } from "@/lib/session-reach-words"
 import type { StartPlace } from "@/lib/tide-start-places"
-import { EMPTY_START, SHELL_ALONE, accountWords, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
+import { EMPTY_START, SHELL_ALONE, accountWords, isModelId, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useSessionModels } from "./use-session-models"
 import { useTideIdentity } from "./use-tide-identity"
@@ -894,7 +894,8 @@ function StartForm({
   const session = named ? withMinute(typed, minute) : ""
   const agent = launch === SHELL ? null : launch
   const models = useSessionModels()
-  const model = agent !== null && models.some((m) => m.id === values.model) ? values.model : null
+  // A prepared session's model stays while the list is unread or no longer names it: the plan names it, or refuses it by name.
+  const model = agent !== null && isModelId(values.model) ? values.model : null
   const body = { account: elsewhere, team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, code_mode: agent !== null && codeMode, prompt: agent !== null && prompt.trim() ? prompt : null }
   const key = JSON.stringify(body)
   const ready = Boolean(session && body.cwd)
@@ -1190,6 +1191,7 @@ function StartForm({
             <div className="tide-new__box">
               <select id="tide-new-model" className="tide-new__select" value={model ?? ""} onChange={(e) => set({ model: e.target.value })}>
                 <option value="">{OWN_MODEL}</option>
+                {model !== null && !models.some((m) => m.id === model) && <option value={model}>{model}</option>}
                 {models.map((m) => (
                   <option key={m.id} value={m.id}>{m.name} ({m.id})</option>
                 ))}
