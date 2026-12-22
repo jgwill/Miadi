@@ -184,6 +184,12 @@
           "name": "created_at",
           "type": "datetime",
           "nullable": false
+        },
+        {
+          "name": "stage",
+          "type": "enum:working|produced|distributed",
+          "nullable": false,
+          "description": "the production stage it has reached; promoted by an explicit act, which applies the new stage's placement by copying"
         }
       ]
     },
@@ -352,6 +358,12 @@
           "references": "PLACEMENT_RULE.rule_id",
           "nullable": true,
           "description": "the rule that placed it, when placed_by is rule"
+        },
+        {
+          "name": "layout",
+          "type": "enum:digest|named",
+          "nullable": false,
+          "description": "a named key already holding different bytes is refused, never overwritten; delete through the interface refuses any key that is not a digest key"
         }
       ]
     },
@@ -689,6 +701,11 @@
           "description": "set when scope is set, for example one film"
         },
         {
+          "name": "match_stage",
+          "type": "enum:working|produced|distributed|any",
+          "nullable": false
+        },
+        {
           "name": "match_nature",
           "type": "enum:take|rendering|any",
           "nullable": false
@@ -709,6 +726,18 @@
           "type": "enum:hold|reference",
           "nullable": false,
           "description": "hold: put with the first provider, then copy to each next one. reference: nothing uploaded, for a provider that references files"
+        },
+        {
+          "name": "layout",
+          "type": "enum:digest|named",
+          "nullable": false,
+          "description": "digest: sha256/<2 hex>/<digest>, for stores nobody browses. named: the key comes from path_template, for folders a person or a media server (Plex) reads"
+        },
+        {
+          "name": "path_template",
+          "type": "string",
+          "nullable": true,
+          "description": "for layout named: variables {episode} {production} {set} {title} {name} {ext} {digest}, e.g. /Medias/Miadi/{production}/{title}.{ext}"
         },
         {
           "name": "provider_ids",

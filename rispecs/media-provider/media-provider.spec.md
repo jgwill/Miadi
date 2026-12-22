@@ -12,7 +12,8 @@ A person or an agent in the factory hands a production to someone by link, plays
 - One **provider interface** holds and returns bytes by digest. Cloudflare R2 and Dropbox are two optional providers behind it. A factory host's own disk is a third, and the only one a factory with no remote provider has.
 - Episodes, capture records and production assets point at media objects by digest. None of them stores a provider URL.
 - Every read enters at the factory, which checks sign-in, grants and shares before any byte leaves a provider.
-- The factory's user chooses where media are stored. Providers are configured, not coded, and **placement rules** say which provider holds which media for a person, an episode or a set. Takes shot on a phone stay in the person's Dropbox, referenced where they are, while the film rendered from them is held by the factory's R2.
+- The platform uses **media services** (put, reference, read, share, embed, download, cache) through one abstraction that names no provider. Adapters are the only code that knows a vendor, so a provider is added or replaced without touching the platform.
+- The factory's user chooses where media are stored. Providers are configured, not coded, and **placement rules** say which provider holds which media, at which **stage** of a production, for a person, an episode or a set. An episode's working files can sit in Dropbox under `/Apps/Miadi/episodes/`, a distributed production under `/Medias/Miadi/<production>/`, where a Plex Media Server indexes it, and the factory's own R2 bucket serves readers.
 - Three packages carry the interface: `@miadi/media-provider` (the contract) and two adapters, `@miadi/media-provider-dropbox` and `@miadi/media-provider-r2`. Any agent builds on the contract, and every adapter passes the same conformance suite.
 - The factory's media door answers at `https://media.sanctuaireagentique.com`. Share links and reads enter there and leave as a stream or a provider read URL that lives for minutes.
 
@@ -30,6 +31,7 @@ Measured 2026-12-22:
 - This specification is merged (jgwill/Miadi#1220). No package, adapter or route exists. No Dropbox adapter exists either: Iggy's Portal (jgwill/Miadi#1240) keeps every Dropbox or R2 custody `asserted`, because nothing in the factory can read one.
 - `media.sanctuaireagentique.com` has no DNS record. The zone `sanctuaireagentique.com` is served by Cloudflare, and `miadi.sanctuaireagentique.com` answers through it.
 - Jerry's PR Gerico1007/gmtermux#221 is open since 2026-07-21. Guillaume asked on 2026-12-22 that Jerry's and Sugi's R2 work enter jgwill/Miadi as the R2 adapter package.
+- `/Medias` on gaia is a link to `/b/Dropbox/Medias`, which is not mounted there, and no Plex Media Server runs on gaia. `/Medias/Miadi` does not exist yet.
 - Guillaume's iPhone takes arrive in his Dropbox. The miadi-film workspace (`film.json`, jgwill/miadi-orchestration-kit#255) records each source's sha256 and its path on the host that made the film.
 
 ## Structural Tension
@@ -106,7 +108,7 @@ Every provider answers the same operations, by object key: `put` (with the diges
 
 | | Cloudflare R2 | Dropbox |
 |---|---|---|
-| access | S3 API, credentials on the server only | OAuth app with a refresh token. Limited to its app folder, unless the person references files outside it (held, question 7) |
+| access | S3 API, credentials on the server only | OAuth app with a refresh token, app folder or full Dropbox as configured, writing only under the configured roots |
 | signed read | presigned GET, factory-chosen lifetime (R2 allows 1 s to 7 days) | temporary link, four hours, not for direct display, so the factory streams it |
 | integrity | SHA-256 kept as object metadata and in the key | `content_hash` (block-wise SHA-256), kept beside the plain SHA-256 |
 | upload | single PUT, multipart for large files | 150 MiB per request, upload sessions beyond |
@@ -130,12 +132,16 @@ A provider exists because the factory's configuration names it. The configuratio
     { "id": "factory-r2", "kind": "r2", "scope": "factory", "credential_ref": "MIADI_MEDIA_R2_FACTORY",
       "signed_read_seconds": 300, "settings": { "bucket": "miadi-media" } },
     { "id": "guillaume-dropbox", "kind": "dropbox", "scope": "person", "owner": "<person id>",
-      "credential_ref": "MIADI_MEDIA_DROPBOX_GUILLAUME", "settings": { "root": "/Miadi" } }
+      "credential_ref": "MIADI_MEDIA_DROPBOX_GUILLAUME", "settings": { "access": "full", "write_roots": ["/Apps/Miadi", "/Medias/Miadi"] } }
   ],
   "placement": [
-    { "scope": "factory", "mode": "hold", "providers": ["gaia-disk"] },
-    { "scope": "person", "owner": "<person id>", "nature": "take", "mode": "reference", "providers": ["guillaume-dropbox"] },
-    { "scope": "person", "owner": "<person id>", "nature": "rendering", "mode": "hold", "providers": ["factory-r2", "guillaume-dropbox"] }
+    { "scope": "factory", "mode": "hold", "layout": "digest", "providers": ["gaia-disk"] },
+    { "scope": "person", "owner": "<person id>", "stage": "working", "nature": "take", "mode": "reference", "providers": ["guillaume-dropbox"] },
+    { "scope": "person", "owner": "<person id>", "stage": "working", "mode": "hold", "layout": "named",
+      "path": "/Apps/Miadi/episodes/{episode}/{name}", "providers": ["guillaume-dropbox"] },
+    { "scope": "person", "owner": "<person id>", "stage": "produced", "mode": "hold", "layout": "digest", "providers": ["factory-r2"] },
+    { "scope": "person", "owner": "<person id>", "stage": "distributed", "mode": "hold", "layout": "named",
+      "path": "/Medias/Miadi/{production}/{title}.{ext}", "providers": ["guillaume-dropbox"] }
   ]
 }
 ```
@@ -144,7 +150,9 @@ A provider exists because the factory's configuration names it. The configuratio
 
 The person who puts media does not choose a provider each time. A placement rule chooses, and the person, or the factory's administrator, writes the rules.
 
-- A rule has a scope (the factory, a person, an episode, or a set such as one film), what it matches (nature `take` or `rendering`, a role such as `listen`, `video` or `segment`, a MIME class `audio`, `video`, `image` or `text`, each optional), a mode, and an ordered list of providers. It may ask for host copies to be pinned.
+- A rule has a scope (the factory, a person, an episode, or a set such as one film), what it matches (the stage `working`, `produced` or `distributed`, nature `take` or `rendering`, a role such as `listen`, `video` or `segment`, a MIME class `audio`, `video`, `image` or `text`, each optional), a mode, a layout, and an ordered list of providers. It may ask for host copies to be pinned.
+- Stages follow a production. `working`: takes, project files and intermediates while a production is made. `produced`: the finished renderings. `distributed`: what is published to an audience. A media object is put at a stage and promoted to the next one by an explicit act. Promotion applies the rules of the new stage by copying, never by moving.
+- Layout `digest`: the key is `sha256/<first two hex>/<digest>`, for providers nobody browses (R2, a host's store). Layout `named`: the key comes from the rule's path template, for folders a person or a media server reads. Its variables are `{episode}`, `{production}`, `{set}`, `{title}`, `{name}`, `{ext}` and `{digest}`. A named key that already holds different bytes is refused, never overwritten.
 - Mode `hold`: the bytes are put with the first provider. The put answers once that custody is verified. Each next provider then receives a copy, verified in turn.
 - Mode `reference`: nothing is uploaded. It applies only to a provider whose capability `references` is true, and only to a put that names a file already in that provider.
 - The narrowest scope wins: a set, then an episode, then a person, then the factory. At equal scope, the rule that matches more fields wins. Two rules equal on both are refused when the configuration is loaded.
@@ -156,11 +164,13 @@ The person who puts media does not choose a provider each time. A placement rule
 
 Guillaume confirmed the reusable package on 2026-12-22 and asked for its naming before the R2 adapter is requested from Sugi and Jerry. The family is named the way `@miadi/media-generation` and `@miadi/media-generation-elevenlabs` are: the layer, then the vendor.
 
+`@miadi/media-provider` holds two layers. `MediaService` is what the platform calls: put with placement, reference, read with failover across custodies, signed reads, promotion between stages. `MediaProvider` is what an adapter implements. The platform's routes (the media door, shares, embeds, downloads) call `MediaService` and never an adapter.
+
 | package | folder in jgwill/Miadi | holds |
 |---|---|---|
 | `@miadi/media-provider` | `packages/media-provider` | the contract: the provider interface and capabilities, the digest key, the `miadi-media:` address, the configuration schema, placement resolution, the `host` provider, and the conformance suite (`@miadi/media-provider/conformance`) |
 | `@miadi/media-provider-dropbox` | `packages/media-provider-dropbox` | Dropbox through its HTTP API with no SDK: upload sessions beyond 150 MiB, `content_hash`, temporary links, referencing a path |
-| `@miadi/media-provider-r2` | `packages/media-provider-r2` | Cloudflare R2 through its S3 API: digest keys, multipart puts, presigned GET with a chosen disposition. Built by Sugi and Jerry from Gerico1007/gmtermux#221, by pull request |
+| `@miadi/media-provider-r2` | `packages/media-provider-r2` | Cloudflare R2 through its S3 API: digest keys, multipart puts, presigned GET with a chosen disposition. Jerry contributes it from his R2 code (Gerico1007/gmtermux#221), through his fork of jgwill/Miadi and a pull request, as Episode 596 (miadi-chronicle://596) teaches. The code is reused. The bucket is the factory's own, behind `media.sanctuaireagentique.com` |
 
 - A later provider is `@miadi/media-provider-<vendor>`, depends only on `@miadi/media-provider`, and passes the conformance suite.
 - The factory's application imports `@miadi/media-provider` and the adapters its configuration names. Nothing outside the adapters imports a vendor SDK.
@@ -190,7 +200,7 @@ interface MediaProvider {
   readonly id: string
   readonly kind: string
   capabilities(): ProviderCapabilities
-  put(digest: Digest, body: AsyncIterable<Uint8Array>, meta: { bytes: number; mimeType: string }): Promise<Custody>
+  put(digest: Digest, body: AsyncIterable<Uint8Array>, meta: { bytes: number; mimeType: string; key?: ObjectKey }): Promise<Custody>
   head(key: ObjectKey): Promise<{ bytes: number; providerHash?: string } | null>
   read(key: ObjectKey, range?: { start: number; end?: number }): Promise<AsyncIterable<Uint8Array>>
   signedRead?(key: ObjectKey, opts: { seconds: number; disposition: "inline" | "attachment"; filename?: string }): Promise<{ url: string; expiresAt: string }>
@@ -199,7 +209,7 @@ interface MediaProvider {
 }
 ```
 
-- `put` hashes while it streams. Bytes whose digest differs are refused, and whatever was written is removed.
+- `put` writes under the digest key unless `meta.key` names a key of a named layout. It hashes while it streams. Bytes whose digest differs are refused, and whatever was written is removed. A named key that already holds different bytes is refused.
 - `delete` refuses a key that is not a digest key, so a referenced file can never be deleted through the interface.
 - The agent door: an agent with its own Miadi token puts or references media through the factory's API and receives the `miadi-media:` address. The put records the agent as `put_by` and the person it acts for as owner. The agent's token authorizes the put, never a read beyond the grants it holds.
 
@@ -234,11 +244,12 @@ interface MediaProvider {
 **User Intent**: Guillaume shoots takes on his iPhone, an agent edits them into a film, and he shares the film.
 **Current Reality**: the takes arrive in his Dropbox. The film workspace records its sources by path on the host that made the film.
 **Natural Progression Steps**:
-1. Guillaume's placement rules say: takes he owns are referenced in his Dropbox, and renderings he owns are held by the factory's R2, then copied into his Dropbox.
+1. Guillaume's placement rules say: working takes he owns are referenced in his Dropbox, produced renderings are held by the factory's R2, and distributed productions are copied under `/Medias/Miadi/<production>/` with readable names.
 2. He, or an agent for him, references the shoot's takes. Each take receives its `miadi-media:` address and stays where his phone put it. The film's sheet records each source by address.
 3. The editing agent reads every take through the factory by address, with its own token, under the grant Guillaume gave it. The host cache keeps verified copies, pinned while the film is edited.
-4. The agent puts the rendered film, declared a rendering made from the takes. Placement holds it with R2 first, then copies it into Dropbox.
-5. Guillaume shares the film for 14 days, and the link opens at `media.sanctuaireagentique.com`.
+4. The agent puts the rendered film at the stage `produced`, declared a rendering made from the takes. Placement holds it with R2.
+5. Guillaume promotes the film to `distributed`. A copy lands at `/Medias/Miadi/<production>/<title>.mp4`, and Plex indexes it.
+6. He shares the film for 14 days, and the link opens at `media.sanctuaireagentique.com`.
 **Achieved Outcome**: the takes never left his Dropbox, the film is held where readers are served without egress cost, and the chain from takes to film is recorded.
 **Supporting Features**: placement rules, referencing, digest addresses, grants to agents, the host cache, the media door.
 
@@ -261,8 +272,9 @@ Answered 2026-12-07, 18:45 Toronto, by Mia, Episode 587's seat (Episode 587, `ha
 4. What the Eva Eight delivery needs that this did not cover was answered by Iggy on 2026-12-07 (Episode 587, `lanes/media-provider/iggy-replies.md`): an ordered set of media objects, companions, the narration in a listening role, and a reusable package with an agent upload door. The first three are in this revision. The fourth is in "The package and the agent door".
 
 5. Answered 2026-12-22: Guillaume confirmed the reusable package and the agent door, and asked for the naming written in "The packages and the agent door".
+6. Answered 2026-12-22 by Guillaume: what is reused from Jerry is his R2 code, as the adapter library. The bucket is the factory's own, for `media.sanctuaireagentique.com`. Jerry contributes the adapter through his fork, which applies the principle Episode 596 teaches in a simpler setting, and from it the factory has its first remote provider and the abstraction its media services stand on.
+7. Answered 2026-12-22 by Guillaume: the provider is flexible, and where data lives depends on the stage of the production: working files in `/Apps/Miadi/episodes/`, distributed productions in `/Medias/Miadi/<production>/`, indexed by Plex. `/Medias` is outside the folder of a Dropbox app named Miadi (`/Apps/Miadi`), and only a full-Dropbox app writes there. So the Dropbox adapter supports both app types, and Guillaume's provider is configured as full Dropbox, writing only under the roots its configuration names.
 
 ## Held
 
-6. Whose Cloudflare account holds the factory's R2 bucket. Position: the account that already serves `sanctuaireagentique.com`, so the bucket, the media door and the zone are kept together. Jerry's bucket stays his. Creating the bucket and its API token is a person's act.
-7. Guillaume's Dropbox app: an app-folder app, which can reference only takes moved into its folder, or a full-Dropbox app, which can reference takes where his phone puts them and writes only under its root by the adapter's own rule. Position: full Dropbox, because moving each take is the step this specification removes. The cost is a token that can read his whole Dropbox, held on the factory's server only.
+8. Which host's Plex Media Server indexes `/Medias/Miadi/`, and whether it reads that folder through Dropbox's sync. Measured before the first distribution.
