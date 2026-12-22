@@ -963,10 +963,11 @@ function StartForm({
   const inUse = refused && /already exists/.test(shown?.reason ?? "")
   const badName = inUse || (refused && /^A session.s name|^A session name/.test(shown?.reason ?? ""))
   const noFolder = refused && /^Not a folder|^In \S+ the folder/.test(shown?.reason ?? "")
+  const noModel = refused && /A model is one of|^\S+ is not offered\./.test(shown?.reason ?? "")
   // A refusal about a folded field opens the fold, so the field it names is on screen.
   useEffect(() => {
-    if (noFolder || !folder.trim()) setMore(true)
-  }, [noFolder, folder])
+    if (noFolder || noModel || !folder.trim()) setMore(true)
+  }, [noFolder, noModel, folder])
   const modelName = models.find((m) => m.id === model)?.name ?? model
   // What the plan or the start answered beside a plan: shown over Start, where the person just pressed, since the bar covers the end of the plan.
   const answer = (

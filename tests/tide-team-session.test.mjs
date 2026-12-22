@@ -80,7 +80,8 @@ test("a model is one of the list or none, never text that would reach a shell", 
     assert.match(parsed({ model: bad }).error ?? "", /^A model is one of/, JSON.stringify(bad))
   }
   assert.match(parsed({ launch: null, model: "claude-fable-5-2" }).error, /A model needs an agent/)
-  assert.match(parsed({ model: "claude-opus-5-5" }).error, /^A model is one of claude-fable-5-2, claude-opus-5-6, or/)
+  assert.match(parsed({ model: "claude-opus-5-5" }).error, /^claude-opus-5-5 is not offered\. A model is one of claude-fable-5-2, claude-opus-5-6, or/)
+  assert.equal(parseTeamSessionBody({ ...good, model: "claude-opus-5-5" }, LAUNCHES, []).error, "claude-opus-5-5 is not offered. The list of models could not be read, so only the launcher's own starts.")
   assert.equal(parseTeamSessionBody({ ...good, model: "claude-opus-5-5" }, LAUNCHES, [...MODELS, { id: "claude-opus-5-5", name: "Opus 5.5" }]).body.model, "claude-opus-5-5")
 })
 

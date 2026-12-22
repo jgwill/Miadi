@@ -193,7 +193,11 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[], 
   if (launch !== null && !launches.includes(launch)) return { error: `This host starts ${launches.join(", ")} or a shell alone.` }
   const model = isSessionModel(b.model, models) ? b.model : null
   const modelAsked = !(b.model === null || b.model === undefined || b.model === "")
-  if (modelAsked && model === null) return { error: `A model is one of ${models.map((m) => m.id).join(", ")}, or the launcher's own.` }
+  if (modelAsked && model === null) {
+    const asked = isModelId(b.model) ? `${b.model} is not offered. ` : ""
+    if (models.length === 0) return { error: `${asked}The list of models could not be read, so only the launcher's own starts.` }
+    return { error: `${asked}A model is one of ${models.map((m) => m.id).join(", ")}, or the launcher's own.` }
+  }
   if (model !== null && launch === null) return { error: "A model needs an agent: a shell alone starts none." }
   const codeMode = b.code_mode === true
   if (codeMode && launch === null) return { error: "Code Mode needs an agent: a shell alone starts none." }
