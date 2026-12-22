@@ -184,6 +184,12 @@
           "name": "created_at",
           "type": "datetime",
           "nullable": false
+        },
+        {
+          "name": "stage",
+          "type": "enum:working|produced|distributed",
+          "nullable": false,
+          "description": "the production stage it has reached; promoted by an explicit act, which applies the new stage's placement by copying"
         }
       ]
     },
@@ -277,6 +283,12 @@
           "type": "enum:none|dropbox-content-hash|etag",
           "nullable": false,
           "description": "the provider's own integrity value, checked beside the SHA-256"
+        },
+        {
+          "name": "references",
+          "type": "boolean",
+          "nullable": false,
+          "description": "it can hold files a person put there by other means (Dropbox: yes; R2 and host: no)"
         }
       ]
     },
@@ -327,6 +339,31 @@
           "name": "checked_at",
           "type": "datetime",
           "nullable": true
+        },
+        {
+          "name": "origin",
+          "type": "enum:put|referenced",
+          "nullable": false,
+          "description": "put: the factory wrote the bytes under a digest key. referenced: a file the person already kept in the provider, its path as object_key, never deleted or moved by the factory"
+        },
+        {
+          "name": "placed_by",
+          "type": "enum:rule|explicit",
+          "nullable": false,
+          "description": "rule: a placement rule chose this provider. explicit: the put named its providers itself"
+        },
+        {
+          "name": "placement_rule_id",
+          "type": "string",
+          "references": "PLACEMENT_RULE.rule_id",
+          "nullable": true,
+          "description": "the rule that placed it, when placed_by is rule"
+        },
+        {
+          "name": "layout",
+          "type": "enum:digest|named",
+          "nullable": false,
+          "description": "a named key already holding different bytes is refused, never overwritten; delete through the interface refuses any key that is not a digest key"
         }
       ]
     },
@@ -626,6 +663,105 @@
           "nullable": true
         }
       ]
+    },
+    {
+      "name": "PLACEMENT_RULE",
+      "description": "Chooses which providers hold media that a put matches, so the person putting media does not choose each time. Written by a person for their own media, or by the factory's administrator. The narrowest scope wins (set, episode, person, factory), then the rule matching more fields. One factory rule always exists. Changing a rule moves nothing already held.",
+      "attributes": [
+        {
+          "name": "rule_id",
+          "type": "string",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "scope",
+          "type": "enum:factory|person|episode|set",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": true,
+          "description": "the person whose media the rule places; set for scope person, and for episode or set scopes written by a person"
+        },
+        {
+          "name": "episode_path",
+          "type": "string",
+          "references": "EPISODE.episode_path",
+          "nullable": true,
+          "description": "set when scope is episode"
+        },
+        {
+          "name": "set_id",
+          "type": "string",
+          "references": "MEDIA_SET.set_id",
+          "nullable": true,
+          "description": "set when scope is set, for example one film"
+        },
+        {
+          "name": "match_stage",
+          "type": "enum:working|produced|distributed|any",
+          "nullable": false
+        },
+        {
+          "name": "match_nature",
+          "type": "enum:take|rendering|any",
+          "nullable": false
+        },
+        {
+          "name": "match_role",
+          "type": "string",
+          "nullable": true,
+          "description": "listen, video, segment, or a companion kind"
+        },
+        {
+          "name": "match_mime_class",
+          "type": "enum:audio|video|image|text|any",
+          "nullable": false
+        },
+        {
+          "name": "mode",
+          "type": "enum:hold|reference",
+          "nullable": false,
+          "description": "hold: put with the first provider, then copy to each next one. reference: nothing uploaded, for a provider that references files"
+        },
+        {
+          "name": "layout",
+          "type": "enum:digest|named",
+          "nullable": false,
+          "description": "digest: sha256/<2 hex>/<digest>, for stores nobody browses. named: the key comes from path_template, for folders a person or a media server (Plex) reads"
+        },
+        {
+          "name": "path_template",
+          "type": "string",
+          "nullable": true,
+          "description": "for layout named: variables {episode} {production} {set} {title} {name} {ext} {digest}, e.g. /Medias/Miadi/{production}/{title}.{ext}"
+        },
+        {
+          "name": "provider_ids",
+          "type": "string[]",
+          "nullable": false,
+          "description": "ordered; the first holds the bytes before the put answers"
+        },
+        {
+          "name": "pin_cache",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "written_by",
+          "type": "string",
+          "references": "PERSON.person_id",
+          "nullable": false
+        },
+        {
+          "name": "written_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ]
     }
   ],
   "relationships": [
@@ -778,6 +914,36 @@
       "to": "COMPANION",
       "cardinality": "1:N",
       "label": "is the companion (transcript, captions, segment map) in"
+    },
+    {
+      "from": "PERSON",
+      "to": "PLACEMENT_RULE",
+      "cardinality": "1:N",
+      "label": "writes placement rules (for their own media; the administrator writes factory rules)"
+    },
+    {
+      "from": "PLACEMENT_RULE",
+      "to": "PROVIDER",
+      "cardinality": "N:M",
+      "label": "places media with, in order (provider_ids)"
+    },
+    {
+      "from": "EPISODE",
+      "to": "PLACEMENT_RULE",
+      "cardinality": "1:N",
+      "label": "scopes placement for the media it holds"
+    },
+    {
+      "from": "MEDIA_SET",
+      "to": "PLACEMENT_RULE",
+      "cardinality": "1:N",
+      "label": "scopes placement for its members (one film)"
+    },
+    {
+      "from": "PLACEMENT_RULE",
+      "to": "CUSTODY",
+      "cardinality": "1:N",
+      "label": "placed (custodies record the rule that chose their provider)"
     }
   ]
 }
