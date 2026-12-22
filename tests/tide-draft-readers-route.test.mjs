@@ -131,6 +131,9 @@ before(async () => {
   process.env.MIADI_MISSION_DRAFTS_DIR = path.join(base, "mission-drafts")
   process.env.MIADI_VIEW_ROOTS = path.join(base, "served")
   process.env.MIADI_DRAFTS_AUTHOR = AUTHOR.id
+  // The models a session starts on, beside the teams list (lib/factory-models.ts).
+  process.env.MIADI_TEAMS_FILE = path.join(base, "teams.json")
+  fs.writeFileSync(path.join(base, "models.json"), JSON.stringify({ models: [{ id: "claude-opus-5-6", name: "Opus 5.6" }, { id: "claude-fable-5-2", name: "Fable 5.2" }] }))
   rules = await importRoute("lib/tide-draft-readers.ts")
   store = await importRoute("lib/tide-draft-readers-store.ts")
   readers = await importRoute("app/api/tide/drafts/[id]/readers/route.ts")

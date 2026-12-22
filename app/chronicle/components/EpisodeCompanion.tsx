@@ -34,7 +34,7 @@ import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
 import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
-import { SESSION_MODELS } from "@/lib/tide-team-session"
+import { useSessionModels } from "@/components/tide/use-session-models"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 import { ArrowUpRight, ArrowUpToLine, Mic } from "lucide-react"
 import { MARK_EVENT, TALK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
@@ -113,23 +113,22 @@ function takeAudio(episode: string, mayWrite: boolean) {
   return (take: CompanionTakeTurn) => (mayWrite && take.audioPath ? episodeFileUrl(episode, take.audioPath) : null)
 }
 
-const opener = (episode: string, seats: readonly string[], onOpened?: (plan: CompanionPlan) => void) => (
-  <CompanionOpener
-    transport={transport}
-    episode={episode}
-    seats={seats}
-    paneHref={paneHref}
-    onOpened={onOpened}
-    // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
-    models={SESSION_MODELS}
-    theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
-    style={{ fontSize: 12.5 }}
-  />
-)
-
 /** The same opener the card holds, for another place in the room (the diagrams, when no seat listens). */
 export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void }) {
-  return opener(episode, seats, onOpened)
+  // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
+  const models = useSessionModels()
+  return (
+    <CompanionOpener
+      transport={transport}
+      episode={episode}
+      seats={seats}
+      paneHref={paneHref}
+      onOpened={onOpened}
+      models={models}
+      theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
+      style={{ fontSize: 12.5 }}
+    />
+  )
 }
 
 /**
@@ -140,7 +139,7 @@ function SeatWithHandoff({ episode, seats, handoff }: { episode: string; seats: 
   const [opened, setOpened] = useState(false)
   return (
     <>
-      {opener(episode, seats, () => setOpened(true))}
+      <EpisodeCompanionOpener episode={episode} seats={seats} onOpened={() => setOpened(true)} />
       {handoff && (opened || handoff.live) ? <EpisodeHandoff targets={handoff.targets} /> : null}
     </>
   )

@@ -15,26 +15,45 @@ export const PREPARED_ID = /^[0-9a-f]{32}$/
 export const SHELL_ALONE = "__shell__"
 
 /**
- * The models a session may start on (jgwill/Miadi#1022). A fixed list: the id is written on the
- * agent's command line, which a shell runs, so it is chosen here and never typed. Every launcher
- * this host offers is Claude Code, which takes `--model <id>`.
+ * A model a session may start on (jgwill/Miadi#1022). The list is the kit's teams/models.json, which
+ * the server reads (lib/factory-models.ts) and the page asks for at /api/tide/models
+ * (jgwill/Miadi#1338). The id is written on the agent's command line, which a shell runs, so a start
+ * takes one of the list and never typed text, and the list holds nothing but ids of this shape.
+ * Every launcher this host offers is Claude Code, which takes `--model <id>`.
  */
-export const SESSION_MODELS = [
-  { id: "claude-fable-5-2", name: "Fable 5.2" },
-  { id: "claude-opus-5-5", name: "Opus 5.5" },
-  { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-  { id: "claude-haiku-5-5", name: "Haiku 5.5" },
-] as const
-
-export function isSessionModel(value: unknown): value is string {
-  return typeof value === "string" && SESSION_MODELS.some((m) => m.id === value)
+export interface SessionModel {
+  id: string
+  name: string
 }
 
-/** The launch `mct new` takes: the launcher's name, then `--model <id>` when one of the list was chosen. */
+const MODEL_ID = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** Whether text has the shape of a model id, so it is safe on a command line. Not whether it is offered. */
+export function isModelId(value: unknown): value is string {
+  return typeof value === "string" && MODEL_ID.test(value)
+}
+
+/** The list as data: each id once, a line without a model id skipped, and a model without a name called by its id. */
+export function parseSessionModels(raw: unknown): SessionModel[] {
+  const list = (raw as { models?: unknown } | null)?.models
+  const models: SessionModel[] = []
+  for (const item of Array.isArray(list) ? (list as ({ id?: unknown; name?: unknown } | null)[]) : []) {
+    const id = item?.id
+    if (!isModelId(id) || models.some((m) => m.id === id)) continue
+    models.push({ id, name: typeof item?.name === "string" && item.name.trim() ? item.name.trim() : id })
+  }
+  return models
+}
+
+export function isSessionModel(value: unknown, models: readonly SessionModel[]): value is string {
+  return isModelId(value) && models.some((m) => m.id === value)
+}
+
+/** The launch `mct new` takes: the launcher's name, then `--model <id>` when one was chosen. */
 export function launchWithModel(launch: string | null, model: string | null): string | null {
   if (launch === null) return null
   if (model === null) return launch
-  if (!isSessionModel(model)) throw new Error(`Not a model a session starts on: ${JSON.stringify(model)}`)
+  if (!isModelId(model)) throw new Error(`Not a model a session starts on: ${JSON.stringify(model)}`)
   return `${launch} --model ${model}`
 }
 
@@ -115,7 +134,7 @@ export interface StartValues {
   folderTouched: boolean
   /** A launch name, the shell-alone mark, or "" for the host's first. */
   launch: string
-  /** A model of `SESSION_MODELS`, or "" for the launcher's own. */
+  /** The id of a model of the list, or "" for the launcher's own. */
   model: string
   remote: boolean
   /** Code Mode for the agent; Remote Control is off while it is on. */
@@ -140,7 +159,7 @@ export interface TeamSessionBody {
   session: string
   cwd: string
   launch: string | null
-  /** A model of `SESSION_MODELS`, or null for the launcher's own. */
+  /** The id of a model of the list, or null for the launcher's own. */
   model: string | null
   remote: boolean
   /** Start the agent in Code Mode (CODE_MODE_ENV=1), without Remote Control. */
@@ -155,9 +174,9 @@ export interface TeamSessionBody {
 /**
  * The body of POST /api/tide/teams/sessions, or why not. `launch` is one of the names this host
  * offers or null for a shell alone, never a command line: the pane's shell runs it. `model` is one
- * of `SESSION_MODELS` or absent, for the same reason.
+ * of `models` or absent, for the same reason.
  */
-export function parseTeamSessionBody(raw: unknown, launches: readonly string[]): { body: TeamSessionBody } | { error: string } {
+export function parseTeamSessionBody(raw: unknown, launches: readonly string[], models: readonly SessionModel[]): { body: TeamSessionBody } | { error: string } {
   const b = (raw ?? {}) as Record<string, unknown>
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "")
   const account = b.account === null || b.account === undefined ? null : text(b.account)
@@ -172,9 +191,9 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[]):
   if (!cwd.startsWith("/") && !cwd.startsWith("~")) return { error: "The folder must be a full path." }
   const launch = b.launch === null ? null : text(b.launch)
   if (launch !== null && !launches.includes(launch)) return { error: `This host starts ${launches.join(", ")} or a shell alone.` }
-  const model = isSessionModel(b.model) ? b.model : null
+  const model = isSessionModel(b.model, models) ? b.model : null
   const modelAsked = !(b.model === null || b.model === undefined || b.model === "")
-  if (modelAsked && model === null) return { error: `A model is one of ${SESSION_MODELS.map((m) => m.id).join(", ")}, or the launcher's own.` }
+  if (modelAsked && model === null) return { error: `A model is one of ${models.map((m) => m.id).join(", ")}, or the launcher's own.` }
   if (model !== null && launch === null) return { error: "A model needs an agent: a shell alone starts none." }
   const codeMode = b.code_mode === true
   if (codeMode && launch === null) return { error: "Code Mode needs an agent: a shell alone starts none." }

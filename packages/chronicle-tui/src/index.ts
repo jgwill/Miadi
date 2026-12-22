@@ -307,6 +307,7 @@ export {
   claudeStateFile,
   formatAccountModels,
   jsonAccountModels,
+  loadModels,
   modelRefusal,
   readAccountFacts,
   seatModel,

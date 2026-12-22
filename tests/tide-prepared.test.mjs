@@ -18,6 +18,7 @@ const rules = await importRoute("lib/tide-prepared.ts")
 const store = await importRoute("lib/tide-prepared-store.ts")
 
 const LAUNCHES = ["miadia2", "claude"]
+const MODELS = [{ id: "claude-fable-5-2", name: "Fable 5.2" }]
 const GUILLAUME = "node:human:1:guillaume"
 const OTHER = "node:human:2:other"
 const good = {
@@ -31,7 +32,7 @@ const good = {
   note: "The handle for Gérico.",
   shown_to: [GUILLAUME],
 }
-const parsed = (over = {}) => rules.parsePreparedBody({ ...good, ...over }, LAUNCHES)
+const parsed = (over = {}) => rules.parsePreparedBody({ ...good, ...over }, LAUNCHES, MODELS)
 const FACTORY = { kind: "writer token" }
 const PERSON = { kind: "person", id: GUILLAUME, name: "Guillaume" }
 

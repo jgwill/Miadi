@@ -1,8 +1,8 @@
 import { requireApiAccess } from "@/lib/api-access"
+import { loadSessionModels } from "@/lib/factory-models"
 import { mayWithdrawPrepared, parsePreparedBody, preparedHref, preparedRow, seesPrepared } from "@/lib/tide-prepared"
 import { preparedActor, preparedViewer } from "@/lib/tide-prepared-access"
 import { createPrepared, listPrepared, preparedDir, PreparedStoreError } from "@/lib/tide-prepared-store"
-import { SESSION_MODELS } from "@/lib/tide-team-session"
 import { teamStartChoices, TideError } from "@miadi/tide"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -40,11 +40,11 @@ export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req)
   if (denied) return denied
   const who = await preparedViewer(req)
-  if (!who) return json({ prepared: [], models: SESSION_MODELS, signed_in: false })
+  if (!who) return json({ prepared: [], models: loadSessionModels(), signed_in: false })
   const admin = who.person?.person.role === "admin"
   try {
     const waiting = listPrepared(preparedDir()).filter((r) => r.state === "waiting" && seesPrepared(r, who.viewer))
-    return json({ prepared: waiting.map((r) => ({ ...preparedRow(r), may_withdraw: mayWithdrawPrepared(r, who.viewer, admin) })), models: SESSION_MODELS, signed_in: true })
+    return json({ prepared: waiting.map((r) => ({ ...preparedRow(r), may_withdraw: mayWithdrawPrepared(r, who.viewer, admin) })), models: loadSessionModels(), signed_in: true })
   } catch (err) {
     return failure(err)
   }
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const choices = await teamStartChoices()
-    const parsed = parsePreparedBody(raw, choices.launches.map((l) => l.launch))
+    const parsed = parsePreparedBody(raw, choices.launches.map((l) => l.launch), loadSessionModels())
     if ("error" in parsed) return json({ error: parsed.error }, 400)
     if (!choices.teams.some((t) => t.id === parsed.input.team)) return json({ error: `There is no team ${parsed.input.team} on this host.` }, 400)
     const by = await preparedActor(req)

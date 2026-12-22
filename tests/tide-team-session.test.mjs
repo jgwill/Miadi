@@ -25,7 +25,7 @@ try {
   execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { EMPTY_START, accountWords, startAccountOf, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel, planInCodeMode, CODE_MODE_ENV } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
+const { EMPTY_START, accountWords, startAccountOf, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, parseSessionModels, isSessionModel, launchWithModel, planInCodeMode, CODE_MODE_ENV } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
 
 let passed = 0
 let failed = 0
@@ -42,8 +42,9 @@ function test(name, fn) {
 }
 
 const LAUNCHES = ["miadia2", "claude"]
+const MODELS = [{ id: "claude-fable-5-2", name: "Fable 5.2" }, { id: "claude-opus-5-6", name: "Opus 5.6" }]
 const good = { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", remote: true, prompt: "Read this." }
-const parsed = (over) => parseTeamSessionBody({ ...good, ...over }, LAUNCHES)
+const parsed = (over) => parseTeamSessionBody({ ...good, ...over }, LAUNCHES, MODELS)
 
 test("a plan's body is read as given", () => {
   assert.deepEqual(parsed({}).body, { account: null, team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, codeMode: false, prompt: "Read this.", run: false, expect: undefined, prepared: null })
@@ -72,17 +73,23 @@ test("the form shows the account chosen while it is offered, else the default, a
 })
 
 // jgwill/Miadi#1022
-test("a model is one of the fixed list or none, never text that would reach a shell", () => {
+test("a model is one of the list or none, never text that would reach a shell", () => {
   assert.equal(parsed({ model: "claude-fable-5-2" }).body.model, "claude-fable-5-2")
   for (const none of [null, undefined, ""]) assert.equal(parsed({ model: none }).body.model, null)
   for (const bad of ["claude-fable-5-2; rm -rf ~", "claude-fable-5-2 --dangerously-skip-permissions", "$(id)", "`id`", "fable", "Claude-Fable-5-2", " claude-fable-5-2", 7, {}, ["claude-fable-5-2"]]) {
     assert.match(parsed({ model: bad }).error ?? "", /^A model is one of/, JSON.stringify(bad))
   }
   assert.match(parsed({ launch: null, model: "claude-fable-5-2" }).error, /A model needs an agent/)
-  for (const m of SESSION_MODELS) {
-    assert.match(m.id, /^claude-[a-z0-9-]+$/)
-    assert.equal(isSessionModel(m.id), true)
-  }
+  assert.match(parsed({ model: "claude-opus-5-5" }).error, /^A model is one of claude-fable-5-2, claude-opus-5-6, or/)
+  assert.equal(parseTeamSessionBody({ ...good, model: "claude-opus-5-5" }, LAUNCHES, [...MODELS, { id: "claude-opus-5-5", name: "Opus 5.5" }]).body.model, "claude-opus-5-5")
+})
+
+// jgwill/Miadi#1338
+test("the list is read as data: ids of a model's shape, each once, and nothing a shell would run", () => {
+  const raw = { models: [{ id: "claude-opus-5-6", name: "Opus 5.6" }, { id: "claude-opus-6" }, { id: "claude-opus-5-6", name: "again" }, { id: "claude-x; id" }, { id: "opus" }, { id: 7 }, null, "claude-haiku-5-5"] }
+  assert.deepEqual(parseSessionModels(raw), [{ id: "claude-opus-5-6", name: "Opus 5.6" }, { id: "claude-opus-6", name: "claude-opus-6" }])
+  for (const none of [null, undefined, [], {}, { models: "claude-opus-5-6" }]) assert.deepEqual(parseSessionModels(none), [])
+  assert.equal(isSessionModel("$(id)", [{ id: "$(id)", name: "x" }]), false)
 })
 
 test("the launch mct takes is the launcher's name, then --model and an id of the list", () => {

@@ -264,10 +264,10 @@ export MIADI_TEAM_LAUNCH="${MIADI_TEAM_LAUNCH:-miadia2}"
 # What a person may choose from in the browser's N and the cockpit's New session, after that one.
 export MIADI_TEAM_LAUNCHES="${MIADI_TEAM_LAUNCHES:-claudeyolochronicle,claude}"
 
-# The model a Code Mode seat starts on when nobody chooses (Enter at the question, or no terminal),
-# and the models the question lists. Any id or alias Claude Code's --model takes (opus, sonnet) works.
-export MIADI_CODE_MODE_MODEL="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}"
-export MIADI_CODE_MODE_MODELS="${MIADI_CODE_MODE_MODELS:-claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5}"
+# The models a session may start on are teams/models.json in the orchestration kit, read at each use by
+# mct and the cockpit (jgwill/Miadi#1338): add a line there, commit and push, and every list offers it.
+# MIADI_CODE_MODE_MODELS (a comma list) and MIADI_CODE_MODE_MODEL (the default) still replace it for one
+# account.
 
 # The wrappers' help: what they do, the Code Mode wrappers, then every team in a line or two (mct list).
 _mct_wrapper_help() {  # <usage> <what it does>
@@ -277,26 +277,26 @@ _mct_wrapper_help() {  # <usage> <what it does>
 		'  mctgocm    = mctgocodemode    [-a] [--model <id>] <team> <session> ["primer"]  a Code Mode seat, detached (mctgo --code)' \
 		'  mctshcm    = mctshcodemode    [-d] [--model <id>] <team> <session>             a shell in Code Mode on the model: start claude yourself' \
 		'  mctdraftcm = mctdraftcodemode [--model <id>]                                   a draft line that starts a Code Mode seat (mctdraft --code)' \
-		"Without --model, a terminal asks for the model, from MIADI_CODE_MODE_MODELS less what this account cannot run" \
-		"(mct models: tide's plan, and Claude Code's usage credits). Enter takes MIADI_CODE_MODE_MODEL, or the first" \
-		"model left when the account cannot run it. Any id or alias is taken; an agent or a script is not asked." \
+		"Without --model, a terminal asks for the model, from teams/models.json in the kit less what this account cannot" \
+		"run (mct models: tide's plan, and Claude Code's usage credits). Enter takes the first model left, or" \
+		"MIADI_CODE_MODE_MODEL. Any id or alias is taken; an agent or a script is not asked." \
 		"A model the account cannot run, given with --model or typed, starts the seat on the account's default, with a note." \
 		''
 	mct models 2>/dev/null && printf '\n'
 	mct list
 }
 
-# _mct_pick_model — the model a Code Mode seat starts on, on stdout (jgwill/Miadi#1326). The choices are $MIADI_CODE_MODE_MODELS
-# less the models this account cannot run, as `mct models` reads them (tide's store of the account's plan,
-# and Claude Code's usage credits: on a Pro plan that cannot pay with credits, Fable is left out). At a
-# terminal it asks: Enter, or no answer in 20 seconds (tide running a judged draft), keeps the default,
-# $MIADI_CODE_MODE_MODEL when the account can run it, else the first choice; a number picks from the
+# _mct_pick_model — the model a Code Mode seat starts on, on stdout (jgwill/Miadi#1326). The choices are the kit's
+# teams/models.json less the models this account cannot run, as `mct models` reads them (tide's store of the
+# account's plan, and Claude Code's usage credits: on a Pro plan that cannot pay with credits, Fable is left
+# out). At a terminal it asks: Enter, or no answer in 20 seconds (tide running a judged draft), keeps the
+# default, $MIADI_CODE_MODE_MODEL when the account can run it, else the first choice; a number picks from the
 # choices; any other word is the id or alias itself. Without a terminal, the default.
 _mct_pick_model() {
-	local default="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}" offered="" note="" key value answer m i=1
+	local default="${MIADI_CODE_MODE_MODEL:-opus}" offered="" note="" key value answer m i=1
 	local -a models=()
 	offered="${MIADI_CODE_MODE_MODELS:-$default}"
-	# An mct older than 0.29.0 has no `models`: it prints nothing here, and the lists stay as set.
+	# Without mct, or with one older than 0.29.0, nothing prints here: opus, Claude Code's latest Opus, is the choice.
 	while IFS='=' read -r key value; do
 		case "$key" in
 			default) [ -n "$value" ] && default="$value" ;;
@@ -330,12 +330,12 @@ _mct_has_model() { local word; for word in "$@"; do [ "$word" = --model ] && ret
 #   mctgo -a --mission miadiRun-2610211800-t1-x.v2 --authorized-by Guillaume T1 t1-x-261021
 # --code starts the seat in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1), which runs without
 # Remote Control (jgwill/Miadi#1081), on the model --model names, else the one a terminal is asked
-# for (_mct_pick_model). --fable is --model claude-fable-5-2. Both take no value, so tide still
+# for (_mct_pick_model). --fable is --model fable, the latest Fable. Both take no value, so tide still
 # reads the team and the session from a draft's first words.
-#   mctgo --code --model claude-opus-5-5 T8 t8-pde-ceremony-2611231700 "Read rispecs/pde/07-pde-ceremony-in-circle.rispec.md, then wait for me."
+#   mctgo --code --model opus T8 t8-pde-ceremony-2611231700 "Read rispecs/pde/07-pde-ceremony-in-circle.rispec.md, then wait for me."
 mctgo() {
 	local usage='mctgo [-a] [--code] [--fable] [--model <id>] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]'
-	local what='A tmux session on the team with Claude in it ($MIADI_TEAM_LAUNCH), named after the session and open to Remote Control, so the Claude app on a phone can take it. A primer is pasted once Claude is ready; a mission miadi-run prepared starts it instead, and miadi-run given records the seat. It stays detached; -a attaches. --model <id> starts it on that model. --code starts it in Code Mode, without Remote Control, on --model, else the model a terminal is asked for. --fable is --model claude-fable-5-2.'
+	local what='A tmux session on the team with Claude in it ($MIADI_TEAM_LAUNCH), named after the session and open to Remote Control, so the Claude app on a phone can take it. A primer is pasted once Claude is ready; a mission miadi-run prepared starts it instead, and miadi-run given records the seat. It stays detached; -a attaches. --model <id> starts it on that model. --code starts it in Code Mode, without Remote Control, on --model, else the model a terminal is asked for. --fable is --model fable, the latest Fable.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
 		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
@@ -350,7 +350,7 @@ mctgo() {
 		esac
 	done
 	if ! _mct_has_model "${rest[@]}"; then
-		if (( fable )); then rest=(--model claude-fable-5-2 "${rest[@]}")
+		if (( fable )); then rest=(--model fable "${rest[@]}")
 		elif (( code )); then model=$(_mct_pick_model) || return; rest=(--model "$model" "${rest[@]}")
 		fi
 	fi

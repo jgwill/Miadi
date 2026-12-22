@@ -8,7 +8,7 @@
  * answers, and a start is refused or admitted there exactly as before.
  */
 
-import { PREPARED_ID, PRIMER_MAX, SESSION_NAME, SHELL_ALONE, isSessionModel, withMinute, type StartValues } from "./tide-team-session"
+import { PREPARED_ID, PRIMER_MAX, SESSION_NAME, SHELL_ALONE, isModelId, isSessionModel, withMinute, type SessionModel, type StartValues } from "./tide-team-session"
 
 export { PREPARED_ID }
 
@@ -28,7 +28,7 @@ export interface PreparedSession {
   folder: string
   /** A launcher's name, or null for a shell alone. */
   launch: string | null
-  /** A model of `SESSION_MODELS`, or null for the launcher's own. */
+  /** The id of a model of the list, or null for the launcher's own. */
   model: string | null
   remote: boolean
   prompt: string | null
@@ -59,9 +59,9 @@ const bytes = (text: string) => new TextEncoder().encode(text).length
 /**
  * The body of POST /api/tide/prepared, or why not. The same rules as a start: a team id, a name
  * tmux keeps once its minute is added, a full path, a launcher this host offers or null, a model
- * of the fixed list or null.
+ * of the list or null.
  */
-export function parsePreparedBody(raw: unknown, launches: readonly string[]): { input: PreparedInput } | { error: string } {
+export function parsePreparedBody(raw: unknown, launches: readonly string[], models: readonly SessionModel[]): { input: PreparedInput } | { error: string } {
   const b = (raw ?? {}) as Record<string, unknown>
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "")
   const team = text(b.team)
@@ -75,7 +75,7 @@ export function parsePreparedBody(raw: unknown, launches: readonly string[]): { 
   if (folder.includes("#") || folder.length > 1000) return { error: "The folder cannot hold # and is at most 1000 characters." }
   const launch = b.launch === null || b.launch === undefined ? null : text(b.launch)
   if (launch !== null && !launches.includes(launch)) return { error: `This host starts ${launches.join(", ")} or a shell alone.` }
-  const model = isSessionModel(b.model) ? b.model : null
+  const model = isSessionModel(b.model, models) ? b.model : null
   if (!(b.model === null || b.model === undefined || b.model === "") && model === null) return { error: "model must be one of the models a session starts on, or absent." }
   if (model !== null && launch === null) return { error: "A model needs an agent: a shell alone starts none." }
   const prompt = typeof b.prompt === "string" && b.prompt.trim() ? b.prompt : null
@@ -149,7 +149,7 @@ export function startValuesOf(record: Pick<PreparedSession, "team" | "session" |
     folder: record.folder,
     folderTouched: true,
     launch: record.launch === null ? SHELL_ALONE : offered ? record.launch : "",
-    model: record.launch !== null && isSessionModel(record.model) ? record.model : "",
+    model: record.launch !== null && isModelId(record.model) ? record.model : "",
     remote: record.remote,
     // A prepared record does not carry Code Mode (jgwill/Miadi#1082): the person turns it on in the form.
     codeMode: false,

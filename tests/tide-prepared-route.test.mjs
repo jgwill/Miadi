@@ -66,6 +66,9 @@ before(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "tide-prepared-route-"))
   process.env.MIADI_TIDE_PREPARED_DIR = path.join(base, "prepared")
   process.env.MIADI_FACTORY_DIR = path.join(base, "factory")
+  // The models a session starts on, beside the teams list (lib/factory-models.ts).
+  process.env.MIADI_TEAMS_FILE = path.join(base, "teams.json")
+  fs.writeFileSync(path.join(base, "models.json"), JSON.stringify({ models: [{ id: "claude-fable-5-2", name: "Fable 5.2" }] }))
   // The viewer serves one folder here, and the store is not in it.
   process.env.MIADI_VIEW_ROOTS = path.join(base, "served")
   list = await importRoute("app/api/tide/prepared/route.ts")

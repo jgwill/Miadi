@@ -2,6 +2,7 @@ import { hostname } from "node:os"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { isWriterRequest, mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { assignTeams, loadTeams, recordTeamChange, type TeamAssignment } from "@/lib/factory-teams"
+import { loadSessionModels } from "@/lib/factory-models"
 import { factoryDir } from "@/lib/factory-review-ready"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
@@ -37,7 +38,7 @@ export const runtime = "nodejs"
  * with its `fingerprint`, or `refused` with its `reason`. The page shows the plan, and the same
  * body with `run` and `expect` starts it: `started` with the pane, or `changed` with the new plan
  * when it is no longer the one shown. `launch` is a name GET offered or null for a shell alone,
- * never a command line, and `model` is one of a fixed list (lib/tide-team-session.ts) or absent.
+ * never a command line, and `model` is one of the kit's list (lib/factory-models.ts) or absent.
  * Nothing is typed into a session that exists.
  *
  * `account` names the account the session runs in, one of the `accounts` GET answers (jgwill/Miadi#1301):
@@ -184,7 +185,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return failure(err)
   }
-  const parsed = parseTeamSessionBody(raw, choices.launches.map((l) => l.launch))
+  const parsed = parseTeamSessionBody(raw, choices.launches.map((l) => l.launch), loadSessionModels())
   if ("error" in parsed) return json({ state: "refused", reason: parsed.error, error: parsed.error }, 400)
   const body = parsed.body
 

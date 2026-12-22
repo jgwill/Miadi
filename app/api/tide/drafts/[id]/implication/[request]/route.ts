@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { ANSWERING_TEAM, DRAFT_ID, REQUEST_ID, answerRequest, answeringPrompt, answeringSession, decideRequest, gateRead, type ImplicationRequest, type ReaderActor } from "@/lib/tide-draft-readers"
 import { attachPrepared, changeRequest, readersDir, ReadersStoreError } from "@/lib/tide-draft-readers-store"
 import { draftAuthor, fromAnotherSite, readersActor, readersCaller } from "@/lib/tide-drafts-access"
+import { loadSessionModels } from "@/lib/factory-models"
 import { parsePreparedBody } from "@/lib/tide-prepared"
 import { createPrepared, preparedDir } from "@/lib/tide-prepared-store"
 import { TideError, draftWords, listDrafts, teamStartChoices } from "@miadi/tide"
@@ -47,19 +48,22 @@ async function prepareAnswering(request: ImplicationRequest, by: ReaderActor): P
     if (!team) return null
     const launches = choices.launches.map((l) => l.launch)
     const draft = (await listDrafts({ all: true })).find((d) => (d as { id?: unknown }).id === request.draft) as { target_session?: unknown } | undefined
+    const models = loadSessionModels()
     const parsed = parsePreparedBody(
       {
         team: team.id,
         session: answeringSession(request.draft),
         folder: process.cwd(),
         launch: launches.includes("miadia2") ? "miadia2" : (launches[0] ?? null),
-        model: "claude-fable-5-2",
+        // The first Fable of the list (jgwill/Miadi#1338), else the launcher's own model.
+        model: models.find((m) => m.id.startsWith("claude-fable-"))?.id ?? null,
         remote: true,
         prompt: answeringPrompt(request, typeof draft?.target_session === "string" ? draft.target_session : null),
         note: `Answers ${request.asked_by.name}'s question about what draft ${request.draft} implies. It reads your draft on this host and writes wording about it for their page.`,
         shown_to: [author],
       },
       launches,
+      models,
     )
     if ("error" in parsed) {
       console.error("[tide/drafts/implication] no session was prepared for the answer:", parsed.error)

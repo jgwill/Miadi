@@ -63,8 +63,9 @@ import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
 import { grantOnAccount, listedToFingerprint } from "@/lib/session-reach-words"
 import type { StartPlace } from "@/lib/tide-start-places"
-import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, accountWords, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
+import { EMPTY_START, SHELL_ALONE, accountWords, planInCodeMode, retargetStart, sessionMinute, startAccountOf, startedHref, withMinute, type PlanAccount, type StartAccount, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
+import { useSessionModels } from "./use-session-models"
 import { useTideIdentity } from "./use-tide-identity"
 import { mountedPath } from "@/lib/public-mount"
 
@@ -892,7 +893,8 @@ function StartForm({
   const named = typed.trim().replace(/-+$/, "") !== prefix.replace(/-+$/, "") && typed.trim() !== ""
   const session = named ? withMinute(typed, minute) : ""
   const agent = launch === SHELL ? null : launch
-  const model = agent !== null && SESSION_MODELS.some((m) => m.id === values.model) ? values.model : null
+  const models = useSessionModels()
+  const model = agent !== null && models.some((m) => m.id === values.model) ? values.model : null
   const body = { account: elsewhere, team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, code_mode: agent !== null && codeMode, prompt: agent !== null && prompt.trim() ? prompt : null }
   const key = JSON.stringify(body)
   const ready = Boolean(session && body.cwd)
@@ -964,7 +966,7 @@ function StartForm({
   useEffect(() => {
     if (noFolder || !folder.trim()) setMore(true)
   }, [noFolder, folder])
-  const modelName = SESSION_MODELS.find((m) => m.id === model)?.name ?? null
+  const modelName = models.find((m) => m.id === model)?.name ?? null
   // What the plan or the start answered beside a plan: shown over Start, where the person just pressed, since the bar covers the end of the plan.
   const answer = (
     <>
@@ -1188,7 +1190,7 @@ function StartForm({
             <div className="tide-new__box">
               <select id="tide-new-model" className="tide-new__select" value={model ?? ""} onChange={(e) => set({ model: e.target.value })}>
                 <option value="">{OWN_MODEL}</option>
-                {SESSION_MODELS.map((m) => (
+                {models.map((m) => (
                   <option key={m.id} value={m.id}>{m.name} ({m.id})</option>
                 ))}
               </select>
@@ -1262,7 +1264,7 @@ function StartForm({
                 <Line icon={Cpu}>
                   {planModel ? (
                     <>
-                      on {SESSION_MODELS.find((m) => m.id === planModel)?.name ?? "the model"} <span className="tide-new__mono">{planModel}</span>
+                      on {models.find((m) => m.id === planModel)?.name ?? "the model"} <span className="tide-new__mono">{planModel}</span>
                     </>
                   ) : (
                     `on ${OWN_MODEL}`

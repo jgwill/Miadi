@@ -970,8 +970,9 @@ new        Start a tmux session on a team, with an agent in it:
   -n <session>          always: the agent is named after its tmux session, as
                         /rename would (--no-name leaves it out, for an agent
                         that is not Claude Code)
-  --model <id>          --model <id>: the model the agent starts on
-                        (claude-opus-5-5). A model this account cannot run (mct
+  --model <id>          --model <id>: the model the agent starts on, an id
+                        \`mct models\` lists or any other Claude Code takes
+                        (opus is the latest Opus). A model this account cannot run (mct
                         models: on a Pro plan that cannot pay with usage credits,
                         Fable) starts the seat on the account's default instead,
                         with a note; so does --env ANTHROPIC_MODEL=<id>.
@@ -1005,7 +1006,8 @@ new        Start a tmux session on a team, with an agent in it:
                         records it. Needed with --mission, never assumed.
 
 The list is MIADI_TEAMS_FILE, else $MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json,
-else ${DEFAULT_KIT_ROOT}/teams/teams.json.
+else ${DEFAULT_KIT_ROOT}/teams/teams.json. models.json beside it is the list of
+models \`mct models\` offers.
 
 With no team or no session on a terminal, \`mct new\` opens the chronicle browser's form for it:
 choose the team, then the name, folder, agent, Remote Control and primer, and read the plan.

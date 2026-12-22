@@ -3,7 +3,8 @@ import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { openCompanion, TideError } from "@miadi/tide"
-import { isSessionModel, SESSION_MODELS } from "@/lib/tide-team-session"
+import { loadSessionModels } from "@/lib/factory-models"
+import { isSessionModel } from "@/lib/tide-team-session"
 
 /**
  * Open an episode's companion seat from the cockpit (jgwill/Miadi#714).
@@ -13,7 +14,7 @@ import { isSessionModel, SESSION_MODELS } from "@/lib/tide-team-session"
  *   seat      companion seat key, default "mia"        optional
  *   archive   the person's word to rename the existing optional, default false
  *             session -arch-<yyMMddHHmm> and open a new one
- *   model     a model of SESSION_MODELS                 optional, default the launcher's own
+ *   model     a model /api/tide/models lists            optional, default the launcher's own
  *   codeMode  start the agent in Code Mode               optional, default false
  *   run       act; without it the answer is the plan    optional, default false
  *
@@ -78,10 +79,11 @@ export async function POST(req: NextRequest) {
   if (body.seat !== undefined && typeof body.seat !== "string") {
     return NextResponse.json({ error: "seat must be a string" }, { status: 400 })
   }
-  // A model of the fixed list the cockpit offers (lib/tide-team-session.ts), or the launcher's own (jgwill/Miadi#1082).
+  // A model of the list the cockpit offers (lib/factory-models.ts), or the launcher's own (jgwill/Miadi#1082).
   const model = body.model === undefined || body.model === null || body.model === "" ? undefined : body.model
-  if (model !== undefined && !isSessionModel(model)) {
-    return NextResponse.json({ error: `model is one of ${SESSION_MODELS.map((m) => m.id).join(", ")}, or absent for the launcher's own` }, { status: 400 })
+  const models = loadSessionModels()
+  if (model !== undefined && !isSessionModel(model, models)) {
+    return NextResponse.json({ error: `model is one of ${models.map((m) => m.id).join(", ")}, or absent for the launcher's own` }, { status: 400 })
   }
 
   try {

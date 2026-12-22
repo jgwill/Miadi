@@ -113,8 +113,11 @@ in Code Mode on a chosen model: `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --en
 ANTHROPIC_MODEL=<id>`. The wrappers that start Code Mode seats (`mctgocodemode`,
 `mctshcodemode`, `mctdraftcodemode`) are in `scripts/fn_miadi.sh` of jgwill/Miadi.
 
-`mct models` lists the models this account can start a seat on: `MIADI_CODE_MODE_MODELS`
-(else Fable, Opus, Sonnet and Haiku) less a model its plan reaches only on usage credits
+`mct models` lists the models this account can start a seat on. The candidates are
+`models.json`, beside the teams list, read at each use: add `{ "id": "claude-…", "name": "…" }`
+there and the model is offered, with no new version of this package. `MIADI_CODE_MODE_MODELS`
+(a comma list) replaces it for one account, and a host without the file is offered Claude Code's
+aliases (`fable`, `opus`, `sonnet`, `haiku`). Left out is a model its plan reaches only on usage credits
 when the account cannot pay with them. The plan is read from tide's store of the
 account's subscriptions (`tide usage`, `~/.miadi/navigator/subscriptions.json`), else from
 Claude Code's cached account. The credits come from Claude Code's cache, the facts tide

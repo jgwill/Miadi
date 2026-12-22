@@ -1,7 +1,11 @@
 /**
  * The Claude models this local account can start a seat on (jgwill/Miadi#1326).
  *
- * Two facts decide it, read where tide reads them:
+ * The candidates are `models.json`, beside the teams list (`teamsFile`), read at each use: a model
+ * added to that file is offered with no release of this package (jgwill/Miadi#1338). The cockpit
+ * reads the same file (lib/factory-models.ts).
+ *
+ * Two facts decide which of them the account can run, read where tide reads them:
  *
  *   the plan      tide's store of this account's subscriptions (`tide usage`, jgwill/Miadi#850):
  *                 `subscriptions.json` in MIADI_HOME, else ~/.miadi/navigator. Else Claude Code's own
@@ -21,9 +25,37 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { teamsFile } from "./teams.js"
 
-/** The models a Code Mode seat is offered when MIADI_CODE_MODE_MODELS names none, first the preferred one. */
-export const CODE_MODE_MODELS = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+/**
+ * What a seat is offered on a host with no models list: Claude Code's own aliases, each the latest
+ * model of its family, so this never needs a version.
+ */
+export const CODE_MODE_MODELS = ["fable", "opus", "sonnet", "haiku"]
+
+/** What scripts/fn_miadi.sh exported until 2026-12-22. A shell opened before then still carries it, and it is nobody's choice. */
+const RETIRED_EXPORT = "claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5"
+
+/** An id the list may hold: it ends on a command line a shell runs. The same rule as tide's and the cockpit's. */
+const MODEL_ID = /^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export interface ModelsList {
+  /** The list that was looked for, or null when this host has no teams list to look beside. */
+  file: string | null
+  models: string[]
+  error?: "no models file" | "unreadable models file"
+}
+
+/** `models.json` beside the teams list: the ids a session may start on, the preferred one first. */
+export function loadModels(env: NodeJS.ProcessEnv = process.env): ModelsList {
+  const teams = teamsFile(env)
+  if (!teams) return { file: null, models: [], error: "no models file" }
+  const file = path.join(path.dirname(teams), "models.json")
+  if (!fs.existsSync(file)) return { file, models: [], error: "no models file" }
+  const listed = readJson(file)?.models
+  const ids = (Array.isArray(listed) ? listed : []).map((item) => record(item).id).filter((id): id is string => typeof id === "string" && MODEL_ID.test(id))
+  return ids.length ? { file, models: [...new Set(ids)] } : { file, models: [], error: "unreadable models file" }
+}
 
 /** What Claude Code assumes when its cache names no model on usage credits. */
 const CREDIT_FAMILIES = ["Fable", "Mythos"]
@@ -56,6 +88,8 @@ export interface AccountModels extends AccountFacts {
   leftOut: { model: string; why: string }[]
   /** MIADI_CODE_MODE_MODEL when it is offered, else the first offered. */
   default: string | null
+  /** Where the candidates come from, in words. */
+  from: string
 }
 
 function readJson(file: string): Record<string, unknown> | null {
@@ -136,10 +170,10 @@ function words(list: string | undefined): string[] {
   return (list ?? "").split(",").map((word) => word.trim()).filter(Boolean)
 }
 
-/** The candidates (MIADI_CODE_MODE_MODELS, else CODE_MODE_MODELS) this account can start a seat on, and why the others are left out. */
+/** The candidates (MIADI_CODE_MODE_MODELS, else models.json, else CODE_MODE_MODELS) this account can start a seat on, and why the others are left out. */
 export function accountModels(env: NodeJS.ProcessEnv = process.env, candidates?: string[], facts: AccountFacts = readAccountFacts(env)): AccountModels {
-  const preferred = env.MIADI_CODE_MODE_MODEL?.trim() || CODE_MODE_MODELS[0]!
-  const list = candidates?.length ? candidates : words(env.MIADI_CODE_MODE_MODELS).length ? words(env.MIADI_CODE_MODE_MODELS) : CODE_MODE_MODELS
+  const [list, from] = candidatesOf(env, candidates)
+  const preferred = env.MIADI_CODE_MODE_MODEL?.trim() || list[0]!
   const offered: string[] = []
   const leftOut: AccountModels["leftOut"] = []
   for (const model of [...new Set(list)]) {
@@ -148,7 +182,16 @@ export function accountModels(env: NodeJS.ProcessEnv = process.env, candidates?:
     else offered.push(model)
   }
   const fallback = offered.includes(preferred) ? preferred : (offered[0] ?? null)
-  return { ...facts, offered, leftOut, default: fallback }
+  return { ...facts, offered, leftOut, default: fallback, from }
+}
+
+function candidatesOf(env: NodeJS.ProcessEnv, given?: string[]): [string[], string] {
+  if (given?.length) return [given, "the models named"]
+  const own = env.MIADI_CODE_MODE_MODELS === RETIRED_EXPORT ? [] : words(env.MIADI_CODE_MODE_MODELS)
+  if (own.length) return [own, "MIADI_CODE_MODE_MODELS"]
+  const list = loadModels(env)
+  if (list.models.length) return [list.models, list.file!]
+  return [CODE_MODE_MODELS, `Claude Code's aliases (${list.error}${list.file ? `: ${list.file}` : ""})`]
 }
 
 /**
@@ -185,6 +228,7 @@ export function formatAccountModels(found: AccountModels): string {
   const out = [accountLine(found), "A seat can start on:"]
   out.push(...(found.offered.length ? found.offered.map((model, i) => `  ${i + 1}) ${model.padEnd(width)}${model === found.default ? "  the default" : ""}`.trimEnd()) : ["  none of the candidates"]))
   if (found.leftOut.length) out.push("Left out:", ...found.leftOut.map((item) => `     ${item.model.padEnd(width)}  ${item.why}`))
+  out.push(`The list: ${found.from}`)
   return `${out.join("\n")}\n`
 }
 
@@ -214,5 +258,6 @@ export function jsonAccountModels(found: AccountModels): Record<string, unknown>
     offered: found.offered,
     left_out: found.leftOut,
     default: found.default,
+    from: found.from,
   }
 }
