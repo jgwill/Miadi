@@ -1,0 +1,184 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.FilmCompanion",
+      "name": "CompanionLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "companion",
+          "class": "FilmCompanion"
+        },
+        {
+          "instance": "render",
+          "class": "FilmRender"
+        },
+        {
+          "instance": "cues",
+          "class": "CueSource"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Work",
+        "events": [
+          {
+            "id": "ManifestChecked",
+            "description": "The toolchain compares digests, windows, links and access with the file it was handed."
+          },
+          {
+            "id": "CheckRefused",
+            "description": "A check failed. The refusal names the field and both values."
+          },
+          {
+            "id": "ManifestCorrected",
+            "description": "An author changed the manifest."
+          },
+          {
+            "id": "SourceAndHtmlRendered",
+            "description": "The Twee source, the HTML and the receipt come out of one build."
+          },
+          {
+            "id": "FilmOrCuesChanged",
+            "description": "A new render or a new cue file exists for this film."
+          }
+        ]
+      },
+      {
+        "name": "People",
+        "events": [
+          {
+            "id": "AudienceApproved",
+            "description": "The person who answers for the episode names who may open it."
+          },
+          {
+            "id": "ConsentWithdrawn",
+            "description": "A person in the film, or a source's keeper, takes back their agreement."
+          },
+          {
+            "id": "NewVersionOffered",
+            "description": "A later companion version is offered for the film."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Draft",
+          "kind": "normal",
+          "description": "Authors write the manifest. No reader sees it.",
+          "transitions": [
+            {
+              "event": "ManifestChecked",
+              "nextState": "Checked",
+              "condition": "companion.film_sha256 == render.sha256 && companion.cue_sha256 == cues.sha256"
+            },
+            {
+              "event": "CheckRefused",
+              "nextState": "Refused"
+            }
+          ]
+        },
+        {
+          "name": "Refused",
+          "kind": "normal",
+          "description": "The manifest does not match the film, or a rule failed. Nothing is rendered from it.",
+          "transitions": [
+            {
+              "event": "ManifestCorrected",
+              "nextState": "Draft"
+            }
+          ]
+        },
+        {
+          "name": "Checked",
+          "kind": "normal",
+          "description": "The manifest matches one render and one cue source. If either changes before an offer, its authors start again.",
+          "transitions": [
+            {
+              "event": "SourceAndHtmlRendered",
+              "nextState": "Rendered"
+            },
+            {
+              "event": "FilmOrCuesChanged",
+              "nextState": "Draft"
+            }
+          ]
+        },
+        {
+          "name": "Rendered",
+          "kind": "normal",
+          "description": "Source, HTML and receipt exist together. Its authors can open it.",
+          "transitions": [
+            {
+              "event": "AudienceApproved",
+              "nextState": "Offered"
+            },
+            {
+              "event": "FilmOrCuesChanged",
+              "nextState": "Draft"
+            },
+            {
+              "event": "ManifestCorrected",
+              "nextState": "Draft"
+            }
+          ]
+        },
+        {
+          "name": "Offered",
+          "kind": "normal",
+          "description": "The approved audience opens it beside the film.",
+          "transitions": [
+            {
+              "event": "FilmOrCuesChanged",
+              "nextState": "OutOfStep"
+            },
+            {
+              "event": "NewVersionOffered",
+              "nextState": "Superseded"
+            },
+            {
+              "event": "ConsentWithdrawn",
+              "nextState": "Withdrawn"
+            }
+          ]
+        },
+        {
+          "name": "OutOfStep",
+          "kind": "normal",
+          "description": "The film moved on after the offer. This version is not edited: it still opens on the render it names and refuses the new one. The correction is a new version.",
+          "transitions": [
+            {
+              "event": "NewVersionOffered",
+              "nextState": "Superseded"
+            },
+            {
+              "event": "ConsentWithdrawn",
+              "nextState": "Withdrawn"
+            }
+          ]
+        },
+        {
+          "name": "Superseded",
+          "kind": "normal",
+          "description": "A later version is offered. This one stays readable at its version.",
+          "transitions": [
+            {
+              "event": "ConsentWithdrawn",
+              "nextState": "Withdrawn"
+            }
+          ]
+        },
+        {
+          "name": "Withdrawn",
+          "kind": "final",
+          "description": "No reader opens it. Its record says who asked and when.",
+          "transitions": []
+        }
+      ]
+    }
+  }
+}

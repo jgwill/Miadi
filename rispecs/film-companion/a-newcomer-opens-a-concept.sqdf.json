@@ -1,0 +1,127 @@
+{
+  "settings": {
+    "namespace": "Miadi.FilmCompanion",
+    "name": "ANewcomerOpensAConcept",
+    "description": "A person who was not in the ceremony watches the film, opens a word they do not know, keeps another for later, and comes back to the exact position. Nothing in it is built."
+  },
+  "participants": [
+    {
+      "name": "Newcomer",
+      "actor": "Newcomer",
+      "description": "Has the film open. Knows none of the vocabulary."
+    },
+    {
+      "name": "Film",
+      "service": "the host page's video element",
+      "description": "Plays the render as it is. Only the reader starts, stops or moves it."
+    },
+    {
+      "name": "Viewer",
+      "service": "the companion viewer, in the host page",
+      "description": "Keeps film time, the open passage and the flags.",
+      "holds": [
+        "Flag"
+      ]
+    },
+    {
+      "name": "Passages",
+      "service": "the companion's passages, in an isolated frame or a file",
+      "description": "Draws the map and the text. Holds no token and no film."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Newcomer",
+      "to": "Film",
+      "label": "plays it"
+    },
+    {
+      "from": "Film",
+      "to": "Viewer",
+      "label": "film time, as it moves"
+    },
+    {
+      "from": "Viewer",
+      "to": "Passages",
+      "label": "the window and the concepts current at this time",
+      "carries": "CueWindow"
+    },
+    {
+      "from": "Passages",
+      "to": "Newcomer",
+      "label": "the map so far, with the current concepts marked"
+    },
+    {
+      "from": "Newcomer",
+      "to": "Passages",
+      "label": "opens \"Participation\"",
+      "carries": "Concept"
+    },
+    {
+      "from": "Passages",
+      "to": "Viewer",
+      "label": "a concept was opened: hold this film position"
+    },
+    {
+      "from": "Passages",
+      "to": "Newcomer",
+      "label": "the explanation, as said in the film and now, with its sources",
+      "carries": "Passage"
+    },
+    {
+      "from": "Newcomer",
+      "to": "Viewer",
+      "label": "keeps \"Routing decision\" for later",
+      "carries": "Flag",
+      "state": "Kept",
+      "machine": "FlagLifecycle"
+    },
+    {
+      "from": "Newcomer",
+      "to": "Viewer",
+      "label": "opens what they kept",
+      "event": "FlagOpened",
+      "state": "Opened"
+    },
+    {
+      "from": "Newcomer",
+      "to": "Viewer",
+      "label": "returns to the film",
+      "event": "ReturnedToFilm",
+      "state": "Kept"
+    },
+    {
+      "from": "Viewer",
+      "to": "Film",
+      "label": "go to the held position, playing or paused as it was"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "opt",
+      "label": "the reader paused the film while reading",
+      "after": 6,
+      "messages": [
+        {
+          "from": "Newcomer",
+          "to": "Film",
+          "label": "pauses it, or has chosen \"pause when I open something\""
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the reader lets it go",
+      "after": 8,
+      "messages": [
+        {
+          "from": "Newcomer",
+          "to": "Viewer",
+          "label": "removes the flag",
+          "event": "FlagLetGo",
+          "state": "LetGo"
+        }
+      ]
+    }
+  ]
+}

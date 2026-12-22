@@ -1,0 +1,128 @@
+{
+  "settings": {
+    "namespace": "Miadi.FilmCompanion",
+    "name": "TheCuesChange",
+    "description": "A companion is checked, rendered and offered. The film then gets a new render with other timings: the companion refuses the new file and keeps opening on the one it names, and its authors make a new version. Nothing in it is built."
+  },
+  "participants": [
+    {
+      "name": "Author",
+      "actor": "CompanionAuthor",
+      "description": "Writes the manifest."
+    },
+    {
+      "name": "Toolchain",
+      "service": "rispecs/film-companion-toolchain in jgwill/miadi-orchestration-kit",
+      "description": "Checks, renders and writes the receipt."
+    },
+    {
+      "name": "Steward",
+      "actor": "EpisodeSteward",
+      "description": "Answers for who may open the episode's material."
+    },
+    {
+      "name": "Viewer",
+      "service": "the companion viewer",
+      "description": "Compares the film it is given with the one the manifest names."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Author",
+      "to": "Toolchain",
+      "label": "the manifest, the render and the cue file",
+      "carries": "FilmCompanion"
+    },
+    {
+      "from": "Toolchain",
+      "to": "Author",
+      "label": "digests, windows, links and access hold",
+      "event": "ManifestChecked",
+      "state": "Checked",
+      "reply": true
+    },
+    {
+      "from": "Toolchain",
+      "to": "Author",
+      "label": "source, HTML and receipt from one build",
+      "event": "SourceAndHtmlRendered",
+      "state": "Rendered"
+    },
+    {
+      "from": "Steward",
+      "to": "Author",
+      "label": "this audience may open it",
+      "event": "AudienceApproved",
+      "state": "Offered"
+    },
+    {
+      "from": "Author",
+      "to": "Viewer",
+      "label": "the film has a new render",
+      "carries": "FilmRender",
+      "event": "FilmOrCuesChanged",
+      "state": "OutOfStep"
+    },
+    {
+      "from": "Viewer",
+      "to": "Author",
+      "label": "this companion belongs to another version: both digests, and the way to open the right one"
+    },
+    {
+      "from": "Author",
+      "to": "Toolchain",
+      "label": "a new companion version, its manifest made on the new cues"
+    },
+    {
+      "from": "Toolchain",
+      "to": "Author",
+      "label": "the new version, checked and rendered",
+      "reply": true
+    },
+    {
+      "from": "Steward",
+      "to": "Author",
+      "label": "the new version is offered",
+      "event": "NewVersionOffered",
+      "state": "Superseded"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "the first check refuses",
+      "after": 1,
+      "messages": [
+        {
+          "from": "Toolchain",
+          "to": "Author",
+          "label": "cue file digest differs: expected and found",
+          "event": "CheckRefused",
+          "state": "Refused",
+          "reply": true
+        },
+        {
+          "from": "Author",
+          "to": "Toolchain",
+          "label": "the manifest, corrected",
+          "event": "ManifestCorrected",
+          "state": "Draft"
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "consent is withdrawn",
+      "after": 4,
+      "messages": [
+        {
+          "from": "Steward",
+          "to": "Author",
+          "label": "a person in the film takes back their agreement",
+          "event": "ConsentWithdrawn",
+          "state": "Withdrawn"
+        }
+      ]
+    }
+  ]
+}

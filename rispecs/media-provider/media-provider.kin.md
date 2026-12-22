@@ -15,3 +15,4 @@ Who and what this specification is in relationship with, where each relative liv
 | The identity door | we rely on | `/api/identity/me`, `@medicine-wheel/community-identity` | Sign-in, grants and shares name people as that door knows them |
 | Cloudflare R2 and Dropbox | we rely on | developers.cloudflare.com/r2, docs.dropboxapi.com | Their documented limits (signed-read lifetimes, upload sizes, integrity values) are measured again before an adapter is written |
 | Weaverbird | walks beside | `rispecs/weaverbird/` | The ERDF opens there by its `rise://` address |
+| Film Companion | relies on us | `rispecs/film-companion/`, jgwill/Miadi#1309 | A companion names its film by SHA-256, the identity used here. Its manifest may point at the film by `miadi-media:` address once a film is in custody. Named 2026-12-22 |

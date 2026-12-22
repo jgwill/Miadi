@@ -1,0 +1,134 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.FilmCompanion",
+      "name": "FlagLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "flag",
+          "class": "Flag"
+        },
+        {
+          "instance": "packet",
+          "class": "InquiryPacket"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Reader",
+        "events": [
+          {
+            "id": "FlagOpened",
+            "description": "The reader comes back to what they set aside."
+          },
+          {
+            "id": "ReturnedToFilm",
+            "description": "The reader goes back to the exact position."
+          },
+          {
+            "id": "FlagLetGo",
+            "description": "The reader removes it."
+          },
+          {
+            "id": "PacketEdited",
+            "description": "The person changes the question or what travels with it."
+          },
+          {
+            "id": "QuestionSetAside",
+            "description": "The person goes back. Their words stay on the device with the flag."
+          },
+          {
+            "id": "PersonAuthorized",
+            "description": "The person submits, by their own act."
+          }
+        ]
+      },
+      {
+        "name": "Agent",
+        "events": [
+          {
+            "id": "PacketDrafted",
+            "description": "The reader, or their agent at their request, prepares an inquiry."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Kept",
+          "kind": "normal",
+          "description": "On the reader's device only, with the question written on it when there is one. Nothing has been sent.",
+          "transitions": [
+            {
+              "event": "FlagOpened",
+              "nextState": "Opened"
+            },
+            {
+              "event": "PacketDrafted",
+              "nextState": "Drafted"
+            },
+            {
+              "event": "FlagLetGo",
+              "nextState": "LetGo"
+            }
+          ]
+        },
+        {
+          "name": "Opened",
+          "kind": "normal",
+          "description": "The passage is open again and the film position is held.",
+          "transitions": [
+            {
+              "event": "ReturnedToFilm",
+              "nextState": "Kept"
+            },
+            {
+              "event": "PacketDrafted",
+              "nextState": "Drafted"
+            },
+            {
+              "event": "FlagLetGo",
+              "nextState": "LetGo"
+            }
+          ]
+        },
+        {
+          "name": "Drafted",
+          "kind": "normal",
+          "description": "A packet the person can read whole and edit. Still local.",
+          "transitions": [
+            {
+              "event": "PacketEdited",
+              "nextState": "Drafted"
+            },
+            {
+              "event": "QuestionSetAside",
+              "nextState": "Kept"
+            },
+            {
+              "event": "PersonAuthorized",
+              "nextState": "Submitted",
+              "condition": "packet.authorized_by != null"
+            }
+          ]
+        },
+        {
+          "name": "Submitted",
+          "kind": "final",
+          "description": "The packet left the device by the person's own act, which it names.",
+          "transitions": []
+        },
+        {
+          "name": "LetGo",
+          "kind": "final",
+          "description": "Removed from the device.",
+          "transitions": []
+        }
+      ]
+    }
+  }
+}
