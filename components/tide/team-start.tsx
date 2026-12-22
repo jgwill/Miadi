@@ -967,7 +967,7 @@ function StartForm({
   useEffect(() => {
     if (noFolder || !folder.trim()) setMore(true)
   }, [noFolder, folder])
-  const modelName = models.find((m) => m.id === model)?.name ?? null
+  const modelName = models.find((m) => m.id === model)?.name ?? model
   // What the plan or the start answered beside a plan: shown over Start, where the person just pressed, since the bar covers the end of the plan.
   const answer = (
     <>
