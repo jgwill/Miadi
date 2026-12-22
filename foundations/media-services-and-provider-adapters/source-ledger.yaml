@@ -1,0 +1,168 @@
+meta:
+  packet: media-services-and-provider-adapters
+  address: miadi-foundation:media-services-and-provider-adapters
+  generated: 2026-12-22
+  method: deep-research-foundations, quick look (no parallel lanes)
+  verification_status: mixed   # every identifier resolved 2026-12-22 (DOIs on api.crossref.org, ISBNs on openlibrary.org, pages HTTP 200); what each is cited for was written from knowledge, not re-read
+  asked_in: Episode 591 (miadi-chronicle://591), Guillaume, 2026-12-22
+  tracking: [jgwill/Miadi#1218, jgwill/Miadi#1333]
+
+fields:
+  - modularity-and-information-hiding
+  - ports-adapters-and-dependency-inversion
+  - content-addressed-storage-and-integrity
+  - preservation-custody-and-production-stages
+
+sources:
+  - id: parnas-1972
+    field: modularity-and-information-hiding
+    title: "On the criteria to be used in decomposing systems into modules"
+    doi: "10.1145/361598.361623"
+    supports: "F1: decompose around the decision most likely to change, hidden behind an interface"
+    verified: true   # crossref 200, 2026-12-22
+  - id: dijkstra-1974
+    field: modularity-and-information-hiding
+    title: "On the role of scientific thought (EWD447)"
+    url: "https://www.cs.utexas.edu/~EWD/transcriptions/EWD04xx/EWD447.html"
+    supports: "separation of concerns"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: liskov-zilles-1974
+    field: modularity-and-information-hiding
+    title: "Programming with abstract data types"
+    doi: "10.1145/942572.807045"
+    supports: "a type known by its operations, its representation hidden"
+    verified: true   # crossref 200, 2026-12-22
+  - id: meyer-1992
+    field: modularity-and-information-hiding
+    title: "Applying 'design by contract'"
+    doi: "10.1109/2.161279"
+    supports: "the port states what a caller gives and may rely on; the suite makes it executable"
+    verified: true   # crossref 200, 2026-12-22
+  - id: liskov-wing-1994
+    field: modularity-and-information-hiding
+    title: "A behavioral notion of subtyping"
+    doi: "10.1145/197320.197383"
+    supports: "an adapter may stand in for another only if the properties callers rely on hold; capabilities declared, never faked"
+    verified: true   # crossref 200, 2026-12-22
+  - id: cockburn-2005
+    field: ports-adapters-and-dependency-inversion
+    title: "Hexagonal architecture (ports and adapters)"
+    url: "https://alistair.cockburn.us/hexagonal-architecture/"
+    supports: "F2: ports owned by the application, driving and driven adapters, technology kept outside"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: martin-2003
+    field: ports-adapters-and-dependency-inversion
+    title: "Agile Software Development: Principles, Patterns, and Practices"
+    isbn: "0135974445"
+    supports: "F2: dependency inversion principle"
+    verified: true   # openlibrary 200, 2026-12-22
+  - id: gof-1994
+    field: ports-adapters-and-dependency-inversion
+    title: "Design Patterns: Elements of Reusable Object-Oriented Software"
+    isbn: "0201633612"
+    supports: "adapter, strategy, bridge"
+    verified: true   # openlibrary 200, 2026-12-22
+  - id: fowler-2002
+    field: ports-adapters-and-dependency-inversion
+    title: "Patterns of Enterprise Application Architecture"
+    isbn: "0321127420"
+    supports: "service layer, separated interface, gateway, plugin, remote facade"
+    verified: true   # openlibrary 200, 2026-12-22
+  - id: evans-2003
+    field: ports-adapters-and-dependency-inversion
+    title: "Domain-Driven Design: Tackling Complexity in the Heart of Software"
+    isbn: "0321125215"
+    supports: "repository interface in the domain, implemented by infrastructure; application service; anticorruption layer"
+    verified: true   # openlibrary 200, 2026-12-22
+  - id: java-serviceloader
+    field: ports-adapters-and-dependency-inversion
+    title: "java.util.ServiceLoader (Java SE 21 API)"
+    url: "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html"
+    supports: "the word \"service\" names the interface and \"provider\" the implementation in Java"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: fips-180-4
+    field: content-addressed-storage-and-integrity
+    title: "Secure Hash Standard (SHS), FIPS PUB 180-4"
+    doi: "10.6028/NIST.FIPS.180-4"
+    supports: "SHA-256"
+    verified: true   # crossref 200, 2026-12-22
+  - id: merkle-1987
+    field: content-addressed-storage-and-integrity
+    title: "A digital signature based on a conventional encryption function"
+    doi: "10.1007/3-540-48184-2_32"
+    supports: "hash trees"
+    verified: true   # crossref 200, 2026-12-22
+  - id: venti-2002
+    field: content-addressed-storage-and-integrity
+    title: "Venti: a new approach to archival storage (FAST 2002)"
+    url: "https://www.usenix.org/conference/fast-02/venti-new-approach-archival-data-storage"
+    supports: "F4: address is the hash; writes idempotent; duplicates stored once; no change in place"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: git-objects
+    field: content-addressed-storage-and-integrity
+    title: "Pro Git, 10.2 Git Internals: Git Objects"
+    url: "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects"
+    supports: "objects named by the hash of their content"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: ipfs-2014
+    field: content-addressed-storage-and-integrity
+    title: "IPFS: Content Addressed, Versioned, P2P File System"
+    url: "https://arxiv.org/abs/1407.3561"
+    supports: "F4: any holder serves an address; identity separate from location"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: dropbox-content-hash
+    field: content-addressed-storage-and-integrity
+    title: "Dropbox content hash"
+    url: "https://www.dropbox.com/developers/reference/content-hash"
+    supports: "content_hash is SHA-256 over 4 MiB blocks, kept beside the plain SHA-256"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: oais-2012
+    field: preservation-custody-and-production-stages
+    title: "Reference Model for an Open Archival Information System (OAIS), CCSDS 650.0-M-2"
+    url: "https://public.ccsds.org/Pubs/650x0m2.pdf"
+    supports: "F6: SIP, AIP, DIP read as working, produced, distributed"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: premis-3
+    field: preservation-custody-and-production-stages
+    title: "PREMIS Data Dictionary for Preservation Metadata, version 3"
+    url: "https://www.loc.gov/standards/premis/v3/"
+    supports: "fixity checks as events with agents"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: lockss-2005
+    field: preservation-custody-and-production-stages
+    title: "The LOCKSS peer-to-peer digital preservation system"
+    doi: "10.1145/1047915.1047917"
+    supports: "F5: durability from several independent custodians"
+    verified: true   # crossref 200, 2026-12-22
+  - id: ndsa-levels
+    field: preservation-custody-and-production-stages
+    title: "NDSA Levels of Digital Preservation"
+    url: "https://ndsa.org/publications/levels-of-digital-preservation/"
+    supports: "F5: copies, places, fixity frequency"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: plex-naming
+    field: preservation-custody-and-production-stages
+    title: "Plex: Naming and organizing your movie media files"
+    url: "https://support.plex.tv/articles/naming-and-organizing-your-movie-media-files/"
+    supports: "the distributed stage needs readable names, so a named layout"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: r2-public-buckets
+    field: preservation-custody-and-production-stages
+    title: "Cloudflare R2: Public buckets"
+    url: "https://developers.cloudflare.com/r2/buckets/public-buckets/"
+    supports: "a custom domain makes a bucket public"
+    verified: true   # HTTP 200, 2026-12-22
+  - id: r2-presigned
+    field: preservation-custody-and-production-stages
+    title: "Cloudflare R2: Presigned URLs"
+    url: "https://developers.cloudflare.com/r2/api/s3/presigned-urls/"
+    supports: "presigned reads from 1 second to 7 days"
+    verified: true   # HTTP 200, 2026-12-22
+
+factory_measurements:
+  - id: media-provider-tests
+    supports: "the conformance suite and the service run: node --test, 29 pass, 0 fail (jgwill/Miadi#1329)"
+    verified: true
+  - id: jerry-r2-design
+    supports: "Current reality: Jerry's R2 code names objects <slug>/<filename> and serves public r2.dev URLs (Gerico1007/gmtermux#221, review Gerico1007/gmtermux#222)"
+    verified: true   # read in Episode 591's exploration, 2026-12-07
