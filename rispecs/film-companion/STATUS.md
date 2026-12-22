@@ -10,13 +10,13 @@ As of 2026-12-22, read at jgwill/Miadi `4c5c003e`. **Specified. Nothing is built
 | I Intent | done | [`02-intent.md`](./02-intent.md), [`film-companion.kin.md`](./film-companion.kin.md) |
 | S Specify | done, four held decisions stay open (H1 to H4) | [`SPEC.md`](./SPEC.md), parts 03, 04, 07, 08, six drawings and their system |
 | E Export | done | [`05-export.md`](./05-export.md), [`09-film-companion-mockup.html`](./09-film-companion-mockup.html), the rows of `rispecs/README.md` and `.miadi/capabilities.jsonl` |
-| Return | not run. It waits for the first offline companion | |
+| Return | not run. It waits for the first offline companion. One dated correction, below | [`05-export.md`](./05-export.md) |
 
 ## Built and not built
 
 | | state |
 |---|---|
-| manifest for the 583 film | not written. A person who says they watched v4 comes first |
+| manifest for the 583 film | not written. The film is ready for it: v4 was watched and validated by Guillaume on 2026-12-15, verdict great [S30]. Jerry's own watching is awaited, apart |
 | checks C1 to C13 | not written. Their code belongs to the kit's family |
 | renderer | not chosen. The kit's family measures three |
 | viewer | not built. The mockup shows its behaviour |
@@ -66,7 +66,22 @@ Run on 2026-12-22, before the pull request. A second agent, which had not writte
 | an offered version could go back to draft, and a superseded one could not be withdrawn | both corrected in `CompanionLifecycle` |
 | the readers of a comment and of an inquiry were given as one group | 07 gives each its own [S13] [S28] |
 
-The numbered observations balance: 30 observed, 25 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
+The numbered observations balance: 31 observed, 26 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
+
+## Corrections
+
+**2026-12-22, 18:45, from Guillaume.** This folder said, from the sheet of the Episode 583 film, that nobody had yet said they watched v4, and made a watching the first step before a manifest. That was not true. Guillaume watched v4 and validated it on 2026-12-15, verdict great [S30]. Jerry's own watching is a separate matter and is still awaited.
+
+The sentence came from a field left empty in the film's sheet [OB31]. The citation gate had checked that the sheet said it, and not whether it was so.
+
+| changed | now |
+|---|---|
+| 08, pilot 1 | watched and validated by Guillaume, Jerry's watching apart |
+| 08, pilot 2 | no watching is recorded for v1, which is not a proof that none happened. It is asked |
+| 05, steps 1 and 6 | step 1 is done, step 6 asks and records |
+| 01, 06 | what an empty record shows, S30, S31, OB31 |
+| the kin file | a dated entry |
+| the sheet of the film, Episode 583 | carries the watching |
 
 ## Open
 

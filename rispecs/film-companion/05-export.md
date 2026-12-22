@@ -17,12 +17,12 @@
 
 Each step names what exists when it ends.
 
-1. **A person watches v4 of the Episode 583 film and says so.** The film's sheet then carries that sentence. Until it does, no manifest is written on it.
+1. **v4 of the Episode 583 film is watched and validated.** Done: Guillaume, 2026-12-15, verdict great [S30]. The film's sheet carries it since 2026-12-22. Jerry's own watching is awaited and recorded apart.
 2. **The manifest of the 583 film**, by its authors with an agent: six windows, the concepts of table W, the readings of table C. It waits in its authors' working folder, outside the episode, by the rule "Where the files wait" of [`03`](./03-manifest-and-graph.spec.md).
 3. **The checks**, C1 to C13. They land in the kit, beside the compiler that calls them (its `04`). The refused example, a shifted cue file, lands with them.
 4. **The first offline companion**, built by the toolchain. HTML, manifest, receipt and film in one folder. Tests T1 to T7 are run on it with the real film, in three browser engines, and with a screen reader.
 5. **The hosted page**, once H3 is decided and the file door keeps a `companion/` folder back (V13). It lands in `app/chronicle`, with the frame rules I1 to I6, and passes the interface gate.
-6. **The 596 companion**, with its own times and the same format. Before its manifest is written, a person watches v1 and says so, and its render is hashed on the host that keeps it.
+6. **The 596 companion**, with its own times and the same format. Before its manifest is written, who watched v1 is asked and recorded, and its render is hashed on the host that keeps it.
 7. **The comparison** of 08, and its result written whichever way it goes.
 8. **The reading tools**, then **the packet**, after the connector's capability review.
 
@@ -50,3 +50,5 @@ These steps are premised on how a door behaves toward a given caller. Each is ru
 ## The Return
 
 Run when step 4 is done, and after each phase. It reads the history since this specification's commit, brings the parts up to date, runs `check_system` on [`film-companion.sysdf.json`](./film-companion.sysdf.json), and writes what is built in [`STATUS.md`](./STATUS.md).
+
+It has not been run. One dated correction came before it, on 2026-12-22: v4 of the Episode 583 film was watched and validated by Guillaume on 2026-12-15. [`STATUS.md`](./STATUS.md) lists what changed.

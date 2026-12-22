@@ -31,7 +31,7 @@ A person who does not know a word in the film finds no companion to open beside 
 | `cues/reperes-r04.json` (Episode 583) | 39 phrases with an id, a start and an end in film time, and 44 named shapes with one time each and no id | [S5] |
 | `cues/sections.json` | the scenes, with start and end in film time | [S5] |
 | `dialogue/scene-N.vtt` | captions with the same phrase ids, timed from the first word of each scene | [S5] [OB5] |
-| the film sheet `film.md` | the version in force, a digest prefix, whether anyone said they watched it | [S4] [OB3] |
+| the film sheet `film.md` | the version in force, a digest prefix, and who is recorded as having watched it. An empty record is not a proof that nobody watched | [S4] [S31] [OB3] [OB31] |
 | `GET /api/chronicle/episodes/{ref}/files/{path}` | text, media by byte range, and HTML as a download, to whoever may open the episode. A `.vtt` file is refused with 415 | [S11] [OB11] [OB29] [OB30] |
 | `lib/chronicle-audience.ts` | a community episode is not named to a visitor | [S14] |
 | `/chronicle/books/{story}` | a Twine book opened by its story id, never by a path | [S10] |

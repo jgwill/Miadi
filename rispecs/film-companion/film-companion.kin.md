@@ -38,3 +38,4 @@ The specification of a reading that sits beside a finished chronicle film: the c
 ## Harmony
 
 - **2026-12-22** Written from jgwill/Miadi#1309 with the kit's family, in one session (Episode 596, miadi-chronicle://596). Read at `4c5c003e`. Nothing is built. Each family names the other from its first version, and `rispecs/media-provider/` and `rispecs/episode-participants/` name this one back.
+- **2026-12-22, 18:45** Corrected by Guillaume. What we ask of the pilot film of Episode 583, that someone who watched it says so, was already met: he watched v4 and validated it on 2026-12-15, verdict great. Jerry's own watching is awaited and is recorded apart.

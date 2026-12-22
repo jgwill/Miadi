@@ -37,6 +37,8 @@
 | S27 | `lib/chronicle-room.ts` and `@miadi/episode-vessel` | the folders of an episode the file door keeps back | high |
 | S28 | `packages/connector/src/record-shares.ts` | who reads a record of the ledger | high for the code |
 | S29 | Episode 583, `diagrams/`: one system, one data drawing, one machine, two sequences | the relations among session, participation, circle and ceremony | high |
+| S30 | Guillaume's correction, received by the authoring session on 2026-12-22 at 18:45 | he watched v4 of the 583 film and validated it on 2026-12-15, verdict great. Jerry's own watching is separate and awaited | high. The person who watched says so |
+| S31 | `film.py`, the tool that writes a film's sheet, functions `write_sheet` and `v_sheet`. Its branch is not pushed (jgwill/miadi-orchestration-kit#255), so it was read on the host that keeps it | the default sentence of a sheet, and the `--watched-by` field that replaces it | high |
 
 Not read, though jgwill/Miadi#1309 cites it: Clark and Brennan (1991) on grounding. No sentence here rests on it.
 
@@ -48,7 +50,7 @@ Each was numbered when seen. *Used* says where. *Parked* and *dropped* give the 
 |---|---|---|
 | OB1 | The digest and length of the v4 file match its sheet | used: SPEC, 08 |
 | OB2 | `plan.json` of the 583 film still says v3 while v4 is in force | used: 03, the digest is the identity |
-| OB3 | The sheet says nobody has yet said they watched v4 | used: 01, 08, step 1 of 05 |
+| OB3 | On 2026-12-22 the sheet of the 583 film read "personne n'a encore dit l'avoir regardée" for v4. It was not a true fact about the film: see OB31 | used: 01, 08, the correction in STATUS |
 | OB4 | On gaia the film's `exports/` folder is absent and `keep/` holds v4 in git | used: 01, section F |
 | OB5 | Caption files count from the first word of each scene, the cue sheet from the start of the film. In scene 5 of the 583 film the two drift apart by 2.5 s from the fourth phrase | used: 01, 03 (`time_base`) |
 | OB6 | The sections end at 202 s, the file lasts 202.006 s | used: 03, the tolerance of C5 |
@@ -76,5 +78,6 @@ Each was numbered when seen. *Used* says where. *Parked* and *dropped* give the 
 | OB28 | In a sandboxed frame both engines refuse storage, the parent document and the network. For cookies Chromium raises an error and WebKit gives an empty text | used: STATUS, test T6 |
 | OB29 | The file door answers 415 for a `.vtt` file | used: 01, 04, captions made from the phrases |
 | OB30 | Without a sign-in, the file door gives `plan.json` of the 583 film | used: SPEC, 03, where the files wait, V13 |
+| OB31 | That sentence is what the sheet's tool writes when its `watched_by` field is empty. It shows that no watching was recorded, and not that none happened | used: 01, 08, the correction in STATUS |
 
-Balance: 30 observed, 25 used, 4 parked, 1 dropped.
+Balance: 31 observed, 26 used, 4 parked, 1 dropped.

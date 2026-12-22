@@ -4,7 +4,11 @@
 
 ## Pilot 1: Episode 583, v4
 
-The render was measured on 2026-12-22: SHA-256 `fb450485d6dc3fd8bbc11f58db0891fcbd7aa2ffaf2a1631d3706a76596e8d92`, 202.006 s [S4] [OB1]. The film's sheet says nobody has yet said they watched v4 [OB3]. A first step before P2 is that a person watches it and says so. A companion to a film its authors would change is made twice.
+The render was measured on 2026-12-22: SHA-256 `fb450485d6dc3fd8bbc11f58db0891fcbd7aa2ffaf2a1631d3706a76596e8d92`, 202.006 s [S4] [OB1]. **Guillaume watched v4 and validated it on 2026-12-15, verdict great** [S30]. The step that comes before P2 is therefore done.
+
+Jerry's own watching is a separate matter. It is awaited, and it is recorded under his name when it happens. By the film's sheet, a remark gives a v5 [S4]. A v5 has another digest, so a companion made on v4 would be prepared again for it.
+
+Corrected on 2026-12-22: this part said, from the film's sheet, that nobody had said they watched v4 [OB3]. The sheet had no record of it, and that is all it showed [OB31].
 
 ### Table W, the six windows
 
@@ -39,7 +43,7 @@ Table C is the first content of the manifest's `claim` fields. Its last column i
 | w3 | 49 | 73 | Une contribution, une branche | branch, pull request, draft |
 | w4 | 73 | 99 | La prochaine part de là | accepted contribution |
 
-The render is kept on another host. Its digest was read from the sheet and not measured [S6]. Its sheet also says that nobody has yet said they watched it [S6]. Both come before a manifest is written: a person watches it and says so, and the file is hashed on that host (C1, V5).
+The render is kept on another host. Its digest was read from the sheet and not measured [S6]. Its sheet has no record of a watching [S6], which does not say that nobody watched it [OB31]. Two things come before a manifest is written: the people of the film are asked who watched v1, and it is recorded, and the file is hashed on that host (C1, V5).
 
 Its claims are about how git works, and few carry two readings. The sheet says that the last scene shows an accepted contribution in general and not a merge that happened [OB21]. The passage of w4 says the same.
 
