@@ -131,3 +131,34 @@ test("a session is read through its observations, never sessions.get (removed in
   assert.deepEqual(await provider.getSession("ceremony", "s1"), { id: "s1", createdAt: "2026-10-10T11:42:00.000Z", traces: 1 })
   assert.equal(await provider.getSession("ceremony", "nobody"), null)
 })
+
+test("countPromptsUnder asks the provider to count names starting with a prefix, and never reads a failure as zero (#1336)", async () => {
+  const asked = []
+  const names = ["guillaume/iggy/soul", "guillaume/iggy/skills/a", "guillaume/scratchpads/261114", "miadi/x"]
+  const provider = new LangfuseProvider({
+    env,
+    clientFactory: () => ({
+      api: {
+        prompts: {
+          list: async (request) => {
+            asked.push(request)
+            const [c] = JSON.parse(request.filter)
+            const hits = names.filter((n) => c.operator === "starts with" && n.startsWith(c.value))
+            return { data: hits.slice(0, request.limit), meta: { page: 1, limit: request.limit, totalItems: hits.length, totalPages: Math.ceil(hits.length / request.limit) } }
+          },
+        },
+      },
+    }),
+  })
+  assert.equal(await provider.countPromptsUnder("ceremony", "guillaume/"), 3)
+  assert.equal(await provider.countPromptsUnder("ceremony", "guillaume/iggy/"), 2)
+  assert.equal(await provider.countPromptsUnder("ceremony", "guillaume/mia/"), 0)
+  assert.deepEqual(asked[0], { filter: JSON.stringify([{ type: "string", column: "name", operator: "starts with", value: "guillaume/" }]), limit: 1 })
+  await assert.rejects(() => provider.countPromptsUnder("ceremony", ""), /prefix/)
+
+  const silent = new LangfuseProvider({ env, clientFactory: () => ({ api: { prompts: { list: async () => ({ data: [] }) } } }) })
+  await assert.rejects(() => silent.countPromptsUnder("ceremony", "guillaume/"), /did not say/)
+  const down = new LangfuseProvider({ env, clientFactory: () => ({ api: { prompts: { list: async () => { throw new Error("503") } } } }) })
+  await assert.rejects(() => down.countPromptsUnder("ceremony", "guillaume/"), /503/)
+  await assert.rejects(() => provider.countPromptsUnder("eng", "guillaume/"), /no Langfuse keys/)
+})
