@@ -67,6 +67,7 @@ starts a tmux session on a team.
 ```bash
 mct                                    # every team, its leads, its live tmux sessions
 mct list                               # every team in two or three lines: what it is for, in its own words
+mct models                             # the models this account can start a seat on, and why the others are left out
 mct T1                                 # one team: how a session joins it, its live sessions, its README section
 mct new                                # on a terminal: the form that `N` opens in the browser
 mct new T1 t1-url-return               # a tmux session on T1 in this folder, Claude waiting for your prompt
@@ -111,6 +112,20 @@ started there by hand inherits it. `mctshcodemode` (`mctshcm`) uses this for a s
 in Code Mode on a chosen model: `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --env
 ANTHROPIC_MODEL=<id>`. The wrappers that start Code Mode seats (`mctgocodemode`,
 `mctshcodemode`, `mctdraftcodemode`) are in `scripts/fn_miadi.sh` of jgwill/Miadi.
+
+`mct models` lists the models this account can start a seat on: `MIADI_CODE_MODE_MODELS`
+(else Fable, Opus, Sonnet and Haiku) less a model its plan reaches only on usage credits
+when the account cannot pay with them. The plan is read from tide's store of the
+account's subscriptions (`tide usage`, `~/.miadi/navigator/subscriptions.json`), else from
+Claude Code's cached account. The credits come from Claude Code's cache, the facts tide
+reads before it resumes a session. On a Pro plan with no usage credits, Fable is left out
+and the default is the next model, Opus. `--shell` prints `key=value` lines, which
+`_mct_pick_model` in `scripts/fn_miadi.sh` reads for the Code Mode question, `--json` the
+same for a program, and `mct list --json` carries them as `models`. A `--model` or
+`--env ANTHROPIC_MODEL=<id>` the account cannot run starts the seat on the account's
+default instead, with a note on standard error, so a seat never stops at Claude Code's
+usage-credits question before its first prompt. `MIADI_TIDE_KEEP_MODEL=1` keeps every
+model, and `MIADI_TIDE_MODEL_FALLBACK` names the model used instead.
 
 Three options make a session ready for the Claude app on a phone without
 anyone waiting at the terminal. The agent starts with `-n <session>`, what

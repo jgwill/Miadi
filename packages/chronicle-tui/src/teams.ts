@@ -25,6 +25,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { insideTmux, tmuxEnv } from "./sessions.js"
+import { accountModels, formatAccountModels, jsonAccountModels, readAccountFacts, seatModel, shellAccountModels } from "./models.js"
 
 /** The kit's checkout on gaia, used only when no variable names the list and the path exists. */
 export const DEFAULT_KIT_ROOT = "/workspace/repos/jgwill/miadi-orchestration-kit"
@@ -921,6 +922,8 @@ export function formatTeam(team: TeamDefinition, live: { session: string; team: 
 export const TEAMS_USAGE = `miadi-chronicle teams                       every team, its leads and its live tmux sessions
 miadi-chronicle teams <id>                  one team: its rules, its live sessions, its README section
 miadi-chronicle teams list                  every team in two or three lines: what it is for, in its own words
+miadi-chronicle teams models [--json | --shell] [<model>...]
+                                            the models this account can start a seat on, and why the others are left out
 miadi-chronicle teams new <id> <session> ["primer prompt"] [--cwd <dir>] [--launch <command> | --no-launch]
                           [--model <id>] [--env NAME=value]... [--remote | --no-remote] [--prompt <text> | --prompt-file <file>]
                           [--mission <prompt>.v<N> --authorized-by <who>] [--no-name] [-a | -d] [--dry-run]
@@ -968,7 +971,11 @@ new        Start a tmux session on a team, with an agent in it:
                         /rename would (--no-name leaves it out, for an agent
                         that is not Claude Code)
   --model <id>          --model <id>: the model the agent starts on
-                        (claude-fable-5-2)
+                        (claude-opus-5-5). A model this account cannot run (mct
+                        models: on a Pro plan that cannot pay with usage credits,
+                        Fable) starts the seat on the account's default instead,
+                        with a note; so does --env ANTHROPIC_MODEL=<id>.
+                        MIADI_TIDE_KEEP_MODEL=1 keeps it.
   --no-remote           no Remote Control, even after --remote (mctgo passes --remote
                         first): Code Mode, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1, needs it
   --remote              --remote-control <session>: open the session to Remote
@@ -1032,11 +1039,26 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
   }
   if (argv[0] === "list") {
     if (argv.includes("--json")) {
-      io.out(`${JSON.stringify(teamChoices(env, catalog))}\n`)
+      // With the models this account can start a seat on (`mct models`), for a cockpit's form.
+      io.out(`${JSON.stringify({ ...teamChoices(env, catalog), models: jsonAccountModels(accountModels(env)) })}\n`)
       return catalog.error ? 1 : 0
     }
     io.out(formatTeamList(catalog, readTeamsReadme(catalog)))
     return catalog.error ? 1 : 0
+  }
+
+  // `mct models`: the models this account can start a seat on, for a person, a shell (fn_miadi.sh's
+  // _mct_pick_model) or a program.
+  if (argv[0] === "models") {
+    const rest = argv.slice(1)
+    const unknown = rest.find((arg) => arg.startsWith("-") && arg !== "--json" && arg !== "--shell")
+    if (unknown || (rest.includes("--json") && rest.includes("--shell"))) {
+      io.err(`usage: mct models [--json | --shell] [<model>...]\n`)
+      return 2
+    }
+    const found = accountModels(env, rest.filter((arg) => !arg.startsWith("-")))
+    io.out(rest.includes("--json") ? `${JSON.stringify(jsonAccountModels(found))}\n` : rest.includes("--shell") ? shellAccountModels(found) : formatAccountModels(found))
+    return 0
   }
 
   // `mct prime <session> <file> [since]`: the helper `new` starts for a primer.
@@ -1117,6 +1139,19 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     const refused = (reason: string): number => {
       io.out(`${JSON.stringify({ state: "refused", reason })}\n`)
       return 4
+    }
+    // A model this account cannot run would stop the seat at Claude Code's usage-credits question
+    // before its first prompt: the seat starts on the account's default, and the note says so.
+    const facts = model?.trim() || userEnv.ANTHROPIC_MODEL?.trim() ? readAccountFacts(env) : null
+    if (facts && model?.trim()) {
+      const chosen = seatModel(model.trim(), env, facts)
+      if (chosen.note) io.err(`model ${chosen.note}\n`)
+      model = chosen.model
+    }
+    if (facts && userEnv.ANTHROPIC_MODEL?.trim()) {
+      const chosen = seatModel(userEnv.ANTHROPIC_MODEL.trim(), env, facts)
+      if (chosen.note) io.err(`ANTHROPIC_MODEL ${chosen.note}\n`)
+      userEnv.ANTHROPIC_MODEL = chosen.model
     }
     let plan: NewSessionPlan
     let primer: string | null = null

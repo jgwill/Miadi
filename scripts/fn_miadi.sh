@@ -277,22 +277,38 @@ _mct_wrapper_help() {  # <usage> <what it does>
 		'  mctgocm    = mctgocodemode    [-a] [--model <id>] <team> <session> ["primer"]  a Code Mode seat, detached (mctgo --code)' \
 		'  mctshcm    = mctshcodemode    [-d] [--model <id>] <team> <session>             a shell in Code Mode on the model: start claude yourself' \
 		'  mctdraftcm = mctdraftcodemode [--model <id>]                                   a draft line that starts a Code Mode seat (mctdraft --code)' \
-		"Without --model, a terminal asks for the model (Enter: $MIADI_CODE_MODE_MODEL, MIADI_CODE_MODE_MODEL)," \
-		"from ${MIADI_CODE_MODE_MODELS//,/, } (MIADI_CODE_MODE_MODELS) or any id or alias; an agent or a script is not asked." \
+		"Without --model, a terminal asks for the model, from MIADI_CODE_MODE_MODELS less what this account cannot run" \
+		"(mct models: tide's plan, and Claude Code's usage credits). Enter takes MIADI_CODE_MODE_MODEL, or the first" \
+		"model left when the account cannot run it. Any id or alias is taken; an agent or a script is not asked." \
+		"A model the account cannot run, given with --model or typed, starts the seat on the account's default, with a note." \
 		''
+	mct models 2>/dev/null && printf '\n'
 	mct list
 }
 
-# _mct_pick_model — the model a Code Mode seat starts on, on stdout. At a terminal it asks: Enter, or
-# no answer in 20 seconds (tide running a judged draft), keeps $MIADI_CODE_MODE_MODEL; a number picks
-# from $MIADI_CODE_MODE_MODELS; any other word is the id or alias itself. Without a terminal, the default.
+# _mct_pick_model — the model a Code Mode seat starts on, on stdout (jgwill/Miadi#1326). The choices are $MIADI_CODE_MODE_MODELS
+# less the models this account cannot run, as `mct models` reads them (tide's store of the account's plan,
+# and Claude Code's usage credits: on a Pro plan that cannot pay with credits, Fable is left out). At a
+# terminal it asks: Enter, or no answer in 20 seconds (tide running a judged draft), keeps the default,
+# $MIADI_CODE_MODE_MODEL when the account can run it, else the first choice; a number picks from the
+# choices; any other word is the id or alias itself. Without a terminal, the default.
 _mct_pick_model() {
-	local default="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}" answer m i=1
+	local default="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}" offered="" note="" key value answer m i=1
 	local -a models=()
-	IFS=, read -r -a models <<< "${MIADI_CODE_MODE_MODELS:-$default}"
+	offered="${MIADI_CODE_MODE_MODELS:-$default}"
+	# An mct older than 0.29.0 has no `models`: it prints nothing here, and the lists stay as set.
+	while IFS='=' read -r key value; do
+		case "$key" in
+			default) [ -n "$value" ] && default="$value" ;;
+			offered) [ -n "$value" ] && offered="$value" ;;
+			note) note="$value" ;;
+		esac
+	done < <(command -v mct >/dev/null 2>&1 && mct models --shell 2>/dev/null)
+	IFS=, read -r -a models <<< "$offered"
 	if [ ! -t 0 ] || [ ! -t 2 ]; then printf '%s\n' "$default"; return 0; fi
 	printf 'Model for the Code Mode seat:\n' >&2
 	for m in "${models[@]}"; do printf '  %d) %s\n' "$i" "$m" >&2; i=$((i + 1)); done
+	[ -n "$note" ] && printf '%s\n' "$note" >&2
 	read -r -t 20 -p "Number, model id or alias [$default]: " answer || printf '\n' >&2
 	answer="${answer//[[:space:]]/}"
 	if [ -z "$answer" ]; then answer="$default"

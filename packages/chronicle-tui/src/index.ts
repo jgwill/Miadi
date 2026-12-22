@@ -298,6 +298,23 @@ export {
   type SavedReply,
   type UnsentNote,
 } from "./resume.js"
+export {
+  CODE_MODE_MODELS,
+  MODEL_FALLBACK,
+  PLANS_ON_CREDITS,
+  accountLine,
+  accountModels,
+  claudeStateFile,
+  formatAccountModels,
+  jsonAccountModels,
+  modelRefusal,
+  readAccountFacts,
+  seatModel,
+  shellAccountModels,
+  subscriptionsFile,
+  type AccountFacts,
+  type AccountModels,
+} from "./models.js"
 export { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type PendingNote, type ReplyDraft, type ReplyLayout, type ReplyRow, type ThreadRow } from "./reply.js"
 export {
   DEFAULT_KIT_ROOT,
