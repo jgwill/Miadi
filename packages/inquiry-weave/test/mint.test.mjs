@@ -49,6 +49,7 @@ test("buildVesselManifestYaml is byte-identical to passages' mkepisode buildMani
   const cases = [
     { number: 348, title: "the wheel remembered what git forgot", slug: "the-wheel-remembered-what-git-forgot", date: "2026-09-04", goal: "a plain goal", references: ["jgwill/Miadi#621"] },
     { number: 7, title: "Yes", slug: "yes", date: "2026-01-01", goal: "colons: and \"quotes\"", references: ["/abs/path#frag", "owner/repo#9"], status: "closed" },
+    { number: 588, title: "made again", slug: "made-again", date: "2026-12-22", goal: "g", references: ["owner/repo#9"], openedAs: { branch: "made_again", of: "583", reason: "drawn: not written" } },
   ]
   for (const vessel of cases) {
     assert.equal(buildVesselManifestYaml(vessel), passages.buildManifestYaml(vessel))

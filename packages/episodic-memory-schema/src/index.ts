@@ -595,6 +595,26 @@ export {
 export type { NotebookRef, NotebookSourceRef, EpisodeNotebookEntry, ObservedEpisodeNotebook } from "./episode-notebook.js"
 
 /**
+ * A chapter of an episode: the `chapters:` list in `episode.yaml`, joined with
+ * the files the segment grammar reads (jgwill/Miadi#1347).
+ */
+export {
+  CHAPTER_STATES,
+  CHAPTER_ENTRY_KEYS,
+  isChapterId,
+  chapterId,
+  chapterScriptFile,
+  chapterSlug,
+  chapterTitleFromText,
+  toEpisodeChapterEntry,
+  readChapterEntries,
+  readEpisodeChapters,
+  nextChapterNumber,
+  segmentsNamed,
+} from "./episode-chapter.js"
+export type { ChapterState, ChapterRelation, EpisodeChapterEntry, EpisodeChapter } from "./episode-chapter.js"
+
+/**
  * A prototype made from an episode — the `prototypes:` list in `episode.yaml`,
  * its `prototype:<slug>` node, and the rule that the editing address lives on
  * the node and never in the manifest (jgwill/Miadi#769, A2).

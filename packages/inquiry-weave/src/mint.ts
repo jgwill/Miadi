@@ -25,6 +25,8 @@ import { resolveArtefact } from "./artefact.js"
 import { registerEpisode, type RegisterResult } from "./register.js"
 import {
   appendLineageEdge,
+  LINEAGE_FIELDS,
+  lineageFieldOf,
   type AppendLineageEdgeResult,
   type LineageField,
 } from "./lineage.js"
@@ -63,6 +65,15 @@ import {
   type PublicReview,
   type ReviewProjection,
 } from "./review.js"
+import {
+  CHAPTER_OR_EPISODE_RULE,
+  EPISODE_BRANCHES,
+  nearestEpisodes,
+  parseEpisodeBranch,
+  type EpisodeBranchAnswer,
+  type EpisodeBranchRule,
+  type NearEpisode,
+} from "./chapter-or-episode.js"
 import { readEpisodeReviews, reviewNodeId, reviewReference, type EpisodeReviewEntry } from "@miadi/episodic-memory-schema"
 import {
   DEFAULT_FOUNDATION_RELATION,
@@ -189,6 +200,8 @@ export type EpisodeServiceErrorCode =
   | "invalid_number"
   | "invalid_date"
   | "invalid_field"
+  | "invalid_branch"
+  | "chapter_not_episode"
   | "invalid_ref"
   | "invalid_artefact"
   | "invalid_reference"
@@ -250,6 +263,10 @@ export interface VesselManifestInput {
   goal: string
   references: string[]
   status?: string
+  /** Which branch of the chapter-or-episode rule held, and why. */
+  openedAs?: EpisodeBranchAnswer
+  /** The caller wrote that edge in other words, so the reason stays here too. */
+  keepReason?: boolean
 }
 
 /** Byte-identical to passages' mkepisode buildManifestYaml(). */
@@ -266,7 +283,34 @@ export function buildVesselManifestYaml(vessel: VesselManifestInput): string {
     "references:",
     ...vessel.references.map((reference) => `  - ${yamlScalar(reference)}`),
   ]
+  if (vessel.openedAs) {
+    lines.push("opened_as:", `  branch: ${vessel.openedAs.branch}`)
+    if (vessel.openedAs.of) lines.push(`  of: ${/^\d+$/.test(vessel.openedAs.of) ? Number(vessel.openedAs.of) : yamlScalar(vessel.openedAs.of)}`)
+    // With another episode named, the lineage edge toward it carries these words.
+    if (!vessel.openedAs.of || vessel.keepReason) lines.push(`  reason: ${yamlScalar(vessel.openedAs.reason)}`)
+  }
   return `${lines.join("\n")}\n`
+}
+
+/**
+ * The branch a caller answered, checked. A chapter is refused with the command
+ * that opens one: it takes no episode number.
+ */
+export function parseBranchAnswer(raw: MintEpisodeInput["openedAs"]): EpisodeBranchAnswer | undefined {
+  if (raw === undefined || raw === null) return undefined
+  const branch = parseEpisodeBranch(raw.branch)
+  if (!branch) throw new EpisodeServiceError("invalid_branch", `openedAs.branch must be ${EPISODE_BRANCHES.join(", ")} (got '${String(raw.branch)}')`)
+  const reason = typeof raw.reason === "string" ? raw.reason.trim() : ""
+  if (!reason) throw new EpisodeServiceError("identity_required", "openedAs needs a reason: the sentence that says why this branch holds")
+  const of = raw.of === undefined || raw.of === null || String(raw.of).trim() === "" ? undefined : parseEpisodeRef(String(raw.of).trim())
+  if (branch === "chapter") {
+    throw new EpisodeServiceError(
+      "chapter_not_episode",
+      `this is a chapter${of ? ` of episode ${of}` : ""}, so no episode is minted. Open it with: mkchapter --episode ${of ?? "<number>"} -t <title> --answers <what it answers in the episode's goal>`,
+    )
+  }
+  if (!of && branch !== "separate") throw new EpisodeServiceError("identity_required", `openedAs ${branch} needs the other episode in 'of'`)
+  return { branch, ...(of && branch !== "separate" ? { of } : {}), reason }
 }
 
 const ISSUE_REF = /^[\w.-]+\/[\w.-]+#\d+$/
@@ -752,17 +796,9 @@ export interface LineageEdgeReport {
 }
 
 export function parseLineageField(raw: unknown): LineageField {
-  switch (raw) {
-    case "continues_from":
-    case "continues-from":
-      return "continues_from"
-    case "relates_to":
-    case "relates-to":
-    case "related-to":
-      return "relates_to"
-    default:
-      throw new EpisodeServiceError("invalid_field", `field must be continues_from or relates_to (got '${String(raw)}')`)
-  }
+  const field = lineageFieldOf(raw)
+  if (!field) throw new EpisodeServiceError("invalid_field", `field must be ${LINEAGE_FIELDS.join(", ")} (got '${String(raw)}')`)
+  return field
 }
 
 async function authorEdges(
@@ -2778,6 +2814,13 @@ export interface MintEpisodeInput {
   date?: string
   status?: string
   lineage?: LineageEdgeRequest[]
+  /**
+   * Which branch of the rule holds and why (`CHAPTER_OR_EPISODE_RULE`). It writes
+   * the lineage edge the branch calls for and stays in `episode.yaml` as
+   * `opened_as`. Without it the mint goes on as before, and its result still
+   * shows the rule and the nearest episodes.
+   */
+  openedAs?: { branch: string; of?: string | number; reason: string }
   inquiry?: { artefact: string; issue?: string }
   /**
    * A review the episode is born from. Title, goal and references default from
@@ -2809,6 +2852,8 @@ export interface MintEpisodeResult {
   wouldAttachReview?: ReviewAttachPreview
   /** The fields the review supplied because the caller left them empty. */
   fromReview: string[]
+  /** The rule, the episodes nearest this goal, and what the caller answered (null when it gave no answer). */
+  chapterOrEpisode: { rule: readonly EpisodeBranchRule[]; nearest: NearEpisode[]; answer: EpisodeBranchAnswer | null }
   registration: RegistrationOutcome
   landing: LandPathsResult | null
   integration: IntegrationResult
@@ -2828,6 +2873,8 @@ function validateMintInput(input: MintEpisodeInput): {
   date?: string
   number?: number
   lineage: LineageEdgeRequest[]
+  openedAs?: EpisodeBranchAnswer
+  keepReason?: boolean
 } {
   const title = typeof input.title === "string" ? input.title.trim() : ""
   const goal = typeof input.goal === "string" ? input.goal.trim() : ""
@@ -2863,7 +2910,15 @@ function validateMintInput(input: MintEpisodeInput): {
     })
   }
   if (input.inquiry) parseArtefactName(input.inquiry.artefact)
-  return { title, slug, goal, references, status, date: input.date, number, lineage }
+  const openedAs = parseBranchAnswer(input.openedAs)
+  const field = CHAPTER_OR_EPISODE_RULE.find((rule) => rule.branch === openedAs?.branch)?.lineage
+  let keepReason = false
+  if (openedAs?.of && field) {
+    const written = lineage.find((edge) => edge.field === field && edge.to === openedAs.of)
+    if (written) keepReason = written.relation !== openedAs.reason
+    else lineage.push({ field, to: openedAs.of, relation: openedAs.reason, reverse: undefined })
+  }
+  return { title, slug, goal, references, status, date: input.date, number, lineage, ...(openedAs ? { openedAs } : {}), ...(keepReason ? { keepReason } : {}) }
 }
 
 /** The goal a review-born episode carries when the caller wrote none. Computed, and said to be. */
@@ -2935,6 +2990,12 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
     const identity: EpisodeIdentity = { number, slug: vessel.slug, date, name, dir, path: name }
     const manifest = buildVesselManifestYaml({ ...vessel, number, date })
     const sourceIssue = findSourceIssue(vessel.references)
+    const chapterOrEpisode = {
+      rule: CHAPTER_OR_EPISODE_RULE,
+      // What an agent looks at, never a condition of the mint.
+      nearest: await nearestEpisodes(context.chronicleRoot, { ...vessel, exclude: name }).catch(() => []),
+      answer: vessel.openedAs ?? null,
+    }
     const rel = relative(gitRoot, dir)
 
     if (dryRun) {
@@ -2960,6 +3021,7 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
           ? { wouldAttachReview: previewReviewAttach(name, review, { relation: parseRelation(input.reviewRelation), hold: input.hold !== undefined, declined: input.ceremony === false }) }
           : {}),
         fromReview,
+        chapterOrEpisode,
         registration: {
           state: register ? "would-register" : "skipped",
           node_id: episodeNodeId(name),
@@ -3033,6 +3095,7 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
       inquiry,
       review: reviewReport,
       fromReview,
+      chapterOrEpisode,
       registration,
       landing,
       integration,

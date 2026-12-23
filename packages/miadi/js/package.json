@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.26",
+  "version": "3.1.27",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -28,7 +28,7 @@
     "@miadi/capture-ui": "^0.3.0",
     "@miadi/chronicle-tui": "^0.28.0",
     "@miadi/episode-capture": "^0.1.1",
-    "@miadi/episodic-memory-schema": "^0.20.0",
+    "@miadi/episodic-memory-schema": "^0.22.0",
     "@miadi/foundations": "^0.1.3",
     "@miadi/foundations-wampum-narrative-engine": "^0.1.0",
     "@miadi/hermes-conductor": "^0.3.0",
@@ -36,7 +36,7 @@
     "@miadi/hooks-core": "^0.6.2",
     "@miadi/hooks-gateway": "^0.2.1",
     "@miadi/hooks-interpreter": "^0.15.1",
-    "@miadi/inquiry-weave": "^0.20.2",
+    "@miadi/inquiry-weave": "^0.22.0",
     "@miadi/mcp": "^1.4.13",
     "@miadi/movement-conductor": "^0.3.7",
     "@miadi/musical-composition": "^0.1.0",
@@ -55,6 +55,6 @@
     "@miadi/voice-client": "^0.3.0",
     "@miadi/voice-mcp": "^0.5.0",
     "@miadi/webweave": "^0.1.0",
-    "passages": "^0.3.12"
+    "passages": "^0.4.0"
   }
 }

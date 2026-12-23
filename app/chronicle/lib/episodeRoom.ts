@@ -29,9 +29,16 @@ import {
   type VoiceMessage,
 } from "@miadi/voice-client"
 import { isCompanionVoice, type CompanionVoice } from "@miadi/companion-ui/thread"
+import {
+  chapterTitleFromText,
+  observeEpisodeSegments,
+  readChapterEntries,
+  type EpisodeChapterEntry,
+  type EpisodeFolderEntry,
+} from "@miadi/episodic-memory-schema"
+import { JSON_SCHEMA, load } from "js-yaml"
 import { chronicleRoot } from "./getManifest"
 
-const TEXT_EXT = new Set([".md", ".txt"])
 const AUDIO_EXT = new Set([".mp3", ".ogg"])
 const MAX_TEXT_BYTES = 400_000
 
@@ -59,10 +66,17 @@ export interface AudioTrackView {
 }
 
 export interface RoomSegmentView {
+  /** The segment's stem, `chapter-08-simple-take-iris`: its true key, since two may carry one number. */
   id: string
   kind: "chapter" | "interlude" | "part"
   order: number
   label: string
+  /** The record's title, else the heading its text opens with, else what its stem says. */
+  title?: string
+  /** What `episode.yaml` records about a chapter: who opened it, when, what it answers (jgwill/Miadi#1347). */
+  record?: EpisodeChapterEntry
+  /** Files kept beside its text, relative to the episode's folder. */
+  files: string[]
   scriptMd?: string
   narrationText?: string
   narrationIsMarkdown: boolean
@@ -137,6 +151,26 @@ async function readText(dir: string, file: string): Promise<string | undefined> 
   }
 }
 
+/** The files directly inside a segment's own folder, as the room names them. Hidden files stay out. */
+async function filesUnder(dir: string, folder: string): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(/*turbopackIgnore: true*/ path.join(dir, folder), { withFileTypes: true })
+    return entries.filter((entry) => entry.isFile() && !entry.name.startsWith(".")).map((entry) => `${folder}/${entry.name}`).sort()
+  } catch {
+    return []
+  }
+}
+
+/** The chapter records of an `episode.yaml`; none when it does not parse, and the room still opens. */
+function chapterRecords(raw: string | undefined): EpisodeChapterEntry[] {
+  if (!raw?.includes("chapters:")) return []
+  try {
+    return readChapterEntries(load(raw, { schema: JSON_SCHEMA }))
+  } catch {
+    return []
+  }
+}
+
 function titleize(s: string): string {
   return s
     .replace(/[-_]+/g, " ")
@@ -144,64 +178,6 @@ function titleize(s: string): string {
     .split(" ")
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
     .join(" ")
-}
-
-interface RoleFile {
-  role: "script" | "narration" | "revision" | "transcript" | "doc" | "audio"
-  stem: string
-  file: string
-  ext: string
-}
-
-function classify(file: string): RoleFile | null {
-  const ext = path.extname(file).toLowerCase()
-  const base = file.slice(0, file.length - ext.length)
-  if (AUDIO_EXT.has(ext)) return { role: "audio", stem: base, file, ext }
-  if (!TEXT_EXT.has(ext)) return null
-  if (base.endsWith("-script")) return { role: "script", stem: base.slice(0, -"-script".length), file, ext }
-  if (base.endsWith("-narration")) return { role: "narration", stem: base.slice(0, -"-narration".length), file, ext }
-  if (base.endsWith("-revision-notes")) return { role: "revision", stem: base.slice(0, -"-revision-notes".length), file, ext }
-  if (base.endsWith("-transcript")) return { role: "transcript", stem: base.slice(0, -"-transcript".length), file, ext }
-  return { role: "doc", stem: base, file, ext }
-}
-
-interface SegmentKey {
-  kind: "chapter" | "interlude" | "part"
-  order: number
-  label: string
-}
-
-function segmentKey(stem: string): SegmentKey | null {
-  let m = stem.match(/^chapter-0*(\d+)/)
-  if (m) return { kind: "chapter", order: Number(m[1]), label: `Chapter ${Number(m[1])}` }
-  m = stem.match(/^interlude-0*(\d+)/)
-  if (m) return { kind: "interlude", order: Number(m[1]), label: `Interlude ${Number(m[1])}` }
-  m = stem.match(/part-0*(\d+)[-_]?(.*)$/)
-  if (m) {
-    const tail = m[2] ? ` · ${titleize(m[2])}` : ""
-    return { kind: "part", order: Number(m[1]), label: `Part ${Number(m[1])}${tail}` }
-  }
-  return null
-}
-
-const DOC_LABELS: Record<string, string> = {
-  readme: "README",
-  "source-ledger": "Source Ledger",
-  agents: "AGENTS",
-  "relational-map": "Relational Map",
-  "medicine-wheel-snapshot": "Medicine Wheel Snapshot",
-  "audio-manifest": "Audio Manifest",
-  "delivery-notes": "Delivery Notes",
-  synopsis: "Synopsis",
-  "context-setting": "Context Setting",
-  status: "Status",
-}
-
-function audioLabel(stem: string): { label: string; sub: string } {
-  if (stem === "episode") return { label: "Full episode", sub: "episode" }
-  const seg = segmentKey(stem)
-  if (seg) return { label: seg.label, sub: stem }
-  return { label: titleize(stem), sub: stem }
 }
 
 /** `2026-08-13T14:28:25.084100Z` → `2026-08-13 14:28 UTC` — deterministic,
@@ -312,11 +288,14 @@ export async function getEpisodeRoom(
   const dir = resolveWithinRoot(episode)
   if (!dir) return null
 
-  let names: string[]
+  let folder: EpisodeFolderEntry[]
   try {
     const stat = await fs.stat(/*turbopackIgnore: true*/ dir)
     if (!stat.isDirectory()) return null
-    names = await fs.readdir(/*turbopackIgnore: true*/ dir)
+    folder = (await fs.readdir(/*turbopackIgnore: true*/ dir, { withFileTypes: true })).map((entry) => ({
+      relativePath: entry.name,
+      directory: entry.isDirectory(),
+    }))
   } catch {
     return null
   }
@@ -330,7 +309,7 @@ export async function getEpisodeRoom(
     docs: [],
     audioTracks: [],
     companionVoices: [],
-    fileCount: names.length,
+    fileCount: folder.length,
   }
 
   // --- episode.yaml metadata ---
@@ -353,88 +332,49 @@ export async function getEpisodeRoom(
     room.issueRefs = [...list(meta.issue_refs), ...list(meta.references)]
     room.sourcePaths = list(meta.source_paths)
   }
+  const records = new Map(chapterRecords(rawYaml).map((entry) => [entry.id, entry]))
 
-  // --- classify every file into roles/segments ---
-  const segmentMap = new Map<string, { key: SegmentKey; roles: Partial<Record<RoleFile["role"], RoleFile>> }>()
-
-  for (const file of names) {
-    const rf = classify(file)
-    if (!rf) continue
-
-    // mains
-    if (rf.role === "script" && rf.stem === "") {
-      room.scriptMd = await readText(dir, file)
-      continue
-    }
-    if (rf.role === "audio") {
-      const meta = audioLabel(rf.stem)
-      // `primary` is elected once, after the loop — never per file (ep001's
-      // two `episode.*` stems both claimed it under the per-file rule).
-      room.audioTracks.push({ id: file, file, label: meta.label, sub: meta.sub, primary: false, corpus: "folder" })
-      // Audio attaches to its segment via the `sub` filter during assembly; it
-      // must not seed a segment bucket on its own, or an audio-only stem (e.g.
-      // a `chapter-05.mp3` with no matching text) would render an empty panel.
-      continue
-    }
-    if (rf.role === "doc") {
-      const key = rf.stem.toLowerCase()
-      if (rf.stem === "script") {
-        room.scriptMd = await readText(dir, file)
-      } else if (rf.stem === "narration") {
-        room.narrationText = await readText(dir, file)
-        room.narrationIsMarkdown = rf.ext === ".md"
-      } else if (rf.stem === "revision-notes") {
-        room.revisionMd = await readText(dir, file)
-      } else {
-        room.docs.push({ file, label: DOC_LABELS[key] ?? titleize(rf.stem) })
-      }
-      continue
-    }
-    if (rf.role === "narration" && rf.stem === "") {
-      room.narrationText = await readText(dir, file)
-      room.narrationIsMarkdown = rf.ext === ".md"
-      continue
-    }
-    if (rf.role === "revision" && rf.stem === "") {
-      room.revisionMd = await readText(dir, file)
-      continue
-    }
-    if (rf.role === "transcript") continue
-
-    // segmented roles
-    const key = segmentKey(rf.stem)
-    if (!key) continue
-    const bucket = segmentMap.get(rf.stem) ?? { key, roles: {} }
-    bucket.roles[rf.role] = rf
-    segmentMap.set(rf.stem, bucket)
+  // --- which file plays which role: the one grammar, in @miadi/episodic-memory-schema (jgwill/Miadi#1347) ---
+  const observed = observeEpisodeSegments(folder)
+  const { mains } = observed
+  if (mains.script) room.scriptMd = await readText(dir, mains.script)
+  if (mains.narration) {
+    room.narrationText = await readText(dir, mains.narration)
+    room.narrationIsMarkdown = mains.narrationIsMarkdown
   }
-
+  if (mains.revision) room.revisionMd = await readText(dir, mains.revision)
+  room.docs = observed.docs
+  // `primary` is elected here, never per file: ep001's two `episode.*` stems both claimed it.
+  room.audioTracks = observed.audio.map(({ file, label, sub }) => ({ id: file, file, label, sub, primary: false, corpus: "folder" }))
   electPrimary(room.audioTracks)
 
-  // --- assemble segments (attach segment audio) ---
-  for (const [stem, bucket] of segmentMap) {
-    const seg: RoomSegmentView = {
-      id: stem,
-      kind: bucket.key.kind,
-      order: bucket.key.order,
-      label: bucket.key.label,
-      narrationIsMarkdown: false,
-      audio: room.audioTracks.filter((t) => t.sub === stem),
-    }
-    if (bucket.roles.script) seg.scriptMd = await readText(dir, bucket.roles.script.file)
-    if (bucket.roles.narration) {
-      seg.narrationText = await readText(dir, bucket.roles.narration.file)
-      seg.narrationIsMarkdown = bucket.roles.narration.ext === ".md"
-    }
-    if (bucket.roles.revision) seg.revisionMd = await readText(dir, bucket.roles.revision.file)
-    room.segments.push(seg)
-  }
-
-  room.segments.sort((a, b) => {
-    if (a.order !== b.order) return a.order - b.order
-    const rank = (k: string) => (k === "chapter" ? 0 : k === "interlude" ? 1 : 2)
-    return rank(a.kind) - rank(b.kind)
-  })
+  room.segments = await Promise.all(
+    observed.segments.map(async (segment): Promise<RoomSegmentView> => {
+      const { script, narration, revision } = segment.roles
+      const [scriptMd, narrationText, revisionMd, kept] = await Promise.all([
+        script ? readText(dir, script) : undefined,
+        narration ? readText(dir, narration) : undefined,
+        revision ? readText(dir, revision) : undefined,
+        segment.folder ? filesUnder(dir, segment.folder) : [],
+      ])
+      const record = records.get(segment.id)
+      const title = record?.title ?? chapterTitleFromText(scriptMd) ?? segment.title
+      return {
+        id: segment.id,
+        kind: segment.kind,
+        order: segment.order,
+        label: segment.label,
+        ...(title ? { title } : {}),
+        ...(record ? { record } : {}),
+        scriptMd,
+        narrationText,
+        narrationIsMarkdown: segment.narrationIsMarkdown,
+        revisionMd,
+        audio: room.audioTracks.filter((track) => track.sub === segment.id),
+        files: [...segment.companions, ...kept],
+      }
+    }),
+  )
 
   // ── THE MERGE POINT — the two corpora meet here and only here ──
   // (spec § The two-corpus resolution; jgwill/Miadi#604.) Chosen inside
@@ -465,7 +405,6 @@ export async function getEpisodeRoom(
         ? primaryRank(a) - primaryRank(b) || a.sub.localeCompare(b.sub)
         : 0),
   )
-  room.docs.sort((a, b) => a.label.localeCompare(b.label))
 
   return room
 }

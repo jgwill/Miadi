@@ -94,7 +94,7 @@ export const CLIS: CliDoc[] = [
       { usage: "sync (--artefact <ref> | --episode <ref> [--all])", what: "Bring the copy in the episode up to date." },
       { usage: "status (--episode <ref> | --artefact <ref>) [--json]", what: "Where a weave stands." },
       { usage: "register (--episode <ref> | --artefact <ref>) [--dry-run]", what: "Register on the episode's side." },
-      { usage: "lineage --from <ref> --to <ref> --relation <text> [--kind continues-from|relates-to] [--no-wheel]", what: "Author a lineage relation between episodes; projected onto the medicine wheel unless --no-wheel." },
+      { usage: "lineage --from <ref> --to <ref> --relation <text> [--kind continues-from|branch-of|relates-to] [--no-wheel]", what: "Author a lineage relation between episodes; projected onto the medicine wheel unless --no-wheel." },
       { usage: "resolve <miadi-chronicle:… | miadi-ceremony:… | miadi-circle:… | miadi-foundation:… | miadi-capability:… | miadi-tmux:… | miadi-person:…> [--base local|internal|public] [--verify] [--json]", what: "One reference to every door it opens: the room on each front that answers, and the bytes on this host. --verify asks the wheel whether the episode is really there." },
       { usage: "catalog [--chronicle-root <dir>] [--series <name>] [--json]", what: "Read the chronicle shelf." },
       { usage: "stories [--stories-root <dir>] [--json]", what: "Read the stories shelf." },

@@ -69,6 +69,12 @@ export interface ArtifactSegment {
 
 export const ARTIFACT_SEGMENTS: ArtifactSegment[] = [
   {
+    segment: "chapter-03",
+    kind: "chapter",
+    servedBy: "the vessel",
+    note: "A chapter, an interlude or a part, by its number, or by its whole stem when two carry it. The room opens on it (2026-12-23, SPEC §15).",
+  },
+  {
     segment: "services-inventory",
     kind: "inventory",
     servedBy: "the vessel",

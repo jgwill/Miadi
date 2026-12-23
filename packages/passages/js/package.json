@@ -1,23 +1,25 @@
 {
   "name": "passages",
-  "version": "0.3.14",
+  "version": "0.4.0",
   "description": "Miadi Passages - Narrative Formulations for the Miadi Chronicle",
   "main": "index.js",
   "bin": {
     "passages": "index.js",
-    "mkepisode": "mkepisode.js"
+    "mkepisode": "mkepisode.js",
+    "mkchapter": "mkchapter.js"
   },
   "files": [
     "index.js",
     "mkepisode.js",
+    "mkchapter.js",
     "lib"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.20.0",
-    "@miadi/inquiry-weave": "^0.20.2"
+    "@miadi/episodic-memory-schema": "^0.22.0",
+    "@miadi/inquiry-weave": "^0.22.0"
   },
   "keywords": [
     "miadi",

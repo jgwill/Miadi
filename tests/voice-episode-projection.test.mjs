@@ -14,6 +14,7 @@
  */
 
 import { execSync } from "node:child_process"
+import { createRequire } from "node:module"
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
@@ -30,6 +31,8 @@ execSync(
   [
     "npx tsc --noCheck",
     "app/chronicle/lib/episodeRoom.ts",
+    "app/chronicle/lib/segments.ts",
+    "app/chronicle/lib/segmentFocus.ts",
     "packages/voice-client/src/index.ts",
     "packages/voice-client/src/client.ts",
     "packages/voice-client/src/envelope.ts",
@@ -61,7 +64,9 @@ writeFileSync(
     .replace('from "react"', 'from "./react-stub.js"')
     .replace('from "@miadi/voice-client"', 'from "../../../packages/voice-client/src/index.js"')
     .replace('from "@miadi/companion-ui/thread"', `from "${pathToFileURL(join(repoRoot, "packages/companion-ui/dist/thread.js")).href}"`)
-    .replace('from "./getManifest"', 'from "./getManifest.js"'),
+    .replace('from "./getManifest"', 'from "./getManifest.js"')
+    .replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`)
+    .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
 )
 
 const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf } = await import(
@@ -244,6 +249,101 @@ await test("a dead ledger degrades the voiced set to folder evidence only", asyn
   })
   assert.ok(voiced.has(EP001))
   assert.ok(!voiced.has(EP323))
+})
+
+/* ── the chapters agents write (jgwill/Miadi#1347) ───────────────────────── */
+
+const EP587 = "2026-12-03-episode-587-the-threshold-in-practice"
+mkdirSync(join(chronicle, EP587, "chapter-02-the-r2-adapter"), { recursive: true })
+writeFileSync(join(chronicle, EP587, "chapter-02-the-r2-adapter", "replies.md"), "a reply\n")
+writeFileSync(join(chronicle, EP587, "chapter-02-the-r2-adapter", ".hidden"), "")
+for (const [file, text] of Object.entries({
+  "script.md": "# The script\n",
+  "chapter-01-the-hold-script.md": "# Chapter 1 · The hold\n\nWords.\n",
+  "chapter-01-the-hold-tts-readiness.md": "ready\n",
+  "chapter-01-the-hold.ogg": "audio-bytes",
+  "chapter-07-when-a-seat-compacts.md": "No heading here.\n",
+  "chapter-08-simple-take-iris.md": "# Chapter 8 · Simply, for Iris\n",
+  "chapter-08-the-companion-decides.md": "# Chapter 8 · The companion decides\n",
+  "chapter-choosing-what-to-read.md": "# Choosing\n",
+  "interlude-07-08-what-it-holds.md": "# Interlude\n",
+  "issue-map.md": "# Map\n",
+})) writeFileSync(join(chronicle, EP587, file), text)
+writeFileSync(join(chronicle, EP587, "episode.yaml"), `episode: 587
+title: The threshold in practice
+chapters:
+  - id: chapter-08-the-companion-decides
+    title: The companion decides on every wake
+    state: open
+    opened_by: miadi-tmux://mia@gaia:episode-587-mia-companion
+    opened_at: 2026-12-22T22:05:48.000Z
+    answers: who decides
+    relates_to:
+      - ref: miadi-screenwalk:2612211301
+        relation: opened from
+      - ref: miadi-tmux://mia@gaia:other
+`)
+
+const { segmentName, segmentAddress, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
+const focusFile = join(roomDir, "segmentFocus.js")
+writeFileSync(focusFile, readFileSync(focusFile, "utf8").replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`))
+const { segmentFocus } = await import(pathToFileURL(focusFile).href)
+const threshold = await getEpisodeRoom(EP587, { episodeVoices: async () => [] })
+
+await test("every chapter of an episode is in its room: bare names, two with one number, a folder, its companions", () => {
+  assert.deepEqual(threshold.segments.map((s) => [s.id, s.title]), [
+    ["chapter-01-the-hold", "The hold"],
+    ["chapter-02-the-r2-adapter", "The R2 Adapter"],
+    ["chapter-07-when-a-seat-compacts", "When A Seat Compacts"],
+    ["interlude-07-08-what-it-holds", "What It Holds"],
+    ["chapter-08-simple-take-iris", "Simply, for Iris"],
+    ["chapter-08-the-companion-decides", "The companion decides on every wake"],
+  ])
+  assert.deepEqual(threshold.segments[0].files, ["chapter-01-the-hold-tts-readiness.md"])
+  assert.deepEqual(threshold.segments[0].audio.map((t) => t.file), ["chapter-01-the-hold.ogg"])
+  assert.deepEqual(threshold.segments[1].files, ["chapter-02-the-r2-adapter/replies.md"])
+  assert.equal(threshold.segments[2].scriptMd, "No heading here.\n")
+  assert.equal(threshold.scriptMd, "# The script\n")
+  assert.deepEqual(threshold.docs.map((d) => d.file), ["chapter-01-the-hold-tts-readiness.md", "chapter-choosing-what-to-read.md", "issue-map.md"])
+})
+
+await test("a chapter's name and address say which of two it is", () => {
+  const [one, , , between, iris, decides] = threshold.segments
+  const all = threshold.segments
+  assert.equal(segmentName(one), "Chapter 1 · The hold")
+  assert.equal(segmentName(iris), "Chapter 8 · Simply, for Iris")
+  assert.equal(segmentAddress(threshold, one, all), "miadi-chronicle://587/chapter-01")
+  assert.equal(segmentAddress(threshold, between, all), "miadi-chronicle://587/interlude-07")
+  assert.equal(segmentAddress(threshold, decides, all), "miadi-chronicle://587/chapter-08-the-companion-decides")
+})
+
+await test("a chapter's link opens on it, and says so when it names none or two", () => {
+  const focus = (reference) => segmentFocus(reference, threshold.segments)
+  assert.deepEqual(focus(undefined), {})
+  assert.deepEqual(focus("chapter-7"), { id: "chapter-07-when-a-seat-compacts" })
+  assert.deepEqual(focus("chapter-08-the-companion-decides"), { id: "chapter-08-the-companion-decides" })
+  assert.deepEqual(focus("chapter-08"), {
+    id: "chapter-08-simple-take-iris",
+    others: ["chapter-08-the-companion-decides"],
+    notice: "Two chapters carry the number 8. The other:",
+  })
+  assert.deepEqual(focus("chapter-12"), { notice: "This episode has no chapter-12." })
+  assert.deepEqual(focus("<b>x"), { notice: "This address names no chapter of this episode." })
+})
+
+await test("what a chapter relates to opens where it lives, and a session's address stays with people who may write", () => {
+  assert.equal(relationHref("miadi-screenwalk:2612211301"), "/screenwalks/2612211301")
+  assert.equal(relationHref("jgwill/Miadi#1347"), "https://github.com/jgwill/Miadi/issues/1347")
+  assert.equal(relationHref("miadi-chronicle://257"), "/api/chronicle/open?uri=miadi-chronicle%3A%2F%2F257")
+  assert.equal(relationHref("javascript:alert(1)"), null)
+  assert.equal(relationHref("a take of the evening"), null)
+  const seen = segmentForVisitor(threshold.segments[5]).record
+  assert.equal(seen.opened_by, "an agent's session")
+  assert.ok(alreadySays("# Chapter 1\n\nWhat an episode is, and why.\n", "What an episode is, and why"))
+  assert.ok(!alreadySays("# Chapter 1\n\nAnother opening.\n", "What an episode is, and why"))
+  assert.ok(!alreadySays(undefined, "What an episode is"))
+  assert.deepEqual(seen.relates_to, [{ ref: "miadi-screenwalk:2612211301", relation: "opened from" }])
+  assert.equal(seen.answers, "who decides")
 })
 
 rmSync(outDir, { recursive: true, force: true })

@@ -29,7 +29,7 @@ miaco decompose run -P <vessel>/.pde/<…>/input-prompt.md -w <vessel> --yolo
 miaco decompose settle --pde <uuid> -w <vessel> [--yolo]
 ```
 
-The settle pass resumes the decomposition's own session. Each flag ends `settled` (it becomes an assumption naming its evidence: a path, a commit, or `prompt: "<words>"`), `author` (it keeps its flag and gains one plain question), or `open`. Done actions are completed with their evidence. Every run is kept in `settlements/<stamp>.json`; the record that accumulates is `settlement` in `pde-<uuid>.json`. The vessel rules are `/etc/claude-code/skills/pde-vessel-ceremony`.
+The settle pass resumes the decomposition's own session. Each flag ends `settled` (it becomes an assumption naming its evidence: a path, a commit, or `prompt: "<words>"`), `author` (it keeps its flag and gains one plain question), or `open`. Done actions are completed with their evidence. Every run is kept in `settlements/<stamp>.json`; the record that accumulates is `settlement` in `pde-<uuid>.json`. The vessel rules are the skill `pde-vessel-ceremony` of the kit's server plugin (`$MIADI_ORCHESTRATION_KIT_ROOT/skills/pde-vessel-ceremony`).
 
 ## The loop that keeps a milestone's decomposition current
 

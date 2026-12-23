@@ -105,6 +105,13 @@ test("the Location header carries any fragment: syllabics, emoji, a NUL, an esca
   }
 })
 
+test("a chapter opens its episode's room on that chapter (jgwill/Miadi#1347)", () => {
+  assert.equal(open("miadi-chronicle://126/chapter-03"), `${ROOM_126}?segment=chapter-03`)
+  assert.equal(open("miadi-chronicle:092/126/chapter-08-simple-take-iris#simply"), `${ROOM_126}?segment=chapter-08-simple-take-iris#simply`)
+  assert.equal(open("miadi-chronicle:999/chapter-03"), null)
+  assert.equal(open("miadi-chronicle:chapter-03"), null)
+})
+
 test("a reference that names no episode opens nothing", () => {
   assert.equal(open("miadi-chronicle:999"), null)
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)

@@ -15,6 +15,9 @@ import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { episodeNumberRoute } from "../lib/resolveRef"
 import { reviewToLink } from "../lib/linkReview"
+import { segmentForVisitor } from "../lib/segments"
+import { segmentFocus } from "../lib/segmentFocus"
+import { EPISODE_SEGMENT_PARAM } from "../lib/dsl"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -49,14 +52,15 @@ const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
  * same heading-id prefixes the room uses.
  */
 async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<Record<string, ReactNode>> {
-  const texts: { key: string; idPrefix: string; md: string }[] = []
-  const add = (panel: string, part: "script" | "narration" | "revision", md?: string) => {
-    if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md })
+  const texts: { key: string; idPrefix: string; md: string; shown?: string }[] = []
+  // `shown`: the title the room already says above the text, so the document does not say it twice.
+  const add = (panel: string, part: "script" | "narration" | "revision", md?: string, shown = title) => {
+    if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md, shown })
   }
   add("script", "script", room.scriptMd)
   if (room.narrationIsMarkdown) add("narration", "narration", room.narrationText)
   for (const s of room.segments) {
-    add(s.id, "script", s.scriptMd)
+    add(s.id, "script", s.scriptMd, s.title)
     if (s.narrationIsMarkdown) add(s.id, "narration", s.narrationText)
     add(s.id, "revision", s.revisionMd)
   }
@@ -70,7 +74,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
       t.key,
       <MarkdownDocument
         key={t.key}
-        pageTitle={title}
+        pageTitle={t.shown}
         idPrefix={t.idPrefix}
         style={PROSE_VARS}
         urlTransform={references.urlTransform}
@@ -167,6 +171,10 @@ export default async function EpisodeRoomPage({
 
   const room = await getEpisodeRoom(episode)
   if (!room) notFound()
+
+  // A chapter's address opens the room on it: `?segment=chapter-03`, or its whole stem (DSL SPEC §15).
+  const segmentParam = (await searchParams)?.[EPISODE_SEGMENT_PARAM]
+  const segment = segmentFocus(Array.isArray(segmentParam) ? segmentParam[0] : segmentParam, room.segments)
 
   // What needs a human in THIS episode — read beside the room, shown first.
   const attention = await readEpisodeAttention(episode)
@@ -267,7 +275,7 @@ export default async function EpisodeRoomPage({
 
   // The room is sent to the browser whole. Its companion voices name the operator's tmux
   // sessions and are shown through `companion` only.
-  const roomView = { ...room, companionVoices: [] }
+  const roomView = { ...room, companionVoices: [], ...(admin ? {} : { segments: room.segments.map(segmentForVisitor) }) }
   // An episode that keeps plot threads can be walked as squares (/chronicle/<episode>/squares).
   const threadsFile = resolveWithinRoot(episode, "threads.yaml")
   const hasThreads = !!threadsFile && fs.existsSync(threadsFile)
@@ -290,6 +298,9 @@ export default async function EpisodeRoomPage({
         attention={attention?.items}
         attentionError={attention?.parseError}
         focusAttentionId={focusAttentionId}
+        focusSegment={segment.id}
+        segmentNotice={segment.notice}
+        segmentOthers={segment.others}
         linkReview={linkReview}
         compositions={compositions}
         documents={documents}

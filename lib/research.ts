@@ -105,6 +105,10 @@ export function approvalEffect(r: ConnectorRecord): string {
       return "Approving marks the review version ready for Deep Diver."
     case "review_episode_link_request":
       return `Approving files the review in miadi-chronicle://${b.episode}.`
+    case "episode_request":
+      return b.operation === "mint"
+        ? `Approving starts a new episode, "${b.title}".`
+        : `Approving relates miadi-chronicle://${b.episode} to miadi-chronicle://${b.to}, with the sentence above.`
     case "inquiry_episode_request":
       return b.new_episode
         ? `Approving starts a new episode, "${b.new_episode.title}", and copies the ${b.visibility ?? "private"} folder into it.`

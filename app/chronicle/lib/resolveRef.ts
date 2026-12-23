@@ -9,7 +9,7 @@
  */
 
 import type { ChronicleEntryView } from "./types"
-import { parseMiadiChronicleUri, type ParsedChronicleUri } from "./dsl"
+import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri, type ParsedChronicleUri } from "./dsl"
 
 export type MatchedBy = "folder-name" | "number" | "slug" | "date"
 
@@ -97,9 +97,11 @@ function toRef(
   segment: string,
   match: SegmentMatch | null,
   fragment?: string,
+  episodeSegment?: string,
 ): ResolvedEpisodeRef {
   if (!match) return { segment, resolved: false }
   const { entry, matchedBy, alternates } = match
+  const segmentPart = episodeSegment ? `?${EPISODE_SEGMENT_PARAM}=${encodeURIComponent(episodeSegment)}` : ""
   const fragmentPart = fragment ? `#${fragment}` : ""
   return {
     segment,
@@ -111,19 +113,25 @@ function toRef(
     date: entry.date,
     direction: entry.direction,
     theme: entry.theme,
-    route: `/chronicle/${encodeURIComponent(entry.name)}${fragmentPart}`,
+    route: `/chronicle/${encodeURIComponent(entry.name)}${segmentPart}${fragmentPart}`,
     alternates,
   }
 }
 
-/** Resolve an already-parsed URI against the enriched catalog. */
+/**
+ * Resolve an already-parsed URI against the enriched catalog. A chapter named
+ * after its episode (`596/chapter-03`, SPEC §15) resolves the episode, and the
+ * route opens its room on that chapter. Callers pass the segments they resolve
+ * with, so the chapter is stripped only when it is still the last of them.
+ */
 export function resolveChronicleRef(
   parsed: ParsedChronicleUri,
   entries: ChronicleEntryView[],
 ): ChronicleResolution {
-  const segments = parsed.segments
+  const inside = parsed.segments.length > 1 && parsed.segments[parsed.segments.length - 1] === parsed.episodeSegment
+  const segments = inside ? parsed.segments.slice(0, -1) : parsed.segments
   const targetSegment = segments[segments.length - 1]
-  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment)
+  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment, inside ? parsed.episodeSegment : undefined)
   const waypoints = segments
     .slice(0, -1)
     .map((s) => toRef(s, matchSegment(s, entries)))

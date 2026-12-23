@@ -47,6 +47,10 @@ const KICKER_RE =
 const KEY_RE = /^\s*([A-Za-z][A-Za-z0-9 _'’()/&.-]{0,39}?)\s*:(?:\s+|$)/
 const METADATA_HEADING_RE = /^(?:episode\s+|chapter\s+)?(?:metadata|meta|details)$/i
 const TITLE_SPLIT_RE = /\s+[—–]\s+|\s+-{1,2}\s+/
+/** `Chapter 3. ASGO, from code to package`: a numbered place, then the title after a
+ *  point, a colon or a middle dot. Read whole, a short one passed for a kicker and
+ *  the title was lost (jgwill/Miadi#1347). */
+const NUMBERED_RE = /^((?:episode|ep\.?|chapter|ch\.?|part|interlude|act|book|appendix)\s+\d+)\s*[.:·]\s+(\S.*)$/i
 
 export function remarkDocumentHeader(options: DocumentHeaderOptions = {}) {
   return (tree: Root) => {
@@ -154,6 +158,8 @@ function readOpening(
 function splitTitle(children: PhrasingContent[]): { kicker: string[]; title: PhrasingContent[] | null } {
   if (!children.every((c) => c.type === "text")) return { kicker: [], title: children }
   const parts = plainText(children).trim().split(TITLE_SPLIT_RE)
+  const numbered = NUMBERED_RE.exec(parts[0])
+  if (numbered) parts.splice(0, 1, numbered[1], numbered[2])
   const kicker: string[] = []
   while (kicker.length < parts.length && parts[kicker.length].length <= 40 && KICKER_RE.test(parts[kicker.length])) {
     kicker.push(parts[kicker.length])

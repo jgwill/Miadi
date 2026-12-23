@@ -24,6 +24,7 @@ export const KIND: Record<string, { label: string; icon: LucideIcon }> = {
   "inquiry-artefact": { label: "Saved report", icon: FileText },
   research_artifact: { label: "Report delivered", icon: FileText },
   inquiry_episode_request: { label: "Inquiry to episode", icon: Waypoints },
+  episode_request: { label: "Episode", icon: Waypoints },
   handoff: { label: "Handoff", icon: Send },
   observation: { label: "Observation", icon: Eye },
   link: { label: "Link", icon: Link2 },
