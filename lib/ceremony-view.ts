@@ -18,6 +18,8 @@ export interface CeremonyRecord {
   research_context?: string
   /** Set on a closing: the id of the ceremony it closes. */
   closes?: string
+  /** The door that opened it, as the wheel keeps it. */
+  source?: string
 }
 
 export interface HeldCeremony {

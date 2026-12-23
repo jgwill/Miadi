@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mayWrite } from "@/lib/api-access";
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { currentMemoryTemplate } from "@/lib/memory-prompt-store";
@@ -95,6 +96,7 @@ export async function POST(request: Request, context: RouteContext) {
       traceName: "ceremony-memory-ask",
       tags: ["miadi", "circle-memory", "ceremony"],
       limit: 8,
+      readsTakes: await mayWrite(request),
     });
     return NextResponse.json(out, { headers: { "cache-control": "no-store" } });
   } catch (err) {

@@ -15,6 +15,11 @@
  *   (`<name>.<kind>.marks.json`, jgwill/smcraft Spec 83): what a person pointed at and
  *   wrote, and the thread an agent answered in. A reply that answers a mark keeps
  *   `mark: { id, doc }`.
+ * - A ceremony's exchange is `ceremonies/<id>/companion/p<n>.jsonl`, one file per participation,
+ *   and beside them one folder per further conversation with its own `p<n>.jsonl`
+ *   (`miadi.companion-exchange.v1`, jgwill/miadi-orchestration-kit
+ *   `claude/mia-episode-companion/rispecs/companion-in-circle`, D3). The files are read as the
+ *   seat wrote them and never written here.
  * - Forks are the episode's `branches/<name>/` folders that hold a brief: the trunk
  *   seat writes the brief when it forks a session to work a branch.
  *
@@ -25,6 +30,8 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node
 import { homedir } from "node:os"
 import { join } from "node:path"
 import type {
+  CompanionExchange,
+  CompanionExchangeSeat,
   CompanionFeedback,
   CompanionMark,
   CompanionMarkAuthor,
@@ -63,42 +70,43 @@ export function readCompanionTakes(episodeDir: string): CompanionTake[] {
   } catch {
     return []
   }
-  const takes: CompanionTake[] = []
-  for (const id of names) {
-    const folder = join(captures, id)
-    const capture = readJson(join(folder, "capture.json"))
-    const audio = (capture?.audio ?? null) as Record<string, unknown> | null
-    const outputs = Array.isArray((capture?.transcription as Record<string, unknown> | undefined)?.outputs)
-      ? ((capture!.transcription as Record<string, unknown>).outputs as Record<string, unknown>[])
-      : []
-    const english = outputs.find((o) => str(o.language)?.toLowerCase() === "en")
-    const transcriptName = str(english?.filename) ?? `transcription_${id}_EN.txt`
-    let text = ""
-    try {
-      text = readFileSync(join(folder, transcriptName.replace(/^.*\//, "")), "utf8").trim()
-    } catch {
-      text = ""
-    }
-    let at = str(capture?.storedAt) ?? ""
-    if (!at) {
-      try {
-        at = statSync(folder).mtime.toISOString()
-      } catch {
-        at = ""
-      }
-    }
-    const purpose = str(readJson(join(folder, "purpose.json"))?.purpose)
-    const audioName = str(audio?.filename)
-    const audioPath = str(audio?.relativePath) ?? (audioName ? `captures/${id}/${audioName}` : undefined)
-    takes.push({
-      id,
-      at,
-      text,
-      ...(audioPath && !audioPath.includes("..") && audioPath.startsWith(`captures/${id}/`) ? { audioPath } : {}),
-      ...(purpose ? { purpose } : {}),
-    })
+  return names.map((id) => takeOfFolder(captures, id)).sort((a, b) => a.at.localeCompare(b.at))
+}
+
+/** One take, from its folder under `captures/`. */
+function takeOfFolder(captures: string, id: string): CompanionTake {
+  const folder = join(captures, id)
+  const capture = readJson(join(folder, "capture.json"))
+  const audio = (capture?.audio ?? null) as Record<string, unknown> | null
+  const outputs = Array.isArray((capture?.transcription as Record<string, unknown> | undefined)?.outputs)
+    ? ((capture!.transcription as Record<string, unknown>).outputs as Record<string, unknown>[])
+    : []
+  const english = outputs.find((o) => str(o.language)?.toLowerCase() === "en")
+  const transcriptName = str(english?.filename) ?? `transcription_${id}_EN.txt`
+  let text = ""
+  try {
+    text = readFileSync(join(folder, transcriptName.replace(/^.*\//, "")), "utf8").trim()
+  } catch {
+    text = ""
   }
-  return takes.sort((a, b) => a.at.localeCompare(b.at))
+  let at = str(capture?.storedAt) ?? ""
+  if (!at) {
+    try {
+      at = statSync(folder).mtime.toISOString()
+    } catch {
+      at = ""
+    }
+  }
+  const purpose = str(readJson(join(folder, "purpose.json"))?.purpose)
+  const audioName = str(audio?.filename)
+  const audioPath = str(audio?.relativePath) ?? (audioName ? `captures/${id}/${audioName}` : undefined)
+  return {
+    id,
+    at,
+    text,
+    ...(audioPath && !audioPath.includes("..") && audioPath.startsWith(`captures/${id}/`) ? { audioPath } : {}),
+    ...(purpose ? { purpose } : {}),
+  }
 }
 
 /**
@@ -213,6 +221,149 @@ export function readCompanionReplies(repliesDir: string, episode: string): Compa
     })
   }
   return replies.sort((a, b) => a.at.localeCompare(b.at))
+}
+
+const CEREMONY_ID = /^[0-9A-Za-z][0-9A-Za-z-]{7,}$/
+const CONVERSATION_ID = /^\d{10}-([a-z][a-z0-9]*)$/
+const EXCHANGE_FILE = /^p[1-9]\d*\.jsonl$/
+const EXCHANGE_SCHEMA = "miadi.companion-exchange.v1"
+
+function names(folder: string, keep: (name: string, isFolder: boolean) => boolean): string[] {
+  try {
+    return readdirSync(folder, { withFileTypes: true })
+      .filter((e) => (e.isFile() || e.isDirectory()) && keep(e.name, e.isDirectory()))
+      .map((e) => e.name)
+      .sort()
+  } catch {
+    return []
+  }
+}
+
+const NOTE_OPENED = /^\*\*Opened:\*\*\s+(\S+)(?:.*?\sthrough\s+(\S+))?\s*$/m
+const CIRCLE_DOOR = /\/api\/chronicle\/episodes\/[^/\s]+\/circle$/
+
+/**
+ * The episode's root ceremony as its folder says it: the one its circle door opened, named in the ceremony's
+ * `notes.md`; the latest when a closed one was followed by another. The rule `tide companion open` keeps
+ * (`root_ceremony` in ironsilk's `companion.py`). `exchange` is true when the episode's own seat keeps its
+ * exchange there. Null when no folder is one, though the wheel may still know it.
+ */
+export function readRootCeremony(episodeDir: string): { id: string; openedAt: string; exchange: boolean } | null {
+  const held = join(episodeDir, "ceremonies")
+  let root: { id: string; openedAt: string } | null = null
+  for (const id of names(held, (name, folder) => folder && CEREMONY_ID.test(name))) {
+    let note: string
+    try {
+      note = readFileSync(join(held, id, "notes.md"), "utf8")
+    } catch {
+      continue
+    }
+    const opened = NOTE_OPENED.exec(note)
+    if (!opened || !CIRCLE_DOOR.test(opened[2] ?? "")) continue
+    if (!root || opened[1]! > root.openedAt) root = { id, openedAt: opened[1]! }
+  }
+  if (!root) return null
+  const own = names(join(held, root.id, "companion"), (name, folder) => !folder && EXCHANGE_FILE.test(name))
+  return { ...root, exchange: own.length > 0 }
+}
+
+/** A path the exchange wrote relative to the folder its takes are in, as an absolute one; undefined when it leaves it. */
+function inside(root: string, value: unknown): string | undefined {
+  const path = str(value)
+  if (!path || path.split("/").includes("..")) return undefined
+  return path.startsWith("/") ? path : join(root, path)
+}
+
+/**
+ * What was said with a companion in one ceremony, oldest first: the root ceremony's own files, and each further
+ * conversation held in it. A take is named by the exchange and read from its capture. A line a `retract` names is
+ * left out, and so is a line this reader cannot read. Null when the ceremony keeps no exchange in this episode.
+ */
+export function readCeremonyExchange(episodeDir: string, ceremony: string): CompanionExchange | null {
+  if (!CEREMONY_ID.test(ceremony)) return null
+  const base = join(episodeDir, "ceremonies", ceremony, "companion")
+  const exchange: CompanionExchange = { ceremony, seats: [], takes: [], replies: [], marks: [] }
+  // Where each file is, the folder its takes are in, and the conversation that holds it.
+  const files: { file: string; root: string; conversation?: string }[] = [
+    ...names(base, (name, folder) => !folder && EXCHANGE_FILE.test(name)).map((name) => ({ file: join(base, name), root: episodeDir })),
+    ...names(base, (name, folder) => folder && CONVERSATION_ID.test(name)).flatMap((conversation) => {
+      const root = join(base, conversation)
+      return names(root, (name, folder) => !folder && EXCHANGE_FILE.test(name)).map((name) => ({ file: join(root, name), root, conversation }))
+    }),
+  ]
+  for (const { file, root, conversation } of files) {
+    const lines = jsonLines(file).filter((r) => r.schema === EXCHANGE_SCHEMA)
+    const withdrawn = new Set(lines.filter((r) => r.kind === "retract").map((r) => str(r.target)).filter(Boolean))
+    const seen = new Set<string>()
+    const record = conversation ? readJson(join(root, "conversation.json")) : null
+    const people = (Array.isArray(record?.people) ? record!.people : [])
+      .map((p) => str((p as Record<string, unknown> | null)?.name))
+      .filter((name): name is string => !!name)
+    const seat: CompanionExchangeSeat = {
+      id: "",
+      ...(conversation ? { conversation, companion: CONVERSATION_ID.exec(conversation)![1]! } : {}),
+      ...(people.length ? { people } : {}),
+      ...(str(record?.closed_at) ? { closedAt: str(record?.closed_at)! } : {}),
+      takes: 0, replies: 0, marks: 0,
+    }
+    // A conversation's takes are in its own folder; the episode's file door names them from the episode.
+    const prefix = conversation ? `ceremonies/${ceremony}/companion/${conversation}/` : ""
+    const persona = seat.companion ? { persona: seat.companion } : {}
+    for (const r of lines) {
+      const id = str(r.id)
+      const item = str(r.item_id)
+      const at = str(r.at)
+      const participation = str(r.participation_id)
+      if (!id || !item || !at || !participation || seen.has(id)) continue
+      seen.add(id)
+      seat.id ||= participation
+      if (r.kind === "retract" || withdrawn.has(id)) continue
+      if (r.kind === "take" && TAKE_ID.test(item)) {
+        const take = takeOfFolder(join(root, "captures"), item)
+        exchange.takes.push({ ...take, at, ...(take.audioPath ? { audioPath: `${prefix}${take.audioPath}` } : {}), participation })
+        seat.takes++
+      } else if (r.kind === "reply" || r.kind === "walk") {
+        const text = str(r.text)
+        if (!text) continue
+        const walk = steps(Array.isArray(r.steps) ? r.steps.map((s) => (s && typeof s === "object" ? { ...s, doc: inside(root, (s as Record<string, unknown>).doc) } : s)) : undefined)
+        const cards = related(r.related)
+        const mark = markRef(r.mark && typeof r.mark === "object" ? { ...r.mark, doc: inside(root, (r.mark as Record<string, unknown>).doc) } : undefined)
+        const session = str((r.origin as Record<string, unknown> | null)?.session)
+        const answers = str(r.answers)
+        exchange.replies.push({
+          id: item, take: answers && TAKE_ID.test(answers) ? answers : null, text, seat: "", at, participation, ...persona,
+          ...(session ? { session } : {}),
+          ...(cards.length ? { related: cards } : {}),
+          ...(walk.length ? { steps: walk } : {}),
+          ...(mark ? { mark } : {}),
+        })
+        seat.replies++
+      } else if (r.kind === "mark" && MARK_ID.test(item)) {
+        const doc = inside(root, r.drawing)
+        const author = markAuthor(r.author)
+        const words = str(r.words)
+        if (!doc || !author || !words) continue
+        const drawing = doc.replace(/^.*\/diagrams\//, "").replace(/^\/.*\//, "")
+        exchange.marks.push({ id: item, doc, drawing, elements: [], text: clip(words), author, at, lastAt: at, status: "answered", replies: [] })
+        seat.marks++
+      }
+    }
+    if (seat.id) exchange.seats.push(seat)
+  }
+  if (exchange.seats.length === 0) return null
+  const byTime = <T extends { at: string }>(a: T, b: T) => a.at.localeCompare(b.at)
+  // The reply that answered a mark is its thread here, as the drawing's sidecar keeps it.
+  for (const mark of exchange.marks) {
+    const answer = exchange.replies.find((r) => r.mark?.id === mark.id)
+    if (answer) {
+      mark.replies.push({ author: { name: answer.persona ?? "companion", role: "agent" }, text: clip(answer.text), at: answer.at })
+      mark.lastAt = answer.at
+    }
+  }
+  exchange.takes.sort(byTime)
+  exchange.replies.sort(byTime)
+  exchange.marks.sort(byTime)
+  return exchange
 }
 
 /** A drawing's sidecar: `<name>.<smdf|erdf|sqdf>.marks.json` (the loom's `marksPathOf`). */

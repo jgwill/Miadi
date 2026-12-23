@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mayWrite } from "@/lib/api-access";
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { templateProblem } from "@/lib/memory-prompt";
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
       traceName: "circles-memory-ask",
       tags: ["miadi", "circle-memory", "home"],
       limit: 10,
+      readsTakes: await mayWrite(request),
       ...(within && !conversation ? { metadata: { circle_ids: within } } : {}),
     });
     return NextResponse.json(out, { headers: { "cache-control": "no-store" } });

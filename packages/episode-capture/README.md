@@ -92,6 +92,9 @@ are skipped.
 measured from the file. A take stored again with the same bytes keeps the
 duration it had.
 
+`storeCaptureBundle(…, { ceremony: { id, participation_id? } })` writes the ceremony the take
+was recorded for beside its episode. A take stored again without one keeps the one it had.
+
 ## Compatibility
 
 Bundles match the format the earlier Pixel Recorder wrote, key for key, including each

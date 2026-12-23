@@ -2525,6 +2525,10 @@ def companion() -> None:
               help="Episode number, vessel folder name, or vessel path.")
 @click.option("--conversation", "conversation_ref", default=None,
               help="Instead of --episode: the folder of a further conversation in an episode, another person's.")
+@click.option("--ceremony", "ceremony_ref", default=None,
+              help="With --episode: the ceremony the seat takes its place in. Default: the episode's root ceremony.")
+@click.option("--person", default=None,
+              help="With --episode: who talks with the companion. Needed to start a new conversation in a ceremony.")
 @click.option("--seat", "seat_key", default="mia", show_default=True,
               type=click.Choice(sorted(COMPANION_SEATS)),
               help="Which companion seat to open.")
@@ -2549,6 +2553,8 @@ def companion_open(
     ctx: click.Context,
     episode_ref: str | None,
     conversation_ref: str | None,
+    ceremony_ref: str | None,
+    person: str | None,
     seat_key: str,
     add_dirs: tuple[Path, ...],
     brief: Path | None,
@@ -2566,15 +2572,25 @@ def companion_open(
     gone, or holds only the shell a reboot left, the companion it last held is resumed with what it knows,
     on its model and in Code Mode if it ran so. --brief opens a new one.
 
+    The seat takes its place in a ceremony of the episode: the one --ceremony names, else the episode's root
+    ceremony. An episode with no root ceremony is refused, with the reason. The root ceremony's Mia is the
+    episode's own seat. In another ceremony, and for a companion that answers only in a conversation (orpheus),
+    the seat is that of the ceremony's open conversation with it, or of a new one that --person starts.
+
     With --conversation the seat is that of another person's conversation in the episode. It runs in the
     conversation's folder, as episode-<N>-<yyMMddHHmm>-<seat>-companion, beside the episode's own seat.
     A conversation about a composition of the studio runs as
     composition-<shelf>-<slug>-<yyMMddHHmm>-<seat>-companion.
     """
     from tide_runtime.companion import (
+        Ceremony,
+        NoRootCeremony,
         build_companion_plan,
         execute_companion_plan,
         format_companion_plan,
+        place_in_ceremony,
+        refuse_without_ceremony,
+        resolve_ceremony,
         resolve_conversation,
         resolve_episode,
         source_command_for_companion,
@@ -2585,16 +2601,29 @@ def companion_open(
     seat = COMPANION_SEATS[seat_key]
     if bool(episode_ref) == bool(conversation_ref):
         raise click.UsageError("name one of --episode and --conversation")
-    if seat.conversation_only and not conversation_ref:
-        raise click.UsageError(f"{seat_key} answers in a conversation of its own: name it with --conversation")
+    if conversation_ref and (ceremony_ref or person):
+        raise click.UsageError("a conversation's folder names its ceremony and its person: "
+                               "--ceremony and --person go with --episode")
     try:
         model = validate_model(model)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     resolved_dirs = [directory.expanduser().resolve() for directory in add_dirs]
     brief_path = brief.expanduser().resolve() if brief else None
+    ceremony: Ceremony | None = None
+    no_ceremony = ""
     try:
-        episode = resolve_conversation(conversation_ref, seat) if conversation_ref else resolve_episode(episode_ref)
+        if conversation_ref:
+            episode = resolve_conversation(conversation_ref, seat)
+            if episode.ceremony:
+                ceremony = Ceremony(id=episode.ceremony, named=True)
+        else:
+            episode = resolve_episode(episode_ref)
+            try:
+                ceremony = resolve_ceremony(episode, ceremony_ref)
+                episode = place_in_ceremony(episode, seat, ceremony, person=person)
+            except NoRootCeremony as exc:
+                no_ceremony = str(exc)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     plan = build_companion_plan(
@@ -2605,12 +2634,15 @@ def companion_open(
         archive=archive,
         model=model,
         code_mode=code_mode,
+        ceremony=ceremony,
         source_command=source_command_for_companion(
             conversation_ref or episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
             archive=archive, fmt=fmt, run=run_it, model=model, code_mode=code_mode,
-            conversation=bool(conversation_ref),
+            conversation=bool(conversation_ref), ceremony=ceremony_ref, person=person,
         ),
     )
+    if no_ceremony:
+        refuse_without_ceremony(plan, no_ceremony)
 
     if not run_it:
         if fmt == "json":
@@ -2683,8 +2715,8 @@ async def _record_companion_session(cfg: NavigatorConfig, plan: Any, result: Any
         "companion": {
             "seat": plan.seat.key,
             "episode": plan.episode.folder,
-            **({"conversation": plan.episode.conversation, "ceremony": plan.episode.ceremony}
-               if plan.episode.conversation else {}),
+            **({"conversation": plan.episode.conversation} if plan.episode.conversation else {}),
+            **({"ceremony": plan.episode.ceremony} if plan.episode.ceremony else {}),
             "state": plan.state,
             "agent_session_id": result.agent_session_id,
         },

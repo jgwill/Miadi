@@ -42,9 +42,20 @@ from tide_runtime.companion import (
 from tide_runtime.tmux_session import tmux_session_exists
 
 FOLDER = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
+ROOT_CEREMONY = "3ebb6644-60a7-482f-9a24-a75b3831ccb3"
 
 
-def _chronicle(tmp_path: Path) -> Path:
+def _note(vessel: Path, ceremony: str, through: str, at: str = "2026-12-03T17:27:57.166Z") -> None:
+    """A ceremony's notes.md, as Miadi's doors write it."""
+    folder = vessel / "ceremonies" / ceremony
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "notes.md").write_text(
+        f"# Ceremony {ceremony} — talking circle, east\n\n**Episode:** miadi-chronicle://339\n"
+        f"**Opened:** {at} by Grace through {through}\n"
+        "**Circle:** Episode 339 Root Circle (<miadi-circle:circle:1796318877213:itgzuc>)\n")
+
+
+def _chronicle(tmp_path: Path, *, root_ceremony: bool = True) -> Path:
     root = tmp_path / "chronicle"
     vessel = root / FOLDER
     vessel.mkdir(parents=True)
@@ -54,6 +65,8 @@ def _chronicle(tmp_path: Path) -> Path:
         "goal": "William and Mia work together from his phone",
         "references": ["jgwill/Miadi#714"],
     }))
+    if root_ceremony:
+        _note(vessel, ROOT_CEREMONY, f"miadi:/api/chronicle/episodes/{FOLDER}/circle")
     # A folder made by hand, without a manifest, shares the number and does not count.
     (root / "2026-08-20-episode-339-handmade").mkdir()
     return root
@@ -660,7 +673,8 @@ def test_orpheus_has_a_seat_in_a_conversation_only(tmp_path: Path, monkeypatch) 
     assert plan["launch"].startswith("orpheuscompanionyolo -n episode-339-2612161004-orpheus-companion")
     assert "orpheus companion seat for Grace's conversation" in plan["starter_prompt"]
     assert as_mia.exit_code == 2 and "with orpheus, not with mia" in as_mia.output
-    assert own.exit_code == 2 and "name it with --conversation" in own.output
+    # On the episode it goes to its root ceremony, where no conversation with Orpheus is open yet.
+    assert own.exit_code == 2 and "name who talks in a new one with --person" in " ".join(own.output.split())
 
 
 def test_cli_opens_a_conversation_or_an_episode_never_both(tmp_path: Path, monkeypatch) -> None:
@@ -679,3 +693,146 @@ def test_cli_opens_a_conversation_or_an_episode_never_both(tmp_path: Path, monke
     assert payload["session"] == "episode-339-2612161004-mia-companion"
     assert payload["source_command"].startswith(f"tide companion open --conversation {ref}")
     assert (both.exit_code, neither.exit_code) == (2, 2)
+
+
+# --- the ceremony a seat takes its place in (jgwill/Miadi#1197) ----------------------------------------
+
+OTHER = "0409055d-b576-445e-bde7-c0870b912f2b"
+
+
+def _open(*args: str, tmux=None, listed=None, **patches):
+    """``tide companion open --episode 339 …`` with a tmux and a wheel the test holds."""
+    with patch("tide_runtime.companion.Tmux", return_value=tmux or FakeTmux()), \
+            patch("tide_runtime.companion._wheel_state", return_value="registered"), \
+            patch("tide_runtime.companion._last_commit", return_value=""), \
+            patch("tide_runtime.companion._wheel_ceremonies", return_value=listed) as wheel, \
+            patch("tide_runtime.companion.last_seat_agent", return_value=None):
+        result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", *args])
+    result.wheel = wheel
+    return result
+
+
+def _controller(tmp_path: Path, monkeypatch) -> None:
+    state = tmp_path / "state"
+    state.mkdir()
+    monkeypatch.setenv("MIADI_HOME", str(state))
+    monkeypatch.setenv("TIDE_ALLOW_NON_INTERACTIVE_RUN", "1")
+    (state / "config.yml").write_text(yaml.safe_dump({"mode": "controller", "controller": {
+        "ttl_minutes": 0, "enabled_at": datetime.now(timezone.utc).isoformat(), "persist_across_restart": True}}))
+
+
+def test_a_seat_opens_on_the_episodes_root_ceremony(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    result = _open("--format", "json")
+    assert result.exit_code == 0, result.output
+    plan = json.loads(result.output)
+    assert plan["ceremony"] == {"id": ROOT_CEREMONY, "root": True, "named": False,
+                                "circle": "circle:1796318877213:itgzuc"}
+    assert plan["participation"] == {"held": True}
+    # A rule placed it there, not its launch: the seat's own hook finds the root ceremony again.
+    assert plan["session"] == "episode-339-mia-companion" and "CEREMONY" not in plan["launch"]
+    assert ROOT_CEREMONY in plan["starter_prompt"]
+    result.wheel.assert_not_called()  # the vessel says it
+
+
+def test_a_ceremony_named_is_told_to_the_seat(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    result = _open("--ceremony", f"miadi-ceremony://{ROOT_CEREMONY}", "--code-mode", "--format", "json")
+    plan = json.loads(result.output)
+    assert plan["ceremony"]["named"] is True and plan["ceremony"]["root"] is True
+    assert plan["launch"] == (
+        f"export MIADI_MIA_COMPANION_CEREMONY={ROOT_CEREMONY}; export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; "
+        "miacompanionyolo -n episode-339-mia-companion; "
+        "unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE; unset MIADI_MIA_COMPANION_CEREMONY")
+    assert f"--ceremony miadi-ceremony://{ROOT_CEREMONY}" in plan["source_command"]
+    for bad in ("x; id", "3ebb6644", "../../etc"):
+        refused = _open("--ceremony", bad)
+        assert refused.exit_code == 2 and "not a ceremony's id" in refused.output
+
+
+def test_an_episode_without_a_root_ceremony_opens_no_seat(tmp_path: Path, monkeypatch) -> None:
+    root = _chronicle(tmp_path, root_ceremony=False)
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(root))
+    _note(root / FOLDER, OTHER, f"miadi:/api/chronicle/episodes/{FOLDER}/reviews")  # a ceremony, not the root one
+    _controller(tmp_path, monkeypatch)
+    tmux = FakeTmux()
+    planned = json.loads(_open("--format", "json", listed=[], tmux=tmux).output)
+    assert planned["state"] == companion.NO_ROOT_CEREMONY and planned["commands"] == []
+    assert "Episode 339 has no root ceremony" in planned["refusal"] and planned["ceremony"] is None
+    run = _open("--run", "--format", "json", listed=[], tmux=tmux)
+    assert run.exit_code == 4 and json.loads(run.output)["executed"] is False
+    assert tmux.calls == []
+    silent = _open(listed=None, tmux=tmux)
+    assert "the medicine wheel did not answer" in " ".join(silent.output.split())
+
+
+def test_a_companion_that_listens_is_said_to_be_there_without_a_root_ceremony(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path, root_ceremony=False)))
+    with patch.object(companion, "pane_agent", return_value={"state": "running", "status": "shell"}), \
+            patch.object(companion, "listener_presence", return_value={"state": "listening", "pid": 5}):
+        plan = json.loads(_open("--format", "json", listed=[], tmux=_existing()).output)
+    assert plan["state"] == REARM_LISTENING and plan["refusal"] == ""
+
+
+def test_the_wheel_is_asked_when_the_vessel_does_not_name_the_root_ceremony(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path, root_ceremony=False)))
+    listed = [{"id": OTHER, "source": "miadi:/api/circles/circle:1:a/ceremonies", "timestamp": "2026-12-01"},
+              {"id": ROOT_CEREMONY, "source": f"miadi:/api/chronicle/episodes/{FOLDER}/circle",
+               "timestamp": "2026-12-03", "circle_id": "circle:1:a"}]
+    plan = json.loads(_open("--format", "json", listed=listed).output)
+    assert plan["ceremony"] == {"id": ROOT_CEREMONY, "root": True, "named": False, "circle": "circle:1:a"}
+    elsewhere = _open("--ceremony", CEREMONY, listed=listed)
+    assert elsewhere.exit_code == 2 and f"no ceremony {CEREMONY} in Episode 339" in " ".join(elsewhere.output.split())
+
+
+def test_another_ceremony_starts_a_conversation_and_finds_it_again(tmp_path: Path, monkeypatch) -> None:
+    root = _chronicle(tmp_path)
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(root))
+    _controller(tmp_path, monkeypatch)
+    _note(root / FOLDER, OTHER, "miadi:/api/circles/circle:1796318877213:itgzuc/ceremonies")
+    held = root / FOLDER / "ceremonies" / OTHER / "companion"
+
+    unnamed = _open("--ceremony", OTHER)
+    assert unnamed.exit_code == 2 and "--person" in unnamed.output
+    planned = json.loads(_open("--ceremony", OTHER, "--person", "Grace", "--format", "json").output)
+    assert planned["state"] == CREATE and planned["episode"]["starts"] is True
+    assert planned["commands"][0].startswith("write ") and "Grace talks with mia" in planned["commands"][0]
+    assert not held.exists()  # a plan writes nothing
+
+    with patch.object(companion, "Waiter", lambda tmux, agent_of: _waiter(tmux, _statuses("idle", "idle", "busy"))), \
+            patch.object(companion, "listener_presence", return_value={"state": "listening"}):
+        ran = _open("--ceremony", OTHER, "--person", "Grace", "--run", "--format", "json")
+    assert ran.exit_code == 0, ran.output
+    payload = json.loads(ran.output)
+    folder = Path(payload["episode"]["path"])
+    assert folder.parent == held and payload["session"] == f"episode-339-{folder.name[:10]}-mia-companion"
+    assert "MIADI_MIA_COMPANION_CEREMONY" not in payload["launch"]  # its folder names its ceremony
+    record = json.loads((folder / "conversation.json").read_text())
+    assert record["schema"] == "miadi.companion-conversation.v1" and record["id"] == folder.name
+    assert record["companion"] == "mia" and record["people"] == [{"name": "Grace"}]
+    assert record["room"] == {"kind": "episode", "episode": FOLDER, "ceremony": OTHER}
+
+    again = json.loads(_open("--ceremony", OTHER, "--person", "grace", "--format", "json").output)
+    assert again["episode"]["path"] == str(folder) and again["episode"]["starts"] is False
+    assert json.loads(_open("--ceremony", OTHER, "--format", "json").output)["episode"]["path"] == str(folder)
+    # Someone else holds their own, and a closed one is not opened again.
+    assert json.loads(_open("--ceremony", OTHER, "--person", "Ada", "--format", "json").output)["episode"]["starts"]
+    (folder / "conversation.json").write_text(json.dumps({**record, "closed_at": "2026-12-22T00:00:00Z"}))
+    assert json.loads(_open("--ceremony", OTHER, "--person", "Grace", "--format", "json").output)["episode"]["starts"]
+
+
+def test_orpheus_is_opened_in_its_own_name_and_says_it_takes_no_participation(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    plan = json.loads(_open("--seat", "orpheus", "--person", "Grace", "--format", "json").output)
+    assert plan["ceremony"]["id"] == ROOT_CEREMONY and plan["episode"]["starts"] is True
+    assert plan["session"].endswith("-orpheus-companion") and "orpheuscompanionyolo" in plan["launch"]
+    assert plan["participation"]["held"] is False
+    assert "Orpheus has no node on the medicine wheel" in plan["participation"]["why"]
+    assert "participation: none." in _open("--seat", "orpheus", "--person", "Grace").output
+
+
+def test_a_conversations_folder_says_its_ceremony_itself(tmp_path: Path, monkeypatch) -> None:
+    folder = _conversation(tmp_path)
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(tmp_path / "chronicle"))
+    result = CliRunner().invoke(main, ["companion", "open", "--conversation", str(folder), "--ceremony", CEREMONY])
+    assert result.exit_code == 2 and "go with --episode" in " ".join(result.output.split())
