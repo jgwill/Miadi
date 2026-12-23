@@ -52,7 +52,7 @@ const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
  * same heading-id prefixes the room uses.
  */
 async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<Record<string, ReactNode>> {
-  const texts: { key: string; idPrefix: string; md: string; shown: string }[] = []
+  const texts: { key: string; idPrefix: string; md: string; shown?: string }[] = []
   // `shown`: the title the room already says above the text, so the document does not say it twice.
   const add = (panel: string, part: "script" | "narration" | "revision", md?: string, shown = title) => {
     if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md, shown })

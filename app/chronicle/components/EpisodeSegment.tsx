@@ -29,7 +29,7 @@ function Opener({ who }: { who: string }) {
   return (
     <span style={{ overflowWrap: "anywhere" }}>
       by {href ? (
-        <a href={href} className="miadi-press" title={`Open ${addressOf(who)}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, borderRadius: 8, color: PALETTE.accent, textDecoration: "none" }}>
+        <a href={href} className="miadi-press" title={`Open ${addressOf(who)}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, margin: "-8px 0", verticalAlign: "middle", borderRadius: 8, color: PALETTE.accent, textDecoration: "none" }}>
           {words}
           <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
         </a>

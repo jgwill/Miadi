@@ -64,7 +64,7 @@ export function EpisodeTexts({ texts, reading, open, onOpen, onRead }: {
         aria-label={open ? `Close the list of ${count}` : `Reading ${now.name ?? now.label}. Open the list of ${count}`}
         style={{ ...BUTTON, display: "flex", width: "100%", minHeight: 40, padding: "4px 10px", borderRadius: 8, color: PALETTE.text }}>
         <Now size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-        <span style={{ ...WORDS, flex: 1 }}>{open ? "Choose a text" : now.name ?? now.label}</span>
+        <span style={{ ...WORDS, flex: 1 }}>{open ? "Close the list" : now.name ?? now.label}</span>
         <span style={{ flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, fontWeight: 400, color: PALETTE.faint }}>
           {count}
         </span>

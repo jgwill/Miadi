@@ -179,10 +179,11 @@ export function EpisodeRoomView({
   const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
   const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
   const active = readingInquiry ? undefined : (panels.find((p) => p.id === tab) ?? panels[0])
-  // The control that was pressed goes away with the list: focus goes to the text, and its name into view.
+  // A line of the list goes away once pressed: focus goes to the text, and its name into view. A tab stays.
   const readText = (id: string) => {
     setTab(id)
     setTextsOpen(false)
+    if (!panels.some((p) => p.name)) return
     requestAnimationFrame(() => {
       readingColumn.current?.scrollIntoView({ block: "start" })
       document.getElementById("room-reading")?.focus({ preventScroll: true })
