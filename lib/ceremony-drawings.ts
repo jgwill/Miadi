@@ -241,8 +241,11 @@ function versionOf(home: CeremonyHome): string {
   return hash.digest("hex").slice(0, 16)
 }
 
+/** A copy keeps the name written inside it, so two that share one say their file too. */
 function readDrawings(home: CeremonyHome) {
-  return (ownFolder(home.dir) && readDrawingsIn(home.dir, CEREMONY_DRAWING_FILE)) || { drawings: [], systems: [] }
+  const held = (ownFolder(home.dir) && readDrawingsIn(home.dir, CEREMONY_DRAWING_FILE)) || { drawings: [], systems: [] }
+  const shared = new Set(held.drawings.map((d) => d.name).filter((name, i, all) => all.indexOf(name) !== i))
+  return { ...held, drawings: held.drawings.map((d) => (shared.has(d.name) ? { ...d, name: `${d.name} (${d.file.replace(/\.[a-z]+\.json$/i, "")})` } : d)) }
 }
 
 /**
@@ -275,7 +278,8 @@ export async function readCeremonyDrawings(ceremony: Ceremony, home: CeremonyHom
 /** What the ceremony's page, the phone's menu and an open drawings page ask: how many, and what waits on the companion. */
 export function drawingsSummary(ceremony: Ceremony, home: CeremonyHome | null) {
   const drawings = home ? readDrawings(home).drawings.map((d) => ({
-    file: d.file, name: d.name, kind: d.kind, open: drawingsHref(ceremony.id, d.file), waiting: marksWaitingOn(d.marks, "agent").length,
+    file: d.file, name: d.name, kind: d.kind, open: drawingsHref(ceremony.id, d.file),
+    waiting: marksWaitingOn(d.marks, "agent").length, answers: marksWaitingOn(d.marks, "person").length,
   })) : []
   return {
     ceremony: ceremony.id,
@@ -283,7 +287,9 @@ export function drawingsSummary(ceremony: Ceremony, home: CeremonyHome | null) {
     /** False when the ceremony is held outside any episode: it has no folder to keep a drawing in. */
     held: home !== null,
     count: drawings.length,
+    /** Marks waiting on the companion, and marks where it spoke last, waiting on the person. */
     waiting: drawings.reduce((n, d) => n + d.waiting, 0),
+    answers: drawings.reduce((n, d) => n + d.answers, 0),
     drawings,
     companion: home ? seatOf(home) : null,
     version: home ? versionOf(home) : "",
@@ -292,7 +298,7 @@ export function drawingsSummary(ceremony: Ceremony, home: CeremonyHome | null) {
 
 // ── Bringing one in ─────────────────────────────────────────────────────────
 
-export interface DrawingSource { address: string; file: string; name: string; kind: string; episode: string; number: number }
+export interface DrawingSource { address: string; file: string; name: string; kind: string; episode: string; number: number; /** The digest of what is listed, sent back as `expect` so what is copied is what was shown. */ sha256: string }
 type Refused = { ok: false; status: number; error: string; suggested?: string }
 
 /** The drawings an episode holds at its root, that could be brought in. `hidden`: this episode is not the caller's to read. */
@@ -303,7 +309,7 @@ export async function drawingSources(episode: string, hidden: (folder: string) =
   const drawings = (dir && readDrawingsIn(dir, CEREMONY_DRAWING_FILE)?.drawings) || []
   return {
     ok: true, episode: found.folder, number: found.number,
-    sources: drawings.map((d) => ({ address: `miadi-chronicle://${found.folder}/diagrams/${d.file}`, file: d.file, name: d.name, kind: d.kind, episode: found.folder, number: found.number })),
+    sources: drawings.map((d) => ({ sha256: digest(readRegular(path.join(/*turbopackIgnore: true*/ dir!, d.file))), address: `miadi-chronicle://${found.folder}/diagrams/${d.file}`, file: d.file, name: d.name, kind: d.kind, episode: found.folder, number: found.number })),
   }
 }
 
@@ -318,7 +324,7 @@ function freeName(dir: string, file: string): string {
 /** Copies an episode's drawing into the ceremony, with where it came from. Changes nothing when it refuses, and never replaces a file. */
 export async function bringDrawing(
   home: CeremonyHome,
-  request: { source: string; as?: string },
+  request: { source: string; as?: string; expect?: string },
   by: { id: string; name: string },
   hidden: (folder: string) => Promise<boolean>,
 ): Promise<{ ok: true; file: string; files: string[]; source: string } | Refused> {
@@ -340,6 +346,8 @@ export async function bringDrawing(
     const gone = (error as NodeJS.ErrnoException).code === "ENOENT"
     return { ok: false, status: gone ? 404 : 422, error: gone ? `Episode ${found.number} holds no ${named}` : `${named} does not read as a drawing: ${(error as Error).message}` }
   }
+
+  if (request.expect && request.expect !== digest(bytes)) return { ok: false, status: 409, error: `${named} changed in Episode ${found.number} since it was shown here. Read its drawings again.` }
 
   // The ceremony's own folder, never one a link leads to.
   for (const folder of [path.join(home.episodeDir, "ceremonies"), path.dirname(home.dir), home.dir]) {

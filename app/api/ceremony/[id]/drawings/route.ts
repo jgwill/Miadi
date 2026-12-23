@@ -11,9 +11,10 @@ import { landRegistration } from "@/lib/screenwalk-registry"
  *
  * GET              the drawings with their marks, where each copied one came from and whether that changed since,
  *                  the companion that answers here, and its walks. `mayWrite` says if the caller marks and brings in.
- *   ?summary=1     `{ ceremony, href, held, count, waiting, drawings: [{ file, name, kind, open, waiting }], companion, version }`
- * POST `{ source, as? }`   copies an episode's drawing in: `miadi-chronicle://<episode>/diagrams/<file>`.
- *                  409 with `suggested` when the name is taken. Nothing is ever replaced.
+ *   ?summary=1     `{ ceremony, href, held, count, waiting, answers, drawings: [{ file, name, kind, open, waiting, answers }], companion, version }`
+ * POST `{ source, as?, expect? }`   copies an episode's drawing in: `miadi-chronicle://<episode>/diagrams/<file>`.
+ *                  409 with `suggested` when the name is taken, and 409 when `expect`, the digest the sources
+ *                  route gave, is no longer the source's. Nothing is ever replaced.
  *
  * Read by whoever reads the ceremony, signed in, whatever the episode's audience is. Bringing one in needs a
  * reader who may write, and a ceremony that is not closed.
@@ -45,11 +46,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!(await requestWritesMarks(request))) return refuse(403, "Bringing a drawing in needs someone who may write in the factory")
     if (!home) return refuse(409, "This ceremony is held outside any episode, and a drawing is kept in an episode's folder")
     if (await isClosed(home)) return refuse(409, "This ceremony is closed: its drawings stay as they are")
-    const body = (await request.json().catch(() => null)) as { source?: unknown; as?: unknown } | null
-    if (typeof body?.source !== "string" || (body.as !== undefined && typeof body.as !== "string")) return refuse(400, "Body must be JSON: { source, as? }")
+    const body = (await request.json().catch(() => null)) as { source?: unknown; as?: unknown; expect?: unknown } | null
+    if (typeof body?.source !== "string" || [body.as, body.expect].some((v) => v !== undefined && typeof v !== "string")) return refuse(400, "Body must be JSON: { source, as?, expect? }")
+    const { source, as, expect } = body as { source: string; as?: string; expect?: string }
 
     const by = identity.system ? { id: identity.person.id, name: "Miadi" } : { id: identity.person.id, name: identity.person.name }
-    const brought = await bringDrawing(home, { source: body.source, as: body.as }, by, (folder) => episodeHiddenFromRequest(request, folder))
+    const brought = await bringDrawing(home, { source, as, expect }, by, (folder) => episodeHiddenFromRequest(request, folder))
     if (!brought.ok) return refuse(brought.status, brought.error, brought.suggested ? { suggested: brought.suggested } : {})
     const landing = await landRegistration(
       brought.files,

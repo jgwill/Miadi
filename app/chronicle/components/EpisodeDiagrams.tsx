@@ -89,7 +89,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
-import { Armchair, CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
+import { Armchair, CircleCheck, CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
@@ -678,7 +678,9 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     // and the person pans or pinches to the rest. On a phone at its top and centred, on a wide
     // board at its top-left content. Either way the marks pinned here stay in view.
     const phone = rect.width < NARROW_PX
-    const legible = phone ? 0.55 : 0.6
+    // A decision model's small print needs more, and it opens clear of the controls above it.
+    const legible = drawing?.kind === "decision" ? 0.7 : phone ? 0.55 : 0.6
+    const clear = drawing?.kind === "decision" ? 64 : 0
     const all = unionBox(targets)
     if (fitted.scale >= legible || !all) {
       setViewport(fitted)
@@ -687,7 +689,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     const s = legible
     // Full screen, the drawing stands in the middle of the board, not in its corner.
     let x = phone || full ? rect.width / 2 - (all.x + all.width / 2) * s : 24 - all.x * s
-    let y = (phone ? 16 : 24) - all.y * s
+    let y = (clear ? Math.max(clear, (rect.height - all.height * s) / 2) : phone ? 16 : 24) - all.y * s
     // A pin stands at the top-right corner of what it marks: those corners are kept in view.
     const pins = (marksRef.current[drawing?.file ?? ""] ?? [])
       .filter((m) => m.status !== "resolved")
@@ -697,7 +699,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     const around = unionBox(pins)
     if (around) {
       x = shiftInto(x, around.x * s, (around.x + around.width) * s, rect.width, 40)
-      y = shiftInto(y, around.y * s, (around.y + around.height) * s, rect.height, 48)
+      y = shiftInto(y, around.y * s, (around.y + around.height) * s, rect.height, Math.max(48, clear))
     }
     setViewport({ scale: s, x, y })
   }, [boxes, shownAt, lit, drawing, full])
@@ -1348,12 +1350,16 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         {full && (
           <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim2 }}>{episodeNumber ? `Episode ${episodeNumber}` : episode}</span>
         )}
-        {/* The ceremony's page says it above the board; full screen covers that page. */}
-        {(!home || full) && <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>{home ? "Drawings of this ceremony" : "Diagrams"}</span>}
-        <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
-          {drawings.length} drawing{drawings.length === 1 ? "" : "s"}
-          {systemOf ? ` · ${systemOf.name}` : ""}
-        </span>
+        {/* The ceremony's page says both above the board; full screen covers that page. */}
+        {(!home || full) && (
+          <>
+            <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>{home ? "Drawings of this ceremony" : "Diagrams"}</span>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
+              {drawings.length} drawing{drawings.length === 1 ? "" : "s"}
+              {systemOf ? ` · ${systemOf.name}` : ""}
+            </span>
+          </>
+        )}
         <span style={{ flex: 1 }} />
         <span style={{ fontSize: 11.5, color: places.bridgeUrl ? (stage.status === "connected" ? "#7fb685" : PALETTE.muted) : PALETTE.muted2 }}>
           {places.bridgeUrl ? (stage.status === "connected" ? "following the loom's stage" : "reaching the loom…") : ""}
@@ -1366,7 +1372,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         {presence && (
           <div role="status" style={presenceRow}>
             <span style={{ ...presencePair, color: presence === "away" ? PALETTE.muted : PALETTE.textDim2 }}>
-              <PresenceDot state={presence} />
+              {home?.closed ? <CircleCheck size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 1 }} /> : <PresenceDot state={presence} />}
               <span style={{ minWidth: 0 }}>{home ? seatLine(home) : presenceLine(presence, writer.mayWrite || !!opener)}</span>
             </span>
             {askButton}

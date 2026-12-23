@@ -90,9 +90,9 @@ With no conversation open there, the mark waits. The page says so, and the next 
 | route | gives |
 |---|---|
 | `GET /api/ceremony/<id>/drawings` | the drawings, with marks, origin and what became of the source, the companion that answers, its walks, `closed`, `mayWrite`, `version` |
-| `GET /api/ceremony/<id>/drawings?summary=1` | `{ ceremony, href, held, count, waiting, drawings: [{ file, name, kind, open, waiting }], companion, version }`. `waiting` counts the marks an agent has yet to answer, `held` is false for a ceremony outside any episode, and `version` changes when a drawing, a mark or an answer does |
+| `GET /api/ceremony/<id>/drawings?summary=1` | `{ ceremony, href, held, count, waiting, answers, drawings: [{ file, name, kind, open, waiting, answers }], companion, version }`. `waiting` counts the marks an agent has yet to answer, `answers` those where an agent spoke last, `held` is false for a ceremony outside any episode, and `version` changes when a drawing, a mark or an answer does |
 | `GET /api/ceremony/<id>/drawings/sources?episode=<number or folder>` | the drawings an episode keeps at its root, to choose one |
-| `POST /api/ceremony/<id>/drawings` | brings one in: `{ source, as? }`. 409 when the name is taken, with `suggested` |
+| `POST /api/ceremony/<id>/drawings` | brings one in: `{ source, as?, expect? }`. 409 when the name is taken, with `suggested`, and when `expect`, the digest the list showed, is no longer the source's |
 | `GET`, `POST /api/ceremony/<id>/drawings/marks?file=<file>` | the marks, as the episode's route gives and takes them |
 
 - An open page asks for the summary every ten seconds while it is in view, and reads the drawings again when `version` moved.

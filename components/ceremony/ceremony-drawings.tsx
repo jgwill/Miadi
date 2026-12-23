@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
 import Link from "next/link"
-import { ArrowLeft, ArrowUpRight, BookOpen, CircleCheck, CircleDashed, CircleDot, CircleSlash, Eye, FileInput, FileQuestion, GitCompare, LoaderCircle, MessageSquareOff, Search, Shapes, TriangleAlert, X } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CircleCheck, CircleSlash, Eye, FileInput, LoaderCircle, MessageSquareOff, RefreshCw, Search, Shapes, TriangleAlert, X } from "lucide-react"
 import { EpisodeDiagrams } from "@/app/chronicle/components/EpisodeDiagrams"
 import { ICON_BUTTON, ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
 import { FONT_MONO, FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
@@ -22,19 +22,21 @@ const KIND: Record<string, string> = { machine: "state machine", erd: "data", se
 const PLACES = { bridgeUrl: null, canvasUrl: null, stage: "default" }
 const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
 const SINCE = {
-  same: { Icon: CircleCheck, words: "unchanged since", color: PALETTE.textDim },
-  changed: { Icon: GitCompare, words: "changed since it was copied", color: PALETTE.accentSoft },
-  unreachable: { Icon: FileQuestion, words: "cannot be read from here now", color: PALETTE.faint },
+  same: { Icon: CircleCheck, words: "The original has not changed", color: PALETTE.faint, weight: 400 },
+  changed: { Icon: RefreshCw, words: "The original changed since it was copied", color: PALETTE.text, weight: 700 },
+  unreachable: { Icon: TriangleAlert, words: "The original cannot be read from here now", color: SOUTH_INK, weight: 400 },
 } as const
 
+const moment = (iso: string) => (Number.isNaN(Date.parse(iso)) ? "" : new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }))
 const day = (iso: string) => (Number.isNaN(Date.parse(iso)) ? "" : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))
 const card: CSSProperties = { border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 12, background: PALETTE.panel, padding: "14px 16px 16px", marginTop: 18 }
 const heading: CSSProperties = { margin: 0, fontSize: 14, fontWeight: 800, color: PALETTE.text }
-const cut: CSSProperties = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+const mono: CSSProperties = { fontFamily: FONT_MONO, fontSize: "0.92em", overflowWrap: "anywhere" }
+const cut: CSSProperties = { display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
 
 export interface CeremonyDrawingsProps {
   initial: CeremonyDrawingsView
-  about: { type: string; at: string }
+  about: { type: string; at: string; intention?: string }
   open: { full?: string; missing?: string; mark?: { file: string; id: string }; walk?: string }
 }
 
@@ -101,12 +103,15 @@ export function CeremonyDrawings({ initial, about, open }: CeremonyDrawingsProps
           </Link>
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Drawings of this ceremony</h1>
+            {about.intention && <p style={{ ...cut, margin: "1px 0 0", fontSize: 14, color: PALETTE.textStrong }} title={about.intention}>{about.intention}</p>}
             <div className="miadi-facts" style={{ fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.6, color: PALETTE.faint }}>
               <span>{about.type}</span>
-              <span suppressHydrationWarning>{day(about.at)}</span>
+              <span suppressHydrationWarning>{moment(about.at)}</span>
+              <span title={view.ceremony}>{view.ceremony.slice(0, 8)}</span>
+              {drawings.length > 0 && <span>{drawings.length} drawing{drawings.length === 1 ? "" : "s"}</span>}
               {episode && (
                 <span>
-                  <Link href={`/chronicle/${encodeURIComponent(episode.path)}`} style={{ color: PALETTE.accent, textDecoration: "none", padding: "9px 0" }} title={episode.path}>
+                  <Link href={`/chronicle/${encodeURIComponent(episode.path)}`} className="miadi-press" style={{ color: PALETTE.accent, textDecoration: "none", padding: "9px 4px", margin: "-9px -4px" }} title={episode.path}>
                     {episode.number !== undefined ? `Episode ${episode.number}` : "its episode"}
                   </Link>
                 </span>
@@ -149,7 +154,7 @@ export function CeremonyDrawings({ initial, about, open }: CeremonyDrawingsProps
           </section>
         )}
 
-        {view.mayWrite && episode && <BringIn api={api} episode={String(episode.number ?? episode.path)} onBrought={brought} />}
+        {view.mayWrite && episode && <BringIn api={api} episode={String(episode.number ?? episode.path)} first={initial.drawings.length === 0} onBrought={brought} />}
       </div>
     </main>
   )
@@ -164,17 +169,19 @@ function Empty({ text }: { text: string }) {
   )
 }
 
-/** One drawing brought in: its name, its source, and what became of the source since. */
+/** One drawing brought in: what became of its source, its name, and where it was copied from. */
 function Origin({ name, origin }: { name: string; origin: NonNullable<CeremonyDrawingsView["drawings"][number]["origin"]> }) {
   const since = SINCE[origin.since]
-  const facts = `Copied ${day(origin.copiedAt)}${origin.copiedBy ? ` by ${origin.copiedBy}` : ""}`
+  const [from, file] = [origin.label.replace(/, [^,]*$/, ""), /, ([^,]*)$/.exec(origin.label)?.[1]]
   const inside = (
     <>
       <since.Icon {...ICON} color={since.color} />
-      <span style={{ minWidth: 0, flex: 1, padding: "4px 0" }}>
+      <span style={{ minWidth: 0, flex: 1, padding: "5px 0" }}>
         <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: PALETTE.textStrong, overflowWrap: "anywhere" }}>{name}</span>
+        <span style={{ display: "block", fontSize: 12, lineHeight: 1.5, color: since.color, fontWeight: since.weight }}>{since.words}</span>
         <span style={{ display: "block", fontSize: 12, lineHeight: 1.5, color: PALETTE.faint, overflowWrap: "anywhere" }} suppressHydrationWarning>
-          {facts} from <span style={{ color: origin.href ? PALETTE.accent : PALETTE.textDim }}>{origin.label}</span>, <span style={{ color: since.color }}>{since.words}</span>
+          Copied {day(origin.copiedAt)}{origin.copiedBy ? ` by ${origin.copiedBy}` : ""} from{" "}
+          <span style={{ color: origin.href ? PALETTE.accent : PALETTE.textDim }}>{from}{file && <>, <span style={mono}>{file}</span></>}</span>
         </span>
       </span>
       {origin.href && <span aria-hidden style={{ ...ICON_BUTTON, color: PALETTE.accent }}><ArrowUpRight {...ICON} /></span>}
@@ -197,45 +204,54 @@ function asked(text: string): { episode: string; file?: string } {
   return address ? { episode: address[1]!, ...(address[2] ? { file: address[2] } : {}) } : { episode: text.trim().replace(/^(?:episode|ep)\s*/i, "") }
 }
 
-/** An episode, its drawings, the one chosen, what will happen, then the act. */
-function BringIn({ api, episode, onBrought }: { api: string; episode: string; onBrought: (file: string) => Promise<void> }) {
-  const [open, setOpen] = useState(false)
+/** An episode, its drawings, the one chosen, what will happen, then the act. `first`: the ceremony holds none yet, so it stands open. */
+function BringIn({ api, episode, first, onBrought }: { api: string; episode: string; first: boolean; onBrought: (file: string) => Promise<void> }) {
+  const [open, setOpen] = useState(first)
   const [where, setWhere] = useState(episode)
   const [found, setFound] = useState<Sources | null>(null)
   const [chosen, setChosen] = useState<DrawingSource | null>(null)
   const [as, setAs] = useState("")
   const [busy, setBusy] = useState<"look" | "bring" | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [unfound, setUnfound] = useState<string | null>(null)
+  /** Why it was not brought in, beside the act, and a name that is free. */
+  const [refused, setRefused] = useState<{ why: string; free?: string } | null>(null)
+  const [done, setDone] = useState<{ file: string; owed: boolean } | null>(null)
+  const door = useRef<HTMLButtonElement>(null)
 
-  const choose = (source: DrawingSource | null) => {
+  const choose = useCallback((source: DrawingSource | null) => {
     setChosen(source)
     setAs(source?.file ?? "")
-    setError(null)
-  }
+    setRefused(null)
+  }, [])
   const look = useCallback(async (text: string) => {
     const { episode: named, file } = asked(text)
     if (!named) return
     setBusy("look")
-    setError(null)
+    setUnfound(null)
     setFound(null)
-    setChosen(null)
+    choose(null)
     try {
       const r = await fetch(`${api}/sources?episode=${encodeURIComponent(named)}`, { cache: "no-store" })
       const body = (await r.json()) as Sources & { error?: string }
       if (!r.ok) throw new Error(body.error ?? "The episode did not open")
       setFound(body)
-      const source = file ? body.sources.find((s) => s.file === file) : undefined
-      if (source) {
-        setChosen(source)
-        setAs(source.file)
-      } else if (file) setError(`Episode ${body.number} holds no ${file}. Its drawings are below.`)
+      // Not over what the person has typed since.
+      setWhere((now) => (now === text ? String(body.number) : now))
+      if (file) {
+        const source = body.sources.find((s) => s.file === file)
+        if (source) choose(source)
+        else setUnfound(`Episode ${body.number} holds no ${file}. Its drawings are below.`)
+      }
     } catch (e) {
-      setError((e as Error).message)
+      setUnfound((e as Error).message)
     } finally {
       setBusy(null)
     }
-  }, [api])
+  }, [api, choose])
+
+  useEffect(() => {
+    if (first) void look(episode)
+  }, [first, episode, look])
 
   const toggle = () => {
     setDone(null)
@@ -246,74 +262,94 @@ function BringIn({ api, episode, onBrought }: { api: string; episode: string; on
     event.preventDefault()
     if (!chosen || busy) return
     setBusy("bring")
-    setError(null)
+    setRefused(null)
     try {
-      const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: chosen.address, as: as.trim() || chosen.file }) })
-      const body = (await r.json()) as { file?: string; error?: string; suggested?: string }
+      const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: chosen.address, as: as.trim() || chosen.file, expect: chosen.sha256 }) })
+      const body = (await r.json()) as { file?: string; error?: string; suggested?: string; landing?: { state: string } }
       if (!r.ok || !body.file) {
-        setError(`${body.error ?? "The drawing was not brought in."}${body.suggested ? ` ${body.suggested} is free: it is written below.` : ""}`)
-        if (body.suggested) setAs(body.suggested)
+        setRefused({ why: body.error ?? "The drawing was not brought in.", ...(body.suggested ? { free: body.suggested } : {}) })
         return
       }
-      setDone(body.file)
+      setDone({ file: body.file, owed: body.landing?.state === "owed" })
       setOpen(false)
-      setChosen(null)
+      choose(null)
+      door.current?.focus()
       await onBrought(body.file)
     } catch {
-      setError("The factory did not answer. Look at the drawings above before trying again.")
+      setRefused({ why: "The factory did not answer. Look at the drawings above before trying again." })
     } finally {
       setBusy(null)
     }
   }
 
   const field: CSSProperties = { minWidth: 0, flex: 1, height: 36, boxSizing: "border-box", borderRadius: 9, border: `1px solid ${PALETTE.border}`, background: PALETTE.bg, color: PALETTE.text, padding: "0 10px", fontFamily: FONT_MONO, fontSize: 16 }
-  const fact: CSSProperties = { display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, lineHeight: 1.5, color: PALETTE.textDim }
+  const fact: CSSProperties = { display: "flex", gap: 8, alignItems: "flex-start", margin: 0, fontSize: 13, lineHeight: 1.5, color: PALETTE.textDim }
+  const lead = { ...ICON, style: { flex: "0 0 auto", marginTop: 2 } } as const
   return (
-    <section aria-labelledby="bring-in" style={{ ...card, ...(open ? { borderColor: PALETTE.accent } : {}) }}>
+    <section aria-labelledby="bring-in" style={card}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
           <h2 id="bring-in" style={heading}>Bring a drawing in</h2>
           <p style={{ margin: "3px 0 0", fontSize: 13, lineHeight: 1.5, color: PALETTE.faint }}>A copy of an episode&apos;s drawing, to work on in this ceremony. The original does not change.</p>
         </div>
-        <button type="button" onClick={toggle} aria-expanded={open} className="miadi-press" style={{ ...ICON_BUTTON, color: PALETTE.accent }} title={open ? "Close" : "Choose a drawing"} aria-label={open ? "Close" : "Choose a drawing to bring in"}>
+        <button ref={door} type="button" onClick={toggle} aria-expanded={open} className="miadi-press" style={{ ...ICON_BUTTON, color: open ? PALETTE.textDim : PALETTE.accent }} title={open ? "Close" : "Choose a drawing to bring in"} aria-label={open ? "Close" : "Choose a drawing to bring in"}>
           {open ? <X {...ICON} /> : <FileInput {...ICON} />}
         </button>
       </div>
-      {done && <p role="status" style={{ ...fact, margin: "10px 0 0" }}><CircleCheck {...ICON} color="#6cc28a" /><span style={{ overflowWrap: "anywhere" }}>{done} is in this ceremony.</span></p>}
+      {done && (
+        <p role="status" style={{ ...fact, marginTop: 10 }}>
+          <CircleCheck {...lead} color="#6cc28a" />
+          <span style={{ minWidth: 0 }}><span style={mono}>{done.file}</span> is in this ceremony.{done.owed ? " It is kept on the factory's disk, and its commit to the chronicle still waits." : ""}</span>
+        </p>
+      )}
 
       {open && (
-        <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
+        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, maxWidth: 760 }}>
           <form onSubmit={(e) => { e.preventDefault(); void look(where) }} style={{ display: "grid", gap: 5 }}>
             <label htmlFor="bring-from" style={{ fontSize: 13, color: PALETTE.textDim }}>From episode (its number, or a drawing&apos;s address)</label>
-            <span style={{ display: "flex", gap: 8, maxWidth: 560 }}>
+            <span style={{ display: "flex", gap: 8 }}>
               <input id="bring-from" value={where} onChange={(e) => setWhere(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} style={field} />
-              <button type="submit" disabled={busy !== null} className="miadi-press" style={{ ...ICON_BUTTON, height: 36, color: PALETTE.accent }} title="Show its drawings" aria-label="Show its drawings"><Search {...ICON} /></button>
+              <button type="submit" disabled={busy !== null} className="miadi-press" style={{ ...ICON_BUTTON, width: 36, height: 36, color: PALETTE.textDim }} title="Show its drawings" aria-label="Show its drawings"><Search {...ICON} /></button>
             </span>
           </form>
 
-          {busy === "look" && <p role="status" style={{ ...fact, margin: 0 }}><LoaderCircle {...ICON} className="animate-spin motion-reduce:animate-none" />Reading its drawings</p>}
-          {error && <p role="alert" style={{ ...fact, margin: 0, color: SOUTH_INK }}><CircleSlash {...ICON} /><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{error}</span></p>}
+          {busy === "look" && <p role="status" style={fact}><LoaderCircle {...lead} className="animate-spin motion-reduce:animate-none" />Reading its drawings</p>}
+          {unfound && <p role="alert" style={{ ...fact, color: SOUTH_INK }}><CircleSlash {...lead} /><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{unfound}</span></p>}
 
           {found && (found.sources.length === 0 ? (
-            <p style={{ ...fact, margin: 0 }}><Shapes {...ICON} />Episode {found.number} holds no drawing at its root.</p>
+            <p style={fact}><Shapes {...lead} />Episode {found.number} holds no drawing at its root.</p>
           ) : (
-            <ul aria-label={`Drawings of Episode ${found.number}`} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+            <ul aria-label={`Drawings of Episode ${found.number}`} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
               {found.sources.map((source) => {
                 const on = chosen?.address === source.address
+                const kind = KIND[source.kind] ?? source.kind
                 return (
-                  <li key={source.address} style={{ minWidth: 0 }}>
-                    <button type="button" aria-expanded={on} onClick={() => choose(on ? null : source)} className={`${ROW_CLASS} miadi-press`} title={source.file} aria-label={`${on ? "Leave" : "Choose"} ${source.name}, ${KIND[source.kind] ?? source.kind}`} style={{ ...ROW, width: "100%", textAlign: "left", color: PALETTE.textStrong, ...(on ? { borderColor: PALETTE.accent } : {}) }}>
-                      {on ? <CircleDot {...ICON} color={PALETTE.accent} /> : <CircleDashed {...ICON} color={PALETTE.faint} />}
-                      <span style={{ ...cut, flex: 1, fontSize: 13 }}>{source.name}</span>
-                      <span style={{ flex: "0 0 auto", paddingRight: 8, fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.faint }}>{KIND[source.kind] ?? source.kind}</span>
+                  <li key={source.address} className={ROW_CLASS} style={{ minWidth: 0, overflow: "hidden", border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10 }}>
+                    <button type="button" aria-expanded={on} onClick={() => choose(on ? null : source)} className="miadi-press" aria-label={`${on ? "Close" : "Choose"} ${source.name}, ${kind}, ${source.file}`} style={{ ...ROW, border: "none", borderRadius: 0, width: "100%", textAlign: "left", color: PALETTE.textStrong }}>
+                      {on ? <ChevronDown {...ICON} color={PALETTE.textDim} /> : <ChevronRight {...ICON} color={PALETTE.faint} />}
+                      <span style={{ minWidth: 0, flex: 1, padding: "5px 0" }}>
+                        <span style={{ display: "block", fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>{source.name}</span>
+                        <span style={{ display: "block", fontSize: 11.5, lineHeight: 1.5, color: PALETTE.faint, overflowWrap: "anywhere" }}>{kind}, <span style={mono}>{source.file}</span></span>
+                      </span>
                     </button>
                     {on && (
-                      <form onSubmit={bring} style={{ margin: "8px 0 4px", padding: "12px 12px 12px", border: `1px solid ${PALETTE.accent}`, borderRadius: 10, background: PALETTE.card, display: "grid", gap: 9 }}>
-                        <span style={fact}><BookOpen {...ICON} style={{ flex: "0 0 auto", marginTop: 2 }} /><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>Episode {source.number} keeps {source.file} as it is, and this page will say if it changes.</span></span>
-                        <span style={fact}><Eye {...ICON} style={{ flex: "0 0 auto", marginTop: 2 }} /><span>The copy is read by the people of this ceremony, and by no visitor.</span></span>
-                        <span style={fact}><MessageSquareOff {...ICON} style={{ flex: "0 0 auto", marginTop: 2 }} /><span>The marks stay on the original. The copy starts with none.</span></span>
+                      <form onSubmit={bring} style={{ padding: "11px 12px 12px", borderTop: `1px solid ${PALETTE.borderMid}`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 9 }}>
+                        <p style={fact}><BookOpen {...lead} /><span style={{ minWidth: 0 }}>Episode {source.number} keeps its drawing as it is, and this page will say if it changes.</span></p>
+                        <p style={fact}><Eye {...lead} /><span>The copy is read by the people of this ceremony, and by no visitor.</span></p>
+                        <p style={fact}><MessageSquareOff {...lead} /><span>The marks stay on the original. The copy starts with none.</span></p>
+                        {refused && (
+                          <div role="alert" style={{ ...fact, color: SOUTH_INK }}>
+                            <CircleSlash {...lead} />
+                            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{refused.why}</span>
+                          </div>
+                        )}
+                        {refused?.free && as !== refused.free && (
+                          <button type="button" onClick={() => setAs(refused.free!)} className="miadi-press" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", gap: 7, minHeight: 36, padding: "4px 12px 4px 10px", borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.accent, fontSize: 13, textAlign: "left" }}>
+                            <Check {...ICON} /><span style={{ minWidth: 0 }}>Name it <span style={mono}>{refused.free}</span></span>
+                          </button>
+                        )}
                         <label htmlFor="bring-as" style={{ fontSize: 13, color: PALETTE.textDim }}>Its name here</label>
-                        <span style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: 560 }}>
+                        <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                           <input id="bring-as" value={as} onChange={(e) => setAs(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} style={{ ...field, flex: "1 1 220px" }} />
                           <button type="submit" disabled={busy !== null} className="miadi-press miadi-filled" style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 36, padding: "0 14px", borderRadius: 9, border: `1px solid ${PALETTE.accent}`, background: PALETTE.accent, color: "#151515", fontSize: 14, fontWeight: 700 }}>
                             {busy === "bring" ? <LoaderCircle {...ICON} className="animate-spin motion-reduce:animate-none" /> : <FileInput {...ICON} />}Bring in

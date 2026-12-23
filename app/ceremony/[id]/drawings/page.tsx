@@ -10,8 +10,12 @@
  */
 
 import type { Metadata } from "next"
+import Link from "next/link"
+import { ArrowLeft, CircleSlash } from "lucide-react"
 import { CeremonyDrawings } from "@/components/ceremony/ceremony-drawings"
 import { ErrorNote, PageShell, SignInPrompt } from "@/components/community/page-shell"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { ceremonyHome, mayReadDrawings, readCeremonyDrawings } from "@/lib/ceremony-drawings"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity, currentMayWrite } from "@/lib/session"
@@ -19,6 +23,20 @@ import { wheel } from "@/lib/wheel"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: pageTitle("Drawings") }
+
+/** A refusal, with its glyph and the way on. */
+function Refusal({ title, words }: { title: string; words: string }) {
+  return (
+    <Alert role="alert">
+      <CircleSlash size={16} strokeWidth={1.9} aria-hidden="true" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription className="flex flex-wrap items-center gap-3">
+        <span>{words}</span>
+        <Button asChild size="sm" variant="outline" className="miadi-press"><Link href="/ceremony/ceremonies"><ArrowLeft strokeWidth={1.9} aria-hidden="true" />Your ceremonies</Link></Button>
+      </AlertDescription>
+    </Alert>
+  )
+}
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
@@ -29,18 +47,18 @@ export default async function CeremonyDrawingsPage({ params, searchParams }: {
   const id = decodeURIComponent((await params).id)
   const query = await searchParams
   const crumbs = [{ label: "Ceremony", href: `/ceremony/${encodeURIComponent(id)}` }, { label: "Drawings" }]
-  const note = (what: React.ReactNode) => <PageShell crumbs={crumbs} title="Drawings">{what}</PageShell>
+  const note = (what: React.ReactNode) => <PageShell crumbs={crumbs} title="Drawings of this ceremony">{what}</PageShell>
 
   const identity = await currentIdentity()
   if (!identity) return note(<SignInPrompt what="A ceremony's drawings are open to the people in it." />)
   let ceremony: Awaited<ReturnType<ReturnType<typeof wheel>["ceremonies"]["get"]>>
   try {
     ceremony = await wheel().ceremonies.get(id)
-    if (ceremony && !(await mayReadDrawings(identity, ceremony))) return note(<p role="alert">This ceremony&apos;s circle is not open to you.</p>)
+    if (ceremony && !(await mayReadDrawings(identity, ceremony))) return note(<Refusal title="This ceremony is not open to you" words="Its drawings are read by the people of its circle." />)
   } catch {
     return note(<ErrorNote message="Nobody could be asked who sits in this ceremony. Try again in a moment." />)
   }
-  if (!ceremony) return note(<p role="alert">There is no ceremony at this address.</p>)
+  if (!ceremony) return note(<Refusal title="No ceremony is at this address" words="Its address may have been cut when it was copied." />)
 
   const view = await readCeremonyDrawings(ceremony, ceremonyHome(ceremony), await currentMayWrite())
   // `diagrams/` is optional, as at the episode's room.
@@ -52,7 +70,7 @@ export default async function CeremonyDrawingsPage({ params, searchParams }: {
   return (
     <CeremonyDrawings
       initial={view}
-      about={{ type: ceremony.type.replaceAll("_", " "), at: ceremony.timestamp }}
+      about={{ type: ceremony.type.replaceAll("_", " "), at: ceremony.timestamp, ...(ceremony.intentions?.[0] ? { intention: ceremony.intentions[0] } : {}) }}
       open={{
         ...(full ? { full: full.file } : asked ? { missing: asked } : {}),
         ...(marked && markId ? { mark: { file: marked.file, id: markId } } : {}),

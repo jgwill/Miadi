@@ -213,7 +213,9 @@ test("who sits in the ceremony reads its drawings with their marks; writing is f
 test("a drawing is brought in as a copy that keeps its source, and says when the source changed", async () => {
   const chosen = await (await choose("ana", 902)).json()
   assert.deepEqual(chosen.sources.map((s) => [s.address, s.kind]).sort(), [[`miadi-chronicle://${SOURCE}/diagrams/crossing.dmdf.json`, "decision"], [`miadi-chronicle://${SOURCE}/diagrams/river.smdf.json`, "machine"]])
-  const res = await bring("ana", { source: chosen.sources.find((s) => s.kind === "machine").address })
+  const river = chosen.sources.find((s) => s.kind === "machine")
+  assert.equal((await bring("ana", { source: river.address, expect: "0".repeat(64) })).status, 409, "what is copied is what was shown")
+  const res = await bring("ana", { source: river.address, expect: river.sha256 })
   assert.equal(res.status, 201)
   assert.deepEqual((await res.json()).open, `/ceremony/${TABLE}/drawings?diagram=river.smdf.json`)
   const source = inEpisode(SOURCE, "diagrams", "river.smdf.json")
@@ -240,6 +242,10 @@ test("a name already there is refused with a free one, and nothing is replaced",
   assert.equal(readFileSync(inTable("diagrams", "weaver.smdf.json"), "utf8"), before_)
   assert.equal(existsSync(inTable("diagrams", "weaver.smdf.origin.json")), false)
   assert.equal((await bring("ana", { source: "miadi-chronicle://902/diagrams/weaver.smdf.json", as: "weaver-2.smdf.json" })).status, 201)
+  assert.equal((await bring("ana", { source: RIVER })).status, 201)
+  assert.equal((await bring("ana", { source: RIVER, as: "river-2.smdf.json" })).status, 201)
+  const names = (await (await read("ben")).json()).drawings.map((d) => d.name)
+  assert.ok(names.includes("River path (river)") && names.includes("River path (river-2)") && names.includes("Weaver"), names.join(", "))
 
   for (const [body, status] of [
     [{ source: RIVER, as: "../../../out.smdf.json" }, 400], [{ source: RIVER, as: "river.erdf.json" }, 400],
@@ -252,7 +258,7 @@ test("a mark is kept beside the ceremony's drawing, counted while it waits, and 
   const summary = async () => (await read("ben", TABLE, "?summary=1")).json()
   const first = await summary()
   assert.deepEqual([first.count, first.waiting, first.href, first.held], [1, 1, `/ceremony/${TABLE}/drawings`, true])
-  assert.deepEqual(first.drawings, [{ file: "weaver.smdf.json", name: "Weaver", kind: "machine", open: `/ceremony/${TABLE}/drawings?diagram=weaver.smdf.json`, waiting: 1 }])
+  assert.deepEqual(first.drawings, [{ file: "weaver.smdf.json", name: "Weaver", kind: "machine", open: `/ceremony/${TABLE}/drawings?diagram=weaver.smdf.json`, waiting: 1, answers: 0 }])
   const res = await mark("ana", { action: "add", mark: { text: "and here?", elements: ["state:Bridge"] } })
   assert.equal(res.status, 200)
   const kept = json(inTable("diagrams", "weaver.smdf.marks.json")).marks

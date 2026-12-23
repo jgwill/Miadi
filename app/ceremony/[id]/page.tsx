@@ -28,7 +28,7 @@ import { RoomContext } from "@/components/ceremony/room-context";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
-import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Shapes, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -66,6 +66,7 @@ export default function CeremonyPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Whether the companion's section holds anything for this reader, so the bar leads to it (jgwill/Miadi#1197).
   const [companion, setCompanion] = useState(false);
+  const [drawings, setDrawings] = useState(false);
 
   const load = useCallback(async () => {
     const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
@@ -144,6 +145,7 @@ export default function CeremonyPage() {
     { href: "#turns", label: "Turns", icon: MessagesSquare, hint: `Turns (${turns.length})` },
     ...(can.speak && !closed ? [{ href: "#your-turn", label: "Your turn", icon: Feather }] : []),
     ...(companion ? [{ href: "#companion", label: "Companion", icon: Bot }] : []),
+    ...(drawings ? [{ href: "#drawings", label: "Drawings", icon: Shapes }] : []),
     // The memory card shows itself to a reader who may not ask only when a conversation is shared there.
     ...(can.ask ? [{ href: "#memory", label: "Memory", icon: BrainCircuit }] : []),
     { href: "#diary", label: "Diary", icon: NotebookPen },
@@ -209,7 +211,7 @@ export default function CeremonyPage() {
       </section>
 
       {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} />}
-      {episode && <CeremonyDrawingsLink ceremonyId={ceremony.id} />}
+      {episode && <CeremonyDrawingsLink ceremonyId={ceremony.id} onShown={setDrawings} />}
 
       {episode && <div id="reviews" className="scroll-mt-12"><EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} /></div>}
 
