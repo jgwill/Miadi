@@ -197,6 +197,10 @@ lineage:
     - episode: 1
       path: 2026-05-04-episode-001-the-portal-and-the-tree
       relation: one sentence naming what is carried
+  branch_of:           # this episode makes the other's goal another way, and both stay
+    - episode: 128
+      path: <folder of the first making>
+      relation: one sentence naming what this making does differently
   relates_to:          # kinship without succession
     - episode: 44
       path: 2026-06-10-episode-044-teaching-academic-foundations-of-miaco
@@ -219,7 +223,7 @@ says \`continues_from\` (or \`relates_to\`); the earlier answers with
 ## Older dialects (observed, not rewritten)
 
 The corpus also speaks \`lineage.prior_episode\` (folder string),
-\`lineage.branch_of\` (single map or list), authored-null fields, and top-level
+\`lineage.branch_of\` as a single map, authored-null fields, and top-level
 \`related_episodes\`. The schema adapter observes them all and dedups against
 house-style edges — never rewrite an older claim; add the house-style edge
 beside it.

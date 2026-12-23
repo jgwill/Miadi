@@ -44,6 +44,7 @@ import {
 import { relate, type RelateResult } from "./relate.js"
 import {
   appendLineageEdge,
+  lineageFieldOf,
   LineageError,
   type AppendLineageEdgeResult,
   type LineageField,
@@ -130,7 +131,7 @@ Commands:
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
   lineage  --from <ref> --to <ref> --relation <text>
-           [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
+           [--kind continues-from|branch-of|relates-to] [--reverse [--reverse-relation <text>]]
            [--no-wheel]   author the manifest only; by default the relation is
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
@@ -650,17 +651,9 @@ async function commandRegister(context: CommandContext): Promise<number> {
 }
 
 function lineageFieldFromKind(kind: string): LineageField {
-  switch (kind) {
-    case "continues-from":
-    case "continues_from":
-      return "continues_from"
-    case "relates-to":
-    case "related-to":
-    case "relates_to":
-      return "relates_to"
-    default:
-      throw new UsageError(`--kind must be continues-from or relates-to (got '${kind}')`)
-  }
+  const field = lineageFieldOf(kind)
+  if (!field) throw new UsageError(`--kind must be continues-from, branch-of or relates-to (got '${kind}')`)
+  return field
 }
 
 /**

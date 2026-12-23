@@ -218,6 +218,12 @@ export function unresolvedView(uri: string, scheme: ReferenceScheme, reason: str
   return { kind: "unresolved", scheme, reason, ...base(uri, options, fallback ?? uri.replace(/^miadi-[a-z]+:(\/\/)?/i, "")) }
 }
 
+/** `chapter-03-asgo` → ` · chapter 3`; nothing when the address names no segment. */
+function segmentBadge(segment: string | undefined): string {
+  const named = /^(chapter|interlude|part)-0*(\d+)/i.exec(segment ?? "")
+  return named ? ` · ${named[1]!.toLowerCase()} ${named[2]}` : ""
+}
+
 /**
  * The view of an episode reference, from a parse and a resolution
  * (`resolveChronicleRef`, or the `resolution` field of `/api/chronicle/resolve`).
@@ -240,7 +246,8 @@ export function episodeReferenceView(
     // A bare mention or a link with no words of its own shows the title.
     ...base(parsed.uri, parsed.options, title ?? parsed.episodePath),
     href,
-    badge: typeof target.number === "number" ? `ep ${pad(target.number)}` : target.name!,
+    // A chapter's address says which chapter beside its episode (SPEC §15).
+    badge: `${typeof target.number === "number" ? `ep ${pad(target.number)}` : target.name!}${segmentBadge(parsed.episodeSegment)}`,
     name: target.name!,
     ...(title ? { title } : {}),
     ...(typeof target.date === "string" ? { date: target.date } : {}),

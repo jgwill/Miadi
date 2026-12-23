@@ -50,6 +50,8 @@ const STATUS_BY_CODE: Record<EpisodeServiceError["code"], number> = {
   invalid_number: 422,
   invalid_date: 422,
   invalid_field: 422,
+  invalid_branch: 422,
+  chapter_not_episode: 409,
   invalid_ref: 422,
   invalid_artefact: 422,
   invalid_reference: 422,

@@ -52,6 +52,7 @@ export {
   parseRiseUri,
   MIADI_CHRONICLE_SCHEME,
   OPTION_PREFIX,
+  EPISODE_SEGMENT_PARAM,
   isMiadiChronicleUri,
   parseMiadiChronicleUri,
   chronicleUrisBeforeQtRewrite,

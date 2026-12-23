@@ -102,6 +102,19 @@ export const EPISODE_PROTOTYPE_SEGMENT = "prototypes"
 /** The reserved segment that, second or third to last, names a compaction checkpoint or one of its layers. */
 export const EPISODE_COMPACTION_SEGMENT = "compaction"
 
+/**
+ * The chapter, interlude or part an address names inside its episode (SPEC §15,
+ * jgwill/Miadi#1347): `596/chapter-03`, or the whole stem,
+ * `587/chapter-08-simple-take-iris`. The grammar is the one an episode's files
+ * carry (`@miadi/episodic-memory-schema`, `segment-grammar`). It is not an
+ * artifact: the room opens on it, and no wheel node stands for it. A name with
+ * a dot is a file (`596/chapter-03-asgo-script.md`), never a segment.
+ */
+const EPISODE_SEGMENT = /^(?:chapter|interlude|part)-\d{1,4}(?:-[A-Za-z0-9_~-]+)?$/i
+
+/** The room's query parameter that opens it on a chapter, an interlude or a part. */
+export const EPISODE_SEGMENT_PARAM = "segment"
+
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
 
 /** `mc.show=` values that name an artifact without using a path segment. */
@@ -139,6 +152,8 @@ export interface ParsedChronicleUri {
   artifact: ArtifactKind | null
   /** The one artifact of its kind the reference names: `550/foundations/<topic>` → "<topic>". */
   artifactName?: string
+  /** The chapter, interlude or part named inside the episode: `596/chapter-03` → "chapter-03". */
+  episodeSegment?: string
   /** Query params minus the mc.* rendering options. */
   query: Record<string, string>
   /** mc.* rendering options, prefix stripped (show, label, highlight, as, …). */
@@ -238,8 +253,17 @@ function namedCompaction(segments: string[]): string | undefined {
   return undefined
 }
 
+/** `<episode…>/chapter-NN[-slug]`: the segment, or undefined. A named packet, prototype, layer or diagram comes first. */
+function namedEpisodeSegment(segments: string[]): string | undefined {
+  const last = segments[segments.length - 1]
+  if (segments.length < 2 || last === undefined || !EPISODE_SEGMENT.test(last)) return undefined
+  if (namedFoundation(segments) || namedPrototype(segments) || namedCompaction(segments)) return undefined
+  return segments[segments.length - 2] === "diagrams" ? undefined : last
+}
+
 /** Strip a trailing reserved segment; what remains addresses an episode. */
 function episodeSegmentsOf(segments: string[]): string[] {
+  if (namedEpisodeSegment(segments)) return segments.slice(0, -1)
   const compaction = namedCompaction(segments)
   if (compaction) return segments.slice(0, -(compaction.split("/").length + 1))
   if (namedFoundation(segments)) return segments.slice(0, -2)
@@ -297,6 +321,7 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     ...(namedFoundation(segments) ? { artifactName: namedFoundation(segments) } : {}),
     ...(namedPrototype(segments) ? { artifactName: namedPrototype(segments) } : {}),
     ...(namedCompaction(segments) ? { artifactName: namedCompaction(segments) } : {}),
+    ...(namedEpisodeSegment(segments) ? { episodeSegment: namedEpisodeSegment(segments) } : {}),
     query,
     options,
     fragment,
@@ -533,9 +558,11 @@ function toRef(
   segment: string,
   match: SegmentMatch | null,
   fragment?: string,
+  episodeSegment?: string,
 ): ResolvedEpisodeRef {
   if (!match) return { segment, resolved: false }
   const { entry, matchedBy, alternates } = match
+  const segmentPart = episodeSegment ? `?${EPISODE_SEGMENT_PARAM}=${encodeURIComponent(episodeSegment)}` : ""
   // Encoded, so nothing in a fragment can end the URL or the line it is printed on.
   const fragmentPart = fragment ? `#${encodeURI(fragment)}` : ""
   return {
@@ -548,7 +575,7 @@ function toRef(
     date: entry.date,
     direction: entry.direction,
     theme: entry.theme,
-    route: `/chronicle/${encodeURIComponent(entry.name)}${fragmentPart}`,
+    route: `/chronicle/${encodeURIComponent(entry.name)}${segmentPart}${fragmentPart}`,
     alternates,
   }
 }
@@ -558,7 +585,8 @@ function toRef(
  *
  * Resolution runs over `episodeSegments`, so an artifact reference resolves
  * its episode exactly as a plain reference does — the reserved segment is
- * stripped before matching, never matched against a folder.
+ * stripped before matching, never matched against a folder. A chapter is
+ * stripped the same way, and the route opens the room on it.
  */
 export function resolveChronicleRef(
   parsed: ParsedChronicleUri,
@@ -566,7 +594,7 @@ export function resolveChronicleRef(
 ): ChronicleResolution {
   const segments = parsed.episodeSegments
   const targetSegment = segments[segments.length - 1]
-  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment)
+  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment, parsed.episodeSegment)
   const waypoints = segments.slice(0, -1).map((s) => toRef(s, matchSegment(s, entries)))
   return { resolved: target.resolved, matchedBy: target.matchedBy, target, waypoints }
 }

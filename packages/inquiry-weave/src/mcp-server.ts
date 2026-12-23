@@ -41,6 +41,8 @@
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { TRACING_DOMAINS } from "@miadi/episodic-memory-schema"
+import { CHAPTER_OR_EPISODE_RULE, EPISODE_BRANCHES } from "./chapter-or-episode.js";
+import { LINEAGE_FIELDS } from "./lineage.js";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
@@ -307,7 +309,7 @@ const TOOLS = [
   {
     name: "chronicle_episode_mint",
     description:
-      "Mint a Chronicle episode vessel in mkepisode's shape (episode.yaml + .mw-registration.json), register its card, commit and push it path-limited, and report the five-stage closing proof. dryRun previews without writing.",
+      "Mint a Chronicle episode vessel in mkepisode's shape (episode.yaml + .mw-registration.json), register its card, commit and push it path-limited, and report the five-stage closing proof. dryRun previews without writing. Run it with dryRun first: its chapterOrEpisode shows the rule that says whether this is a chapter of an open episode or an episode, with the nearest episodes to look at. Then answer in openedAs.",
     inputSchema: {
       type: "object",
       properties: {
@@ -322,13 +324,26 @@ const TOOLS = [
           items: {
             type: "object",
             properties: {
-              field: { type: "string", enum: ["continues_from", "relates_to"] },
+              field: { type: "string", enum: [...LINEAGE_FIELDS] },
               to: { type: "string" },
               relation: { type: "string" },
               reverse: { type: "string" },
             },
             required: ["field", "to", "relation"],
           },
+        },
+        openedAs: {
+          type: "object",
+          description:
+            "Which branch of the rule holds, and why. " +
+            CHAPTER_OR_EPISODE_RULE.map((rule) => `${rule.branch}: ${rule.holds}`).join(" ") +
+            " made_again writes branch_of toward `of`, starts_from writes continues_from; a chapter is refused with the command that opens one.",
+          properties: {
+            branch: { type: "string", enum: [...EPISODE_BRANCHES] },
+            of: { type: "string", description: "The other episode: number, epNNN, or folder name." },
+            reason: { type: "string", minLength: 1, description: "The sentence kept in episode.yaml and on the edge." },
+          },
+          required: ["branch", "reason"],
         },
         inquiry: {
           type: "object",
@@ -549,7 +564,7 @@ const TOOLS = [
       type: "object",
       properties: {
         episode: { type: "string" },
-        field: { type: "string", enum: ["continues_from", "relates_to"] },
+        field: { type: "string", enum: [...LINEAGE_FIELDS] },
         to: { type: "string" },
         relation: { type: "string", description: "Why the two episodes are related, in plain words. Required and shown on the episode page." },
         reverse: { type: "string", description: "When given, also author the reverse relates_to edge with this prose." },
@@ -693,6 +708,13 @@ async function callTool(name: string, args: Json): Promise<unknown> {
         date: typeof args.date === "string" ? args.date : undefined,
         status: typeof args.status === "string" ? args.status : undefined,
         lineage: Array.isArray(args.lineage) ? (args.lineage as Json[]).map(lineageArgs) : undefined,
+        openedAs: args.openedAs && typeof args.openedAs === "object"
+          ? {
+              branch: String((args.openedAs as Json).branch ?? ""),
+              of: (args.openedAs as Json).of === undefined ? undefined : String((args.openedAs as Json).of),
+              reason: String((args.openedAs as Json).reason ?? ""),
+            }
+          : undefined,
         inquiry: args.inquiry && typeof args.inquiry === "object"
           ? { artefact: String((args.inquiry as Json).artefact ?? ""), issue: typeof (args.inquiry as Json).issue === "string" ? String((args.inquiry as Json).issue) : undefined }
           : undefined,

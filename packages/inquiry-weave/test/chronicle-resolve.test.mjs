@@ -705,3 +705,34 @@ test("--verify: a circle id must name a circle node, and a ceremony prefix names
   assert.match(ambiguous.error, /ambiguous: 2 ceremonies/)
   assert.equal((await verify("miadi-ceremony:ffffffff")).exists, false)
 })
+
+// --- a chapter's address (SPEC §15, jgwill/Miadi#1347) ----------------------
+
+test("a chapter's address resolves its episode, opens the room on the chapter, and names its file", async () => {
+  const roots = await seed()
+  const dir = join(roots.chronicleRoot, "2026-07-13-episode-126-mila-ai-indigenous-gathering")
+  await writeFile(join(dir, "chapter-03-the-gathering.md"), "# Chapter 3 · The gathering\n")
+  const { code, stdout } = await run(["resolve", "miadi-chronicle://126/chapter-3", "--json"], {
+    roots,
+    env: { MIADI_WEB_BASE: "http://127.0.0.1:3335" },
+  })
+  assert.equal(code, 0)
+  const answer = JSON.parse(stdout)
+  assert.equal(answer.resolution.target.number, 126)
+  assert.equal(answer.parsed.episodeSegment, "chapter-3")
+  assert.deepEqual(answer.parsed.episodeSegments, ["126"])
+  assert.equal(answer.resolution.target.route, "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering?segment=chapter-3")
+  assert.equal(answer.path, join(dir, "chapter-03-the-gathering.md"))
+})
+
+test("only a name of the segment grammar after an episode is a chapter", () => {
+  const segment = (uri) => parseMiadiChronicleUri(uri).episodeSegment
+  assert.equal(segment("miadi-chronicle:587/chapter-08-simple-take-iris"), "chapter-08-simple-take-iris")
+  assert.equal(segment("miadi-chronicle:583/587/interlude-07-08-what-it-holds"), "interlude-07-08-what-it-holds")
+  assert.equal(segment("miadi-chronicle:1003/part-02"), "part-02")
+  // A lone name has no episode; a file has an extension; a diagram, a packet and a checkpoint keep their own names.
+  for (const other of ["chapter-03", "596/chapter-03-asgo-script.md", "596/chapter-choosing", "311/diagrams/chapter-01", "550/foundations/part-1", "557/compaction/part-1", "092/126"]) {
+    assert.equal(segment(`miadi-chronicle:${other}`), undefined, other)
+  }
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle://596/chapter-03#the-film").canonical, "miadi-chronicle:596/chapter-03#the-film")
+})

@@ -54,7 +54,8 @@ const USAGE = {
       number: "optional; absent → allocated max+1 over disk ∪ origin/main ∪ wheel (never fills a hole)",
       date: "optional YYYY-MM-DD",
       status: "optional, default vessel",
-      lineage: [{ field: "continues_from | relates_to", to: "<ref>", relation: "<prose>", reverse: "<prose, optional>" }],
+      openedAs: { branch: "made_again | starts_from | separate (chapter is refused: it takes no episode number)", of: "<ref>, for made_again and starts_from", reason: "why this branch holds, kept in episode.yaml" },
+      lineage: [{ field: "continues_from | branch_of | relates_to", to: "<ref>", relation: "<prose>", reverse: "<prose, optional>" }],
       inquiry: { artefact: "<directory name on the server's inquiry shelf>", issue: "owner/repo#n (optional)" },
       register: "default true",
       land: "default true (commit + push, path-limited to the vessel files)",
@@ -199,6 +200,14 @@ export async function POST(request: Request) {
       date: optionalString(body.date),
       status: optionalString(body.status),
       lineage: lineageFromBody(body.lineage),
+      openedAs:
+        body.openedAs && typeof body.openedAs === "object"
+          ? {
+              branch: String((body.openedAs as Record<string, unknown>).branch ?? ""),
+              of: optionalString((body.openedAs as Record<string, unknown>).of) ?? ((body.openedAs as Record<string, unknown>).of as number | undefined),
+              reason: String((body.openedAs as Record<string, unknown>).reason ?? ""),
+            }
+          : undefined,
       inquiry,
       review,
       reviewRelation: optionalString(body.reviewRelation) ?? optionalString(body.relation),

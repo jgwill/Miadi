@@ -5,7 +5,7 @@
  * House style (see ep001 / ep044 / ep293):
  *
  *   lineage:
- *     continues_from:            # or relates_to
+ *     continues_from:            # or relates_to, or branch_of
  *       - episode: 44
  *         path: 2026-06-10-episode-044-…
  *         relation: <prose>
@@ -29,8 +29,22 @@ import { missingManifestRemedy } from "./episode.js"
 
 export class LineageError extends Error {}
 
-/** The two house-style lineage fields, in their on-disk (underscore) spelling. */
-export type LineageField = "continues_from" | "relates_to"
+/**
+ * The house-style lineage fields, in their on-disk (underscore) spelling:
+ * `continues_from` starts from what another episode made, asked or left open,
+ * `branch_of` makes the same goal another way (jgwill/Miadi#1347), and
+ * `relates_to` is kinship.
+ */
+export const LINEAGE_FIELDS = ["continues_from", "branch_of", "relates_to"] as const
+export type LineageField = (typeof LINEAGE_FIELDS)[number]
+
+/** The field a word names, in either spelling (`continues-from`, `related-to`), or undefined. */
+export function lineageFieldOf(raw: unknown): LineageField | undefined {
+  if (typeof raw !== "string") return undefined
+  const field = raw.trim().replace(/-/g, "_")
+  if (field === "related_to") return "relates_to"
+  return (LINEAGE_FIELDS as readonly string[]).includes(field) ? (field as LineageField) : undefined
+}
 
 export interface LineageTarget {
   /** Episode number of the other episode (house style writes this). */
