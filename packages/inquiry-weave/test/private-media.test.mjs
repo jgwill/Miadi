@@ -1,6 +1,8 @@
 // What people record in private never becomes a delivered piece, whatever its file is called (jgwill/Miadi#1218, jgwill/Miadi#1390).
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import fsp from "node:fs/promises"
+import { syncBuiltinESMExports } from "node:module"
 import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -35,6 +37,47 @@ test("a recording is refused by its bytes, under its own name or another, wherev
   for (const bytes of kept) assert.equal((await g.ask(bytes))?.code, "private", String(bytes))
   assert.equal(await g.ask(Buffer.from("a finished song")), null)
   assert.equal(await g.ask(Buffer.from("A companion's reply")), null, "the same size alone is no reason")
+})
+
+test("a folder whose name holds the word captures is one, and a file named as a take is compared wherever it lies", async (t) => {
+  const g = await ground(t)
+  await mkdir(join(g.chronicleRoot, "2026-12-21-episode-701-the-captures-of-june"), { recursive: true })
+  const kept = [
+    await g.keep(`chronicle/${EP}/04-captures/261223142537.m4a`, "a take in a numbered folder"),
+    await g.keep(`chronicle/${EP}/Captures-261012/phone.m4a`, "a take in a dated folder"),
+    await g.keep(`chronicle/${EP}/261223142538.m4a`, "a take beside the episode's files"),
+    await g.keep("disk/261223142539.m4a", "a take on another disk"),
+  ]
+  await symlink(join(g.base, "disk/261223142539.m4a"), join(g.chronicleRoot, EP, "voice.m4a"))
+  for (const bytes of kept) assert.equal((await g.ask(bytes))?.code, "private", String(bytes))
+  for (const name of ["captures-261012/phone.m4a", "x/04-captures/a.m4a"]) assert.equal((await g.ask(Buffer.from("cut"), { names: [name] }))?.code, "private", name)
+
+  const film = await g.keep("chronicle/2026-12-21-episode-701-the-captures-of-june/film/final.mp4", "a finished film")
+  assert.equal(await g.ask(film, { names: ["2026-12-21-episode-701-the-captures-of-june/film/final.mp4"] }), null, "an episode's own folder is not one")
+  for (const name of ["Screen captures of a finished film", "recaptures/final.mp4", "capture-lineage/final.mp4"]) assert.equal(await g.ask(film, { names: [name] }), null, name)
+})
+
+test("questions that come together share a reading, and one that comes during a reading sees what was there when it came", async (t) => {
+  const g = await ground(t)
+  const take = await g.keep(`chronicle/${EP}/captures/a.m4a`, "a take")
+  let readings = 0
+  const real = fsp.readdir
+  t.mock.method(fsp, "readdir", (path, ...rest) => { if (path === g.chronicleRoot) readings++; return real(path, ...rest) })
+  syncBuiltinESMExports()
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports() })
+  const answers = await Promise.all(Array.from({ length: 30 }, (_, i) => g.ask(i % 2 ? take : Buffer.from("a song"))))
+  assert.deepEqual(answers.map((a) => a?.code), Array.from({ length: 30 }, (_, i) => (i % 2 ? "private" : undefined)))
+  assert.ok(readings <= 2, `${readings} readings for 30 questions`)
+
+  const first = g.ask(Buffer.from("a song"))
+  while (readings < 3) await new Promise((r) => setImmediate(r))
+  const late = await g.keep(`chronicle/${EP}/captures/b.m4a`, "recorded during the first reading")
+  assert.equal((await g.ask(late))?.code, "private")
+  assert.equal(await first, null)
+  // The same path, the same size, other words: what was read of it before is not kept.
+  const again = await g.keep(`chronicle/${EP}/captures/b.m4a`, "recorded during the FIRST reading")
+  assert.equal((await g.ask(again))?.code, "private")
+  assert.equal(await g.ask(late), null)
 })
 
 test("a link leads to the recording it names", async (t) => {

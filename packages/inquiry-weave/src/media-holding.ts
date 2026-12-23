@@ -74,7 +74,8 @@ const conflict: (message: string) => never = (message) => {
   throw new EpisodeServiceError("media_conflict", message)
 }
 
-function checkInput(input: EpisodeMediaInput): void {
+/** Whether a piece can be delivered at all, by its shape alone. It reads no file. */
+export function checkEpisodeMedia(input: EpisodeMediaInput): void {
   if (!DIGEST.test(input.sha256)) invalid("sha256 is 64 lowercase hexadecimal characters.")
   if (!Number.isSafeInteger(input.bytes) || input.bytes < 1) invalid("bytes is the size of the file, a whole number above 0.")
   if (!MEDIA_TYPES.test(input.mime_type)) invalid(`${input.mime_type} is not delivered here: audio, video, PNG, JPEG, GIF, WebP, AVIF or PDF.`)
@@ -182,7 +183,7 @@ function withMediaEntry(text: string, entry: Record<string, unknown>): string | 
 
 /** What recording this piece would change in the episode, with every reason to refuse found before anything is stored. */
 export async function planEpisodeMedia(identity: EpisodeIdentity, input: EpisodeMediaInput, now = new Date()): Promise<EpisodeMediaPlan> {
-  checkInput(input)
+  checkEpisodeMedia(input)
   const address = `miadi-media:${input.sha256}`
   const films = await filmRecords(identity.dir)
   const short = (name: string, version?: string) => (identity.number != null && MEDIA_NAME.test(name) ? `${identity.number}/${name}${version ? `/${version}` : ""}` : `o/${input.sha256}`)
@@ -253,7 +254,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim()
  * and change nothing. Called again with the same piece, it writes nothing more.
  */
 export async function attachEpisodeMedia(context: EpisodeDoorContext, ref: string, input: EpisodeMediaInput, options: { dryRun?: boolean } = {}): Promise<EpisodeMediaResult> {
-  checkInput(input)
+  checkEpisodeMedia(input)
   const identity = await resolveDoorEpisode(context, ref)
   const gitRoot = context.gitRoot ?? (context.gitRoot = await chronicleGitRoot(context.chronicleRoot))
   const now = context.now ? context.now() : new Date()
