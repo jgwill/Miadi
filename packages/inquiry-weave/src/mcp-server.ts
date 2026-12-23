@@ -28,8 +28,10 @@
  *                            tools forward over HTTP (see below).
  *   MIADI_ACCOUNT_TOKEN      optional — the account's own token, for the three tools
  *                            that act on a person, a circle and a screenwalk
- *                            (factory-acts.ts). MIADI_PERSON_TOKEN is read when
- *                            it is absent. The writer token is not used there.
+ *                            (factory-acts.ts). MIADI_SEAT_TOKEN goes before it,
+ *                            for a seat that is another agent than its account.
+ *                            MIADI_PERSON_TOKEN is read when both are absent.
+ *                            The writer token is not used there.
  *   MIADI_EPISODE_DOOR       optional — `http` sends the episode tools through
  *                            the app's door even when MIADI_CHRONICLE_ROOT is on
  *                            this host, so every write takes the app's one path;
@@ -640,7 +642,7 @@ const TOOLS = [
   {
     name: "chronicle_circle",
     description:
-      "A circle, its members and its ceremonies (talking circles). Without act it reads: with ceremony, that ceremony whole (turns, diary, who takes part); with circle, its members and ceremonies; with neither, the circles, narrowed by find or episode. With act: open_circle (name, intention, episode), open_ceremony (circle, intention, episode), seat or unseat (circle, person), speak (ceremony, said), diary (ceremony, content), close (ceremony, learnings). An act takes two calls: the first writes nothing and answers with what will change, under whose name, and a confirm code. An agent with its own token speaks and writes its diary in one call.",
+      "A circle, its members and its ceremonies (talking circles). Without act it reads: with ceremony, that ceremony whole (turns, diary, who takes part); with circle, its members and ceremonies; with neither, the circles, narrowed by find or episode. With act: open_circle (name, intention, episode), open_ceremony (circle, intention, episode), seat or unseat (circle, person), speak (ceremony, said), diary (ceremony, content), close (ceremony, learnings). An act takes two calls: the first writes nothing and answers with what will change, under whose name, and a confirm code. speak and diary go in one call when as names you and the token is your own.",
     inputSchema: {
       type: "object",
       properties: {
@@ -651,6 +653,7 @@ const TOOLS = [
         act: { type: "string", enum: [...CIRCLE_ACTS], description: "Absent: only read." },
         person: { type: "string", description: "seat, unseat: a name or an id." },
         role: { type: "string", enum: ["member", "facilitator"], description: "seat: member unless said." },
+        as: { type: "string", description: "speak, diary: your name. Refused when the token answers for another." },
         said: { type: "string", description: "speak: the words." },
         title: { type: "string", description: "speak: the turn's title." },
         content: { type: "string", description: "diary: the entry." },
