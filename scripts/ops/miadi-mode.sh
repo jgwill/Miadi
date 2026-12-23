@@ -14,6 +14,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./miadi-paths.sh
 source "${SCRIPT_DIR}/miadi-paths.sh"
+# shellcheck source=./miadi-server-lock.sh
+source "${SCRIPT_DIR}/miadi-server-lock.sh"
 
 MODE_FILE="$MIADI_MODE_FILE"
 PROJECT_DIR="${MIADI_PROJECT_DIR:-/a/src/Miadi-18}"
@@ -39,6 +41,8 @@ set_mode() {
 
 switch_to_dev() {
     echo "→ Switching to development mode..."
+    # Held until this script ends: miadi-watchdog.sh leaves the server alone.
+    miadi_server_lock_acquire "miadi-mode.sh dev"
     set_mode "dev"
 
     sudo -u "$USER_NAME" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \

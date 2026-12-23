@@ -10,6 +10,9 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-refresh.sh` | :3335 only. Update first-party deps → install → build (if prod) → restart → health check. `--build-dir` builds in another checkout (opt-in) | mode-aware | none until build succeeds |
 | `miadi-lane-build.sh` | A lane's `next build` of its own worktree: host-wide lock, low priority, duration recorded | ✓ (the worktree) | none |
 | `miadi-build-lock.sh` | Sourced helper: the host-wide `next build` lock, `/run/lock/miadi/next-build.lock` | — | — |
+| `miadi-server-lock.sh` | Sourced helper: the lock a script holds while it stops, swaps or restarts `miadi-server`, `/run/lock/miadi/server-switch.lock` | — | — |
+| `miadi-watchdog.sh` | Run every two minutes by `miadi-watchdog.timer`: restarts :3335 when it is down, never because it was slow (see [The watchdog](#the-watchdog)). `--look` says what a run would do | ✗ | only when the site is down |
+| `miadi-watchdog-install.sh` | Puts `miadi-watchdog.sh` in service at `/etc/jgwill/`, keeps the present one beside it, and goes `back` to it. Needs root | ✗ | none |
 | `miadi-build-record.mjs` | Appends one line per build to `~/.local/state/miadi-delivery/builds.jsonl` | — | — |
 | `miadi-quick-restart.sh` | Restart in current mode | ✗ | seconds |
 | `miadi-mode.sh` | Show or switch mode (`dev`/`prod`) | prod only | dev: seconds |
@@ -136,6 +139,42 @@ at any time. The file is empty when none is. The lock ends with the process that
 holds it, so a killed build leaves nothing to clean up.
 
 A `next build` typed by hand takes no lock. In a lane, use the script.
+
+## The watchdog
+
+`miadi-watchdog.sh` asks `/api/health` every two minutes (jgwill/Miadi#1021).
+
+| What it meets | What it does |
+|---|---|
+| an answer | writes how fast it was |
+| no answer at first, then one within 90 s | nothing: the site was slow |
+| nobody listening for 30 s in a row | restarts: the site is stopped |
+| no good answer for 90 s | restarts: the site is down |
+| the same, in any mode but `prod` | writes it, restarts nothing |
+| the same, while `miadi-refresh.sh` or `miadi-mode.sh dev` holds the server lock | leaves the server alone, and names the holder |
+
+After a restart it waits up to 90 s for the answer before it writes
+`[RECOVERED]` or `[CRITICAL]`. One cycle and 90 s is less than two cycles, so a
+site that is down is restarted within two.
+
+```bash
+tail /var/log/miadi-watchdog.log            # a line per run
+journalctl --user -u miadi-server -n 50     # a restart of the watchdog says its reason here
+scripts/ops/miadi-watchdog.sh --look        # ask now, change nothing
+node --test scripts/ops/miadi-watchdog.test.mjs
+```
+
+The timer runs the copy at `/etc/jgwill/miadi-watchdog.sh`, which root owns, so
+a change made here is in service once a person installs it:
+
+```bash
+sudo scripts/ops/miadi-watchdog-install.sh install   # keeps the present one as miadi-watchdog.previous.sh
+sudo scripts/ops/miadi-watchdog-install.sh back      # puts that one in service again
+scripts/ops/miadi-watchdog-install.sh status         # which one is in service
+```
+
+A script that stops or restarts `miadi-server` sources `miadi-server-lock.sh` and
+calls `miadi_server_lock_acquire <its name>` first.
 
 ## A lane's preview build
 

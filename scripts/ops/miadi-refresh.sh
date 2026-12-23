@@ -78,6 +78,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/miadi-paths.sh"
 # shellcheck source=./miadi-build-lock.sh
 source "${SCRIPT_DIR}/miadi-build-lock.sh"
+# shellcheck source=./miadi-server-lock.sh
+source "${SCRIPT_DIR}/miadi-server-lock.sh"
 
 USER_NAME="${MIADI_USER:-mia}"
 PROJECT_DIR="${MIADI_PROJECT_DIR:-/a/src/Miadi-18}"
@@ -348,6 +350,9 @@ fi
 
 # 4. Restart only now that a serveable artifact exists.
 if [[ "$DO_RESTART" == true ]]; then
+    # Held until this script ends, so miadi-watchdog.sh does not start the server
+    # in the middle of the swap (jgwill/Miadi#1021).
+    miadi_server_lock_acquire "miadi-refresh.sh"
     if [[ "$BUILD" == true ]]; then
         echo "→ Stopping miadi-server to swap the build in..."
         sc stop miadi-server
