@@ -250,7 +250,8 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
     for (const { id, why } of run.unread) state.owed.set(`${walk}/${id}`, why)
     console.error("take-up model: not every follow-up was read", { screenwalk: walk, unread: run.unread })
   }
-  if (run.read.length) run.landing = await landPortal([log], `screenwalk ${walk}: the take-up model read ${run.read.map((r) => r.id).join(", ")}`, 1323)
+  // A walk removed while the model read has nothing left to land.
+  if (run.read.length && fs.existsSync(log)) run.landing = await landPortal([log], `screenwalk ${walk}: the take-up model read ${run.read.map((r) => r.id).join(", ")}`, 1323)
   return run
 }
 

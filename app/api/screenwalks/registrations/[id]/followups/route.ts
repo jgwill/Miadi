@@ -18,7 +18,7 @@
 import { actContext, appendLog, bodyOf, landPortal, portalAccess, portalErrorResponse, portalFile, portalJson, readLog, staleDays } from "@/lib/screenwalk-portal"
 import type { Identity } from "@/lib/identity"
 import type { FoundRegistration } from "@/lib/screenwalk-registry"
-import { readTakeUp, scheduleTakeUp, takeUpCovers, takeUpNotes, takeUpUnavailable } from "@/lib/follow-up-take-up"
+import { readTakeUp, scheduleTakeUp, takeUpCovers, takeUpNotes, takeUpNow, takeUpUnavailable } from "@/lib/follow-up-take-up"
 import {
   FOLLOWUP_STATES,
   SCREENWALK_DISCOVERY_FILE,
@@ -130,8 +130,11 @@ async function askTakeUp(identity: Identity, found: FoundRegistration, body: Rec
     const unknown = asked.filter((id) => !list.some((f) => f.id === id))
     if (unknown.length) return portalJson({ error: "not_found", message: `No follow-up ${unknown.join(", ")} in this walk's log.` }, 404)
     const ctx = actContext(identity, { ...body, capacity: body.capacity ?? { capacity: "Asked the take-up model to read them", mandate_source: "jgwill/Miadi#1323" } })
-    const run = asked.length ? await readTakeUp(found, asked, ctx) : { read: [], unread: [] }
-    return portalJson({ ...run }, run.unread.length && !run.read.length ? 502 : 200)
+    // One being read already is not asked, and not paid for, a second time.
+    const { reading } = takeUpNow(found.record.screenwalk, asked)
+    const free = asked.filter((id) => !reading.has(id))
+    const run = free.length ? await readTakeUp(found, free, ctx) : { read: [], unread: [] }
+    return portalJson({ ...run, ...(reading.size ? { being_read: [...reading] } : {}) }, run.unread.length && !run.read.length ? 502 : 200)
   } catch (error) {
     return portalErrorResponse(error)
   }
