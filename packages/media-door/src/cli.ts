@@ -16,9 +16,10 @@
 import { hostname, userInfo } from "node:os"
 import path from "node:path"
 import { STAGES, fileSource, isMediaError, type Stage } from "@miadi/media-provider"
+import { privateMediaPlaces, refusePrivateMedia } from "@miadi/inquiry-weave/private-media"
 import { mimeOf } from "./mime.js"
 import { backupState } from "./backup.js"
-import { MediaState, digestOf, doorUrl, loadService, privateMediaReason, type StoredRecord } from "./state.js"
+import { MediaState, digestOf, doorUrl, loadService, type StoredRecord } from "./state.js"
 
 type Flags = Record<string, string | boolean>
 
@@ -86,8 +87,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       const stage = (str(flags, "stage") ?? "working") as Stage
       if (!STAGES.includes(stage)) throw new Error(`--stage is one of ${STAGES.join(", ")}`)
       const file = path.resolve(arg)
-      const refused = privateMediaReason({ file, nature: str(flags, "nature") })
-      if (refused) throw new Error(refused)
+      const refused = await refusePrivateMedia({ nature: str(flags, "nature"), names: [str(flags, "title")], file }, privateMediaPlaces())
+      if (refused) throw new Error(refused.code === "not_compared" ? `${refused.reason} It is ${refused.at}` : refused.reason)
       const mimeType = str(flags, "mime") ?? mimeOf(file)
       const service = await loadService()
       const name = path.basename(file)
@@ -161,6 +162,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       if (!arg || !by) throw new Error("miadi-media unshare <share id> --by <who>")
       state.revokeShare(arg, by)
       console.log(`revoked ${arg}`)
+      // The copy kept with the providers says it too, so records restored from it do not open this link again.
+      const copied = await loadService().then((service) => backupState(service, state)).catch((error: unknown) => [{ custodies: [], failures: [{ message: error instanceof Error ? error.message : String(error) }] }])
+      if (copied.some((l) => !l.custodies.length)) console.error(`The link is closed, and no new copy of the records could be kept (${copied.flatMap((l) => l.failures.map((f) => f.message)).join("; ")}). Run miadi-media backup.`)
       return 0
     }
     case "ls": {

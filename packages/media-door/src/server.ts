@@ -6,13 +6,19 @@
 
 import { createServer, type Server } from "node:http"
 import path from "node:path"
-import { createDoor, miadiIdentify, writerIdentify } from "./door.js"
+import { privateMediaPlaces } from "@miadi/inquiry-weave/private-media"
+import { createDoor } from "./door.js"
+import { miadiIdentify, miadiTokenShape, writerIdentify } from "./identity.js"
 import { MediaState, doorUrl, loadService } from "./state.js"
 
 export async function startDoor(env: Readonly<Record<string, string | undefined>> = process.env): Promise<Server> {
   const service = await loadService(env)
   const state = MediaState.fromEnv(env)
-  const identify = writerIdentify(env.MIADI_API_TOKEN_WRITER, miadiIdentify(env.MIADI_MEDIA_IDENTITY_URL || "http://127.0.0.1:3335"))
+  const { MIADI_API_TOKEN_WRITER: writer, MIADI_API_TOKEN_READER: reader } = env
+  // A host that does not know the shared reader token asks Miadi about every token, so that one still opens.
+  const mayAsk = reader ? miadiTokenShape(reader, writer) : undefined
+  const identify = writerIdentify(writer, miadiIdentify(env.MIADI_MEDIA_IDENTITY_URL || "http://127.0.0.1:3335", undefined, { mayAsk }))
+  const places = privateMediaPlaces(env)
   const handler = createDoor({
     service,
     state,
@@ -24,7 +30,8 @@ export async function startDoor(env: Readonly<Record<string, string | undefined>
     signedInUrl: env.MIADI_MEDIA_SIGNED_IN_URL ?? "https://miadi.sanctuaireagentique.com/media",
     signInPage: env.MIADI_MEDIA_SIGN_IN_PAGE ?? "/me",
     appUrl: env.MIADI_MEDIA_APP_URL ?? "https://miadi.sanctuaireagentique.com",
-    chronicleRoot: env.MIADI_CHRONICLE_ROOT ?? "/srv/miadi/episodes/miadi-chronicle",
+    chronicleRoot: places.chronicleRoot,
+    privateFolders: places.folders,
     sessionHours: env.MIADI_MEDIA_SESSION_HOURS ? Number(env.MIADI_MEDIA_SESSION_HOURS) : undefined,
   })
   const port = Number(env.MIADI_MEDIA_DOOR_PORT || 3371)

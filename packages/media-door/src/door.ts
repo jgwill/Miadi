@@ -6,35 +6,27 @@
  * A browser signed in to Miadi reaches the door under the app's own host, at a path prefix the tunnel routes to the
  * door (miadi.sanctuaireagentique.com/media/...). The app's sign-in cookie is host-only and never widened: the
  * door reads it there, where the browser already sends it, and media.sanctuaireagentique.com sends a browser there.
+ * The media host's own sign-in keeps that credential in memory and asks Miadi again with it, so it ends with Miadi's.
  */
 
 import { createWriteStream, mkdirSync, rmSync } from "node:fs"
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { MediaError, isMediaError, fileSource, type ByteRange, type MediaService, type Stage, STAGES } from "@miadi/media-provider"
-import { digestOf, privateMediaReason, type MediaState, type Purpose, type StoredRecord } from "./state.js"
-import { PAGE_CSP, PIECE_NAME, VERSION, episodeDirOf, notStoredPage, piecePage, resolveNamedPiece, signInPage, type NamedPiece } from "./pages.js"
+import { refusePrivateMedia } from "@miadi/inquiry-weave/private-media"
+import { IDENTITY_COOKIE, MiadiUnavailable, cookieValue, tokenOf, type Credentials, type Identify, type Identity } from "./identity.js"
+import { EMBED_CSP, PAGE_CSP, PIECE_NAME, READINGS, VERSION, embedPage, episodeDirOf, piecePage, readingPage, resolveNamedPiece, saidPage, signInPage, whyNothingOpens, type NamedPiece, type Reading } from "./pages.js"
+import { asShared, digestOf, type MediaState, type Purpose, type StoredRecord } from "./state.js"
 
-export interface Identity {
-  name: string
-  write: boolean
-  /** How the caller proved it: the writer token, a Miadi bearer token, or the app's sign-in cookie. */
-  via?: "writer" | "bearer" | "cookie"
-}
-
-/** The Miadi app's sign-in cookie (lib/identity.ts IDENTITY_COOKIE). */
-export const IDENTITY_COOKIE = "miadi_identity"
 /** The media host's own sign-in, host-only, made from a hand-off. */
 export const SESSION_COOKIE = "miadi_media_session"
-/** Binds a hand-off to the browser that started it. */
+/** Binds a hand-off to the browser that started it: one cookie for each, its state in the cookie's name. */
 export const STATE_COOKIE = "miadi_media_state"
 /** The door paths a hand-off may return to: never a URL. */
 const TARGET = /^\/(?:o\/[0-9a-f]{64}|m\/[A-Za-z0-9_-]{16,64}|\d{1,4}\/[a-z0-9][a-z0-9-]{0,79}(?:\/v\d{1,3})?)$/
 const STATE = /^[A-Za-z0-9_-]{16,64}$/
-
-export type Identify = (req: IncomingMessage) => Promise<Identity | null>
 
 export interface DoorOptions {
   service: MediaService
@@ -59,13 +51,17 @@ export interface DoorOptions {
   appUrl?: string
   /** The chronicle, where /<episode number>/<name> finds the piece an episode names under media:. */
   chronicleRoot?: string
+  /** More folders of this host whose files are private, beside those of the chronicle (MIADI_PRIVATE_MEDIA_DIRS). */
+  privateFolders?: readonly string[]
+  /** How long the storage has to give a first byte before the door says it does not answer, in ms. */
+  storageLimitMs?: number
   /** How long the media host's own sign-in lasts. */
   sessionHours?: number
 }
 
 const SHARE_ID = /^[A-Za-z0-9_-]{16,64}$/
 
-function send(res: ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8", headers: Record<string, string> = {}): void {
+function send(res: ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8", headers: Record<string, string | string[]> = {}): void {
   res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers })
   res.end(body)
 }
@@ -74,8 +70,8 @@ function json(res: ServerResponse, status: number, value: unknown): void {
   send(res, status, JSON.stringify(value, null, 2) + "\n", "application/json; charset=utf-8")
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string)
+function sendPage(res: ServerResponse, status: number, body: string, headers: Record<string, string | string[]> = {}): void {
+  send(res, status, body, "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer", ...headers })
 }
 
 function parseRange(header: string | undefined, size: number): ByteRange | null | "invalid" {
@@ -100,70 +96,23 @@ function fileName(record: StoredRecord): string | undefined {
   return record.name ?? (record.title ? record.title : undefined)
 }
 
-/** Constant-time comparison of a bearer token with the factory's writer token. */
-export function writerIdentify(writerToken: string | undefined, fallback?: Identify): Identify {
-  const expected = writerToken ? createHash("sha256").update(writerToken).digest() : undefined
-  return async (req) => {
-    const auth = req.headers.authorization ?? ""
-    const m = /^Bearer\s+(.+)$/i.exec(auth)
-    if (expected && m) {
-      const got = createHash("sha256").update(m[1].trim()).digest()
-      if (timingSafeEqual(got, expected)) return { name: "factory writer", write: true, via: "writer" }
-    }
-    return fallback ? fallback(req) : null
-  }
-}
-
-/**
- * Ask the Miadi app who the caller is, with the caller's own bearer token or its sign-in cookie (only that cookie
- * is forwarded). Answers are kept for a minute per credential. A person whose permissions hold "*" may write; any
- * signed-in person may read.
- */
-export function miadiIdentify(identityUrl: string, ttlMs = 60_000): Identify {
-  const cache = new Map<string, { at: number; identity: Identity | null }>()
-  return async (req) => {
-    const auth = req.headers.authorization
-    const signedIn = cookieValue(req.headers.cookie, IDENTITY_COOKIE)
-    const cookie = !auth && signedIn ? `${IDENTITY_COOKIE}=${signedIn}` : undefined
-    if (!auth && !cookie) return null
-    const key = createHash("sha256").update(`${auth ?? ""}\n${cookie ?? ""}`).digest("hex")
-    const hit = cache.get(key)
-    if (hit && Date.now() - hit.at < ttlMs) return hit.identity
-    let identity: Identity | null = null
-    try {
-      const r = await fetch(`${identityUrl.replace(/\/+$/, "")}/api/identity/me`, {
-        headers: { ...(auth ? { authorization: auth } : {}), ...(cookie ? { cookie } : {}) },
-      })
-      if (r.ok) {
-        const me = (await r.json()) as { person?: { name?: string }; permissions?: string[] }
-        if (me.person) identity = { name: me.person.name ?? "signed in", write: (me.permissions ?? []).includes("*"), via: auth ? "bearer" : "cookie" }
-      }
-    } catch {
-      identity = null
-    }
-    cache.set(key, { at: Date.now(), identity })
-    return identity
-  }
-}
-
-export function cookieValue(header: string | undefined, name: string): string | undefined {
-  for (const part of (header ?? "").split(";")) {
-    const i = part.indexOf("=")
-    if (i > 0 && part.slice(0, i).trim() === name) {
-      const v = part.slice(i + 1).trim()
-      return v || undefined
-    }
-  }
-  return undefined
-}
-
 function wantsHtml(req: IncomingMessage): boolean {
   return /text\/html/.test(String(req.headers.accept ?? ""))
 }
 
-/** A browser opening a page, as opposed to a player, an agent or a download (`?raw=1`). */
-function isNavigation(req: IncomingMessage, url: URL): boolean {
-  return wantsHtml(req) && url.searchParams.get("raw") !== "1" && req.method !== "HEAD"
+/** A browser opening an address, as opposed to a player, an agent or the page's own script. */
+function isBrowser(req: IncomingMessage): boolean {
+  return wantsHtml(req) && req.method !== "HEAD"
+}
+
+/** Waits for a promise, and no longer than a limit. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  try {
+    return await Promise.race([work, new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("too late")), ms)))])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function createDoor(options: DoorOptions): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
@@ -172,8 +121,12 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
   const appUrl = (options.appUrl ?? "https://miadi.sanctuaireagentique.com").replace(/\/+$/, "")
   const secure = publicUrl.startsWith("https:")
   const sessionMs = (options.sessionHours ?? 8) * 3_600_000
-  const codes = new Map<string, { who: Identity; to: string; state: string; exp: number }>()
-  const sessions = new Map<string, { who: Identity; exp: number }>()
+  const readSeconds = options.readSeconds ?? 300
+  const maxUpload = options.maxUploadBytes ?? 5 * 1024 ** 3
+  const storageLimitMs = options.storageLimitMs ?? 4_000
+  // Both hold the Miadi credential they were made from. They live in this memory alone: never written, never logged.
+  const codes = new Map<string, { held: Credentials; to: string; state: string; exp: number }>()
+  const sessions = new Map<string, { held: Credentials; exp: number }>()
 
   function sweep(): void {
     const now = Date.now()
@@ -181,8 +134,10 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
     for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k)
   }
 
-  function cookie(name: string, value: string, maxAge: number, cookiePath = "/"): string {
-    return `${name}=${value}; Path=${cookiePath}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+  // Behind https the names begin with __Host-, which a browser takes only from this host, over https, for the whole host.
+  const named = (name: string) => (secure ? `__Host-${name}` : name)
+  function cookie(name: string, value: string, maxAge: number): string {
+    return `${named(name)}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
   }
 
   function redirect(res: ServerResponse, location: string, headers: Record<string, string | string[]> = {}): void {
@@ -190,19 +145,52 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
     res.end()
   }
 
-  /** On the media host its own cookie first; then a bearer token, the writer, or (under the app's host) the app's cookie. */
+  /**
+   * On the media host its own sign-in first, as Miadi answers for it now: a revoked token or a deactivated person is
+   * out once that answer is a minute old. Then a bearer token, the writer, or (under the app's host) the app's cookie.
+   */
   async function whoIs(req: IncomingMessage, base: string): Promise<Identity | null> {
-    if (!base) {
-      const sid = cookieValue(req.headers.cookie, SESSION_COOKIE)
-      const s = sid ? sessions.get(sid) : undefined
-      if (s && s.exp > Date.now()) return s.who
+    const sid = base ? undefined : cookieValue(req.headers.cookie, named(SESSION_COOKIE))
+    const session = sid ? sessions.get(sid) : undefined
+    if (sid && session) {
+      const who = session.exp > Date.now() ? await identify(session.held) : null
+      if (who) return { ...who, write: false, via: "cookie" }
+      sessions.delete(sid)
     }
     return identify(req)
   }
-  const readSeconds = options.readSeconds ?? 300
-  const maxUpload = options.maxUploadBytes ?? 5 * 1024 ** 3
 
-  async function serve(req: IncomingMessage, res: ServerResponse, record: StoredRecord, purpose: Purpose): Promise<void> {
+  /** Whether the bytes come, read as a reader reads them: one byte, and not for long. */
+  async function readingOf(record: StoredRecord): Promise<Reading> {
+    try {
+      const signed = await within(storageLimitMs, service.signedRead(record.custodies, { seconds: 60, disposition: "inline" }))
+      if (signed) {
+        const r = await fetch(signed.url, { headers: { range: "bytes=0-0" }, signal: AbortSignal.timeout(storageLimitMs) })
+        await r.body?.cancel()
+        // 416: an empty object has no first byte, and it is there.
+        return r.ok || r.status === 416 ? READINGS.ready : r.status === 404 ? READINGS.missing : READINGS.storage
+      }
+      if (record.bytes === 0) return READINGS.ready
+      const opened = await within(storageLimitMs, service.open(record.custodies, { start: 0, end: 0 }))
+      await within(storageLimitMs, (async () => { for await (const _ of opened.body) break })())
+      return READINGS.ready
+    } catch (error) {
+      return isMediaError(error, "not_found") ? READINGS.missing : READINGS.storage
+    }
+  }
+
+  const STATUS: Record<Reading["state"], number> = { ready: 200, signed_out: 401, closed: 404, missing: 404, storage: 503, miadi: 503, error: 500 }
+  const later = (reading: Reading): Record<string, string> => (STATUS[reading.state] === 503 ? { "Retry-After": "60" } : {})
+
+  async function serve(req: IncomingMessage, res: ServerResponse, record: StoredRecord, purpose: Purpose, pageHref: string): Promise<void> {
+    // A browser that opens or downloads the bytes reads a page when they do not come, never the storage's own words.
+    if (isBrowser(req)) {
+      const reading = await readingOf(record)
+      if (reading.state !== "ready") {
+        sendPage(res, STATUS[reading.state], readingPage(reading, pageHref), later(reading))
+        return
+      }
+    }
     const disposition = purpose === "download" ? "attachment" : "inline"
     const signed = await service.signedRead(record.custodies, { seconds: readSeconds, disposition, filename: fileName(record) })
     if (signed) {
@@ -222,6 +210,8 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
       "Accept-Ranges": "bytes",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
+      // These bytes answer under the app's host too: a stored page or drawing runs nothing there.
+      "Content-Security-Policy": "sandbox",
       "Content-Disposition": name ? `${disposition}; filename*=UTF-8''${encodeURIComponent(name)}` : disposition,
     }
     if (range) {
@@ -238,18 +228,6 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
     }
     for await (const chunk of opened.body) res.write(chunk)
     res.end()
-  }
-
-  function embedPage(shareId: string, record: StoredRecord, base: string): string {
-    const src = `${base}/m/${shareId}?raw=1`
-    const title = escapeHtml(record.title ?? record.name ?? "Miadi media")
-    const kind = record.mimeType.split("/")[0]
-    const media =
-      kind === "video" ? `<video src="${src}" controls playsinline preload="metadata"></video>`
-      : kind === "audio" ? `<audio src="${src}" controls preload="metadata"></audio>`
-      : kind === "image" ? `<img src="${src}" alt="${title}">`
-      : `<a href="${src}">${title}</a>`
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center}video,img{max-width:100%;max-height:100vh}audio{width:min(640px,94vw)}a{color:#9cf}</style></head><body>${media}</body></html>`
   }
 
   async function upload(req: IncomingMessage, res: ServerResponse, who: { name: string }): Promise<void> {
@@ -272,12 +250,14 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
     const tmp = path.join(tmpDir, randomBytes(12).toString("hex"))
     try {
       let seen = 0
+      const hash = createHash("sha256")
       await pipeline(
         req,
         async function* (source) {
           for await (const chunk of source) {
             seen += (chunk as Buffer).length
             if (seen > maxUpload) throw new MediaError("size_mismatch", "The upload is larger than the door takes.")
+            hash.update(chunk as Buffer)
             yield chunk
           }
         },
@@ -285,9 +265,13 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
       )
       const name = header("x-miadi-name")
       const nature = header("x-miadi-nature")
-      const refused = privateMediaReason({ nature })
+      const refused = await refusePrivateMedia(
+        { nature, names: [name, header("x-miadi-title")], sha256: hash.digest("hex"), bytes: seen },
+        { chronicleRoot: options.chronicleRoot, folders: options.privateFolders },
+      )
       if (refused) {
-        json(res, 403, { error: "private_media", message: refused })
+        if (refused.code === "not_compared") console.error(`miadi-media-door: a file was refused, because ${refused.at} cannot be read.`)
+        json(res, refused.code === "private" ? 403 : 503, { error: refused.code === "private" ? "private_media" : "not_compared", message: refused.reason })
         return
       }
       const mimeType = String(req.headers["content-type"] ?? "application/octet-stream").split(";")[0].trim()
@@ -318,13 +302,25 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
   }
 
   return async (req, res) => {
+    const method = req.method ?? "GET"
+    let checking = false
+    let again: string | undefined
+    /** What a person, the page's script or an agent reads when a piece does not open. */
+    const answer = (reading: Reading, words = reading.say): void => {
+      const status = STATUS[reading.state]
+      if (checking) send(res, status, JSON.stringify(reading), "application/json; charset=utf-8", later(reading))
+      else if (isBrowser(req) && method === "GET") sendPage(res, status, readingPage(reading, again), later(reading))
+      else send(res, status, `${words}\n`, "text/plain; charset=utf-8", { ...later(reading), ...(status === 401 ? { "WWW-Authenticate": 'Bearer realm="miadi-media"' } : {}) })
+    }
     try {
       const url = new URL(req.url ?? "/", "http://door")
       const base = prefixes.find((p) => url.pathname === p || url.pathname.startsWith(p + "/")) ?? ""
       const parts = url.pathname.slice(base.length).split("/").filter(Boolean)
-      const method = req.method ?? "GET"
+      const reads = method === "GET" || method === "HEAD"
+      const raw = url.searchParams.get("raw") === "1"
+      checking = reads && url.searchParams.get("check") === "1"
 
-      if (parts.length === 0 && (method === "GET" || method === "HEAD")) {
+      if (parts.length === 0 && reads) {
         send(res, 200, "Miadi media door. A shared link opens at /m/<share>. Media objects are private.\n")
         return
       }
@@ -339,73 +335,109 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         const to = url.searchParams.get("to") ?? ""
         const st = url.searchParams.get("state") ?? ""
         if (!TARGET.test(to) || !STATE.test(st)) {
-          send(res, 400, "This sign-in link is not valid.\n")
+          sendPage(res, 400, saidPage({ title: "This sign-in link is not valid.", say: "Open the address you were given again." }))
           return
         }
-        const who = await identify(req)
+        const back = (what: string) => redirect(res, `${publicUrl}/auth/callback?${what}&to=${encodeURIComponent(to)}&state=${st}`)
+        const signedIn = cookieValue(req.headers.cookie, IDENTITY_COOKIE)
+        const held: Credentials = { headers: req.headers.authorization ? { authorization: req.headers.authorization } : { cookie: `${IDENTITY_COOKIE}=${signedIn}` } }
+        let who: Identity | null
+        try {
+          who = await identify(req)
+        } catch (error) {
+          if (!(error instanceof MiadiUnavailable)) throw error
+          back("error=unavailable")
+          return
+        }
         if (!who) {
-          redirect(res, `${publicUrl}/auth/callback?error=signin&to=${encodeURIComponent(to)}&state=${st}`)
+          back("error=signin")
           return
         }
         sweep()
         const code = randomBytes(24).toString("base64url")
-        codes.set(code, { who: { name: who.name, write: false, via: "cookie" }, to, state: st, exp: Date.now() + 60_000 })
-        redirect(res, `${publicUrl}/auth/callback?code=${code}&to=${encodeURIComponent(to)}&state=${st}`)
+        codes.set(code, { held, to, state: st, exp: Date.now() + 60_000 })
+        back(`code=${code}`)
         return
       }
       if (parts[0] === "auth" && parts[1] === "callback" && parts.length === 2 && method === "GET" && !base) {
         const to = url.searchParams.get("to") ?? ""
         const st = url.searchParams.get("state") ?? ""
-        const clearState = cookie(STATE_COOKIE, "", 0, "/auth")
-        if (!TARGET.test(to) || !STATE.test(st) || cookieValue(req.headers.cookie, STATE_COOKIE) !== st) {
-          send(res, 400, "This sign-in did not start here. Open the link again.\n", "text/plain; charset=utf-8", { "Set-Cookie": clearState })
-          return
-        }
-        if (url.searchParams.get("error") === "signin") {
-          send(res, 401, signInPage(appUrl, to), "text/html; charset=utf-8", { "Set-Cookie": clearState, "Content-Security-Policy": PAGE_CSP })
-          return
-        }
         const code = url.searchParams.get("code") ?? ""
-        const held = codes.get(code)
+        // Whatever comes of it, a code is tried once.
+        const given = codes.get(code)
         codes.delete(code)
-        if (!held || held.exp < Date.now() || held.to !== to || held.state !== st) {
-          send(res, 400, "This sign-in link was used or has expired. Open the link again.\n", "text/plain; charset=utf-8", { "Set-Cookie": clearState })
+        const mine = `${STATE_COOKIE}_${st}`
+        const clearState: Record<string, string> = STATE.test(st) ? { "Set-Cookie": cookie(mine, "", 0) } : {}
+        const refuse = (title: string) => sendPage(res, 400, saidPage({ title, say: "Open the piece again to sign in.", ...(TARGET.test(to) ? { again: { href: to, label: "Open it again" } } : {}) }), clearState)
+        if (!TARGET.test(to) || !STATE.test(st) || cookieValue(req.headers.cookie, named(mine)) !== "1") {
+          refuse("This sign-in did not start in this browser.")
+          return
+        }
+        const failed = url.searchParams.get("error")
+        if (failed === "signin") {
+          sendPage(res, 401, signInPage(appUrl, to), clearState)
+          return
+        }
+        if (failed === "unavailable") {
+          sendPage(res, 503, readingPage(READINGS.miadi, to), { ...clearState, ...later(READINGS.miadi) })
+          return
+        }
+        if (!given || given.exp < Date.now() || given.to !== to || given.state !== st) {
+          refuse("This sign-in link was used or has expired.")
           return
         }
         const sid = randomBytes(24).toString("base64url")
-        sessions.set(sid, { who: held.who, exp: Date.now() + sessionMs })
-        redirect(res, to, { "Set-Cookie": [cookie(SESSION_COOKIE, sid, Math.floor(sessionMs / 1000)), clearState] })
+        sessions.set(sid, { held: given.held, exp: Date.now() + sessionMs })
+        redirect(res, to, { "Set-Cookie": [cookie(SESSION_COOKIE, sid, Math.floor(sessionMs / 1000)), cookie(mine, "", 0)] })
+        return
+      }
+      // Miadi's own sign-out calls this with the credential it signs out. A browser of the media host ends its own sign-in.
+      if (parts[0] === "auth" && parts[1] === "signout" && parts.length === 2 && method === "POST") {
+        const token = tokenOf(req)
+        if (token) for (const kept of [codes, sessions]) for (const [k, v] of kept) if (tokenOf(v.held) === token) kept.delete(k)
+        const sid = base ? undefined : cookieValue(req.headers.cookie, named(SESSION_COOKIE))
+        if (sid) sessions.delete(sid)
+        res.writeHead(204, { "Cache-Control": "no-store", ...(sid ? { "Set-Cookie": cookie(SESSION_COOKIE, "", 0) } : {}) })
+        res.end()
         return
       }
 
-      if (parts[0] === "m" && (parts.length === 2 || (parts.length === 3 && parts[2] === "embed")) && (method === "GET" || method === "HEAD")) {
+      if (parts[0] === "m" && (parts.length === 2 || (parts.length === 3 && parts[2] === "embed")) && reads) {
         const share = SHARE_ID.test(parts[1]) ? state.findShare(parts[1]) : undefined
-        const record = share && state.findRecord(share.digest)
-        if (!share || !record) {
-          send(res, 404, "This link does not open, or no longer does.\n")
+        const found = share && state.findRecord(share.digest)
+        if (!share || !found) {
+          answer(READINGS.closed, "This link does not open, or no longer does.")
           return
         }
+        const record = asShared(found, share)
+        again = `/m/${share.id}`
+        if (checking) {
+          answer(await readingOf(record))
+          return
+        }
+        const shown = { title: record.title ?? record.name ?? "Miadi media", mime: record.mimeType, freshSeconds: readSeconds }
         if (parts.length === 3) {
-          send(res, 200, embedPage(share.id, record, base), "text/html; charset=utf-8", { "Content-Security-Policy": "default-src 'self'; media-src * blob:; img-src * data:; style-src 'unsafe-inline'; frame-ancestors *", "Referrer-Policy": "no-referrer" })
+          sendPage(res, 200, embedPage({ ...shown, src: `${base}/m/${share.id}?raw=1` }), { "Content-Security-Policy": EMBED_CSP })
           return
         }
-        if (isNavigation(req, url)) {
+        if (isBrowser(req) && !raw) {
           if (base) {
             redirect(res, `${publicUrl}/m/${share.id}`)
             return
           }
-          const download = share.purpose === "download" ? `/m/${share.id}?raw=1` : undefined
-          send(res, 200, piecePage({ title: record.title ?? record.name ?? "Miadi media", mime: record.mimeType, src: `/m/${share.id}?raw=1`, downloadHref: download, freshSeconds: readSeconds }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
+          sendPage(res, 200, piecePage({ ...shown, src: `/m/${share.id}?raw=1`, downloadHref: share.purpose === "download" ? `/m/${share.id}?raw=1` : undefined }))
           return
         }
-        await serve(req, res, record, share.purpose)
+        await serve(req, res, record, share.purpose, `${base ? publicUrl : ""}/m/${share.id}`)
         return
       }
 
-      const named = (parts.length === 2 || (parts.length === 3 && VERSION.test(parts[2]))) && /^\d{1,4}$/.test(parts[0]) && PIECE_NAME.test(parts[1])
-      if (((parts[0] === "o" && parts.length === 2) || named) && (method === "GET" || method === "HEAD")) {
-        const target = named ? `/${parts.join("/")}` : `/o/${parts[1]}`
-        const nav = isNavigation(req, url)
+      const short = (parts.length === 2 || (parts.length === 3 && VERSION.test(parts[2]))) && /^\d{1,4}$/.test(parts[0]) && PIECE_NAME.test(parts[1])
+      if (((parts[0] === "o" && parts.length === 2) || short) && reads) {
+        const target = short ? `/${parts.join("/")}` : `/o/${parts[1]}`
+        const browser = isBrowser(req) && !checking
+        const nav = browser && !raw
+        if (TARGET.test(target)) again = `${base ? publicUrl : ""}${target}`
         if (nav && base) {
           // A page opened under the app's host is shown at its media address.
           redirect(res, `${publicUrl}${TARGET.test(target) ? target : "/"}`)
@@ -413,30 +445,24 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         }
         const who = await whoIs(req, base)
         if (!who) {
-          if (nav && options.signedInUrl && TARGET.test(target)) {
+          if (browser && !base && options.signedInUrl && TARGET.test(target)) {
             const st = randomBytes(16).toString("base64url")
-            redirect(res, `${options.signedInUrl.replace(/\/+$/, "")}/auth/handoff?to=${encodeURIComponent(target)}&state=${st}`, { "Set-Cookie": cookie(STATE_COOKIE, st, 300, "/auth") })
+            redirect(res, `${options.signedInUrl.replace(/\/+$/, "")}/auth/handoff?to=${encodeURIComponent(target)}&state=${st}`, { "Set-Cookie": cookie(`${STATE_COOKIE}_${st}`, "1", 300) })
             return
           }
-          if (nav) {
-            send(res, 401, signInPage(appUrl, target), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP })
-            return
-          }
-          send(res, 401, "Sign in to read a media object by its address.\n", "text/plain; charset=utf-8", { "WWW-Authenticate": 'Bearer realm="miadi-media"' })
+          if (browser) sendPage(res, 401, signInPage(appUrl, again ?? "/"))
+          else answer(READINGS.signed_out, "Sign in to read a media object by its address.")
           return
         }
         let digest: string
         let piece: NamedPiece | null = null
-        if (named) {
-          piece = options.chronicleRoot ? resolveNamedPiece(options.chronicleRoot, Number(parts[0]), parts[1], parts[2]) : null
+        if (short) {
+          const [number, name, version] = [Number(parts[0]), parts[1], parts[2]]
+          piece = options.chronicleRoot ? resolveNamedPiece(options.chronicleRoot, number, name, version) : null
           if (!piece) {
-            if (nav) {
-              const dir = options.chronicleRoot ? episodeDirOf(options.chronicleRoot, Number(parts[0])) : null
-              const what = parts[2] ? `Episode ${parts[0]} has no stored file for version ${parts[2]} of ${parts[1]}.` : `Episode ${parts[0]} stores nothing named ${parts[1]}.`
-              send(res, 404, notStoredPage(what, dir ? `${appUrl}/chronicle/${encodeURIComponent(dir)}#film` : undefined), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP })
-              return
-            }
-            send(res, 404, "No episode names a piece here.\n")
+            const dir = browser && options.chronicleRoot ? episodeDirOf(options.chronicleRoot, number) : null
+            if (browser) sendPage(res, 404, saidPage({ title: "This piece is not stored.", say: whyNothingOpens(options.chronicleRoot, number, name, version), episodeHref: dir ? `${appUrl}/chronicle/${encodeURIComponent(dir)}#film` : undefined }))
+            else answer(READINGS.missing, "No episode names a piece here.")
             return
           }
           digest = piece.digest
@@ -450,21 +476,27 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         }
         const record = state.findRecord(digest)
         if (!record) {
-          send(res, 404, "No media record holds this address.\n")
+          answer(READINGS.missing, "No media record holds this address.")
+          return
+        }
+        if (checking) {
+          answer(await readingOf(record))
           return
         }
         if (nav) {
           const episode = piece?.episode ?? record.episode
           const episodeHref = episode ? `${appUrl}/chronicle/${encodeURIComponent(episode)}${record.mimeType.startsWith("video/") ? "#film" : ""}` : undefined
-          send(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
+          sendPage(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }))
           return
         }
-        await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream")
+        await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream", again ?? target)
         return
       }
 
       if (parts[0] === "o" && parts.length === 1 && (method === "PUT" || method === "POST")) {
         const who = await identify(req)
+        // What Miadi said before it stopped answering is not enough to store something.
+        if (who?.before) throw new MiadiUnavailable()
         if (!who) {
           send(res, 401, "Sign in to store media.\n", "text/plain; charset=utf-8", { "WWW-Authenticate": 'Bearer realm="miadi-media"' })
           return
@@ -487,9 +519,18 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         res.destroy(error as Error)
         return
       }
+      if (error instanceof MiadiUnavailable) {
+        answer(READINGS.miadi)
+        return
+      }
+      // A writer who stores reads the reason. Whoever reads a piece reads what to do, and the reason stays in this log.
       const code = isMediaError(error) ? error.code : "door_error"
-      const status = code === "not_found" ? 404 : code === "size_mismatch" ? 413 : isMediaError(error) ? 400 : 500
-      json(res, status, { error: code, message: error instanceof Error ? error.message : String(error) })
+      if (isMediaError(error) && !(method === "GET" || method === "HEAD")) {
+        json(res, code === "not_found" ? 404 : code === "size_mismatch" ? 413 : 400, { error: code, message: error.message })
+        return
+      }
+      console.error(`miadi-media-door: ${method} failed:`, error)
+      answer(isMediaError(error) ? (code === "not_found" ? READINGS.missing : READINGS.storage) : READINGS.error)
     }
   }
 }
