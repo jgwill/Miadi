@@ -20,7 +20,10 @@ type Params = { params: Promise<{ episode: string; code: string }> }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { episode, code } = await params
-  const record = forReader(readThreads(decodeURIComponent(episode)), await readerIsSignedIn())
+  const folder = decodeURIComponent(episode)
+  // The title of a community episode's thread is not told to a visitor (jgwill/Miadi#1361).
+  if (await episodeHiddenFromReader(folder)) return { title: pageTitle("Plot thread") }
+  const record = forReader(readThreads(folder), await readerIsSignedIn())
   const thread = record?.threads.find((t) => t.code === decodeURIComponent(code))
   return { title: pageTitle(thread ? `${thread.code} · ${thread.name}` : "Plot thread") }
 }
