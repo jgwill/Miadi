@@ -1,6 +1,6 @@
 # Synthesis: from a TODO list to a structural tension chart
 
-Date 2026-12-13. Sources by id in [`source-ledger.yaml`](./source-ledger.yaml).
+Date 2026-12-13, revised 2026-12-23 from two sessions that did real work (section 6). Sources by id in [`source-ledger.yaml`](./source-ledger.yaml).
 
 ## Context layer
 
@@ -74,12 +74,12 @@ The mapping a later session can apply:
 
 | chart part | read from | in the capture |
 |---|---|---|
-| desired result | the opening prompt and each steering, in the person's words | `_claude_UserPromptSubmit.jsonl`, `_codex_UserPromptSubmit.jsonl`, the steering ledger, an episode's `.pde/` |
+| desired result | the opening prompt, each steering, and a brief one of them names. The chart gives the substance and the prompt's id, never the words: what a person typed is private, and a chart is kept where others read it | `_claude_UserPromptSubmit.jsonl`, `_codex_UserPromptSubmit.jsonl`, the steering ledger, an episode's `.pde/` |
 | current reality | what the agent found and changed | tool results, `_claude_files_written.jsonl`, `written/`, commits in `_claude_publications.jsonl` |
 | action steps | the list's items in their last state, and the ones deleted | `_<harness>_todos.jsonl`, folded by `todos` |
-| telescoped charts | a subagent's list, an item's description and `blockedBy` | `list` `todos@<agent>` or `plan@<agent>`, `item.description`, `item.blocked_by` |
-| advancing or oscillating | status moving forward against items reopened, reworded back and forth, or deleted and re-added | the timeline's change kinds per item |
-| a change of understanding | a rewording or deletion right after a steering | timeline steps joined to prompts by `prompt_id` or `turn_id` |
+| telescoped charts | a subagent's list, an item's description and `blockedBy`, a prefix several items share, a steering that asks for a second result | `list` `todos@<agent>` or `plan@<agent>`, `item.description`, `item.blocked_by`, `item.text`, the prompts |
+| advancing or oscillating | status moving forward against items reopened, reworded back and forth, or deleted and re-added. A return that a steering asked for is often in the words and the files only | the timeline's change kinds per item, and the steering beside the files written after it |
+| a change of understanding | a rewording or deletion right after a steering, or right after the agent read something | timeline steps joined to prompts by `prompt_id` or `turn_id` and by time |
 
 ## 5. Relational paradigms (wilson-2008, bartlett-2012)
 
@@ -91,27 +91,49 @@ problems to clear, with no structure around it. A chart rebuilt from a session r
 relation to the intention it serves and to the steps beside it. The sources ground that reading.
 They do not make a chart Indigenous, and this packet does not claim so.
 
-## What the next session needs (jgwill/miadi-orchestration-kit, the recommendation issue)
+## 6. What two sessions at work showed (factory-claude-work, factory-codex-work)
 
-1. **Inputs, in one read.** The prompts and steerings in order, the todos timeline with its change
-   kinds, the files and commits, and the PDE if one exists. `miadi-hooks-interpret digest` and
-   `todos` give the first three today. Nothing yet joins them into one document.
-2. **One chart per intention.** The desired result in the person's words, current reality from
-   evidence with its source, action steps from the list in their last state, telescoped where a
-   subagent list or a dependency shows a level. Oscillation is marked where the timeline shows it.
-3. **Then the work.** The chart shows what the flat list left out. The same session either
-   restructures the remaining work as charts or finishes it, reviews it and revises it in another
-   pass over the code.
-4. **The lists have to exist.** On gaia the task tools are off by default and `update_plan` is off
-   in `codex exec`. A seat whose work is to be charted needs them on.
+On 2026-12-23 a Claude session with its task tools on and a Codex session with `update_plan` on
+each did two turns of the same kind of work, and a chart was written from each. The charts are in
+Episode 595 (miadi-chronicle://595), each with the list it was rebuilt from.
+
+1. **An agent that needs two levels writes them into the text.** When one steering asked Claude for
+   two results, it added six items and began each with `P1:` or `P2:`. It used no field for it:
+   `blockedBy` stayed empty. The level was there, and a reader of statuses would not see it.
+2. **A finished list is replaced, not continued.** Codex wrote its second plan over the first once
+   every step was completed. Claude added to its list. Lists without ids then cannot tell a new
+   step from a reworded one by position, and four finished steps were read as four reopenings until
+   `@miadi/hooks-interpreter` 0.18.1.
+3. **The list hides a return that a steering caused.** In its second turn Codex put back what its
+   first turn had taken out. Its plan shows four new steps moving forward. The return is in the
+   steering and in the file written twice.
+4. **A step also changes because of what was read.** Claude reworded a step from four pages to one
+   after it had read the four, with no new word from anyone.
+5. **Neither list says what is true now.** Every item of both ended completed. What was still to be
+   checked, merged or explained came from the commits, the files and a second reading.
+6. **Codex gave no `explanation`** in ten changes of its plan.
+
+## What reads a session now (jgwill/miadi-orchestration-kit#250)
+
+1. **One read.** `miadi-hooks-interpret timeline <session>` (0.18.0) puts the prompts, the
+   steerings, the changes of the lists, the files and the commits in order of time.
+2. **One chart per result asked for**, written with the kit's skill `chart-from-session`. It refuses
+   a source the record does not hold, an item the chart is silent about, and a person's words.
+3. **Then the work.** The decision model `session-mode` says whether what remains is restructured,
+   or what was changed is finished and revised in another pass.
+4. **The lists have to exist.** No launcher on gaia turns them on. Which would, and what it costs,
+   is proposed in the kit's `rispecs/server-and-client-agents/10-specify-how-a-session-starts.md`.
 
 ## Cautions
 
 - A missing list is not a missing plan. Most sessions on gaia have no TODO tool at all.
-- The two runs were asked to make, change and complete a list. They show the shapes, not how an
-  agent uses a list unprompted.
+- The runs of 2026-12-13 were asked to make, change and complete a list. Those of 2026-12-23 were
+  asked to do work and to keep a list of it. None shows how an agent uses a list unprompted.
+- An agent wrote the prompts of the two runs of 2026-12-23. How a list answers a person's own words over several
+  days has not been seen yet.
 - Lists without ids (TodoWrite, `update_plan`) are diffed by text, then by position. A reordering
-  combined with a rewording can be read as two rewordings.
+  combined with a rewording can be read as two rewordings. An open item written where a completed
+  one stood is read as another step.
 - A Codex code-mode call whose argument is a variable is listed as `unparsed`; its list is unknown
   at that step.
 - Fritz's own texts were not read online for this packet. The definitions above follow the books

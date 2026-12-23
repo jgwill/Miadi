@@ -148,5 +148,24 @@ sources:
     supports: "the call appears only as tools.update_plan({...}) inside a custom_tool_call named exec; no function_call, no event_msg and no hook record carries it"
     verified: true
 
+  # ── factory measurements, gaia, 2026-12-23 ──
+  - id: factory-claude-work
+    field: factory
+    title: "Claude Code 2.1.357 run, Sonnet 5.6, --tools with TaskCreate, TaskUpdate, TaskList and TaskGet, two turns on jgwill/Miadi#685"
+    supports: "31 changes of one list of 11 items, two groups named by a prefix in the text, one rewording after a reading, no deletion, no blockedBy; 3 commits"
+    verified: true
+    via: "session e5223b58-2ead-4786-9b95-372f37f93138 read with miadi-hooks-interpret timeline; its chart in Episode 595"
+  - id: factory-codex-work
+    field: factory
+    title: "Codex 0.179.0 codex exec run, -c 'tools.update_plan={enabled=true}', two turns on jgwill/Miadi#685"
+    supports: "10 update_plan calls, a second plan written over a finished one, no explanation; each call captured by its hook"
+    verified: true
+    via: "thread 01a2a401-f6ed-70a2-886b-5accf0a58582 read with miadi-hooks-interpret timeline; its chart in Episode 595"
+  - id: factory-tools-default-261223
+    field: factory
+    title: "Claude Code 2.1.357 and Codex 0.179.0 tool lists on gaia"
+    supports: "neither offers its list tool by default; --tools and tools.update_plan={enabled=true} still offer them, as in 2.1.346 and 0.175.0"
+    verified: true
+
 not_verified:
   - "Fritz's exact wording of telescoping; the packet follows secondary accounts and should be checked against fritz-1999"

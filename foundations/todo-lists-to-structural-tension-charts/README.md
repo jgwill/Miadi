@@ -3,19 +3,19 @@
 Grounds the factory's reading of an agent's TODO list as evidence. A person gives an intention, and
 the agent turns it into a flat, ordered checklist. This packet says what that list holds and leaves
 out, what the fields that study plans and observed work say about it, and what a later session
-needs to rebuild the structure the list dropped as a structural tension chart. Survey plus two
-measured runs. The capture and the interpreter were built in the same session (jgwill/Miadi#1277,
+needs to rebuild the structure the list dropped as a structural tension chart. Survey plus four
+measured runs, two of them doing real work. The capture and the interpreter were built in the same session (jgwill/Miadi#1277,
 jgwill/miadi-orchestration-kit#249).
 
 | | |
 |---|---|
 | address | `miadi-foundation://todo-lists-to-structural-tension-charts` |
-| date | 2026-12-13 |
-| method | `deep-research-foundations`, written inline by Claude Opus 5.5 in session `be56f953-c7b1-4bc4-8f74-aa1161ac1ad7`, with no research lanes, as Guillaume asked ("I don't want some too complex and a lot of sub-agents") |
-| verification | mixed: 7 web sources found 2026-12-13 by their records (not read in full), 6 books or papers cited without an online check and marked `verified: false`, and 6 factory measurements on gaia ([`source-ledger.yaml`](./source-ledger.yaml)) |
+| date | 2026-12-13, revised 2026-12-23 |
+| method | `deep-research-foundations`, written by Claude Opus 5.5 in session `be56f953-c7b1-4bc4-8f74-aa1161ac1ad7` and revised by Claude Opus 5.6 in session `f6c33dd8-4755-4afd-9ee5-df8685e33596`, with no research lanes, as Guillaume asked ("I don't want some too complex and a lot of sub-agents") |
+| verification | mixed: 7 web sources found 2026-12-13 by their records (not read in full), 6 books or papers cited without an online check and marked `verified: false`, and 9 factory measurements on gaia ([`source-ledger.yaml`](./source-ledger.yaml)) |
 | grounds | `@miadi/hooks-interpreter` 0.17.0 `todos` (`packages/hooks-interpreter/src/todos.ts`), the `miadi-session-observability` plugins (Claude 0.1.64, Codex 0.1.10) |
 | episode | Episode 595 (miadi-chronicle://595), "From to-do list to structural tension chart: creating observability" |
-| tracking | jgwill/Miadi#1277 · jgwill/miadi-orchestration-kit#249 |
+| tracking | jgwill/Miadi#1277 · jgwill/miadi-orchestration-kit#249 · jgwill/miadi-orchestration-kit#250 |
 
 ## Verdict
 
@@ -42,10 +42,14 @@ jgwill/miadi-orchestration-kit#249).
 5. **On gaia the lists are rarely made.** Claude Code 2.1.346 has no TodoWrite, and its task tools
    are off by default: none of the 400 latest Claude sessions called one. Codex 0.175.0 offers
    `update_plan` to `codex exec` only when configured, and in code mode calls it inside JavaScript
-   with no hook. The observability exists. The behaviour it observes is mostly switched off.
+   with no hook. The observability exists. The behaviour it observes is mostly switched off. Claude
+   Code 2.1.357 and Codex 0.179.0 were the same on 2026-12-23.
+6. **A chart needs the words and the files beside the list.** In two sessions at work, the list hid
+   a level behind a prefix, and hid a return that a steering had asked for. Both were found by
+   reading the prompts, the list, the files and the commits in one order of time.
 
 ## Read in this order
 
 1. [`synthesis.md`](./synthesis.md): each field, what the two runs measured, the mapping from the
-   captured records to a chart, what the next session needs, cautions.
+   captured records to a chart, what two sessions at work showed, what reads a session now, cautions.
 2. [`source-ledger.yaml`](./source-ledger.yaml): every source, what it supports, how it was checked.
