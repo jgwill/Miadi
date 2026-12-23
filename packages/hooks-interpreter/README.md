@@ -249,6 +249,38 @@ its PostToolUse records with the same normalization (`todoRecordFromHook`).
 Measured 2026-12-13 on gaia with Claude Code 2.1.346 and Codex 0.175.0: a picnic and a talk
 list, each created, reworded, extended and completed by a live agent.
 
+## A session in order of time
+
+Since 0.18.0 `timeline <id>` puts one session in one document, in order of time: the opening
+prompt (`P1`), each steering (`S1`, `S2`…), each change of a TODO list, the files written and the
+commits, then the lists as they ended with what was deleted from them. It prints Markdown, and
+`--json` gives the same view (`readTimeline`, `renderTimeline`). Times are UTC.
+
+- **What an entry answers.** Each step, file and commit names the words it answers, by Claude's
+  `prompt_id` or Codex's `turn_id`. A text typed while the agent works carries the running turn's
+  id, so an entry answers the latest words at or before it that carry its id. A turn that a
+  notification opened answers the latest words before it, and `answers_by` says `time`.
+- **Where a time comes from.** Claude's hook records carry none, so the transcript gives it,
+  joined by `tool_use_id` or by the words. `at_source` names it for each entry: `transcript`,
+  `capture` (the record's own), `same_call` (another ledger's), `bound` (a prompt placed at the
+  first call of its turn, so it was typed no later) or `unknown` (listed last).
+- **Bounds.** At most `--limit` entries (default 150). The words are kept first, then the steps
+  that changed what the list says, the commits, the status moves and the files. A gap stands
+  where entries were left out and counts them by kind. `--since`, `--until` and `--kind` narrow
+  the view. Files written one after the other are one entry. A long text is cut, and `--full`
+  prints it whole. The section "Left out" names every bound that took something away.
+- **Where a list went back on itself.** Under each list: an item completed and then reopened, a
+  wording returned to, an item deleted and added again (`todoReturns`).
+- **Whose captures.** The session's folder, each ledger in it and the transcript are opened only
+  when the account that runs the command owns them. Another account's session is refused.
+
+A message another agent's session sends through a steering inbox is no prompt record and is not
+in the view. A capture without a files-written index lists only the files a write tool or a patch
+named, and says so.
+
+Measured 2026-12-23 on gaia: a session of five days (16 typed texts, 18 groups of files, 7
+commits) reads in 2.1 s and 15,600 characters.
+
 ## The join
 
 `join` answers where a session stands now, keyed by its session id. It reads three sources

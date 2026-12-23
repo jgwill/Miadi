@@ -14,6 +14,7 @@ import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { activityOf, renderActivity } from "./activity";
 import { buildDigest, renderDigest } from "./digest";
 import { readTmuxDraft } from "./draft";
+import { TIMELINE_KINDS, TIMELINE_LIMITS, readTimeline, renderTimeline, type TimelineKind } from "./timeline";
 import { buildTodoTimeline, renderTodoTimeline } from "./todos";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
@@ -39,6 +40,10 @@ const USAGE = [
   "                  added, reworded, status moves, deletions, the list as it ended",
   "                  (Task tools, TodoWrite, Codex update_plan). --items prints the",
   "                  whole list after each call",
+  "  timeline <id>... the session as one document in order of time: the opening",
+  "                  prompt, each steering, each change of a TODO list, the files",
+  "                  written and the commits, each joined to the words it answers.",
+  "                  Markdown, or --json. Only a session of the account that asks",
   "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
   "                  main reply, commits checked against origin, pushes, files",
   "                  written, when a person last typed. Several ids in one call.",
@@ -73,6 +78,15 @@ const USAGE = [
   "  --once-on-change        exit after the first tick that carries a change",
   "  --quiet                 print only state transitions and corrections",
   "  --ticks <n>             stop after n polls (default: run until interrupted)",
+  "",
+  "timeline options:",
+  `  --limit <n>             most entries to list (default ${TIMELINE_LIMITS.entries}); the words are kept`,
+  "                          first, and each gap says what was left out",
+  "  --since, --until <t>    a duration back from now (2h, 3d), a date or an ISO time",
+  "  --kind <k,...>          prompt, steering, todo, file, commit",
+  "  --full                  every typed text whole",
+  "  --all-files             list the writes under temp folders too",
+  "  --no-git                do not check commits against the tree's remotes",
   "",
   "digest options:",
   "  --no-git                do not check commits against the tree's remotes",
@@ -114,6 +128,9 @@ type ParsedArgs = {
   checkGit: boolean;
   /** todos: print the whole list after each call */
   todoItems?: boolean;
+  /** timeline */
+  full?: boolean;
+  allFiles?: boolean;
   options: ReadSessionOptions;
   /** watch */
   intervalMs?: number;
@@ -184,6 +201,12 @@ export function parseArgs(argv: string[]): ParsedArgs {
       }
       case "--items":
         parsed.todoItems = true;
+        break;
+      case "--full":
+        parsed.full = true;
+        break;
+      case "--all-files":
+        parsed.allFiles = true;
         break;
       case "--no-git":
         parsed.checkGit = false;
@@ -502,6 +525,43 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       timelines.forEach((t, i) => {
         if (i > 0) out(line("────────"));
         for (const l of renderTodoTimeline(t, { items: args.todoItems })) out(line(l));
+      });
+      return 0;
+    }
+
+    case "timeline": {
+      const unknown = args.kinds.filter((k) => !(TIMELINE_KINDS as readonly string[]).includes(k));
+      if (unknown.length) {
+        err(`miadi-hooks-interpret: timeline has no kind ${unknown.join(", ")}; it has ${TIMELINE_KINDS.join(", ")}`);
+        return 2;
+      }
+      const views = [];
+      try {
+        for (const id of args.targets) {
+          views.push(
+            await readTimeline(id, {
+              ...args.options,
+              limit: args.limit,
+              since: args.since,
+              until: args.until,
+              kinds: args.kinds as TimelineKind[],
+              full: args.full,
+              allFiles: args.allFiles,
+              checkGit: args.checkGit
+            })
+          );
+        }
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+        return 1;
+      }
+      if (args.json) {
+        out(JSON.stringify(views.length === 1 ? views[0] : views, null, 2));
+        return 0;
+      }
+      views.forEach((view, i) => {
+        if (i > 0) out("\n---\n");
+        for (const l of renderTimeline(view)) out(l);
       });
       return 0;
     }

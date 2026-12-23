@@ -46,6 +46,10 @@ jgwill/Miadi#685.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.
 
+- jgwill/miadi-orchestration-kit#250 and jgwill/Miadi#1277: `timeline` (0.18.0) joins what
+  `digest` and `todos` keep apart, for the session that rebuilds a structural tension chart from
+  another session's flat list. Its reader is the kit's skill `chart-from-session`. Grounding:
+  `foundations/todo-lists-to-structural-tension-charts/`. Episode 595.
 - jgwill/Miadi#1273: `draft` reads the owning account's open Tide draft by tmux address
   before an agent launch. Claude Code and Codex discover it through the kit's equally named
   `session-continuity` skills.
