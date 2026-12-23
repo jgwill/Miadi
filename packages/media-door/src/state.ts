@@ -166,12 +166,14 @@ export class MediaState {
  * Answers why a put is refused, or undefined.
  */
 export function privateMediaReason(input: { file?: string; nature?: string }): string | undefined {
-  if (input.nature === "take") return "A take is not stored in the factory's bucket: who reads takes is not settled."
   if (input.file) {
     const segments = input.file.split(/[\\/]+/)
     for (const s of ["captures", "ceremonies", "companion"]) {
       if (segments.includes(s)) return `A file under ${s}/ is not stored in the factory's bucket: takes, captures and what is said in ceremonies stay private.`
     }
   }
+  if (input.nature === "take") return "A take is not stored in the factory's bucket: who reads takes is not settled."
+  // A take copied elsewhere carries no path to read, so the one who stores says what it is (0.3.0).
+  if (input.nature !== "rendering") return "Say what is stored: only finished work (nature rendering) goes in the factory's bucket, and a put that names no nature is refused."
   return undefined
 }

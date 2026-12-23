@@ -2,8 +2,8 @@
 /**
  * miadi-media: store media in the factory's providers, read it back, share it.
  *
- *   miadi-media put <file> [--stage working|produced|distributed] [--episode <dir>] [--production <name>]
- *                          [--title <title>] [--nature take|rendering] [--role <role>] [--mime <type>] [--by <who>] [--json]
+ *   miadi-media put <file> --nature rendering [--stage working|produced|distributed] [--episode <dir>] [--production <name>]
+ *                          [--title <title>] [--role <role>] [--mime <type>] [--by <who>] [--json]
  *   miadi-media url <address> [--seconds 600] [--download]
  *   miadi-media share <address> --by <person> [--expires 30d|12h|2w|<ISO date>|never] [--download] [--note <text>]
  *   miadi-media unshare <share id> --by <who>
@@ -58,6 +58,18 @@ function defaultBy(): string {
   return process.env.MIADI_MEDIA_BY || `${userInfo().username}@${hostname()}`
 }
 
+/** The entry an episode's episode.yaml holds under media:, which its room reads (jgwill/Miadi#1218). */
+export function mediaEntry(r: StoredRecord): string {
+  const q = (s: string) => JSON.stringify(s)
+  return [
+    `  - address: ${r.address}`,
+    `    title: ${q(r.title ?? r.name ?? r.digest.slice(0, 12))}`,
+    `    mime: ${r.mimeType}`,
+    `    bytes: ${r.bytes}`,
+    `    stage: ${r.stage}`,
+  ].join("\n")
+}
+
 function line(r: StoredRecord, base: string): string {
   return [r.address, r.stage, `${r.bytes} B`, r.mimeType, r.name ?? r.title ?? "", r.episode ?? "", `${base}/o/${r.digest}`].join("\t")
 }
@@ -84,7 +96,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         stage,
         mimeType,
         episode: str(flags, "episode"),
-        nature: str(flags, "nature") as "take" | "rendering" | undefined,
+        nature: "rendering",
         role: str(flags, "role"),
         production: str(flags, "production"),
         title: str(flags, "title"),
@@ -105,6 +117,10 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         console.log(line(stored, base))
         for (const c of record.custodies) console.log(`  kept by ${c.providerId} at ${c.key} (${c.layout})`)
         for (const f of record.failures) console.log(`  not kept by ${f.providerId}: ${f.code} ${f.message}`)
+        if (stored.episode) {
+          console.log(`\nFor the episode's episode.yaml, under media: (its room plays it from the door):`)
+          console.log(mediaEntry(stored))
+        }
       }
       return 0
     }

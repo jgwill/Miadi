@@ -56,8 +56,9 @@ export interface AudioTrackView {
   primary: boolean
   /** Which corpus this entry came from — the discriminator the desired state
    *  asks every entry to carry (spec § The two-corpus resolution). */
-  corpus: "folder" | "ledger"
-  /** Ready-to-play URL. Present on ledger tracks (`/api/voice/audio/<key>`);
+  corpus: "folder" | "ledger" | "media"
+  /** Ready-to-play URL. Present on ledger tracks (`/api/voice/audio/<key>`) and on
+   *  media tracks (`/media/o/<digest>`, the factory's media door, jgwill/Miadi#1218);
    *  folder tracks omit it and the client keeps building the chronicle route. */
   src?: string
   /** Present when the voice is bound to this episode but cannot be served.
@@ -159,6 +160,41 @@ async function filesUnder(dir: string, folder: string): Promise<string[]> {
   } catch {
     return []
   }
+}
+
+const MEDIA_ADDRESS = /^miadi-media:(?:\/\/)?([0-9a-f]{64})$/
+
+/**
+ * Audio an episode's `episode.yaml` holds under `media:` ({address, title, mime, segment?}), kept by the factory's
+ * media door (packages/media-door) and played through it at `/media/o/<digest>` on the app's own host, where the
+ * door reads the visitor's sign-in cookie (jgwill/Miadi#1218). A visitor who is not signed in is refused there.
+ * A `segment` naming a chapter's stem puts the track in that chapter. Video is not played here yet.
+ */
+export function mediaTracks(raw: string | undefined): AudioTrackView[] {
+  if (!raw?.includes("media:")) return []
+  let entries: unknown
+  try {
+    entries = (load(raw, { schema: JSON_SCHEMA }) as { media?: unknown } | null)?.media
+  } catch {
+    return []
+  }
+  if (!Array.isArray(entries)) return []
+  return entries.flatMap((entry): AudioTrackView[] => {
+    if (!entry || typeof entry !== "object") return []
+    const { address, title, mime, segment } = entry as Record<string, unknown>
+    const m = typeof address === "string" ? MEDIA_ADDRESS.exec(address.trim()) : null
+    if (!m || typeof mime !== "string" || !mime.startsWith("audio/")) return []
+    const id = `miadi-media:${m[1]}`
+    return [{
+      id,
+      file: "",
+      label: typeof title === "string" && title.trim() ? title.trim() : `miadi-media:${m[1].slice(0, 12)}`,
+      sub: typeof segment === "string" ? segment : "",
+      primary: false,
+      corpus: "media",
+      src: `/media/o/${m[1]}`,
+    }]
+  })
 }
 
 /** The chapter records of an `episode.yaml`; none when it does not parse, and the room still opens. */
@@ -347,6 +383,8 @@ export async function getEpisodeRoom(
   // `primary` is elected here, never per file: ep001's two `episode.*` stems both claimed it.
   room.audioTracks = observed.audio.map(({ file, label, sub }) => ({ id: file, file, label, sub, primary: false, corpus: "folder" }))
   electPrimary(room.audioTracks)
+  // Media the factory keeps for this episode (`media:` in episode.yaml), before the segments read their tracks.
+  room.audioTracks.push(...mediaTracks(rawYaml))
 
   room.segments = await Promise.all(
     observed.segments.map(async (segment): Promise<RoomSegmentView> => {

@@ -69,7 +69,7 @@ writeFileSync(
     .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
 )
 
-const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf } = await import(
+const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf, mediaTracks } = await import(
   pathToFileURL(emittedRoom).href
 )
 
@@ -305,6 +305,40 @@ await test("every chapter of an episode is in its room: bare names, two with one
   assert.equal(threshold.segments[2].scriptMd, "No heading here.\n")
   assert.equal(threshold.scriptMd, "# The script\n")
   assert.deepEqual(threshold.docs.map((d) => d.file), ["chapter-01-the-hold-tts-readiness.md", "chapter-choosing-what-to-read.md", "issue-map.md"])
+})
+
+await test("media the factory keeps for an episode plays through the media door, in its chapter when it names one", async () => {
+  const D = "1512b8f98d8f1ddb206d641a9ca29a5cc8975aa993e683745092ecf6170d3401"
+  const EP_MEDIA = "2026-12-23-episode-990-media-held-by-the-door"
+  mkdirSync(join(chronicle, EP_MEDIA))
+  writeFileSync(join(chronicle, EP_MEDIA, "chapter-03-strands-script.md"), "# Chapter 3\n")
+  writeFileSync(
+    join(chronicle, EP_MEDIA, "episode.yaml"),
+    [
+      "episode: 990",
+      "media:",
+      `  - address: miadi-media:${D}`,
+      '    title: "Chapter 3, strands and cutouts, a review"',
+      "    mime: audio/mpeg",
+      "    segment: chapter-03-strands",
+      `  - address: miadi-media://${"b".repeat(64)}`,
+      "    mime: video/mp4",
+      "  - address: not-an-address",
+      "    mime: audio/mpeg",
+      "",
+    ].join("\n"),
+  )
+  const room = await getEpisodeRoom(EP_MEDIA, { episodeVoices: async () => [] })
+  const media = room.audioTracks.filter((t) => t.corpus === "media")
+  assert.equal(media.length, 1, "video and a malformed address are not played here")
+  assert.deepEqual(
+    { id: media[0].id, src: media[0].src, label: media[0].label, sub: media[0].sub },
+    { id: `miadi-media:${D}`, src: `/media/o/${D}`, label: "Chapter 3, strands and cutouts, a review", sub: "chapter-03-strands" },
+  )
+  const chapter = room.segments.find((s) => s.id === "chapter-03-strands")
+  assert.ok(chapter?.audio.some((t) => t.id === media[0].id), "the track sits in the chapter it names")
+  assert.deepEqual(mediaTracks("episode: 1\nmedia: nope\n"), [])
+  assert.deepEqual(mediaTracks(undefined), [])
 })
 
 await test("a chapter's name and address say which of two it is", () => {

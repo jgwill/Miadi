@@ -114,7 +114,7 @@ test("a writer stores media through the door, and a reader cannot", async (t) =>
   const res = await fetch(`${s.base}/o`, {
     method: "PUT",
     body,
-    headers: { authorization: "Bearer writer-secret", "content-type": "audio/mp4", "x-miadi-stage": "working", "x-miadi-episode": "2026-12-15-episode-596", "x-miadi-name": encodeURIComponent("prise été.m4a") },
+    headers: { authorization: "Bearer writer-secret", "content-type": "audio/mp4", "x-miadi-nature": "rendering", "x-miadi-stage": "working", "x-miadi-episode": "2026-12-15-episode-596", "x-miadi-name": encodeURIComponent("prise été.m4a") },
   })
   assert.equal(res.status, 201)
   const rec = await res.json()
@@ -122,7 +122,7 @@ test("a writer stores media through the door, and a reader cannot", async (t) =>
   assert.equal(rec.url, `https://media.example/o/${sha(body)}`)
   assert.equal(rec.name, "prise été.m4a")
   assert.equal(s.state.findRecord(rec.digest).episode, "2026-12-15-episode-596")
-  const bad = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { authorization: "Bearer writer-secret", "x-miadi-stage": "final" } })
+  const bad = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { authorization: "Bearer writer-secret", "x-miadi-nature": "rendering", "x-miadi-stage": "final" } })
   assert.equal(bad.status, 400)
 })
 
@@ -171,7 +171,7 @@ test("a browser signed in by cookie stores only with PUT, and takes stay out", a
   const post = await fetch(`${s.base}/o`, { method: "POST", body, headers: { cookie: "miadi_identity=admin-cookie" } })
   assert.equal(post.status, 403)
   assert.equal((await post.json()).error, "put_only")
-  const put = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { cookie: "miadi_identity=admin-cookie", "content-type": "text/plain" } })
+  const put = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { cookie: "miadi_identity=admin-cookie", "content-type": "text/plain", "x-miadi-nature": "rendering" } })
   assert.equal(put.status, 201)
   assert.equal((await put.json()).by, "Guillaume")
   const take = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { authorization: "Bearer writer-secret", "x-miadi-nature": "take" } })
@@ -180,6 +180,9 @@ test("a browser signed in by cookie stores only with PUT, and takes stay out", a
   assert.match(privateMediaReason({ file: "/srv/ep/captures/260101/take.m4a" }), /captures/)
   assert.match(privateMediaReason({ file: "/srv/ep/ceremonies/x/companion/p1.jsonl" }), /ceremonies/)
   assert.equal(privateMediaReason({ file: "/srv/ep/chapter-03.mp3", nature: "rendering" }), undefined)
+  assert.match(privateMediaReason({ file: "/tmp/copied.m4a" }), /names no nature/, "a take copied elsewhere and put with no nature is refused")
+  const unnamed = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { authorization: "Bearer writer-secret" } })
+  assert.equal(unnamed.status, 403)
 })
 
 test("the records are kept with the providers when they change, and only then", async (t) => {
