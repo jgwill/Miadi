@@ -1,6 +1,6 @@
 // A finished piece entering an episode's record (jgwill/Miadi#1390): one record, one field, one commit.
 import assert from "node:assert/strict"
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test } from "node:test"
 import { parse } from "yaml"
@@ -177,4 +177,28 @@ test("a take, a capture, a ceremony file and a companion's voice are refused by 
   assert.equal(mediaRefusal({ nature: "rendering", names: ["song.mp3", "Une session, v4", undefined] }), null)
   for (const nature of [undefined, "take", "capture", "voice"]) assert.match(mediaRefusal({ nature }), /finished piece/)
   for (const name of ["captures/261223142537/x.m4a", "a/ceremonies/note.mp3", "companion\\voice.mp3", "261223142537.m4a", "take-261223142537.wav", "261223142537"]) assert.ok(mediaRefusal({ nature: "rendering", names: [name] }), name)
+})
+
+test("one wrong film record, or a linked one, stops no other piece of its episode", async (t) => {
+  const c = await chronicle(t)
+  const identity = { name: EP, path: EP, dir: c.dir, number: 700 }
+  const other = (over) => JSON.stringify({ schema: "miadi.film.v1", name: "autre", versions: [], ...over })
+  await mkdir(join(c.dir, "film/x"))
+  for (const versions of [{ v1: {} }, [null, 7, "v1"], "v1", null, undefined]) {
+    await writeFile(join(c.dir, "film/x/film.json"), other({ versions }))
+    assert.equal((await planEpisodeMedia(identity, piece())).already, false, JSON.stringify(versions))
+    assert.equal((await planEpisodeMedia(identity, v("v1", A))).file, "film/261220-un-film/film.json")
+  }
+  // A record elsewhere that says it holds these bytes, reached by a link: it is not this episode's.
+  await mkdir(join(c.base, "outside/z"), { recursive: true })
+  await writeFile(join(c.base, "outside/z/film.json"), other({ versions: [{ version: "v1", media: `miadi-media:${C}` }] }))
+  await rm(join(c.dir, "film/x/film.json"))
+  await symlink(join(c.base, "outside/z/film.json"), join(c.dir, "film/x/film.json"))
+  assert.equal((await planEpisodeMedia(identity, piece())).already, false)
+  await rm(join(c.dir, "film"), { recursive: true })
+  await symlink(join(c.base, "outside"), join(c.dir, "film"))
+  assert.equal((await planEpisodeMedia(identity, piece())).already, false)
+  await rm(join(c.dir, "film"))
+  await writeFile(join(c.dir, "film"), "a file, not a folder")
+  assert.equal((await planEpisodeMedia(identity, piece())).already, false)
 })
