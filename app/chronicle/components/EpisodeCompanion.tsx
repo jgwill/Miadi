@@ -109,12 +109,12 @@ function takeAudio(episode: string, mayWrite: boolean) {
 }
 
 /** The same opener the card holds, for another place in the room (the diagrams, when no seat listens). */
-export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void }) {
+export function EpisodeCompanionOpener({ episode, seats, onOpened, inRoom = true }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void; inRoom?: boolean }) {
   // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
   const models = useSessionModels()
   const found = useCompanionPlaces(episode)
-  // The Root Circle is opened in this same room, in its Medicine Wheel card.
-  const places: CompanionPlaces | undefined = found && { ...found, roomHref: "#medicine-wheel", roomLabel: "the Medicine Wheel card" }
+  // The Root Circle is opened in the room's Medicine Wheel card: down this page in the room, elsewhere from the conversation's page.
+  const places: CompanionPlaces | undefined = found && { ...found, roomHref: `${inRoom ? "" : `/chronicle/${encodeURIComponent(episode)}`}#medicine-wheel` }
   return (
     <CompanionOpener
       transport={transport}
@@ -134,11 +134,11 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: 
  * The seat's opener, and under it the handoff once a plan has opened a seat here or a seat is
  * listening. Before either, the handoff would point at nothing.
  */
-function SeatWithHandoff({ episode, seats, handoff }: { episode: string; seats: readonly string[]; handoff?: HandoffView | null }) {
+function SeatWithHandoff({ episode, seats, handoff, inRoom }: { episode: string; seats: readonly string[]; handoff?: HandoffView | null; inRoom?: boolean }) {
   const [opened, setOpened] = useState(false)
   return (
     <>
-      <EpisodeCompanionOpener episode={episode} seats={seats} onOpened={() => setOpened(true)} />
+      <EpisodeCompanionOpener episode={episode} seats={seats} onOpened={() => setOpened(true)} inRoom={inRoom} />
       {handoff && (opened || handoff.live) ? <EpisodeHandoff targets={handoff.targets} /> : null}
     </>
   )
@@ -291,7 +291,7 @@ export function EpisodeConversation({
                     {link.label}{link.external ? <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} /> : <ArrowRight aria-hidden size={14} strokeWidth={1.9} />}
                   </a>
                 ))}
-                {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
+                {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} inRoom={false} /> : null}
               </div>
             </div>
           )}

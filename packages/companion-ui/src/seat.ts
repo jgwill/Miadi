@@ -118,10 +118,8 @@ export interface CompanionPlaces {
   newCircleHref?: string
   /** The host's page that opens a new ceremony. */
   newCeremonyHref?: string
-  /** The episode's room, where its Root Circle is opened: linked when the episode has no root ceremony. */
+  /** Where the episode's Root Circle is opened, in its room: linked when the episode has no root ceremony. */
   roomHref?: string
-  /** The words of that link. Default "the episode's room"; the room itself names its own control. */
-  roomLabel?: string
 }
 
 export const LISTENING = "re-arm: already listening"

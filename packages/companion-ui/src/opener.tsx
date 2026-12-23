@@ -22,6 +22,7 @@ import {
   LISTENING,
   NO_ROOT_CEREMONY,
   NOTHING_TO_RUN,
+  STARTS_AGENT,
   sayFault,
   sayLaunch,
   sayPlace,
@@ -250,6 +251,10 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
   const where = scope ?? (!fixedCeremony ? "for this episode" : chosen === fixedCeremony ? "in this ceremony" : "in another ceremony")
   const picksPlace = choices.length > 1 || !!here?.newCircleHref || !!here?.newCeremonyHref
   const refusedForRoot = shownPlan?.state === NO_ROOT_CEREMONY
+  // The host's list says it before tide does.
+  const noRoot = refusedForRoot || (!!here && !root)
+  // The model and Code Mode are a new session's: on one that runs they change nothing, and the plan says so.
+  const idle = !!shownPlan?.state && !refusedForRoot && !openNow && !STARTS_AGENT.includes(shownPlan.state) && !!(model || codeMode)
   // One verb on the button; the plan's own line under it names the session.
   const verb = plan?.state?.startsWith("create") || plan?.state === "archive-then-create" ? "open" : "re-arm"
   // Once the refusal shows, asking again answers the same, so the button stops being the one bright thing.
@@ -312,10 +317,10 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
                 onChange={(e) => { setCeremony(e.target.value); setRan(null); if (planned) void askPlan({ ceremony: e.target.value }) }}
                 style={{ ...field, minWidth: 0, flex: "0 1 auto" }}
               >
-                {choices.map((c) => <option key={c.id || "root"} value={c.id}>{!c.id && refusedForRoot ? "no root ceremony yet" : `in ${sayChoice(c)}`}</option>)}
+                {choices.map((c) => <option key={c.id || "root"} value={c.id}>{!c.id && noRoot ? "no root ceremony yet" : `in ${sayChoice(c)}`}</option>)}
               </select>
             ) : choices[0] ? (
-              <span style={{ color: t.text }}>{!choices[0].id && refusedForRoot ? "no root ceremony yet" : `in ${sayChoice(choices[0])}`}</span>
+              <span style={{ color: t.text }}>{!choices[0].id && noRoot ? "no root ceremony yet" : `in ${sayChoice(choices[0])}`}</span>
             ) : null}
             {(here?.newCircleHref || here?.newCeremonyHref) && (
               <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 22px" }}>
@@ -385,7 +390,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
                 <span>{openNow ? `${who} is listening in ${shownPlan.session}.` : sayPlan(shownPlan, seat)}</span>
               </div>
               {refusedForRoot && here?.roomHref && (
-                <a href={here.roomHref} className="miadi-press" style={{ ...link, marginTop: 6 }}>{here.roomLabel ?? "the episode's room"}<Icon d={here.roomHref.startsWith("#") ? DOWN : OUT} size={15} /></a>
+                <a href={here.roomHref} className="miadi-press" style={{ ...link, marginTop: 6 }}>open its Root Circle<Icon d={here.roomHref.startsWith("#") ? DOWN : OUT} size={15} /></a>
               )}
               {refusedForRoot && listed.length > 0 && (
                 <div style={{ color: t.text, marginTop: 2 }}>Or choose {listed.length === 1 ? "the ceremony" : `one of the ${listed.length} ceremonies`} open for it, above.</div>
@@ -395,6 +400,9 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
               )}
               {shownPlan.participation?.held === false && shownPlan.participation.why && (
                 <div data-companion-participation="none" style={{ ...line, color: t.warning }}><span style={mark}><Icon d={WARN} /></span><span>{shownPlan.participation.why}</span></div>
+              )}
+              {idle && (
+                <div data-companion-launch="unchanged" style={{ ...line, color: t.text }}><span style={mark}><Icon d={WARN} /></span><span>The {model && codeMode ? "model and Code Mode apply" : model ? "model applies" : "Code Mode applies"} when a session starts. This one keeps what it runs on.</span></div>
               )}
               {!openNow && sayLaunch(shownPlan, models) && (
                 <div style={{ color: t.accent, marginTop: 2 }}>{who} starts {sayLaunch(shownPlan, models)}.</div>
