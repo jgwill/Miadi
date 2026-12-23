@@ -18,6 +18,8 @@ An author opens an episode to the public, and a visitor sees the parts the autho
 
 **Three folders are held back by name:** `captures/`, `ceremonies/` and `desk/` (`OUTSIDE_THE_ROOM` in `@medicine-wheel/episode-vessel`). Two things kept inside `captures/` are shown in the room on purpose: the files of a notebook, and the reading of a screenwalk.
 
+**The exchange is held back from a visitor, since jgwill/Miadi#1367.** `lib/private-exchange.ts` holds that one rule: what a companion and a person say to each other, by text, by voice or on a drawing, is for people signed in. A visitor hears a voice of the ledger only when a teaching of the episode names it. This was asked for on 2026-12-23, after this specification was first written, and it settles the `exchange` row for the visitor only.
+
 **A seat opens no file.** It opens what was said in that circle's ceremonies (`lib/ceremony-access.ts`). An account alone opens the files.
 
 *Measured:*
@@ -184,6 +186,16 @@ shown:
 - **What it refuses.** A part whose answer is **no** cannot be shown, and neither can a file inside one. To publish a sentence from a brief, a person writes it in a text that is meant to be read.
 - **Making an episode public shows one screen first:** the parts a visitor will see, and the parts they will not. Nothing is ticked in advance except `identity` and `chapters`.
 - **Taking it back** removes the line. The next request answers without the part. A copy someone already made is out of reach, and the screen says so.
+
+### 8.1 Later: an exchange made public by the people who spoke
+
+*A later capability, asked for by Guillaume on 2026-12-23. It is not designed here and nothing of it is built.*
+
+What a companion and a person say to each other is private. Later, they could share it with people they choose inside the factory, or make it public.
+
+- **It is an act of the two who spoke,** on one exchange they name. The `shown:` list of an episode cannot do it, and neither can an administrator or the person who opens the episode.
+- **The person says yes in their own words.** A companion's agreement does not stand in for the person's.
+- **Some things are never public for an episode.** Which ones is to be decided with this capability.
 
 ## 9. What changes for whom, on the day it is turned on
 

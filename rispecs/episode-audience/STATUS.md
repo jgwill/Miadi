@@ -1,6 +1,6 @@
 # STATUS
 
-**2026-12-23.** Proposed. Nothing is built, and no rule of access, route or page has changed. Issue: jgwill/Miadi#1367.
+**2026-12-23.** Proposed. Nothing of the table is built. One rule was asked for on its own and is built apart from this specification: a visitor no longer gets what a companion and a person say to each other (`lib/private-exchange.ts`, jgwill/Miadi#1367). Issue: jgwill/Miadi#1367.
 
 ## What waits
 

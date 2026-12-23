@@ -1,6 +1,6 @@
 # Who sees which part of an episode
 
-**Proposed on 2026-12-23. Nothing here is built, and no rule of access has changed.**
+**Proposed on 2026-12-23. The table is not built.** One rule was asked for on its own and is built apart from it: a visitor no longer gets what a companion and a person say to each other (jgwill/Miadi#1367).
 
 A Chronicle episode is one folder and one record. Three people read it differently: a visitor, a person with an account, and a person seated in one of its circles. These files say what each of them sees, where that rule lives, and how a person asks to read more or to take part.
 
