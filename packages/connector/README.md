@@ -24,7 +24,7 @@ Call `get_capabilities` first. It names the signed-in person, their Miadi API ti
 |---|---|
 | reads | `get_capabilities` `get_context` `list_circles` `get_circle` `list_episode_circles` `list_circle_ceremonies` `get_ceremony` `read_ceremony` `list_sessions` `search_sessions` `get_session` `get_evidence` `list_episode_comments` `read_episode_file` `get_evaluations` `get_narrative_beats` `review_lookup` `review_versions` `review_transcript_status` `get_screenwalk` `list_screenwalks` `handoff_status` `list_records` `get_run_result` `mission_status` `provider_capabilities` `mission_model_preflight` `search` `fetch` `list_research_artifacts` `read_research_artifact` |
 | contributions | `ensure_review_transcript` `append_observation` `comment_on_episode` `contribute_to_ceremony` `open_inquiry` `link_records` `propose_narrative_beat` `record_evaluation` `register_source_intent` `record_handoff` `update_handoff` `prepare_calendar_event` `save_research` `share_research_artifact` `withdraw_research_share` |
-| requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_session_steer` `revoke_session_steering` `request_review_operation` `request_screenwalk_review` `request_deep_diver` `link_review_to_episode` `request_inquiry_episode` |
+| requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_session_steer` `revoke_session_steering` `request_review_operation` `request_screenwalk_review` `request_deep_diver` `link_review_to_episode` `request_episode_mint` `request_episode_lineage` `request_inquiry_episode` |
 | decisions in the conversation | `show_decisions` (cards), `decide_request` (called by the card only) |
 
 - **Reads** need Miadi's read tier and stay within it. A person Miadi gives no API tier reaches only `get_capabilities`. Sessions need the write tier, because a session's name and pane are operator data. For the same reason, below the write tier a record someone else made shows no session, working folder or seat, and no long bodies.
@@ -286,7 +286,7 @@ Miadi's `/reviews` and `/reviews/<id>` use this package's own rules, so a person
 - `@miadi/connector/reviews`: `ReviewClient` (a review's public document, the list, the search and a review's state, with the service token kept on the server), the transcript-state rule, and which records name a review.
 - `@miadi/connector/record-view`: what a record shows a reader below the write tier.
 
-Asking from a review's page calls `request_review_operation`, `request_deep_diver`, `link_review_to_episode` or `ensure_review_transcript` on `/mcp`, server to server, with the person's own token as Bearer.
+Asking from a review's page calls `request_review_operation`, `request_deep_diver`, `link_review_to_episode` `request_episode_mint` `request_episode_lineage` or `ensure_review_transcript` on `/mcp`, server to server, with the person's own token as Bearer.
 
 ## Run it
 

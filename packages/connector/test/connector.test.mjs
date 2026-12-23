@@ -415,7 +415,7 @@ async function fakeFetch(url, init = {}) {
     }
     const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
     if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
-    if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
+    if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/(inquiry|lineage))?$/.test(u.pathname)) {
       const body = JSON.parse(init.body);
       miadiCalls[miadiCalls.length - 1].body = body;
       // The real mint door refuses an episode with no reference (packages/inquiry-weave mint.ts, identity_required).
@@ -678,9 +678,11 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "record_intention",
     "read_intention",
     "revise_intention",
+    "request_episode_mint",
+    "request_episode_lineage",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 68);
+  assert.equal(names.length, 70);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -1479,6 +1481,31 @@ test("an inquiry is woven into an episode, or starts one, only once a write-tier
   const door = miadiCalls.filter((c) => c.method === "POST").at(-1);
   assert.equal(door.path, "/api/chronicle/episodes/560/inquiry");
   assert.equal(door.body.artefact, name);
+});
+
+test("a new episode and a relation between two run through Miadi's episode doors only once approved (jgwill/Miadi#1267)", async () => {
+  const approve = (r) => fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  const posts = () => miadiCalls.filter((c) => c.method === "POST");
+  const mint = await call(ADMIN, "request_episode_mint", { title: "A client asks", goal: "An episode a client seat asked for exists.", references: ["jgwill/Miadi#1267"] });
+  assert.equal(mint.data.approval_state, "awaiting_approval");
+  const before = posts().length;
+  const same = await call(ADMIN, "request_episode_lineage", { from: "594", to: "miadi-chronicle://594", relation: "x" });
+  assert.equal(same.data.error, "invalid_input");
+  const outside = await call(ADMIN, "request_episode_lineage", { from: "../people", to: "594", relation: "x" });
+  assert.equal(outside.data.error, "invalid_path");
+  const lineage = await call(ADMIN, "request_episode_lineage", { from: "miadi-chronicle://587", to: "594", relation: "Both decide what an agent's seat holds." });
+  assert.deepEqual(lineage.data.refs, ["miadi-chronicle://587", "miadi-chronicle://594"]);
+  assert.equal(posts().length, before, "nothing runs before approval");
+
+  await approve(mint);
+  assert.equal(posts().at(-1).path, "/api/chronicle/episodes");
+  assert.deepEqual(posts().at(-1).body, { title: "A client asks", goal: "An episode a client seat asked for exists.", references: ["https://github.com/jgwill/Miadi/issues/1267"] });
+  await approve(lineage);
+  assert.equal(posts().at(-1).path, "/api/chronicle/episodes/587/lineage");
+  assert.equal(posts().at(-1).auth, `Bearer ${ADMIN}`);
+  assert.deepEqual(posts().at(-1).body, { field: "relates_to", to: "594", relation: "Both decide what an agent's seat holds.", reverse: true });
+  const done = (await call(ADMIN, "list_records", { kind: "episode_request" })).data.records.map((r) => r.completion_receipt.outcome);
+  assert.deepEqual(done.sort(), ["minted", "related"]);
 });
 
 test("an approved request whose run failed is run again by a write-tier person, and only then", async () => {

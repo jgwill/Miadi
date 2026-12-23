@@ -4493,6 +4493,72 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     }),
   );
 
+  // ── an episode, asked for from a seat with no host (jgwill/Miadi#1267) ─
+
+  server.registerTool(
+    "request_episode_mint",
+    {
+      title: "Request a new Chronicle episode",
+      description:
+        "Ask that a new Chronicle episode be started, through Miadi's episode door, which writes its folder, its manifest and its card on the wheel. Look first for an episode that already holds this work: a next step of it is a chapter there, asked for with propose_work. To start one from a folder on the inquiry shelf, use request_inquiry_episode. Waits for a person's approval, and runs once as them.",
+      inputSchema: {
+        title: z.string().trim().min(1).max(200),
+        goal: z.string().trim().min(1).max(2000).describe("What will exist when the episode is done, in one or two sentences."),
+        references: z.array(z.string().trim().min(1).max(500)).min(1).max(20).describe("What the episode starts from: owner/repo#n, a URL, or a Miadi address. The first owner/repo#n becomes its source issue."),
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const r = append("episode_request", person, auth, {
+        circle: "continuity",
+        refs: a.references,
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `mint:${a.title}`,
+        approval_state: "awaiting_approval",
+        body: { operation: "mint", title: a.title, goal: a.goal },
+      });
+      return { ...r, approval_url: approvalUrl(r.id) };
+    }),
+  );
+
+  server.registerTool(
+    "request_episode_lineage",
+    {
+      title: "Request that two episodes be related",
+      description:
+        "Ask that one Chronicle episode be related to another, with the sentence that says why, through Miadi's episode door, which writes both the manifest and the wheel. The sentence is read from either episode, so it must be true from both. Waits for a person's approval, and runs once as them. link_records relates records in the connector's own ledger, not episodes.",
+      inputSchema: {
+        from: z.string().min(1).describe("The episode whose manifest receives the relation: miadi-chronicle://<n>, a number or a folder."),
+        to: z.string().min(1).describe("The other episode, written the same ways."),
+        relation: z.string().trim().min(1).max(1000).describe("The sentence saying why they are related."),
+        kind: z.enum(["relates_to", "continues_from"]).default("relates_to").describe("continues_from when `from` carries on what `to` began."),
+        both_ways: z.boolean().default(true).describe("Write the relation in the other episode's manifest too."),
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const [from, to] = [a.from, a.to].map((e) => decodeURIComponent(checkedEpisodeRef(e)));
+      if (from === to) throw new ToolRefusal("invalid_input", "Name two different episodes.");
+      const r = append("episode_request", person, auth, {
+        circle: "continuity",
+        refs: [`miadi-chronicle://${from}`, `miadi-chronicle://${to}`],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `lineage:${from}:${a.kind}:${to}`,
+        approval_state: "awaiting_approval",
+        body: { operation: "lineage", episode: from, to, field: a.kind, relation: a.relation, both_ways: a.both_ways },
+      });
+      return { ...r, approval_url: approvalUrl(r.id) };
+    }),
+  );
+
   // ── decisions inside the conversation ─────────────────────────────────
 
   const titleOf = (r: ConnectorRecord): string => {
@@ -4843,6 +4909,8 @@ export const TOOL_STATUS: Record<string, string> = {
   share_research_artifact: "live, contribute, no API tier needed (the owner shares a shelf report with talking circles and people through Miadi's share door; per-target state, commit and read-back; an episode is not an audience, held on jgwill/Miadi#1237)",
   withdraw_research_share: "live, contribute, no API tier needed (the owner ends a share; it stays in the folder's record, withdrawn)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
+  request_episode_mint: "live, contribute, needs_approval (a new episode through Miadi's episode door, run once as the approver)",
+  request_episode_lineage: "live, contribute, needs_approval (relates two episodes, with the sentence saying why, in the manifest and on the wheel)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
 };

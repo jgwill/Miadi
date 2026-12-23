@@ -620,6 +620,18 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
         throw e;
       }
     }
+    case "episode_request": {
+      const [path, payload, outcome] =
+        b.operation === "mint"
+          ? ["/api/chronicle/episodes", { title: b.title, goal: b.goal, references: episodeReferences(record) }, "minted"]
+          : [`/api/chronicle/episodes/${encodeURIComponent(b.episode)}/lineage`, { field: b.field, to: b.to, relation: b.relation, reverse: b.both_ways === true }, "related"];
+      try {
+        return { outcome, response: await deps.miadi.request(approver.token, "POST", path as string, payload, 120_000) };
+      } catch (e) {
+        if (e instanceof MiadiError) return { outcome: "failed", status: e.status, response: e.body };
+        throw e;
+      }
+    }
     case "work_proposal":
       // Approving a proposal starts its work: a factory brief written from the proposal and the approver's instructions.
       return queueBrief();
@@ -1297,6 +1309,10 @@ export function consequenceOf(
       return `Approving has episode ${b.episode ?? "?"} hold the review through the episode door.`;
     case "inquiry_episode_request":
       return b.new_episode ? "Approving mints a new episode with the inquiry woven in." : `Approving weaves the inquiry into episode ${b.episode ?? "?"}.`;
+    case "episode_request":
+      return b.operation === "mint"
+        ? `Approving starts a new episode, "${b.title}".`
+        : `Approving relates episode ${b.episode} to episode ${b.to}${b.both_ways ? ", in both manifests" : ""}, with the sentence above.`;
     case "session_completion_proposal":
       return completionEffect(r, `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`);
     case "session_steer_request":
@@ -2211,6 +2227,7 @@ export const KIND_LABELS: Record<string, string> = {
   deep_diver_request: "Deep Diver",
   review_episode_link_request: "Review into an episode",
   inquiry_episode_request: "Inquiry into an episode",
+  episode_request: "Episode",
   session_completion_proposal: "Session ending",
   session_steer_request: "Session steer",
 };
