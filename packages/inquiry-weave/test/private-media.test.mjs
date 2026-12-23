@@ -50,11 +50,13 @@ test("a folder whose name holds the word captures is one, and a file named as a 
   ]
   await symlink(join(g.base, "disk/261223142539.m4a"), join(g.chronicleRoot, EP, "voice.m4a"))
   for (const bytes of kept) assert.equal((await g.ask(bytes))?.code, "private", String(bytes))
+  const dated = await g.keep(`chronicle/${EP}/2026-10-12-captures/a.m4a`, "a take in a folder named by its day")
+  assert.equal((await g.ask(dated))?.code, "private")
   for (const name of ["captures-261012/phone.m4a", "x/04-captures/a.m4a"]) assert.equal((await g.ask(Buffer.from("cut"), { names: [name] }))?.code, "private", name)
 
   const film = await g.keep("chronicle/2026-12-21-episode-701-the-captures-of-june/film/final.mp4", "a finished film")
   assert.equal(await g.ask(film, { names: ["2026-12-21-episode-701-the-captures-of-june/film/final.mp4"] }), null, "an episode's own folder is not one")
-  for (const name of ["Screen captures of a finished film", "recaptures/final.mp4", "capture-lineage/final.mp4"]) assert.equal(await g.ask(film, { names: [name] }), null, name)
+  for (const name of ["Screen captures of a finished film", "Ava / captures de mai / fin", "recaptures/final.mp4", "capture-lineage/final.mp4"]) assert.equal(await g.ask(film, { names: [name] }), null, name)
 })
 
 test("questions that come together share a reading, and one that comes during a reading sees what was there when it came", async (t) => {

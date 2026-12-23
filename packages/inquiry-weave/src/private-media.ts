@@ -51,11 +51,11 @@ const PASSED_OVER = new Set([".git", "node_modules"])
 const TAKE_NAME = /^(?:take[-_ ]?)?\d{12}(?:[-_.][^/]*)?$/i
 
 const segments = (path: string) => path.split(/[\\/]+/).map((p) => p.trim())
-/** A folder whose name holds the word: 04-captures, captures-261012. An episode's own folder, named by its date, is not one. */
-const HOLDS_CAPTURES = /^(?!\d{4}-\d\d-\d\d-)(?:.*[^a-z])?captures(?![a-z])/i
+/** A folder whose name holds the word: 04-captures, captures-261012. An episode's own folder is not one. */
+const HOLDS_CAPTURES = /^(?!\d{4}-\d\d-\d\d-episode-)(?:.*[^a-z])?captures(?![a-z])/i
 const isPrivateFolder = (name: string) => PRIVATE_FOLDERS.has(name.trim().toLowerCase()) || HOLDS_CAPTURES.test(name.trim())
-/** The last part of a path may be a title, where the word captures says nothing. */
-const isUnderPrivate = (parts: readonly string[]) => parts.slice(0, -1).some(isPrivateFolder) || PRIVATE_FOLDERS.has(parts[parts.length - 1]!.toLowerCase())
+/** A name may be a title: there the word captures says nothing, in its last part or among other words. */
+const isUnderPrivate = (parts: readonly string[]) => parts.slice(0, -1).some((p) => PRIVATE_FOLDERS.has(p.toLowerCase()) || (!/\s/.test(p) && HOLDS_CAPTURES.test(p))) || PRIVATE_FOLDERS.has(parts[parts.length - 1]!.toLowerCase())
 
 /** Where this host keeps private recordings: MIADI_CHRONICLE_ROOT, and MIADI_PRIVATE_MEDIA_DIRS (paths separated by a colon). */
 export function privateMediaPlaces(env: Readonly<Record<string, string | undefined>> = process.env): PrivateMediaPlaces {
