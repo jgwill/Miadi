@@ -52,6 +52,7 @@ import { reviewToken } from "@miadi/connector/reviews"
 import { reviewServiceBase } from "@/app/chronicle/lib/artefactRef"
 import { readLedger } from "@/lib/research"
 import { findRegistration, isRegistrant, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
+import { portalActor } from "@/lib/screenwalk-portal"
 import { ownTranscriptFacts, relatedReviews, reviewTranscriptOf, type DigestCheck, type ReviewTranscript } from "@/lib/screenwalk-transcript"
 import {
   BLUE_STEPS,
@@ -1017,7 +1018,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         )}
       </section>
 
-      <FollowUpsSection found={found} mayAct={rights.person && (rights.steward || rights.reviewer || registrant)} actor={identity.person.name} capacity={followUpCapacity} promoteCapacity={promoteCapacity} />
+      <FollowUpsSection found={found} mayAct={rights.person && (rights.steward || rights.reviewer || registrant)} actor={identity.person.name} capacity={followUpCapacity} promoteCapacity={promoteCapacity} agent={portalActor(identity).kind === "agent"} />
 
       <section style={SECTION} aria-label="The Blue responsibility">
         <SectionTitle icon={<ListTodo aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>The six steps of the Blue responsibility</SectionTitle>

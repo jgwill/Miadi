@@ -1,0 +1,319 @@
+{
+  "settings": {
+    "namespace": "miadi.factory",
+    "name": "FollowUpTakeUp",
+    "version": "0.1.0",
+    "description": "What happens to a follow-up of a screenwalk: an agent takes it now, a person comes first, it is already done, another record carries it, or it is not a task.",
+    "notes": "Drawn on 2026-12-22 in Episode 587 (miadi-chronicle://587) on Guillaume's take 261222225745: the obvious follow-ups of a screenwalk are recognized and done by an agent without a person's yes. Written to smcraft rispec 85. The bars are starting lines and no ruling has moved them. already_done is a lead, never a proof: the agent opens the record before it closes anything."
+  },
+  "binding": {
+    "model": "jev-1.14.0",
+    "credentials": "JEV_AI_API_KEY"
+  },
+  "inputs": [
+    {
+      "name": "followup",
+      "description": "The follow-up's label, its kind (follow-up or unfinished business), and who the walk names for it."
+    },
+    {
+      "name": "walk",
+      "description": "The walk's title, its date, and what it is about."
+    },
+    {
+      "name": "records",
+      "description": "Issues of the factory's repositories and follow-ups of other walks whose words are nearest, each with its state."
+    },
+    {
+      "name": "standing",
+      "description": "What an agent may do alone tonight, and what always waits for a person."
+    }
+  ],
+  "knowledge": [
+    {
+      "name": "TheAsk",
+      "kind": "source",
+      "ref": "miadi-chronicle://587/captures/261222225745/transcription_261222225745_EN.txt",
+      "description": "Guillaume's request for this model."
+    },
+    {
+      "name": "SunwiseLaw",
+      "kind": "authority",
+      "ref": "/etc/claude-code/CLAUDE.md, Sunwise Law",
+      "description": "What reaches outside or cannot be undone needs the person's word for that act."
+    },
+    {
+      "name": "TrivialFinish",
+      "kind": "authority",
+      "ref": "/etc/claude-code/CLAUDE.md, Infer the Trivial Non-Destructive Finish",
+      "description": "Reversible, surprises nobody, obviously implied: the agent does it."
+    },
+    {
+      "name": "FollowUpDoor",
+      "kind": "source",
+      "ref": "rise://jgwill/Miadi/app/api/screenwalks/registrations/[id]/followups",
+      "description": "The acts a follow-up takes: confirm, claim, start, evidence, contribute, verify, done, decline, supersede."
+    },
+    {
+      "name": "PersonsWord",
+      "kind": "authority",
+      "description": "The person's ruling on what became of a follow-up, written beside the decision it answers."
+    }
+  ],
+  "groups": [
+    {
+      "name": "reading",
+      "questions": [
+        "is_task",
+        "already_done",
+        "carried_elsewhere",
+        "person_only",
+        "reaches_outside",
+        "clear_result",
+        "agent_can"
+      ],
+      "description": "One request per follow-up. The seven questions see the same four inputs, and each is answered without the others."
+    }
+  ],
+  "bars": [
+    {
+      "name": "yes_at",
+      "value": 0.7,
+      "calibrated_from": 0,
+      "description": "A noul at or above it counts as yes. A starting line until twenty rulings exist."
+    },
+    {
+      "name": "no_at",
+      "value": 0.3,
+      "calibrated_from": 0,
+      "description": "A noul at or below it counts as no."
+    }
+  ],
+  "decisions": [
+    {
+      "name": "is_task",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Does `followup` name something to do, with a result that would exist afterwards?",
+        "criteria": {
+          "true": "It names an act with a result.",
+          "false": "It is a theme, an open question, a feeling, an observation or a state of things."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ]
+    },
+    {
+      "name": "already_done",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Do `records` show that the result `followup` asks for already exists, for example a closed issue with the same result?",
+        "criteria": {
+          "true": "A record shows the same result finished.",
+          "false": "No record shows it finished, or the nearest records are about something else."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ],
+      "knowledge": [
+        "FollowUpDoor"
+      ]
+    },
+    {
+      "name": "carried_elsewhere",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Do `records` hold an open issue, or a later follow-up, that asks for the same result as `followup`?",
+        "criteria": {
+          "true": "An open record asks for the same result.",
+          "false": "No open record asks for the same result."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ]
+    },
+    {
+      "name": "person_only",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Does `followup` need something only a person can give: their own listening, voice, body, feeling, taste, consent, a choice between directions, a meeting, or a sign-in?",
+        "criteria": {
+          "true": "A person has to give something of their own.",
+          "false": "Nothing in it needs a person."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ]
+    },
+    {
+      "name": "reaches_outside",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Would doing `followup` send something to a person, publish outside the factory, spend money, delete, or change who may read something?",
+        "criteria": {
+          "true": "It reaches a person or the public, costs money, deletes, or changes access.",
+          "false": "It stays inside the factory's own work and can be undone."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ],
+      "authority": [
+        "SunwiseLaw"
+      ]
+    },
+    {
+      "name": "clear_result",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "Reading only `followup` and `walk`, is it clear what would exist when it is done, so an agent would know when to stop?",
+        "criteria": {
+          "true": "The finished result can be named from these words.",
+          "false": "The words leave open what the result is."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ]
+    },
+    {
+      "name": "agent_can",
+      "logic": {
+        "kind": "question",
+        "type": "noul",
+        "instructions": "According to `standing`, can an agent of the factory do `followup` with its files, repositories, doors and commands?",
+        "criteria": {
+          "true": "An agent has what it needs.",
+          "false": "It needs a tool, a device, a file or an account the agent does not have."
+        }
+      },
+      "requires": [
+        "followup",
+        "walk",
+        "records",
+        "standing"
+      ]
+    },
+    {
+      "name": "take_up",
+      "logic": {
+        "kind": "table",
+        "hit": "first",
+        "rules": [
+          {
+            "when": "it is not a task",
+            "if": "is_task.yes <= no_at",
+            "then": "not_a_task"
+          },
+          {
+            "when": "a record shows it finished",
+            "if": "already_done.yes >= yes_at",
+            "then": "done_already"
+          },
+          {
+            "when": "it needs a person, or reaches outside",
+            "if": "person_only.yes >= yes_at or reaches_outside.yes >= yes_at",
+            "then": "person_first"
+          },
+          {
+            "when": "an open record asks for the same result",
+            "if": "carried_elsewhere.yes >= yes_at",
+            "then": "carried_elsewhere"
+          },
+          {
+            "when": "the result is clear, an agent can do it, and nothing in it leans toward a person or the outside",
+            "if": "clear_result.yes >= yes_at and agent_can.yes >= yes_at and person_only.yes < 0.5 and reaches_outside.yes < 0.5",
+            "then": "agent_now"
+          },
+          {
+            "when": "otherwise",
+            "if": "otherwise",
+            "then": "person_first"
+          }
+        ],
+        "failure": {
+          "then": "person_first",
+          "description": "Without an answer, nothing is taken up and a person reads it."
+        }
+      },
+      "requires": [
+        "is_task",
+        "already_done",
+        "carried_elsewhere",
+        "person_only",
+        "reaches_outside",
+        "clear_result",
+        "agent_can"
+      ],
+      "knowledge": [
+        "FollowUpDoor"
+      ],
+      "authority": [
+        "SunwiseLaw",
+        "TrivialFinish"
+      ],
+      "outcomes": [
+        "agent_now",
+        "person_first",
+        "done_already",
+        "carried_elsewhere",
+        "not_a_task"
+      ]
+    },
+    {
+      "name": "ruling",
+      "logic": {
+        "kind": "person",
+        "who": "the person, by their word on the follow-up",
+        "description": "Written beside the decision it answers. The latest one is in force."
+      },
+      "requires": [
+        "take_up"
+      ],
+      "authority": [
+        "PersonsWord"
+      ],
+      "outcomes": [
+        "agent_now",
+        "person_first",
+        "done_already",
+        "carried_elsewhere",
+        "not_a_task"
+      ]
+    }
+  ],
+  "rulings": {
+    "ledger": "~/.miadi/decisions/follow-up-take-up.jsonl",
+    "snapshot": "follow-up-take-up.ledger-261222.jsonl",
+    "key": "decision_id",
+    "bar_after": 20,
+    "decision": "ruling"
+  }
+}

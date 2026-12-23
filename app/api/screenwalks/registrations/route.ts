@@ -21,12 +21,15 @@
 // Its follow-ups are born with it, in the same commit: every segment of its follow-up and unfinished lists as a
 // candidate, which a person promotes from the walk's page. An amendment that adds such segments bears them the same
 // way (Guillaume's hybrid of 2026-12-21, jgwill/Miadi#1323). A walk registered before is left as it is.
+// Once the answer is sent, the take-up model reads each one born and its answer is kept beside it (Guillaume's take of
+// 2026-12-22). The registration never waits for it: `notes` and `followups.take_up` say whether it was asked.
 // Seeing and registering take `screenwalk_steward` (the writer token holds it, naming the agent in `agent`);
 // seeing also comes with `screenwalk_review` or a facilitator's seat in a circle of the episode. jgwill/Miadi#1016.
 import path from "node:path"
 import { noStore } from "@/app/explorer/lib/access"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { identityOf, type Identity } from "@/lib/identity"
+import { scheduleTakeUp, takeUpNotes } from "@/lib/follow-up-take-up"
 import { bringFollowUps, broughtWords } from "@/lib/screenwalk-portal"
 import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
@@ -149,7 +152,8 @@ export async function POST(request: Request) {
     const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${record.screenwalk}: registered through the entry door by ${by.name}${record.test ? " (a test record)" : ""}`)
     // The registration is finished: its review of type screenwalk is published once this answer is sent (jgwill/Miadi#1182).
     schedulePublish(record, `registered through the entry door by ${by.name}`)
-    return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes: [...notes, ...broughtWords(brought)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: record }, 201)
+    const asked = scheduleTakeUp({ file, record }, brought.born)
+    return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes: [...notes, ...broughtWords(brought), ...takeUpNotes(asked)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}), ...(asked ? { take_up: asked } : {}) }, ...where, landing, registration: record }, 201)
   } catch (error) {
     return registrationErrorResponse(error)
   }
@@ -217,7 +221,8 @@ async function amendThroughTheDoor(
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name}, revision ${next.revision} (${parts.join(", ")})`)
     schedulePublish(next, `amended through the entry door by ${by.name}, revision ${next.revision}`)
-    return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes: [...notes, ...broughtWords(brought)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: next })
+    const asked = scheduleTakeUp({ file, record: next }, brought.born)
+    return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes: [...notes, ...broughtWords(brought), ...takeUpNotes(asked)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}), ...(asked ? { take_up: asked } : {}) }, ...where, landing, registration: next })
   } catch (error) {
     if (error instanceof RegistrationError) {
       const status = error.code === "conflict" || error.code === "not_open" ? 409 : 400
@@ -233,7 +238,7 @@ function entryDoor(request: Request) {
   return {
     door: "the screenwalk registry's entry door",
     operations: {
-      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, mode: create, id, reference, revision, status, episode, notes, followups, page_url, brief_url, record_url, landing, registration }. followups.born names the follow-ups born with the registration: every segment of the follow-up and unfinished lists, as a candidate a person promotes from the walk's page" },
+      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, mode: create, id, reference, revision, status, episode, notes, followups, page_url, brief_url, record_url, landing, registration }. followups.born names the follow-ups born with the registration: every segment of the follow-up and unfinished lists, as a candidate promoted from the walk's page. followups.take_up says whether the take-up model was asked about them: its answers follow within a minute, at <record_url>/followups" },
       amend_by_entry: {
         method: "POST",
         url: base,
