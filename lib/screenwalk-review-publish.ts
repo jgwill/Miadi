@@ -10,7 +10,7 @@
  * write is landed), and on request (`POST /api/screenwalks/registrations/<id>/review`). A test record is never
  * published. `MIADI_SCREENWALK_REVIEW_PUBLISH`: `auto` (the default) publishes after each write, `manual` only on
  * request, `off` never. `MIADI_SCREENWALK_REVIEW_VISIBILITY`: the visibility a walk's review takes when its
- * registration records none, `link` (the default: opened by its UUID URL, listed nowhere public) or `private`.
+ * registration records none, `link` (the default: opened by its UUID URL and on the service's list, D11) or `private`.
  *
  * Never throws to its caller: a review service that does not answer, or does not have the typed door yet, is
  * recorded in the ledger and the walk is published again at its next write or by the publish act.

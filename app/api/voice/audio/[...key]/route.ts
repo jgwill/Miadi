@@ -5,14 +5,15 @@ import { getAudioStore, assertSafeKey, getLedger } from "@miadi/voice";
 import { episodeOf } from "@miadi/voice-client";
 import { requireApiAccess } from "@/lib/api-access";
 import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
+import { readingVoices } from "@/lib/private-exchange";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
  * True when a message bound to an episode this caller may enter carries this
- * audio: a public episode's room plays it to anyone, a community episode's to
- * people signed in, as the room itself does (#712).
+ * audio. People signed in hear every episode's voices. A visitor hears, in a
+ * public episode, the ones that read a text of it (#712, #1367).
  */
 async function belongsToAnEpisodeFor(key: string, signedIn: boolean): Promise<boolean> {
   const { messages } = await getLedger().read();
@@ -20,7 +21,8 @@ async function belongsToAnEpisodeFor(key: string, signedIn: boolean): Promise<bo
   return messages.some((m) => {
     if (m.audio_file !== key) return false;
     const episode = episodeOf(m).episode;
-    return episode !== null && !hidden.has(episode);
+    if (episode === null || hidden.has(episode)) return false;
+    return signedIn || readingVoices(episode).has(m.id);
   });
 }
 

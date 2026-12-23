@@ -1,5 +1,6 @@
 import { writingHostRedirects, writingHostRewrites } from './lib/writing-host.mjs'
 import { explorerHostRewrites } from './lib/explorer-host.mjs'
+import { chapterRewrites } from './lib/chapter-address.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -61,8 +62,9 @@ const nextConfig = {
     ]
   },
   async rewrites() {
-    // Nothing unless MIADI_WRITING_HOST or MIADI_EXPLORER_HOST names a host (Episode 567, S1; jgwill/Miadi#966).
-    return { beforeFiles: [...writingHostRewrites(), ...explorerHostRewrites()], afterFiles: [], fallback: [] }
+    // The host rewrites are nothing unless MIADI_WRITING_HOST or MIADI_EXPLORER_HOST names a host (Episode 567, S1; jgwill/Miadi#966).
+    // A chapter's address is served by its episode's room (jgwill/Miadi#1347).
+    return { beforeFiles: [...writingHostRewrites(), ...explorerHostRewrites()], afterFiles: chapterRewrites(), fallback: [] }
   },
   transpilePackages: [
     '@miadi/inquiry-weave',

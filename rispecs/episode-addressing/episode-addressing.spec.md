@@ -174,10 +174,25 @@ ep<NNN>[.<II>][/<segment>]
 
 The same address as a Miadi URI is `miadi-chronicle://62/chapter-03`
 (`../miadi-chronicle-dsl/SPEC.md` §15), and on the web `/chronicle/62/chapter-03`.
+Both also take the number alone, `miadi-chronicle://62/3` and `/chronicle/62/3`.
+
+A passage is a heading of the chapter, after `#`:
+
+| Address | Opens |
+|---|---|
+| `miadi-chronicle://598/2` | chapter 2 of Episode 598 |
+| `miadi-chronicle://598/chapter-02#what-each-reader-sees` | that chapter, on that heading |
+| `/chronicle/598/chapter-02#what-each-reader-sees` | the same, in a browser |
+| `miadi-chronicle://587/8` | the first of the two chapters 8, with the other named beside it |
+
+The heading is written in lower case with hyphens, as the page makes it. Renaming a
+heading breaks the address of its passage: the chapter then opens at its start and
+says that it has no such heading. The number of a chapter does not change.
 
 `/` separates the containing episode from its movement, matching the fact that a
-segment *is* a file stem inside that folder. `#` is deliberately **not** used —
-it collides with `owner/repo#number` issue references.
+segment *is* a file stem inside that folder. `#` is deliberately **not** used
+between the two, because it collides with `owner/repo#number` issue references.
+After a chapter it names a heading, as in any web address.
 
 ### Rendering on each surface
 

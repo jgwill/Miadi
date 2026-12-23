@@ -45,7 +45,7 @@ export function vesselOptions() {
 }
 
 // The room rule lives in lib/chronicle-room.ts, shared with /v (jgwill/Miadi#712).
-export { isOutsideTheRoom } from "@/lib/chronicle-room";
+export { isExchangeFile, isOutsideTheRoom } from "@/lib/chronicle-room";
 
 /**
  * A folder name, a number, or `epNNN` → the episode's folder name.

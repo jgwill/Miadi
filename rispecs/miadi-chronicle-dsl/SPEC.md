@@ -8,6 +8,7 @@
 > v1.7 (2026-11-01): capabilities, §13 (Episode 568, the scheme decided by William)
 > v1.8 (2026-11-07): tmux sessions, §14 (jgwill/Miadi#968)
 > v1.9 (2026-12-22): a chapter, an interlude or a part of an episode, §15 (jgwill/Miadi#1347)
+> v1.10 (2026-12-23): a chapter by its number alone, and a heading inside a chapter, §15 (jgwill/Miadi#1347)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -69,6 +70,10 @@ episode; every preceding segment is a *context waypoint* (lineage, echo,
 framing). `miadi-chronicle://092/126` = "episode 126, arrived at through
 episode 092." Resolvers MUST resolve the target and SHOULD resolve waypoints;
 an unresolvable waypoint does not fail the target.
+
+A last segment of one or two digits is no journey: it is a chapter of the episode
+before it (`598/2`, §15). An episode reached through another is written with its
+three digits, as on disk: `092/005`.
 
 **Ambiguity rule.** The catalog genuinely holds duplicate numbers (two
 `episode-011`, two `episode-016` folders). When a segment matches more than
@@ -762,8 +767,9 @@ is, and when work is one, is in `../episode-addressing/episode-addressing.spec.m
 ### 15.1 Form
 
 ```text
-miadi-chronicle:<episode-path>/<segment>
+miadi-chronicle:<episode-path>/<segment>[#<heading>]
 segment = ("chapter" / "interlude" / "part") "-" 1*4DIGIT [ "-" words ]
+        / 1*2DIGIT                       ; a chapter, by its number alone
 ```
 
 - The segment is the last of two or more path segments. A lone `chapter-03` names
@@ -771,13 +777,20 @@ segment = ("chapter" / "interlude" / "part") "-" 1*4DIGIT [ "-" words ]
 - `chapter-3` and `chapter-03` are one address. When two segments of an episode
   carry the number, the whole stem names one of them:
   `587/chapter-08-simple-take-iris`.
+- `598/2` is `598/chapter-02`, and that is its canonical form. The number follows an
+  episode's number or its folder name: `57/captures/2` stays a path. Three digits stay
+  an episode, because published pages write `092/126` (§1).
+- The fragment is a heading of the chapter: its words in lower case, joined by
+  hyphens, as the page makes them (`598/chapter-02#what-each-reader-sees`). A heading
+  of the narration or of the revision notes keeps that word first:
+  `#narration-the-river`.
 - A name with a dot is a file, as everywhere (§7): `596/chapter-03-asgo-script.md`
   opens that file.
 - A name after `foundations/`, `prototypes/`, `compaction/` or `diagrams/` keeps
   the meaning those sections give it.
 
-The parser answers `episodeSegment: "chapter-03"`, and `episodeSegments` without
-it. It is not an artifact: `artifact` stays null, and no wheel node stands for it.
+The parser answers `episodeSegment: "chapter-03"`, also for `596/3`, and
+`episodeSegments` without it. It is not an artifact: `artifact` stays null, and no wheel node stands for it.
 
 ### 15.2 Where it opens
 
@@ -787,8 +800,18 @@ resolver, the open door, a chip, the terminal. The fragment follows it.
 - The room opens its reading column on the segment and brings it into view. When
   the number names two, it opens the first and says which others there are. When it
   names none, the room opens and says so.
-- `/chronicle/596/chapter-03` is the same address typed in a browser. It redirects
-  to the room. Any other second name there is not a page.
+- `/chronicle/596/chapter-03` and `/chronicle/596/3` are the same address typed in a
+  browser. Each is served by the room (`lib/chapter-address.mjs`). A number goes to
+  the episode's folder, as `/chronicle/596` does, and keeps the chapter. Any other
+  second name there is not a page.
+- The browser's bar holds the address of the chapter being read. Choosing another one
+  changes it, and a refresh stays on it. The control beside the chapter's name hands
+  over its web address and its `miadi-chronicle://` one, both with the episode's number.
+- A fragment opens the room on that heading. When the chapter has no such heading, it
+  opens at its start and says so. The `#` beside a heading puts the passage's address
+  in the bar and copies it.
+- A path that names nothing in an episode opens nothing: the door says that the
+  episode is here and what it does not hold.
 - A resolver answers for the episode, and does not look inside its folder. An
   address whose chapter does not exist resolves, and the room says what is missing.
 - `inquiry-weave resolve` gives the chapter's text as `path` when the folder holds

@@ -9,15 +9,16 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
-import { currentIdentity, currentMayWrite, trustedTailnetReader } from "@/lib/session"
+import { readerReadsExchange, readingVoices } from "@/lib/private-exchange"
+import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { episodeNumberRoute } from "../lib/resolveRef"
 import { reviewToLink } from "../lib/linkReview"
-import { segmentForVisitor } from "../lib/segments"
+import { segmentForVisitor, segmentStem } from "../lib/segments"
 import { segmentFocus } from "../lib/segmentFocus"
-import { EPISODE_SEGMENT_PARAM } from "../lib/dsl"
+import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri } from "../lib/dsl"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -66,6 +67,8 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
   }
   add("revision", "revision", room.revisionMd)
   if (texts.length === 0) return {}
+  // A chapter that an address can name hands over the address of each of its headings (jgwill/Miadi#1347).
+  const addressed = room.segments.filter((s) => segmentStem(s, room.segments) !== null).map((s) => `${s.id}-`)
 
   const references = await prepareReferences(texts.map((t) => t.md), { episodePath: room.name, externalLinksInNewTab: true })
   const img = episodeImageComponent(room.name)
@@ -79,6 +82,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
         style={PROSE_VARS}
         urlTransform={references.urlTransform}
         components={{ a: references.a, img }}
+        copiesPassages={addressed.some((prefix) => t.idPrefix.startsWith(prefix))}
       >
         {references.transform(t.md)}
       </MarkdownDocument>,
@@ -152,7 +156,11 @@ export default async function EpisodeRoomPage({
       for (const [key, value] of Object.entries((await searchParams) ?? {})) {
         for (const one of [value].flat()) if (one !== undefined) query.append(key, one)
       }
-      redirect(query.size > 0 ? `${route}?${query}` : route)
+      // `/chronicle/598/2` goes to the folder's page on that chapter, which the bar then names.
+      const chapter = parseMiadiChronicleUri(`miadi-chronicle:${episode}/${query.get(EPISODE_SEGMENT_PARAM)}`)?.episodeSegment
+      if (chapter) query.delete(EPISODE_SEGMENT_PARAM)
+      const place = chapter ? `${route}/${chapter}` : route
+      redirect(query.size > 0 ? `${place}?${query}` : place)
     }
   }
   // A chronicle-board link names the question it is about, so the room opens
@@ -208,12 +216,15 @@ export default async function EpisodeRoomPage({
   const documents = await referencedDocuments(room, entry.title)
   const media = await readEpisodeMedia(episode)
   const admin = await currentMayWrite()
+  // What a companion and a person say to each other, on the page, by voice or on a drawing,
+  // is for people signed in, in a public episode too (jgwill/Miadi#1367).
+  const readsExchange = await readerReadsExchange()
   // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
   // The card carries the latest exchange; the conversation page carries the rest.
   const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
   const presence = readCompanionPresence(companionStateDir(), room.name)
   const companion =
-    thread.turns.length > 0 || admin
+    readsExchange && (thread.turns.length > 0 || admin)
       ? {
           thread: { ...thread, turns: thread.turns.slice(-2) },
           mayWrite: admin,
@@ -225,9 +236,11 @@ export default async function EpisodeRoomPage({
       : undefined
   // The episode's drawings, and where the loom's hub and canvas answer for a browser
   // (jgwill/smcraft Specs 83–84). Without a hub the board still draws and takes marks.
-  const drawings = readEpisodeDrawings(episode)
+  const allDrawings = readEpisodeDrawings(episode)
+  const drawings =
+    allDrawings && !readsExchange ? { ...allDrawings, drawings: allDrawings.drawings.map((d) => ({ ...d, marks: [] })) } : allDrawings
   // A visitor cannot reach the loom, and is not told where it or this host's folders are.
-  const mayReachLoom = (await currentIdentity()) !== null || (await trustedTailnetReader())
+  const mayReachLoom = readsExchange
   // A drawing's path, a mark's and a walk step's stay readable as `<episode>/diagrams/<file>`.
   const forThisReader = <T,>(value: T): T =>
     mayReachLoom || value === undefined ? value : (JSON.parse(JSON.stringify(value).split(`${chronicleRoot()}/`).join("")) as T)
@@ -235,7 +248,7 @@ export default async function EpisodeRoomPage({
   const root = admin && rootDir ? readRootCeremony(rootDir) : null
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
-  const replies = readCompanionReplies(companionRepliesDir(), episode)
+  const replies = readsExchange ? readCompanionReplies(companionRepliesDir(), episode) : []
   const walk = walkId ? replies.find((reply) => reply.id === walkId && reply.steps?.length) : undefined
   const visibleMarked = new Set(thread.turns.flatMap((turn) => turn.kind === "mark" ? turn.voiced : []))
   const markedWalks = replies.flatMap((reply) =>
@@ -275,7 +288,9 @@ export default async function EpisodeRoomPage({
 
   // The room is sent to the browser whole. Its companion voices name the operator's tmux
   // sessions and are shown through `companion` only.
-  const roomView = { ...room, companionVoices: [], ...(admin ? {} : { segments: room.segments.map(segmentForVisitor) }) }
+  const readings = readsExchange ? null : readingVoices(episode)
+  const audioTracks = readings ? room.audioTracks.filter((track) => track.corpus !== "ledger" || readings.has(track.id)) : room.audioTracks
+  const roomView = { ...room, audioTracks, companionVoices: [], ...(admin ? {} : { segments: room.segments.map(segmentForVisitor) }) }
   // An episode that keeps plot threads can be walked as squares (/chronicle/<episode>/squares).
   const threadsFile = resolveWithinRoot(episode, "threads.yaml")
   const hasThreads = !!threadsFile && fs.existsSync(threadsFile)

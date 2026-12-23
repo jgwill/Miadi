@@ -215,6 +215,17 @@ export async function GET(request: NextRequest) {
   if (!route) {
     const askToSignIn = await visitorFromWritingHost(request, uri, parsed.uri)
     if (askToSignIn) return askToSignIn
+    // The episode is here and what follows it names nothing: say which of the two is missing.
+    const [first, ...rest] = parsed.segments
+    const holder = first && rest.length > 0 ? openRouteFor(parseMiadiChronicleUri(`miadi-chronicle:${first}`)!, entries, () => false) : null
+    if (holder) {
+      return page(
+        404,
+        "Chronicle reference not found",
+        `${parsed.uri} opens nothing: Episode ${first} holds no “${rest.join("/")}” that you can open. A chapter is written ${first}/2 or ${first}/chapter-02.`,
+        { href: holder, label: `Open Episode ${first}` },
+      )
+    }
     return page(
       404,
       "Chronicle reference not found",

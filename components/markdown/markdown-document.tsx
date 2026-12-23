@@ -37,9 +37,23 @@ export interface MarkdownDocumentProps {
   style?: CSSProperties
   /** Element overrides, merged over the defaults. */
   components?: Components
+  /** The mark beside a heading copies the passage's address: the surface that sets this handles the press. */
+  copiesPassages?: boolean
   /** Which link targets survive; react-markdown's default strips unknown schemes. */
   urlTransform?: Options["urlTransform"]
 }
+
+/** lucide's `Copy`, as the tree a heading's mark is made of (rehype, not React). */
+const COPY_ICON = {
+  type: "element" as const,
+  tagName: "svg",
+  properties: { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", ariaHidden: "true" },
+  children: [
+    { type: "element" as const, tagName: "rect", properties: { width: 14, height: 14, x: 8, y: 8, rx: 2, ry: 2 }, children: [] },
+    { type: "element" as const, tagName: "path", properties: { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }, children: [] },
+  ],
+}
+const COPIES = "Copy the web address of this passage"
 
 const DEFAULT_COMPONENTS: Components = {
   // A wide table scrolls inside the column instead of widening the page.
@@ -64,6 +78,7 @@ export function MarkdownDocument({
   className,
   style,
   components,
+  copiesPassages = false,
   urlTransform,
 }: MarkdownDocumentProps) {
   const remarkPlugins: NonNullable<Options["remarkPlugins"]> = [remarkGfm, remarkFrontmatter]
@@ -81,8 +96,10 @@ export function MarkdownDocument({
             {
               behavior: "append",
               test: ["h2", "h3", "h4"],
-              properties: { className: ["md-anchor"], ariaLabel: "Link to this section" },
-              content: { type: "text", value: "#" },
+              properties: copiesPassages
+                ? { className: ["md-anchor", "md-passage", "miadi-press"], title: COPIES, ariaLabel: COPIES }
+                : { className: ["md-anchor"], ariaLabel: "Link to this section" },
+              content: copiesPassages ? COPY_ICON : { type: "text", value: "#" },
             },
           ],
         ]}
