@@ -23,6 +23,7 @@ import type { MiadiPerson } from "./people.js";
 import { registerStandingRoutes } from "./standing-page.js";
 import { registerTranscriptRoutes } from "./transcript-routes.js";
 import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps, page } from "./approve.js";
+import { intentionsStorePath, startIntentionsStore } from "./intentions-store.js";
 import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
@@ -181,6 +182,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
   reconcileInterrupted(approvalDeps);
   startTranscriptSettling(approvalDeps);
+  // Every intention's chart, with its steward and Missions, as one store Asterion projects privately (rispecs/factory-charts step 4).
+  startIntentionsStore(ledger, intentionsStorePath(paths.ledger), (event) => logDecision(approvalDeps, { phase: "intentions_store", ...event }));
   registerApprovalRoutes(app, approvalDeps);
   registerTranscriptRoutes(app, approvalDeps, config.publicUrl);
   registerProviderPolicyRoutes(app, approvalDeps);
