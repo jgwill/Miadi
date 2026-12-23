@@ -19,6 +19,7 @@ import { DEFAULT_DECISION_WAIT_MS, type ConnectorConfig } from "./config.js";
 import type { Ledger } from "./store.js";
 import type { MiadiClient } from "./miadi.js";
 import { MiadiError } from "./miadi.js";
+import { deliveryConsequence, type Deliveries } from "./delivery.js";
 import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { agentInFullOf, recordAccess, recordEpisodes, recordSharedWithACircle } from "./record-shares.js";
@@ -80,6 +81,8 @@ export interface ApprovalDeps {
   draftReview?: DraftReviewService;
   ledger: Ledger<ConnectorRecord>;
   miadi: MiadiClient;
+  /** Finished pieces a client delivers to an episode (jgwill/Miadi#1390). */
+  deliveries?: Deliveries;
   identify: (token: string) => Promise<MiadiPerson | null>;
   fetchImpl?: typeof fetch;
   /** The factory directory holding queue/ (default /srv/miadi/factory). */
@@ -632,6 +635,9 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
         throw e;
       }
     }
+    case "media_delivery_request":
+      if (!deps.deliveries) return { outcome: "failed", message: "This connector delivers no media." };
+      return deps.deliveries.approve(record, approver, deps.miadi);
     case "work_proposal":
       // Approving a proposal starts its work: a factory brief written from the proposal and the approver's instructions.
       return queueBrief();
@@ -1133,7 +1139,7 @@ export async function rerun(
       const outcome = await executeApproved(live!, person, deps, instructions, routing);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
-      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
+      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime" || outcome.outcome === "awaiting_bytes") state = "in_progress";
     } catch (error) {
       receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
       state = "blocked";
@@ -1212,7 +1218,7 @@ async function decideOnce(
       const outcome = await executeApproved(r, person, deps, instructions, routing);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
-      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
+      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime" || outcome.outcome === "awaiting_bytes") state = "in_progress";
     } catch (error) {
       receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
       state = "blocked";
@@ -1313,6 +1319,8 @@ export function consequenceOf(
       return b.operation === "mint"
         ? `Approving starts a new episode, "${b.title}".`
         : `Approving relates episode ${b.episode} to episode ${b.to}${b.both_ways ? ", in both manifests" : ""}, with the sentence above.`;
+    case "media_delivery_request":
+      return deliveryConsequence(b);
     case "session_completion_proposal":
       return completionEffect(r, `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`);
     case "session_steer_request":
@@ -2228,6 +2236,7 @@ export const KIND_LABELS: Record<string, string> = {
   review_episode_link_request: "Review into an episode",
   inquiry_episode_request: "Inquiry into an episode",
   episode_request: "Episode",
+  media_delivery_request: "Media into an episode",
   session_completion_proposal: "Session ending",
   session_steer_request: "Session steer",
 };

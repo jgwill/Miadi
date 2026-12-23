@@ -23,6 +23,7 @@ import { reviewIdOf, videoIdOf } from "./reviews.js";
 import type { JsonFile, Ledger } from "./store.js";
 import type { OAuthState } from "./oauth.js";
 import { SCOPE_APPROVE, SCOPE_CONTRIBUTE } from "./oauth.js";
+import { DeliveryRefusal, type ClientFile, type DeliveryTarget } from "./delivery.js";
 import type { MiadiPerson } from "./people.js";
 import {
   CIRCLES,
@@ -303,6 +304,7 @@ function wrap<A>(fn: (args: A, extra: Extra) => Promise<unknown>) {
     } catch (error) {
       if (error instanceof ToolRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
       if (error instanceof ScreenwalkRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
+      if (error instanceof DeliveryRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
       if (error instanceof UploadRefusal) return fail({ error: "invalid_upload", message: error.message });
       if (error instanceof FileRefusal) return fail({ error: error.code, message: error.message });
       if (error instanceof MiadiError) {
@@ -1955,6 +1957,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
           : {}),
         // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
         projection,
+        // An approved delivery that waits for its file: how whoever asked brings it (jgwill/Miadi#1390).
+        ...(ctx.approval?.deliveries?.howToBring(r) ? { bring_the_file: ctx.approval.deliveries.howToBring(r) } : {}),
         // Plain words and plain links, so a client that draws no card still shows where the request stands (jgwill/Miadi#995).
         ...(projection ? { summary: `${projection.label}. ${projection.lines.join(" ")}`.trim() } : {}),
         links: {
@@ -4600,6 +4604,123 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     }),
   );
 
+  // ── a finished piece into an episode, from a person's client (jgwill/Miadi#1390) ──
+
+  const fileField = z
+    .object({ download_url: z.string().min(1).max(8192), file_id: z.string().min(1).max(500), mime_type: z.string().max(200).optional(), file_name: z.string().max(300).optional() })
+    .optional()
+    .describe("The file, when your client hands files to tools. Leave it out when you hold the file on a machine: state sha256, bytes and mime_type instead.");
+  const deliveriesOf = () => {
+    if (!ctx.approval?.deliveries) throw new ToolRefusal("not_implemented", "This connector delivers no media.");
+    return ctx.approval.deliveries;
+  };
+
+  server.registerTool(
+    "request_media_delivery",
+    {
+      title: "Ask that a finished piece be delivered to an episode",
+      description:
+        "Ask that one finished piece (a film's version, a song, an image, a PDF) be stored for one Chronicle episode and named in its record. Nothing is stored now: the request keeps the title, type, size and SHA-256, and a person decides on its card. Give the file, or on a machine state its sha256, bytes and mime_type. After the approval the file is read again; when that fails, or when you stated a digest, bring it with deliver_media or with PUT, as get_run_result says (bring_the_file). A film's version must already be listed in its film.json. A recording of a person, a take, a capture or a file of a ceremony is not delivered here. At most 100 MiB.",
+      inputSchema: {
+        episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder."),
+        title: z.string().trim().min(1).max(200).describe("The piece's title, on one line, as the episode shows it."),
+        nature: z.literal("rendering").describe("rendering: a finished piece. Nothing else is delivered here."),
+        file: fileField,
+        sha256: z.string().regex(/^[0-9a-fA-F]{64}$/).optional().describe("The file's SHA-256, when no file is given."),
+        bytes: z.number().int().positive().optional().describe("The file's size in bytes, when no file is given."),
+        mime_type: z.string().max(200).optional().describe("audio/mpeg, video/mp4, image/png and so on. Needed when no file is given."),
+        file_name: z.string().max(300).optional().describe("The file's name, when no file is given."),
+        name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/).optional().describe("A short name the piece opens by: lowercase letters, digits and hyphens. Not with film."),
+        film: z.string().min(1).max(200).optional().describe("The film's name, when the piece is a version of a film this episode made (list_episode_media lists them)."),
+        version: z.string().regex(/^v\d{1,3}$/).optional().describe("The film's version, v3. Needed with film."),
+        seconds: z.number().positive().max(86400).optional().describe("How long it plays."),
+        made_with: z.string().max(200).optional().describe("What made it."),
+        ...base,
+      },
+      annotations: WRITE,
+      _meta: { "openai/fileParams": ["file"] },
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const deliveries = deliveriesOf();
+      if (Boolean(a.film) !== Boolean(a.version)) throw new ToolRefusal("invalid_input", "A film's version is named by both film and version.");
+      if (a.film && a.name) throw new ToolRefusal("invalid_input", "A film's version opens by the film's own name. Leave name out.");
+      const target: DeliveryTarget = a.film ? { kind: "film_version", film: a.film, version: a.version } : { kind: "piece", ...(a.name ? { name: a.name } : {}) };
+      const file = a.file as ClientFile | undefined;
+      if (!file && !(a.sha256 && a.bytes && a.mime_type)) throw new ToolRefusal("invalid_input", "Give the file, or its sha256, bytes and mime_type.");
+      // The episode is found first, as the person: nothing is read for one they may not see.
+      const listing: any = await miadi.get(person.token, `/api/chronicle/episodes/${checkedEpisodeRef(a.episode)}/files`);
+      const folder = typeof listing?.episode?.path === "string" ? (listing.episode.path as string) : null;
+      if (!folder) throw new ToolRefusal("not_found", `No episode answers to ${a.episode}.`);
+      const number: number | null = typeof listing.episode.number === "number" ? listing.episode.number : episodeNumberOf(folder);
+      const read = file ? await deliveries.describe(file) : undefined;
+      if (read && a.sha256 && a.sha256.toLowerCase() !== read.sha256) throw new ToolRefusal("digest_mismatch", "The file given does not have the sha256 stated.");
+      const file_name = file?.file_name ?? a.file_name;
+      const piece = {
+        target,
+        title: a.title,
+        sha256: read?.sha256 ?? a.sha256.toLowerCase(),
+        bytes: read?.bytes ?? a.bytes,
+        mime_type: String(file?.mime_type ?? a.mime_type ?? read?.mime ?? "").split(";")[0].trim().toLowerCase(),
+        nature: "rendering",
+        ...(file_name ? { file_name } : {}),
+      };
+      let plan: any;
+      try {
+        plan = await miadi.post(person.token, `/api/chronicle/episodes/${encodeURIComponent(folder)}/media`, { ...piece, dry_run: true });
+      } catch (error) {
+        const said = error instanceof MiadiError ? (error.body as { error?: unknown; message?: unknown } | null) : null;
+        if (error instanceof MiadiError && error.status > 0 && typeof said?.message === "string") throw new ToolRefusal(String(said.error ?? "miadi_error"), said.message);
+        throw error;
+      }
+      const ref = number === null ? `chronicle:${folder}` : `miadi-chronicle://${number}`;
+      if (plan.already) return { state: "already_in_the_episode", episode: ref, address: plan.address, open: plan.open, note: "The episode already holds this very file there. Nothing was asked." };
+      const r = append("media_delivery_request", person, auth, {
+        circle: "continuity",
+        refs: [ref],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `media:${folder}:${JSON.stringify(target)}:${piece.sha256}`,
+        approval_state: "awaiting_approval",
+        body: {
+          episode: String(number ?? folder),
+          ...piece,
+          record: plan.record,
+          opens_at: plan.open,
+          visitors: plan.visitors === true,
+          ...(a.seconds ? { seconds: a.seconds } : {}),
+          ...(a.made_with ? { made_with: a.made_with } : {}),
+          // Where the file was read and when it answered, never its address.
+          ...(read ? { file_read: { host: read.host, answered_at: read.answered_at } } : {}),
+        },
+      });
+      if (file) deliveries.remember(r.id, file.download_url);
+      return {
+        ...r,
+        approval_url: approvalUrl(r.id),
+        next_action: file ? "Call show_decisions. After the approval, get_run_result says whether the file was read or whether deliver_media must bring it again." : "Call show_decisions. After the approval, get_run_result says how to send the file (bring_the_file).",
+      };
+    }),
+  );
+
+  server.registerTool(
+    "deliver_media",
+    {
+      title: "Bring the file of an approved delivery",
+      description:
+        "Bring the file of a delivery you asked for with request_media_delivery, once a person approved it and get_run_result says it waits for the file. Give the same file. It is stored only when its size and SHA-256 are the approved ones, then the episode's record names it and you get the address the person opens. Bringing it twice changes nothing. Without a file it answers how to send one from a machine.",
+      inputSchema: { request_id: z.string().min(1).max(200).describe("media_delivery_request:<id>"), file: fileField },
+      annotations: WRITE,
+      _meta: { "openai/fileParams": ["file"] },
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      return deliveriesOf().fromAddress(a.request_id, person, (a.file as ClientFile | undefined)?.download_url);
+    }),
+  );
+
   // ── decisions inside the conversation ─────────────────────────────────
 
   const titleOf = (r: ConnectorRecord): string => {
@@ -4894,6 +5015,8 @@ export const TOOL_STATUS: Record<string, string> = {
   get_evidence: "live",
   read_episode_file: "live (Miadi read tier: an episode's text files; chronicle_foundations_read alone: foundations/<topic>/*.md; up to 512 KiB, paged; read as you, nothing changed)",
   list_episode_media: "live (an episode's films with their versions and which is in force, and the other finished pieces it lists, each with the address a signed-in person opens; read as you; recordings of people, captures and ceremony files are never listed)",
+  request_media_delivery: "live, contribute, needs_approval (one finished piece for one episode: keeps its digest, never its bytes; a person decides, then the file is stored and named in the episode; no recording of a person, capture or ceremony file; at most 100 MiB)",
+  deliver_media: "live, contribute (the file of an approved delivery, from whoever asked; stored only when it is the approved one)",
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",

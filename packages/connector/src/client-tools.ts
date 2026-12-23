@@ -175,6 +175,9 @@ export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: str
   },
   read_ceremony: { since: "0.1.47" },
   contribute_to_ceremony: { since: "0.1.47" },
+  // No older tool puts a file in an episode (jgwill/Miadi#1390).
+  request_media_delivery: { since: "0.1.70" },
+  deliver_media: { since: "0.1.70" },
   list_episode_media: {
     since: "0.1.69",
     meanwhile: {

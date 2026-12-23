@@ -1,6 +1,6 @@
 # Specification: a person's client delivers a finished piece to an episode
 
-> RISE specification. Status: proposal, 2026-12-23, for jgwill/Miadi#1390, written by Mia in Mission Q of Episode 587 (miadi-chronicle://587), from Guillaume's take 261223142537. The reading side it answers is live: `list_episode_media` in `@miadi/connector` 0.1.69. Nothing described under Desired State is built.
+> RISE specification. Status: built, 2026-12-23, for jgwill/Miadi#1390, written by Mia in Mission Q of Episode 587 (miadi-chronicle://587), from Guillaume's take 261223142537. The reading side is `list_episode_media` in `@miadi/connector` 0.1.69, the delivering side `request_media_delivery`, `deliver_media` and `PUT /deliveries/<id>` in 0.1.70, with Miadi's door `app/api/chronicle/episodes/[ref]/media`. Not observed yet: a file handed over by ChatGPT itself (Order of the work, 1).
 
 ## Intent
 
@@ -17,7 +17,7 @@ A person who works with a client (ChatGPT, Claude, an agent on their own machine
 
 ## Current Reality
 
-Observed on 2026-12-23.
+Observed on 2026-12-23, before the delivering side was built.
 
 | part | what exists |
 |---|---|
@@ -33,7 +33,7 @@ Observed on 2026-12-23.
 |---|---|---|
 | ChatGPT | the tool names its file fields in `_meta["openai/fileParams"]`. Each is `{ download_url, file_id, mime_type?, file_name? }`. "ChatGPT always includes `download_url` and `file_id`; it may omit `mime_type` and `file_name`." | The URL is temporary. How long it lives, the largest size, the accepted types and whether it can be renewed are **not written** in the reference (https://developers.openai.com/apps-sdk/reference, read 2026-12-23). That page calls itself the older reference and points to the MCP Apps specification, which was not read |
 | Claude, through the connector | no file field was found for a tool call | a file attached in the conversation does not reach the connector |
-| an agent on a person's machine | it reads the file, computes its SHA-256, and can send an HTTP request | the largest body the tunnel to the factory accepts is not measured |
+| an agent on a person's machine | it reads the file, computes its SHA-256, and can send an HTTP request | one request through the tunnel to the factory carries at most 100 MiB: 104,857,600 bytes pass and 105,000,000 are refused with 413 (measured 2026-12-23) |
 
 ### Why it is not a small change
 
@@ -51,7 +51,7 @@ A person approves an exact piece, and the bytes come later from a client that ma
 | `target` | `{ kind: "piece", name? }` for an entry under `media:`, or `{ kind: "film_version", film, version }` for a version its `film.json` already lists |
 | delivery outcome | `address` (`miadi-media:<sha256>`), `open`, the commit, and who approved |
 
-States of a request: `awaiting_approval`, `declined`, `revision_requested`, `awaiting_bytes`, `delivered`, `failed`. `awaiting_bytes` is new. It ends after 7 days without bytes, and the request can then be asked again.
+States of a request: `awaiting_approval`, `declined`, `revision_requested`, then once approved the receipt's outcome: `awaiting_bytes`, `delivered` or `failed`. `awaiting_bytes` ends after 7 days without bytes, and the piece can then be asked for again.
 
 ## Behaviour
 
@@ -59,10 +59,10 @@ States of a request: `awaiting_approval`, `declined`, `revision_requested`, `awa
 
 1. The client names the episode, the title and the target, and either gives a file field or states `sha256`, `bytes` and `mime_type`.
 2. The episode is read through Miadi as the person. A person who may not read it is refused, as in `list_episode_media`.
-3. When a file field is given, the connector reads the URL once to count the bytes and compute the SHA-256, and keeps none of them. It accepts an `https:` URL only, on a host named in its configuration, follows no redirect to another host, and stops at the largest size.
+3. When a file field is given, the connector reads the URL once to count the bytes and compute the SHA-256, and keeps none of them. It accepts an `https:` URL only, on a host named in its configuration (`MIADI_DELIVERY_FILE_HOSTS`, by default the hosts under `oaiusercontent.com`), checks each redirect the same way, and stops at the largest size (`MIADI_DELIVERY_MAX_BYTES`, 100 MiB).
 4. `nature` has one value, `rendering`. The tool's description says a recording of a person, a take, a capture or a file of a ceremony is not delivered here, and a file name or a path that says so is refused.
 5. For a film version, `film.json` must list the version, the version must carry no `media` yet, and when `made[]` holds the render's SHA-256 the piece must match it.
-6. The record is written with `approval_state: awaiting_approval`. The temporary URL is never written in the record, in a log or in an answer. The process may keep it in memory for the time the request waits.
+6. The record is written with `approval_state: awaiting_approval`. The temporary URL is never written in the record, in a log or in an answer. The process may keep it in memory for the time the request waits. The record keeps the URL's host and when it answered.
 
 ### Deciding
 
@@ -72,17 +72,19 @@ The card and the approval page use the connector's existing decisions. The conse
 
 1. On approval, when the URL is still in memory and still answers, the bytes are read at once and the request goes to step 3.
 2. Otherwise the request becomes `awaiting_bytes`, and `get_run_result` says what brings them: call `deliver_media` with the request and the file again (ChatGPT), or send the file with `PUT` to `https://mcp.sanctuaireagentique.com/deliveries/<request id>` with the client's own Miadi token (an agent on a machine). Only the person or the agent who asked can bring them.
-3. The bytes are streamed to a temporary file while their SHA-256 is computed. A size or a digest that differs ends the act, the temporary file is removed, and the request stays `awaiting_bytes` with the reason.
-4. The connector calls Miadi's episode door, and Miadi stores the piece and writes the record. The connector holds no storage credential.
+3. The connector passes the bytes to Miadi's episode door as they come and keeps none. Miadi writes them to a temporary file while their SHA-256 is computed. A size or a digest that differs ends the act, the temporary file is removed, and the request stays `awaiting_bytes` with the reason.
+4. Miadi stores the piece and writes the record. The connector holds no storage credential.
 
-The approval happened earlier, so the approver's token is gone when the bytes arrive. Miadi's door is therefore called with the connector's own service token, and carries the approver, the requester and the request id, which the record and the commit name. The right to approve is checked at the decision, with the approver's own token: it is the right Miadi asks to write in an episode.
+The approval happened earlier, so the approver's token is gone when the bytes arrive. At the decision the connector calls Miadi's door with the approver's own token. Miadi checks that this person has the write tier, and answers a **signed delivery**: this episode, this place in it, this SHA-256, this size, this approver, for 7 days. The bytes come with that signed delivery and no token. It lets in nothing but the approved bytes, at the approved place, and Miadi reads the approver's right again when they arrive. The first version of this specification gave the connector a service token that writes in every episode. It holds none.
 
-### Miadi's door: `POST /api/chronicle/episodes/<ref>/media`
+### Miadi's door: `/api/chronicle/episodes/<ref>/media`
 
-- Body: the bytes, with the description as headers or as a multipart field. `dry_run` answers what would be written.
-- It stores through `MediaService`, so placement and providers stay in one place, then writes one of the two records: an entry under `media:` in `episode.yaml`, or `versions[].media` in `film.json`. Never both: `film.json` is the one place a film's address is written.
+- `POST` with the description and `dry_run: true` answers what would be written, or why it is refused, to a signed-in person who reads the episode.
+- `POST` with the description, by a person with the write tier, answers the signed delivery. The shared tokens and a call from the host itself approve nothing.
+- `PUT` with the bytes and the header `X-Miadi-Delivery` delivers them. Every reason the episode's record has to refuse is found before a byte is read.
+- It stores through the media door (`PUT /o` of `@miadi/media-door`, on the host), so placement and providers stay in one place, then writes one of the two records: an entry under `media:` in `episode.yaml`, or `versions[].media` in `film.json`. Never both: `film.json` is the one place a film's address is written.
 - It writes only its own field and leaves the rest of the file as it was. When the same digest is already recorded there, it answers what exists and commits nothing.
-- It lands the commit as the other holding doors do, with the approver as the one who decided.
+- It commits that one file, with the approver as the one who decided. A record with changes nobody committed is refused rather than committed for its author, and other files of the episode stay out of the commit.
 - When the piece was stored and the record could not be written, it answers so with the address. Asking again finishes the record, because storing the same bytes twice keeps one object.
 
 ## Creative Advancement Scenario: a song made in ChatGPT reaches its episode
@@ -105,6 +107,8 @@ The approval happened earlier, so the approver's token is gone when the bytes ar
 
 ## What proves it
 
+Each line has its test: `packages/inquiry-weave/test/media-holding.test.mjs`, `tests/episode-media-delivery.test.mjs`, `packages/connector/test/delivery.test.mjs`, and `tests/media-delivery-end-to-end.test.mjs`, which joins the connector to Miadi's door.
+
 - A request, listed before any decision, leaves the storage's records and the episode's folder unchanged.
 - Bytes that differ by one from the approved piece are refused, and no temporary file remains.
 - A person who may not read the episode is refused, and so is a request whose file is named as a take or a capture.
@@ -115,9 +119,9 @@ The approval happened earlier, so the approver's token is gone when the bytes ar
 ## Order of the work
 
 1. Measure, in ChatGPT with a tool that stores nothing: the host of `download_url`, how long it answers, the largest file, and whether calling the tool again gives a new URL for the same file. If it does not, ChatGPT needs the approval while the URL lives, and the card says until when.
-2. Measure the largest body the tunnel accepts.
-3. Miadi's episode door, with its `dry_run`.
-4. `request_media_delivery`, its card, its page and its run, then `deliver_media` and `PUT /deliveries/<id>`.
+2. Measure the largest body the tunnel accepts. Done: 100 MiB.
+3. Miadi's episode door, with its `dry_run`. Done.
+4. `request_media_delivery`, its card, its page and its run, then `deliver_media` and `PUT /deliveries/<id>`. Done.
 5. The kit's client plugin names the act.
 
 ## Relationship to other specifications

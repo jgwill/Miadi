@@ -116,5 +116,6 @@ export function statePaths(dir: string) {
     oauth: join(dir, "oauth.json"),
     ledger: join(dir, "ledger.jsonl"),
     clientTools: join(dir, "client-tools.json"),
+    deliveries: join(dir, "deliveries.json"),
   };
 }

@@ -9,7 +9,7 @@
 import type React from "react"
 import Link from "next/link"
 import {
-  Circle, CircleCheck, CircleDashed, CircleX, ClipboardList, Compass, Eye, FileText, FolderOpen, GitPullRequest, Globe, Inbox, Link2, LoaderCircle,
+  Circle, CircleCheck, CircleDashed, CircleX, ClipboardList, Compass, Eye, FileText, Film, FolderOpen, GitPullRequest, Globe, Inbox, Link2, LoaderCircle,
   LogOut, MessageCircleQuestion, ScrollText, Send, SquareTerminal, Target, Video, Waves, Waypoints, CalendarDays, type LucideIcon,
 } from "lucide-react"
 import type { CitingRecord, InquiryEntry, InquiryStanding } from "@/lib/inquiries"
@@ -38,6 +38,7 @@ const KIND: Record<string, { label: string; icon: LucideIcon }> = {
   research_artifact: { label: "Report delivered", icon: FileText },
   inquiry_episode_request: { label: "Inquiry to episode", icon: Waypoints },
   episode_request: { label: "Episode", icon: Waypoints },
+  media_delivery_request: { label: "Media into an episode", icon: Film },
   handoff: { label: "Handoff", icon: Send },
   observation: { label: "Observation", icon: Eye },
   link: { label: "Link", icon: Link2 },

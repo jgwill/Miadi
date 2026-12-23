@@ -34,7 +34,7 @@ const decided = (choice, receipt = {}, over = {}) =>
   });
 
 test("every approvable kind has a projection; other kinds have none", () => {
-  assert.equal(APPROVABLE_KINDS.length, 10);
+  assert.equal(APPROVABLE_KINDS.length, 11);
   for (const kind of APPROVABLE_KINDS) assert.ok(projectRequest(request({ kind, body: {} })), kind);
   assert.equal(projectRequest({ ...request(), kind: "observation" }), null);
 });

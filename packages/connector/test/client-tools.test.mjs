@@ -36,6 +36,8 @@ const INTENTION = ["record_intention", "read_intention", "revise_intention"];
 const EPISODE = ["request_episode_mint", "request_episode_lineage"];
 // The films and media of an episode, with the address of each (jgwill/Miadi#1218).
 const MEDIA = ["list_episode_media"];
+// A finished piece delivered to an episode from a person's client (jgwill/Miadi#1390).
+const DELIVERY = ["request_media_delivery", "deliver_media"];
 /** The tools a list fetched from 0.1.43 holds: the last version before lists were compared. Never edited. */
 const BEFORE_0_1_44 = [
   "get_capabilities", "get_context", "list_circles", "get_circle",
@@ -177,6 +179,7 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
     "0.1.54": INTENTION,
     "0.1.66": EPISODE,
     "0.1.69": MEDIA,
+    "0.1.70": DELIVERY,
   });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);
@@ -334,7 +337,7 @@ test("#1180 C7: every tool is in the list 0.1.43 answered or names the version t
     assert.match(a.since, /^\d+\.\d+\.\d+$/);
     if (a.meanwhile) assert.ok(listed.includes(a.meanwhile.tool), `${n}: what is named for meanwhile is a tool`);
   }
-  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), [...NEW, ...CEREMONY, ...INTENTION, ...EPISODE, ...MEDIA].sort());
+  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), [...NEW, ...CEREMONY, ...INTENTION, ...EPISODE, ...MEDIA, ...DELIVERY].sort());
 });
 
 test("#1180 C8: a record that cannot be read fails no request, and is started again at the next list", async () => {
