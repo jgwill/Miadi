@@ -17,13 +17,11 @@ import { addressOf, Reference, ROW, ROW_CLASS } from "./Reference"
 
 export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
   const { record } = segment
-  // Its text opens with its title as a rule; a chapter that is only a folder, or a text without a heading, does not.
-  const untitled = !/^#\s/m.test(segment.scriptMd ?? "")
-  if (!record && !untitled) return null
   const State = record?.state === "closed" ? CircleCheck : CircleDashed
   return (
     <header style={{ marginBottom: 20, display: "grid", gap: 8 }}>
-      {untitled && <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: PALETTE.text, overflowWrap: "anywhere" }}>{segmentName(segment)}</h2>}
+      {/* The document reader leaves out a heading like "Chapter 3. ASGO", and is told this title so it never says it twice. */}
+      <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.35, color: PALETTE.text, overflowWrap: "anywhere" }}>{segmentName(segment)}</h2>
       {record && (record.state || record.opened_at) && (
         <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 4, fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>
           {record.state && (

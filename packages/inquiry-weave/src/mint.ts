@@ -265,6 +265,8 @@ export interface VesselManifestInput {
   status?: string
   /** Which branch of the chapter-or-episode rule held, and why. */
   openedAs?: EpisodeBranchAnswer
+  /** The caller wrote that edge in other words, so the reason stays here too. */
+  keepReason?: boolean
 }
 
 /** Byte-identical to passages' mkepisode buildManifestYaml(). */
@@ -284,7 +286,8 @@ export function buildVesselManifestYaml(vessel: VesselManifestInput): string {
   if (vessel.openedAs) {
     lines.push("opened_as:", `  branch: ${vessel.openedAs.branch}`)
     if (vessel.openedAs.of) lines.push(`  of: ${/^\d+$/.test(vessel.openedAs.of) ? Number(vessel.openedAs.of) : yamlScalar(vessel.openedAs.of)}`)
-    lines.push(`  reason: ${yamlScalar(vessel.openedAs.reason)}`)
+    // With another episode named, the lineage edge toward it carries these words.
+    if (!vessel.openedAs.of || vessel.keepReason) lines.push(`  reason: ${yamlScalar(vessel.openedAs.reason)}`)
   }
   return `${lines.join("\n")}\n`
 }
@@ -2871,6 +2874,7 @@ function validateMintInput(input: MintEpisodeInput): {
   number?: number
   lineage: LineageEdgeRequest[]
   openedAs?: EpisodeBranchAnswer
+  keepReason?: boolean
 } {
   const title = typeof input.title === "string" ? input.title.trim() : ""
   const goal = typeof input.goal === "string" ? input.goal.trim() : ""
@@ -2908,10 +2912,13 @@ function validateMintInput(input: MintEpisodeInput): {
   if (input.inquiry) parseArtefactName(input.inquiry.artefact)
   const openedAs = parseBranchAnswer(input.openedAs)
   const field = CHAPTER_OR_EPISODE_RULE.find((rule) => rule.branch === openedAs?.branch)?.lineage
-  if (openedAs?.of && field && !lineage.some((edge) => edge.field === field && edge.to === openedAs.of)) {
-    lineage.push({ field, to: openedAs.of, relation: openedAs.reason, reverse: undefined })
+  let keepReason = false
+  if (openedAs?.of && field) {
+    const written = lineage.find((edge) => edge.field === field && edge.to === openedAs.of)
+    if (written) keepReason = written.relation !== openedAs.reason
+    else lineage.push({ field, to: openedAs.of, relation: openedAs.reason, reverse: undefined })
   }
-  return { title, slug, goal, references, status, date: input.date, number, lineage, ...(openedAs ? { openedAs } : {}) }
+  return { title, slug, goal, references, status, date: input.date, number, lineage, ...(openedAs ? { openedAs } : {}), ...(keepReason ? { keepReason } : {}) }
 }
 
 /** The goal a review-born episode carries when the caller wrote none. Computed, and said to be. */

@@ -95,5 +95,5 @@ test("mkepisode without an answer mints as before and shows the rule; an answer 
   assert.match(answered.stdout, / {2}branch_of: \d{4}-\d{2}-\d{2}-episode-597-asgo\n/)
   const made = (await readdir(root)).find((entry) => entry.includes("-episode-598-"))
   const manifest = await readFile(join(root, made, "episode.yaml"), "utf8")
-  assert.match(manifest, /opened_as:\n {2}branch: made_again\n {2}of: 597\n {2}reason: sung instead of told\nlineage:\n {2}branch_of:\n {4}- episode: 597\n/)
+  assert.match(manifest, /opened_as:\n {2}branch: made_again\n {2}of: 597\nlineage:\n {2}branch_of:\n {4}- episode: 597\n/)
 })

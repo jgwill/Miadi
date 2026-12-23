@@ -161,10 +161,19 @@ async function candidatesOf(chronicleRoot: string): Promise<Candidate[]> {
   )
 }
 
+/** Two words that follow each other in a title, everyday ones included: "what an", "an episode". */
+const PAIR = "_"
+const PAIR_WEIGHT = 0.75
+
+function pairs(title: string): string[] {
+  const all = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(Boolean)
+  return all.slice(1).map((word, index) => `${all[index]}${PAIR}${word}`)
+}
+
 function counts(title: string, goal: string | undefined): Map<string, number> {
   const out = new Map<string, number>()
   const own = words(title)
-  for (const word of [...own, ...own, ...words(goal)]) out.set(word, (out.get(word) ?? 0) + 1)
+  for (const word of [...own, ...own, ...words(goal), ...pairs(title)]) out.set(word, (out.get(word) ?? 0) + 1)
   return out
 }
 
@@ -172,10 +181,11 @@ function counts(title: string, goal: string | undefined): Map<string, number> {
  * The episodes to look at before minting: the nearest to this title, goal and
  * references, then the most recent.
  *
- * Words weigh by rarity across the chronicle, the title twice; a shared
- * reference and a recent date add a little; an episode whose number the text
- * names comes first. On 2026-12-22 the default eight held the parent the
- * manifest records in 45 of the chronicle's 54 lineage edges.
+ * Words weigh by rarity across the chronicle, the title twice, and so do the
+ * pairs of words in a title, or "What an episode holds" would leave one word to
+ * find it by. A shared reference and a recent date add a little; an episode whose
+ * number the text names comes first. On 2026-12-23 the default eight held the
+ * episode the manifest continues or branches from in 49 of 59 edges.
  */
 export async function nearestEpisodes(chronicleRoot: string, input: NearestEpisodesInput): Promise<NearEpisode[]> {
   const candidates = (await candidatesOf(chronicleRoot)).filter((candidate) => candidate.name !== input.exclude)
@@ -186,7 +196,7 @@ export async function nearestEpisodes(chronicleRoot: string, input: NearestEpiso
     const weights = new Map<string, number>()
     let sum = 0
     for (const [word, count] of document) {
-      const weight = (1 + Math.log(count)) * Math.log((documents.length + 1) / ((frequency.get(word) ?? 0) + 1))
+      const weight = (word.includes(PAIR) ? PAIR_WEIGHT : 1) * (1 + Math.log(count)) * Math.log((documents.length + 1) / ((frequency.get(word) ?? 0) + 1))
       weights.set(word, weight)
       sum += weight * weight
     }
@@ -242,6 +252,9 @@ function clip(value: string, limit: number): string {
   return line.length <= limit ? line : `${line.slice(0, limit - 1).trimEnd()}…`
 }
 
+/** An episode is open until its `status` says one of these. */
+const CLOSED = /^(?:closed|abandoned)$/i
+
 /** The rule and the episodes to look at, as a terminal prints them. */
 export function chapterOrEpisodeLines(near: readonly NearEpisode[]): string[] {
   return [
@@ -250,7 +263,7 @@ export function chapterOrEpisodeLines(near: readonly NearEpisode[]): string[] {
     ...(near.length ? ["Episodes to look at:"] : []),
     ...near.map(
       (episode) =>
-        `  miadi-chronicle://${episode.number}  ${clip(episode.title, 90)}  (${episode.date}, ${BECAUSE[episode.because]}${episode.chapters ? `, ${episode.chapters} chapter${episode.chapters > 1 ? "s" : ""}` : ""})` +
+        `  miadi-chronicle://${episode.number}  ${clip(episode.title, 90)}  (${episode.date}, ${BECAUSE[episode.because]}${episode.chapters ? `, ${episode.chapters} chapter${episode.chapters > 1 ? "s" : ""}` : ""}${CLOSED.test(episode.status ?? "") ? `, ${episode.status}` : ""})` +
         (episode.goal ? `\n      goal: ${clip(episode.goal, 220)}` : ""),
     ),
   ]
@@ -261,6 +274,10 @@ export interface EpisodeBranchAnswer {
   branch: EpisodeBranch
   /** The other episode, for `made_again` and `starts_from`. */
   of?: string
-  /** Why this branch holds, in a sentence. */
+  /**
+   * Why this branch holds, in a sentence. The manifest keeps it once: as the
+   * `relation` of the lineage edge when the branch writes one, else as
+   * `opened_as.reason`.
+   */
   reason: string
 }

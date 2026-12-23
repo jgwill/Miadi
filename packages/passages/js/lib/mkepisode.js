@@ -108,7 +108,8 @@ function buildManifestYaml(vessel) {
   if (vessel.openedAs) {
     lines.push("opened_as:", `  branch: ${vessel.openedAs.branch}`)
     if (vessel.openedAs.of) lines.push(`  of: ${/^\d+$/.test(vessel.openedAs.of) ? Number(vessel.openedAs.of) : yamlScalar(vessel.openedAs.of)}`)
-    lines.push(`  reason: ${yamlScalar(vessel.openedAs.reason)}`)
+    // With another episode named, the lineage edge toward it carries these words.
+    if (!vessel.openedAs.of) lines.push(`  reason: ${yamlScalar(vessel.openedAs.reason)}`)
   }
   return `${lines.join("\n")}\n`
 }

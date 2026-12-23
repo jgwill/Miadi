@@ -42,6 +42,27 @@ mkepisode \
   -r "owner/repo#133"
 ```
 
+#### A chapter or an episode? — `--nearest`
+
+`--nearest` creates nothing. It prints the rule and the episodes to look at, the
+nearest by words, shared references and date, then the most recent:
+
+```bash
+mkepisode --nearest -t "the packaging film" -g "The film of the launchers exists." -r "owner/repo#133"
+```
+
+The first branch that holds is the answer. `chapter`: open one with `mkchapter`,
+below. `made_again`, `starts_from` or `separate`: mint, and say which held:
+
+```bash
+mkepisode -n 134 -t "…" -g "…" -r "…" --opened-as starts-from --of 133 --because "<why it starts there>"
+```
+
+It writes `opened_as: {branch, of}` and the lineage edge (`branch_of` or
+`continues_from`) whose relation is the `--because` sentence. For `separate` there
+is no edge, and the sentence is kept in `opened_as.reason`. Without an answer the
+episode is minted as before, and the rule is printed on stderr.
+
 #### `--adopt` — the one repair path
 
 A directory born by hand (`mkdir`, a clone, an agent writing notes straight into
@@ -115,6 +136,29 @@ collision rules are consumed from `@miadi/inquiry-weave`'s `scaffoldEpisode` —
 relating and syncing inquiries stays inquiry-weave behavior. The JavaScript
 distribution is the canonical implementation; the Python distribution does not
 expose `mkepisode` yet.
+
+### mkchapter — a chapter in an episode that exists
+
+A chapter is a part of an episode's goal. It takes no number.
+
+```bash
+mkchapter --episode 596 -t "ASGO, from code to package" \
+  --answers "how the launchers became one package" \
+  --opened-from miadi-screenwalk:2612211301
+```
+
+It writes `chapter-NN-<slug>-script.md`, one past the highest number in the folder,
+and an entry under `chapters:` in `episode.yaml` (`id`, `title`, `state`,
+`opened_by`, `opened_at`, `answers`, `relates_to`). It prints the chapter's address,
+`miadi-chronicle://596/chapter-03`, and the git commands that commit those two files
+and no other. It never overwrites a file.
+
+`--relates-to <address> --relation <why>` records a kinship, `--opened-by` names who
+opens it (inside tmux, the session's address by default), `--slug` sets the words of
+the file name, `--dry-run` writes nothing. `--existing <stem>` writes the record of a
+chapter that already has its files, leaves them as they are, and writes no opening
+date. The rule and the record are specified in
+`rispecs/episode-addressing/episode-addressing.spec.md` of jgwill/Miadi.
 
 ### sketch — derive a book from an episode vessel
 

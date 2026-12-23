@@ -369,8 +369,8 @@ export function EpisodeRoomView({
             {active?.segment && <SegmentFacts segment={active.segment} />}
             {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
-              <Section label={active.segment?.label ?? "Episode script"}>
-                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
+              <Section label={active.segment ? "Script" : "Episode script"}>
+                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={active.segment?.title ?? entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
             {active?.narrationText && (

@@ -52,14 +52,15 @@ const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
  * same heading-id prefixes the room uses.
  */
 async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<Record<string, ReactNode>> {
-  const texts: { key: string; idPrefix: string; md: string }[] = []
-  const add = (panel: string, part: "script" | "narration" | "revision", md?: string) => {
-    if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md })
+  const texts: { key: string; idPrefix: string; md: string; shown: string }[] = []
+  // `shown`: the title the room already says above the text, so the document does not say it twice.
+  const add = (panel: string, part: "script" | "narration" | "revision", md?: string, shown = title) => {
+    if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md, shown })
   }
   add("script", "script", room.scriptMd)
   if (room.narrationIsMarkdown) add("narration", "narration", room.narrationText)
   for (const s of room.segments) {
-    add(s.id, "script", s.scriptMd)
+    add(s.id, "script", s.scriptMd, s.title)
     if (s.narrationIsMarkdown) add(s.id, "narration", s.narrationText)
     add(s.id, "revision", s.revisionMd)
   }
@@ -73,7 +74,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
       t.key,
       <MarkdownDocument
         key={t.key}
-        pageTitle={title}
+        pageTitle={t.shown}
         idPrefix={t.idPrefix}
         style={PROSE_VARS}
         urlTransform={references.urlTransform}

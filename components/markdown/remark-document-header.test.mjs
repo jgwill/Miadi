@@ -97,6 +97,13 @@ describe("remarkDocumentHeader", () => {
     assert.equal(render("Grandchild, the fire is low.\n\n## Opening"), "<p>Grandchild, the fire is low.</p>\n<h2>Opening</h2>")
   })
 
+  it("reads a numbered place before a point, and keeps a short title (ep596)", () => {
+    const html = render("# Chapter 3. ASGO, from code to package\n\nBody.")
+    assert.match(html, /<p class="md-doc-kicker">Chapter 3<\/p>/)
+    assert.match(html, /<h1 class="md-doc-title">ASGO, from code to package<\/h1>/)
+    assert.equal(render("# Chapter 2. The R2 adapter, through Jerry's fork\n\nBody.", { pageTitle: "The R2 adapter, through Jerry's fork" }), "<p>Body.</p>")
+  })
+
   it("removes a title the page shows and inserts nothing else", () => {
     assert.equal(render("# The Fields Find Their People\n\nBody.", { pageTitle: "The fields find their people" }), "<p>Body.</p>")
   })

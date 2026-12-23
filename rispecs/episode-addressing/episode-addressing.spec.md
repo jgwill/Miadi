@@ -256,9 +256,14 @@ relation written into a slug when a lineage field exists for it.
 
 Until 2026-12-22 branch 3 asked for the earlier episode to be closed. The
 chronicle refuses that condition: 588, 590 and 591 each continue 587 while it is
-open, and 583, which 587 continues, was never closed. No episode says that it is
-closed, so a door cannot read it. What separates a chapter from a continuation is
+open, and 583, which 587 continues, was never closed. Almost no episode says that it
+is closed: of 249, only 309 carries `status: closed`, and 130 carry the `vessel`
+they were born with (2026-12-23). What separates a chapter from a continuation is
 the result, and branches 1 and 3 now say so.
+
+An episode is open until its `status` says `closed` or `abandoned`. The doors show
+that word beside an episode that carries it, and work that would have been its
+chapter then takes branch 3.
 
 ### `branch_of` or `continues_from`
 
@@ -303,12 +308,16 @@ The agent does, before it mints. The doors show what the answer depends on.
 - `mkepisode --nearest -t … -g … -r …` and `chronicle_episode_mint` with `dryRun`
   show the rule and the episodes to look at: the five nearest by words, shared
   references and date, then the three most recent. An episode whose number the
-  goal names comes first. The eight held the parent the manifest records in 45 of
-  the chronicle's 54 lineage edges.
+  goal names comes first. The pairs of words in a title count too, everyday ones
+  included, so that "What an episode holds" is found by a title that also begins
+  "What an episode". The eight held the episode the manifest continues or branches
+  from in 49 of 59 edges (2026-12-23).
 - `--opened-as <branch> --of <episode> --because <why>` (`openedAs` on the tool and
-  the API) records the answer. It writes the lineage edge the branch calls for,
-  and `opened_as: {branch, of, reason}` in `episode.yaml`. `chapter` is refused
-  with the command that opens one.
+  the API) records the answer. It writes `opened_as: {branch, of}` in
+  `episode.yaml` and the lineage edge the branch calls for, whose `relation` is the
+  sentence given in `--because`. The sentence is written once: `opened_as.reason`
+  holds it only when no edge does, as for `separate`. `chapter` is refused with the
+  command that opens one.
 - A caller that answers nothing mints as before, and still receives the rule and
   the nearest episodes.
 

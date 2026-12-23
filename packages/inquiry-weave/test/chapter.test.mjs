@@ -150,6 +150,23 @@ test("the nearest episodes: one named first, then a shared reference and close w
   assert.deepEqual(await nearestEpisodes(roots.chronicleRoot, { title: "x", goal: "y", exclude: "2026-12-20-episode-615-unrelated-615", nearest: 0, recent: 1 }).then((list) => list.map((item) => item.number)), [614])
 })
 
+test("a title of everyday words is found by its pairs, and a closed episode says so", async (t) => {
+  const roots = await makeRoots()
+  t.after(() => roots.cleanup())
+  const make = async (name, title, goal, status) => {
+    const dir = await makeEpisode(roots.chronicleRoot, name)
+    await writeFile(join(dir, "episode.yaml"), `episode: ${Number(name.split("-")[4])}\ntitle: ${title}\nstatus: ${status}\ngoal: ${goal}\nreferences: []\n`)
+  }
+  await make("2026-06-01-episode-552-what-an-episode-holds", "What an episode holds", "The typed lists exist", "vessel")
+  await make("2026-06-02-episode-553-ceremonies-of-a-film", "Ceremonies of a film", "The typed lists exist", "closed")
+  for (let number = 560; number < 566; number += 1) await make(`2026-12-20-episode-${number}-notes-${number}`, `Garden notes number ${number}`, "The garden is described", "vessel")
+  const near = await nearestEpisodes(roots.chronicleRoot, { title: "What an episode is made of", goal: "A person can say what its parts are", nearest: 1, recent: 0 })
+  assert.deepEqual(near.map((item) => item.number), [552])
+  const closed = await nearestEpisodes(roots.chronicleRoot, { title: "A film and its ceremonies", goal: "x", nearest: 1, recent: 0 })
+  assert.match(chapterOrEpisodeLines(closed).join("\n"), /553 {2}Ceremonies of a film {2}\(2026-06-02, close in words, closed\)/)
+  assert.doesNotMatch(chapterOrEpisodeLines(near).join("\n"), /vessel/)
+})
+
 test("a mint without an answer goes on and shows the rule; with one it writes the edge and keeps the reason; a chapter is refused", async (t) => {
   const repos = await makeChronicleRepos()
   const wheel = await makeWheel()
@@ -176,8 +193,9 @@ test("a mint without an answer goes on and shows the rule; with one it writes th
   assert.equal(second.chapterOrEpisode.nearest[0].number, 583)
   assert.deepEqual(second.chapterOrEpisode.answer, { branch: "starts_from", of: "583", reason: "it lives what 583 specified" })
   const manifest = await readFile(join(second.identity.dir, "episode.yaml"), "utf8")
-  assert.match(manifest, /opened_as:\n {2}branch: starts_from\n {2}of: 583\n {2}reason: it lives what 583 specified\n/)
+  assert.match(manifest, /opened_as:\n {2}branch: starts_from\n {2}of: 583\nlineage:/)
   assert.match(manifest, /lineage:\n {2}continues_from:\n {4}- episode: 583\n/)
+  assert.equal(manifest.split("it lives what 583 specified").length, 2, "the reason is written once, on the edge")
   assert.equal(second.lineage[0].wheel.state, "created")
   assert.equal(git(repos.gitRoot, "status", "--short"), "")
 
