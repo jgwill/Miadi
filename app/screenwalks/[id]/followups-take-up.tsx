@@ -48,7 +48,7 @@ export function TakeUpCounts({ counts }: { counts: { read: { outcome: TakeUpOutc
 
 const when = (at: string) => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`
 
-export function TakeUpLine({ walk, id, takeUp, reading, owed, ruler, capacity }: { walk: string; id: string; takeUp: TakeUp; reading: boolean; owed: string | null; ruler: string | null; capacity: { capacity: string; mandate_source: string } }) {
+export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { walk: string; id: string; takeUp: TakeUp; reading: boolean; ruler: string | null; capacity: { capacity: string; mandate_source: string } }) {
   const router = useRouter()
   const standing = takeUp.standing?.outcome ?? null
   const latest = takeUp.readings.at(-1)
@@ -85,7 +85,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, owed, ruler, capacity }:
     return (
       <p style={LINE}>
         {reading ? <LoaderCircle aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} className="motion-safe:animate-spin" /> : <EyeOff aria-hidden size={15} strokeWidth={1.9} color={PALETTE.faint} style={{ ...ICON, marginTop: 2 }} />}
-        <span style={TEXT}>{reading ? "The take-up model is reading it now." : `Not read yet by the take-up model${owed ? `: ${owed}` : ""}.`}</span>
+        <span style={TEXT}>{reading ? "The take-up model is reading it now." : "Not read yet by the take-up model."}</span>
       </p>
     )
   }

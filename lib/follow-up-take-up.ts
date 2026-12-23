@@ -78,9 +78,14 @@ export function takeUpCovers(record: Pick<ScreenwalkRegistration, "registered">)
   return bornAtRegistration(record as unknown as CitableRegistration)
 }
 
-/** What the page says about a follow-up that has no answer yet. */
-export function takeUpProgress(walk: string, id: string): { reading: boolean; owed: string | null } {
-  return { reading: state.reading.has(`${walk}/${id}`), owed: state.owed.get(walk) ?? takeUpUnavailable() }
+/** Whether the model is reading a follow-up now. */
+export function takeUpReading(walk: string, id: string): boolean {
+  return state.reading.has(`${walk}/${id}`)
+}
+
+/** Why some of a walk's follow-ups have no answer, as far as this server knows: a restart forgets it. */
+export function takeUpOwed(walk: string): string | null {
+  return takeUpUnavailable() ?? state.owed.get(walk) ?? null
 }
 
 /** What the model answered on a walk's follow-ups that wait for someone; null for a walk it does not read. */
@@ -212,7 +217,7 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
         const line = result.line
         if (line && !record.test) toLedger(line)
         const outcome = line?.outcomes[DECISION]
-        if (!result.ok || !line || !(TAKE_UP_OUTCOMES as readonly unknown[]).includes(outcome)) throw new Error(result.refused ?? result.problems[0]?.message ?? "the model gave no answer")
+        if (!result.ok || !line || !(TAKE_UP_OUTCOMES as readonly unknown[]).includes(outcome)) throw new Error((result.refused ?? result.problems[0]?.message ?? "the model gave no answer").replace(/^the request `[^`]*` was not answered: /, ""))
         const rule = line.rule[DECISION] ?? null
         const logic = model.decisions?.find((d) => d.name === DECISION)?.logic
         const because = rule && logic?.kind === "table" ? logic.rules[rule - 1]?.when : undefined
@@ -277,7 +282,7 @@ export function takeUpNotes(asked: ReturnType<typeof scheduleTakeUp>): string[] 
   if (!asked) return []
   return asked.asked
     ? ["The take-up model reads them now. Its answers show beside each on the walk's page, within a minute or so."]
-    : [`The take-up model did not read them: ${asked.why}. Their rows say so, and it can be asked again from the walk's page.`]
+    : [`The take-up model did not read them: ${asked.why}. Their rows say so. Once that is settled, it can be asked again from the walk's page.`]
 }
 
 /** A person's ruling, written beside the run it answers in the model's ledger. */

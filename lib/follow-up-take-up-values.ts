@@ -89,8 +89,9 @@ export function nearestRecords(item: Pick<TakeUpItem, "walk" | "label">, issues:
 export function takeUpValues(item: TakeUpItem, walk: TakeUpWalk, issues: TakeUpIssue[], others: TakeUpItem[]): { followup: string; walk: string; records: string; standing: string } {
   const proposal = walk.rounds?.at(-1)?.proposal
   return {
-    followup: `${item.kind}: ${item.label}\nNamed for it in the walk: ${item.owner}`,
-    walk: `${proposal?.title ?? walk.screenwalk} (${walk.screenwalk})\n${(proposal?.description ?? "").slice(0, 900)}`,
+    // Trimmed as `smcx` trims a value it reads, so the words and their sha256 are the ones December's run sent.
+    followup: `${item.kind}: ${item.label}\nNamed for it in the walk: ${item.owner}`.trim(),
+    walk: `${proposal?.title ?? walk.screenwalk} (${walk.screenwalk})\n${(proposal?.description ?? "").slice(0, 900)}`.trim(),
     records: nearestRecords(item, issues, others),
     standing: TAKE_UP_STANDING,
   }

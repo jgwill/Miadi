@@ -22,10 +22,11 @@ import {
   ClipboardList,
   ClockAlert,
   Info,
+  ScanText,
   TriangleAlert,
 } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
-import { takeUpCovers, takeUpProgress, takeUpStanding, takeUpUnavailable } from "@/lib/follow-up-take-up"
+import { takeUpCovers, takeUpOwed, takeUpReading, takeUpStanding, takeUpUnavailable } from "@/lib/follow-up-take-up"
 import { portalFile, readLog, staleDays } from "@/lib/screenwalk-portal"
 import type { FoundRegistration } from "@/lib/screenwalk-registry"
 import {
@@ -177,7 +178,7 @@ function FollowUpRow({ f, now, promoter, taken }: { f: FollowUp & { stale?: bool
       </div>
       {taken && (
         <div style={{ minWidth: 0, paddingLeft: 23 }}>
-          <TakeUpLine walk={f.screenwalk ?? ""} id={f.id} takeUp={f.take_up} {...takeUpProgress(f.screenwalk ?? "", f.id)} ruler={taken.ruler} capacity={taken.capacity} />
+          <TakeUpLine walk={f.screenwalk} id={f.id} takeUp={f.take_up} reading={takeUpReading(f.screenwalk, f.id)} ruler={taken.ruler} capacity={taken.capacity} />
         </div>
       )}
     </li>
@@ -209,8 +210,10 @@ export function FollowUpsSection({ found, mayAct, agent, actor, capacity, promot
   const covered = takeUpCovers(r)
   const taken: Taken = covered ? { ruler: mayAct && !agent ? actor : null, capacity: { capacity: "Correcting the take-up model's answer", mandate_source: "jgwill/Miadi#1323" } } : null
   const answered = covered ? takeUpStanding(found) : null
-  const beingRead = covered && list.some((f) => takeUpProgress(r.screenwalk, f.id).reading)
+  const beingRead = covered && list.some((f) => takeUpReading(r.screenwalk, f.id))
   const unread = covered && !beingRead ? list.filter((f) => !f.take_up.standing).map((f) => f.id) : []
+  // Why some have no answer, said once here: their rows only say that they were not read.
+  const owed = unread.length ? takeUpOwed(r.screenwalk) : null
   const unborn: UnbornList[] = unbornSegments(events, r).map(({ list: l, segments }) => ({ list: l.id, label: l.label, purpose: l.purpose as UnbornList["purpose"], segments: segments.map((sg) => ({ id: sg.id, label: sg.label })) }))
   const waiting = unborn.reduce((n, l) => n + l.segments.length, 0)
   const json = `/api/screenwalks/registrations/${encodeURIComponent(r.screenwalk)}/followups`
@@ -221,11 +224,11 @@ export function FollowUpsSection({ found, mayAct, agent, actor, capacity, promot
         <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
         <span>
           {byItself
-            ? `Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. The take-up model then reads each one and says whether an agent can take it. ${TAKE_UP_LEAD} Once promoted, a candidate is open for someone to claim, and its row says who promoted it.`
+            ? "Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. Once promoted, a candidate is open for someone to claim, and its row says who promoted it."
             : "Blue’s follow-through step. Each follow-up and unfinished item of this walk becomes a record here, cited to its segment. A stated follow-up is born open. An unfinished item is born a candidate, and waits for a person to promote it."}{" "}
           Claims, evidence and verification are kept in the walk&apos;s follow-up log.
           {"days" in stale && stale.days ? ` An open, unclaimed follow-up with no event for more than ${stale.days} days is flagged stale.` : ` The ${FOLLOWUP_STALE.confirmed_days}-day stale flag is not turned on for this server.`}
-          {promoter && list.some((f) => f.state === "candidate") ? ` Promote acts at once and records your name, ${actor}. To take one back, a steward declines it with a reason, by the door below.` : ""}
+          {promoter && list.some((f) => f.state === "candidate" && (!agent || !covered || f.take_up.standing?.outcome === "agent_now")) ? ` Promote acts at once and records your name, ${actor}. To take one back, a steward declines it with a reason, by the door below.` : ""}
         </span>
       </p>
       <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 4px" }}>
@@ -255,9 +258,18 @@ export function FollowUpsSection({ found, mayAct, agent, actor, capacity, promot
         </p>
       )}
       {answered && (
-        <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 10px" }}>
-          <TakeUpCounts counts={answered} />
-        </p>
+        <>
+          <p style={{ ...NOTE, margin: "0 0 4px" }}>
+            <ScanText aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+            <span>
+              The take-up model reads each one and says whether an agent can take it. {TAKE_UP_LEAD}
+              {owed ? ` It has not read them all: ${owed}.` : ""}
+            </span>
+          </p>
+          <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 10px" }}>
+            <TakeUpCounts counts={answered} />
+          </p>
+        </>
       )}
       {beingRead && <TakeUpWatch />}
       {mayAct && unread.length > 0 && !takeUpUnavailable() && <AskTakeUp walk={r.screenwalk} unread={unread} />}
