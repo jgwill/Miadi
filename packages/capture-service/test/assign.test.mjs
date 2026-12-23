@@ -84,6 +84,21 @@ test("the transcription a take already carries rides into the bundle", async () 
   } finally { await s.cleanup() }
 })
 
+test("the ceremony a take was recorded for rides into the bundle, and a malformed one is refused", async () => {
+  const s = await bootWithChronicle()
+  try {
+    const ceremony = { id: "3ebb6644-0000-4000-8000-a75b3831ccb3", participation_id: "3ebb6644-0000-4000-8000-a75b3831ccb3/p1" }
+    for (const wrong of ["3ebb6644", {}, { id: "../up" }, { id: ceremony.id, participation_id: "p1" }, { id: ceremony.id, participation_id: "44444444-0000-4000-8000-a75b3831ccb3/p1" }]) {
+      await assert.rejects(s.service.assign({ filename: AUDIO, episode_path: EPISODE, ceremony: wrong }), (e) => e.status === 400)
+    }
+    await s.service.assign({ filename: AUDIO, episode_path: EPISODE, ceremony })
+    const read = async () => JSON.parse(await readFile(path.join(s.bundleDir, "capture.json"), "utf8"))
+    assert.deepEqual((await read()).ceremony, ceremony)
+    await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+    assert.deepEqual((await read()).ceremony, ceremony, "a later assign without one keeps it")
+  } finally { await s.cleanup() }
+})
+
 test("a take with no words yet still binds", async () => {
   const s = await bootWithChronicle()
   try {

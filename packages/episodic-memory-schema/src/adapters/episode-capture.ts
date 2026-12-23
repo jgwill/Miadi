@@ -133,10 +133,24 @@ export interface EpisodeCaptureRecord {
   language?: string
 }
 
+/**
+ * The ceremony a take was recorded for, and the companion's participation there
+ * when it was known (jgwill/Miadi#1197). Absent on a take recorded for its
+ * episode, or before ceremonies were named. An observation keeps it verbatim
+ * among its unmapped fields.
+ */
+export interface EpisodeCaptureCeremonyRef {
+  /** The ceremony's id, whole. */
+  id?: string
+  /** `<ceremony id>/p<n>`. */
+  participation_id?: string
+}
+
 /** `capture.json`, typed. Every field optional: absence is reported, not invented. */
 export interface EpisodeCaptureDescriptor {
   schema?: string
   episode?: EpisodeCaptureEpisodeRef
+  ceremony?: EpisodeCaptureCeremonyRef
   source?: EpisodeCaptureSourceRef
   audio?: EpisodeCaptureAudio
   transcription?: EpisodeCaptureTranscription

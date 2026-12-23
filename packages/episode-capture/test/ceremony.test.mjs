@@ -161,6 +161,19 @@ test("re-storing updates the bundle and keeps storedAt and the wheel's ids", asy
   } finally { await s.cleanup() }
 })
 
+test("a take recorded for a ceremony names it, and keeps it when stored again without one", async () => {
+  const s = await stage()
+  try {
+    const ceremony = { id: "3ebb6644-0000-4000-8000-a75b3831ccb3", participation_id: "3ebb6644-0000-4000-8000-a75b3831ccb3/p1" }
+    const first = await storeCaptureBundle(s.episode, s.takePath, AUDIO, { ...s.opts, ceremony })
+    assert.deepEqual(first.descriptor.ceremony, ceremony)
+    const again = await storeCaptureBundle(s.episode, s.takePath, AUDIO, s.opts)
+    assert.deepEqual(again.descriptor.ceremony, ceremony)
+    const moved = await storeCaptureBundle(s.episode, s.takePath, AUDIO, { ...s.opts, ceremony: { id: "44444444-0000-4000-8000-a75b3831ccb3" } })
+    assert.deepEqual(moved.descriptor.ceremony, { id: "44444444-0000-4000-8000-a75b3831ccb3" })
+  } finally { await s.cleanup() }
+})
+
 test("an id already minted is offered back rather than re-minted", async () => {
   const s = await stage()
   try {
