@@ -62,7 +62,18 @@ test("recordTrace sends one OTLP span with Langfuse's trace attributes and retur
   assert.equal(attrs["langfuse.trace.output"].stringValue, "a")
   assert.equal(attrs["user.id"].stringValue, "node:human:1")
   assert.deepEqual(attrs["langfuse.trace.tags"].arrayValue.values, [{ stringValue: "miadi" }])
+  assert.equal(attrs["langfuse.observation.type"].stringValue, "generation")
+  assert.equal(attrs["langfuse.observation.prompt.name"].stringValue, "circle-memory-ask")
   assert.equal(attrs["langfuse.observation.prompt.version"].intValue, "3")
+})
+
+test("recordTrace without a prompt keeps a span observation", async () => {
+  const { f, calls } = fakeFetch({ "POST /api/public/otel/v1/traces": [200, {}] })
+  await new LangfuseWriter({ env, fetch: f }).recordTrace("ceremony", { name: "circles-memory-ask" })
+  const attrs = Object.fromEntries(calls[0].body.resourceSpans[0].scopeSpans[0].spans[0].attributes.map((a) => [a.key, a.value]))
+  assert.equal(attrs["langfuse.observation.type"].stringValue, "span")
+  assert.equal(attrs["langfuse.observation.prompt.name"], undefined)
+  assert.equal(attrs["langfuse.observation.prompt.version"], undefined)
 })
 
 test("a refused write throws a LangfuseWriteError with the status", async () => {
