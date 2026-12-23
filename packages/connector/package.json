@@ -1,6 +1,6 @@
 {
   "name": "@miadi/connector",
-  "version": "0.1.68",
+  "version": "0.1.69",
   "description": "The Miadi connector: one remote MCP service through which a person signed in with their Miadi person token, from ChatGPT or any MCP client, reads sessions, reviews, registered screenwalks, episodes and circles and records observations, inquiries, handoffs and proposals with their name on each record.",
   "license": "MIT",
   "author": "Miadi",
@@ -84,6 +84,7 @@
     "@modelcontextprotocol/sdk": "^1.30.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
+    "yaml": "^2.5.0",
     "zod": "^4.4.0"
   },
   "devDependencies": {

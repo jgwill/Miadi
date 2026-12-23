@@ -1036,6 +1036,9 @@ importers:
       express-rate-limit:
         specifier: ^8.2.1
         version: 8.6.1(express@5.2.1(supports-color@8.1.1))(supports-color@8.1.1)
+      yaml:
+        specifier: ^2.5.0
+        version: 2.9.0
       zod:
         specifier: ^4.6.6
         version: 4.6.7

@@ -34,6 +34,8 @@ const CEREMONY = ["list_episode_circles", "list_circle_ceremonies", "get_ceremon
 const INTENTION = ["record_intention", "read_intention", "revise_intention"];
 // A new episode, or a relation between two, asked for from a client seat (jgwill/Miadi#1267).
 const EPISODE = ["request_episode_mint", "request_episode_lineage"];
+// The films and media of an episode, with the address of each (jgwill/Miadi#1218).
+const MEDIA = ["list_episode_media"];
 /** The tools a list fetched from 0.1.43 holds: the last version before lists were compared. Never edited. */
 const BEFORE_0_1_44 = [
   "get_capabilities", "get_context", "list_circles", "get_circle",
@@ -174,6 +176,7 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
     "0.1.50": ["get_research_report_template"],
     "0.1.54": INTENTION,
     "0.1.66": EPISODE,
+    "0.1.69": MEDIA,
   });
   assert.match(ct.meaning, new RegExp(`records them since version ${RECORDING_SINCE.replaceAll(".", "\\.")}`));
   assert.match(ct.meaning, /cannot be called until the client fetches the list again/);
@@ -184,6 +187,7 @@ test("#1180 C2: a client that has not fetched the list is told that nothing is r
     ["list_episode_circles", "list_circles"],
     ["list_circle_ceremonies", "get_circle"],
     ["get_ceremony", "get_context"],
+    ["list_episode_media", "get_evidence"],
     ["request_episode_mint", "propose_work"],
     ["request_episode_lineage", "propose_work"],
   ]);
@@ -330,7 +334,7 @@ test("#1180 C7: every tool is in the list 0.1.43 answered or names the version t
     assert.match(a.since, /^\d+\.\d+\.\d+$/);
     if (a.meanwhile) assert.ok(listed.includes(a.meanwhile.tool), `${n}: what is named for meanwhile is a tool`);
   }
-  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), [...NEW, ...CEREMONY, ...INTENTION, ...EPISODE].sort());
+  assert.deepEqual(Object.keys(TOOL_ADDED).sort(), [...NEW, ...CEREMONY, ...INTENTION, ...EPISODE, ...MEDIA].sort());
 });
 
 test("#1180 C8: a record that cannot be read fails no request, and is started again at the next list", async () => {

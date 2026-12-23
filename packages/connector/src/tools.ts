@@ -36,6 +36,7 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
+import { DEFAULT_MEDIA_DOOR, filmOf, isFilmRecord, piecesOf, type Film } from "./media.js";
 import {
   AlreadyDecided,
   DECISIONS,
@@ -1498,6 +1499,48 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         ({ episode, path } = parsed);
       }
       return readEpisodeFile(person, { ...a, episode, path });
+    }),
+  );
+
+  // ── the media of an episode (jgwill/Miadi#1390) ──
+
+  server.registerTool(
+    "list_episode_media",
+    {
+      title: "The films and media of an episode",
+      description:
+        "The finished media one Chronicle episode holds, read as you through Miadi: its films with their versions, which version is in force and which are stored, and the other pieces it lists, each with the address a person opens (open). Give the person that address: it opens in their browser once they are signed in to Miadi, and it does not expire. A film's open follows the version in force; a version's own open stays on that version. A version with stored false has no address: its file is only where it was made. Recordings of people, captures and ceremony files are never listed here.",
+      inputSchema: { episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder.") },
+      annotations: READ,
+    },
+    wrap(async ({ episode }: { episode: string }, extra) => {
+      const { person } = who(extra);
+      const listing: any = await miadi.get(person.token, `/api/chronicle/episodes/${checkedEpisodeRef(episode)}/files`);
+      const folder = typeof listing?.episode?.path === "string" ? (listing.episode.path as string) : null;
+      if (!folder) throw new ToolRefusal("not_found", `No episode answers to ${episode}.`);
+      const number: number | null = typeof listing.episode.number === "number" ? listing.episode.number : episodeNumberOf(folder);
+      const door = config.mediaDoorUrl ?? DEFAULT_MEDIA_DOOR;
+      const text = async (path: string) => (await readEpisodeFile(person, { episode: folder, path, max_bytes: MAX_TEXT_BYTES })).text;
+      // What could not be read is named: an empty list must mean the episode holds none.
+      const unread: { file: string; why: string }[] = [];
+      const read = async <T,>(path: string, of: (content: string) => T): Promise<T | undefined> => {
+        try {
+          return of(await text(path));
+        } catch (error) {
+          unread.push({ file: path, why: error instanceof Error ? error.message : String(error) });
+          return undefined;
+        }
+      };
+      const records = (Array.isArray(listing.files) ? listing.files : []).map((f: any) => String(f?.relativePath)).filter(isFilmRecord).sort() as string[];
+      const films = (await Promise.all(records.map((path) => read(path, (t) => filmOf(t, fileRef(number ?? folder, path), { door, episode: number }))))).filter((f): f is Film => f !== undefined);
+      const media = (await read("episode.yaml", (t) => piecesOf(t, { door, episode: number, films }))) ?? [];
+      return {
+        episode: { ref: number === null ? `chronicle:${folder}` : `miadi-chronicle://${number}`, number, folder, title: typeof listing.episode.title === "string" ? listing.episode.title : null },
+        films,
+        media,
+        ...(unread.length ? { unread } : {}),
+        opens_for: "A person signed in to Miadi. The media door asks a browser that is not signed in to sign in first.",
+      };
     }),
   );
 
@@ -4850,6 +4893,7 @@ export const TOOL_STATUS: Record<string, string> = {
   search_sessions: "live, Miadi write tier (searched on Miadi's host; the read stops at 20 s and names what it left)",
   get_evidence: "live",
   read_episode_file: "live (Miadi read tier: an episode's text files; chronicle_foundations_read alone: foundations/<topic>/*.md; up to 512 KiB, paged; read as you, nothing changed)",
+  list_episode_media: "live (an episode's films with their versions and which is in force, and the other finished pieces it lists, each with the address a signed-in person opens; read as you; recordings of people, captures and ceremony files are never listed)",
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",
