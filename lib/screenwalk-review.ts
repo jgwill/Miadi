@@ -298,7 +298,7 @@ export function documentDigest(doc: ScreenwalkReviewDocument): string {
 /**
  * The visibility a walk's review is published with: the registration's own decision (`extensions.visibility.state`,
  * spec 08 Q1), else the host's default, else `link`. `link`: the page opens to whoever has its UUID URL, as every
- * review does today, so a Kobo opens it without a sign-in, and it is listed nowhere public. `private`: only behind the
+ * review does today, so a Kobo opens it without a sign-in, and the service's list shows it (D11). `private`: only behind the
  * review manager's sign-in.
  */
 export function visibilityOf(record: Pick<ScreenwalkRegistration, "extensions">, hostDefault: string | undefined): ReviewVisibility {
