@@ -51,6 +51,7 @@ A live SQLite database is snapshotted with SQLite's own backup call instead of b
 import argparse
 import datetime
 import fcntl
+import filecmp
 import fnmatch
 import hashlib
 import json
@@ -221,10 +222,18 @@ def snapshot(source, target, scratch):
         reader.close()
         if verdict != "ok":
             raise sqlite3.DatabaseError(f"quick_check: {verdict}")
+        if os.path.exists(target) and filecmp.cmp(fresh, target, shallow=False):
+            return
         info = os.stat(source)
         os.chown(fresh, info.st_uid, info.st_gid)
         os.chmod(fresh, info.st_mode & 0o7777)
-        os.utime(fresh, ns=(info.st_atime_ns, info.st_mtime_ns))
+        # The far host takes a file whose size or date changed. A WAL database is written in its -wal, so
+        # its own date can stay while its content moves on: the snapshot is dated by the later of the two,
+        # and always after the snapshot it replaces (2026-12-22: one stayed a version behind on the far host).
+        when = max(os.stat(source + suffix).st_mtime_ns for suffix in ("", "-wal") if os.path.exists(source + suffix))
+        if os.path.exists(target):
+            when = max(when, os.stat(target).st_mtime_ns + 10**9)
+        os.utime(fresh, ns=(info.st_atime_ns, when))
         with open(fresh, "rb") as handle:
             os.fsync(handle.fileno())
         os.makedirs(os.path.dirname(target), exist_ok=True)
