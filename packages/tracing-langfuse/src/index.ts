@@ -239,6 +239,23 @@ export class LangfuseProvider implements TracingProvider {
   }
 
   /**
+   * How many prompts of the domain's project have a name starting with `prefix`, counted by the
+   * provider (a `starts with` filter on the name, one row asked for). Metadata only; a failure
+   * throws, so an unreachable project is never read as an empty one. Not part of the
+   * `TracingProvider` contract: a host that must know in which project a name scope lives asks the
+   * provider class directly (jgwill/Miadi#1336).
+   */
+  async countPromptsUnder(domain: TracingDomain, prefix: string): Promise<number> {
+    if (!prefix) throw new Error("a prefix is needed to count prompts under it")
+    const filter = JSON.stringify([{ type: "string", column: "name", operator: "starts with", value: prefix }])
+    const answer = rec(await this.client(domain).api.prompts.list({ filter, limit: 1 }))
+    const total = num(rec(answer.meta).totalItems)
+    if (total !== undefined) return total
+    // Without the provider's count the scope's presence is not known: say so rather than read zero.
+    throw new Error(`the ${domain} project did not say how many prompts start with ${prefix}`)
+  }
+
+  /**
    * A session, read from its observations: Langfuse v4 has no session read (`api.sessions.get` is
    * removed in SDK v6 and answers 404 on v4). Its timestamp is the earliest start; `traces` counts
    * the distinct traces among the observations read (at most 100), a lower bound for a larger session.

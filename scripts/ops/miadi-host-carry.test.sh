@@ -21,6 +21,11 @@ $T carry --only one > $W/2.log 2>&1; R=$(ls -d $W/dest/replaced/*)
 ok "an emptied source file is reported and its content kept" "grep -q '1 files that held data are empty' $W/2.log && [ \"\$(cat $R$W/src/keep/a)\" = one ]"
 ok "a deleted file leaves the mirror and is kept aside" "[ ! -e $D/keep/b ] && [ \"\$(cat $R$W/src/keep/b)\" = two ]"
 ok "database survives a second run" "[ -s '$D/odd [name]/live.db' ]"
+L="$W/src/odd [name]/live.db"; M0=$(stat -c %Y "$L"); T0=$(stat -c %Y "$D/odd [name]/live.db")
+/usr/bin/python3 -c "import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute('insert into t values(1)');c.commit()" "$L"; touch -m -d @$M0 "$L"; sleep 1.1
+$T carry --only one >/dev/null 2>&1; T1=$(stat -c %Y "$D/odd [name]/live.db")
+ok "a snapshot that changed while its database kept its date is dated later, so the far host takes it" "[ \$(/usr/bin/python3 -c \"import sqlite3;print(sqlite3.connect('$D/odd [name]/live.db').execute('select count(*) from t').fetchone()[0])\") = 501 ] && [ $T1 -gt $T0 ]"
+$T carry --only one >/dev/null 2>&1; ok "an unchanged snapshot keeps its date" "[ \$(stat -c %Y '$D/odd [name]/live.db') = $T1 ]"
 $T carry --only absent > $W/3.log 2>&1; rc=$?; ok "a missing source exits 1 and says so" "[ $rc = 1 ] && grep -q MISSING $W/3.log"
 $T check --root $W/dest/root > $W/4.log 2>&1; rc=$?; ok "check names the missing row, exits 1" "[ $rc = 1 ] && [ \$(grep -c ^MISSING $W/4.log) = 1 ]"
 grep -v absent $W/m.tsv > $W/m2.tsv; MIADI_CARRY_MANIFEST=$W/m2.tsv $T check --root $W/dest/root > /dev/null 2>&1; ok "check exits 0 when all is there" "[ $? = 0 ]"
