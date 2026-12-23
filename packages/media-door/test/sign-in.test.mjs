@@ -55,6 +55,24 @@ test("signing out of Miadi ends the media sign-ins made from that token, and nob
   assert.equal((await s.get(`/o/${b.digest}?raw=1`, other)).status, 401, "the media host's own cookie signs itself out")
 })
 
+test("a sign-out while a hand-off waits for Miadi ends that hand-off too", async (t) => {
+  let answer
+  const slow = new Promise((r) => (answer = r))
+  const s = await setup({ here: true, identify: async (req) => (JSON.stringify(req.headers).includes(GUEST) ? (await slow, { name: "Guest", write: false, via: "cookie" }) : { name: "Other", write: false, via: "cookie" }) })
+  t.after(s.close)
+  const a = await s.put(Buffer.from("AAAA"))
+  const st = "S".repeat(22)
+  const ask = (token) => s.get(`/media/auth/handoff?to=/o/${a.digest}&state=${st}`, { cookie: `miadi_identity=${token}` })
+  const waiting = ask(GUEST)
+  await wait(50)
+  assert.equal((await s.get("/auth/signout", { authorization: `Bearer ${GUEST}` }, { method: "POST" })).status, 204)
+  answer()
+  const back = new URL((await waiting).location)
+  assert.deepEqual([back.searchParams.get("code"), back.searchParams.get("error")], [null, "signin"])
+  assert.ok(new URL((await ask(GUEST)).location).searchParams.get("code"), "a sign-in made after it opens")
+  assert.ok(new URL((await ask("mwt_other-0123456789abcdef")).location).searchParams.get("code"))
+})
+
 test("the Miadi credential a media sign-in keeps is never written or printed", async (t) => {
   const said = []
   for (const k of ["log", "error", "warn"]) t.mock.method(console, k, (...a) => said.push(a.map((x) => x?.stack ?? String(x)).join(" ")))
@@ -176,7 +194,7 @@ test("invented credentials are neither asked about nor kept", async (t) => {
   const app = await miadiApp()
   t.after(() => { app.server.closeAllConnections(); app.server.close() })
   const shape = mediaDoor.miadiTokenShape?.("a-shared-reader-token")
-  const minute = 1500
+  const minute = 5000
   const identify = miadiIdentify(app.url, minute, { mayAsk: shape })
   const bearer = (token) => ({ headers: { authorization: `Bearer ${token}` } })
   for (let i = 0; i < 200; i++) assert.equal(await identify(bearer(`invented-${i}`)), null)
@@ -184,7 +202,7 @@ test("invented credentials are neither asked about nor kept", async (t) => {
   await identify(bearer("a-shared-reader-token"))
   assert.equal((await identify(bearer(GUEST))).name, "Guest")
   assert.equal(app.calls, 2, "the shared token this host knows is asked about")
-  for (let i = 0; i < 200; i++) await identify(bearer(`mwt_${String(i).padStart(43, "x")}`))
+  await Promise.all(Array.from({ length: 200 }, (_, i) => identify(bearer(`mwt_${String(i).padStart(43, "x")}`))))
   assert.ok(identify.kept() > 200)
   await wait(minute + 20)
   await identify(bearer(GUEST))

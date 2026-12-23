@@ -53,7 +53,9 @@ Only finished work is stored: every put names `--nature rendering` (the door: `X
 
 - by what the piece is said to be (`--nature take`);
 - by its name, its title or its path, in any case and through links: a file under `captures/`, `ceremonies/` or `companion/`, or named by the moment it was recorded;
-- by its bytes: the size, then the SHA-256, of every file under those folders of the whole Chronicle and under `MIADI_PRIVATE_MEDIA_DIRS`.
+- by its bytes: the size, then the SHA-256, of every file under those folders of the whole Chronicle and under `MIADI_PRIVATE_MEDIA_DIRS`, and of every file named as a take wherever it lies in the Chronicle.
+
+A folder whose name holds the word captures counts as `captures/`: `04-captures/`, `captures-261012/`.
 
 When one of those folders cannot be read, the piece is refused and the reason is given. The account that runs the command or the door reads them all. A recording that was cut or converted has other bytes and passes, so whoever stores it looks at what it is.
 
@@ -66,7 +68,7 @@ To restore the records:
 3. Revoke again every link closed after that copy. Its time is in the key. `unshare` prints `revoked <share id>` where it ran, and warns when it kept no copy: those are the links to look for.
 4. Start the door, and open one link you know is live and one you know is closed (404).
 
-A line cut by a full disk or a reset is passed over, and the log names its number.
+A line cut by a full disk or a reset is passed over, and the log names its number. When it is a line of `shares.jsonl`, look at it: a revocation cut before the end of the link's id closes nothing, so revoke that link again.
 
 ## The door
 

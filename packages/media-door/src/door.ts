@@ -127,6 +127,8 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
   // Both hold the Miadi credential they were made from. They live in this memory alone: never written, never logged.
   const codes = new Map<string, { held: Credentials; to: string; state: string; exp: number }>()
   const sessions = new Map<string, { held: Credentials; exp: number }>()
+  /** Hand-offs that wait for Miadi's answer. A sign-out meanwhile ends them too. */
+  const waiting = new Set<{ held: Credentials; ended: boolean }>()
 
   function sweep(): void {
     const now = Date.now()
@@ -341,15 +343,19 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         const back = (what: string) => redirect(res, `${publicUrl}/auth/callback?${what}&to=${encodeURIComponent(to)}&state=${st}`)
         const signedIn = cookieValue(req.headers.cookie, IDENTITY_COOKIE)
         const held: Credentials = { headers: req.headers.authorization ? { authorization: req.headers.authorization } : { cookie: `${IDENTITY_COOKIE}=${signedIn}` } }
+        const asked = { held, ended: false }
         let who: Identity | null
+        waiting.add(asked)
         try {
           who = await identify(req)
         } catch (error) {
           if (!(error instanceof MiadiUnavailable)) throw error
           back("error=unavailable")
           return
+        } finally {
+          waiting.delete(asked)
         }
-        if (!who) {
+        if (!who || asked.ended) {
           back("error=signin")
           return
         }
@@ -394,7 +400,10 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
       // Miadi's own sign-out calls this with the credential it signs out. A browser of the media host ends its own sign-in.
       if (parts[0] === "auth" && parts[1] === "signout" && parts.length === 2 && method === "POST") {
         const token = tokenOf(req)
-        if (token) for (const kept of [codes, sessions]) for (const [k, v] of kept) if (tokenOf(v.held) === token) kept.delete(k)
+        if (token) {
+          for (const kept of [codes, sessions]) for (const [k, v] of kept) if (tokenOf(v.held) === token) kept.delete(k)
+          for (const asked of waiting) if (tokenOf(asked.held) === token) asked.ended = true
+        }
         const sid = base ? undefined : cookieValue(req.headers.cookie, named(SESSION_COOKIE))
         if (sid) sessions.delete(sid)
         res.writeHead(204, { "Cache-Control": "no-store", ...(sid ? { "Set-Cookie": cookie(SESSION_COOKIE, "", 0) } : {}) })

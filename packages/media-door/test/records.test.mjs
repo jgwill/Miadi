@@ -77,6 +77,12 @@ test("a share keeps the title and the type it was made with", async (t) => {
   const bytes = await s.get(`/m/${share.id}?raw=1`)
   assert.deepEqual([bytes.headers.get("content-type"), bytes.headers.get("content-disposition")], ["video/mp4", "inline; filename*=UTF-8''a.mp4"])
   assert.match((await s.get(`/m/${share.id}/embed`)).text, /<title>Un film<\/title>[\s\S]*<video /)
+  // The storage keeps the type of the first put, and so does the piece's own page.
+  assert.match((await s.get(`/o/${a.digest}`, { ...HTML, ...reader })).text, /<video /)
+
+  const c = await s.put(Buffer.from("CCCC"), "application/octet-stream", "c")
+  s.state.addRecord({ ...c, mimeType: "video/mp4" })
+  assert.equal(s.state.findRecord(c.digest).mimeType, "video/mp4", "a type nobody knew is learned later")
 })
 
 test("a name that two films carry opens neither, and a linked folder is not a film's", async (t) => {

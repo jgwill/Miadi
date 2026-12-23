@@ -161,7 +161,10 @@ export class MediaState {
     return readLines<StoredRecord>(this.records)
   }
 
-  /** Everything known of one media object: its latest record, with the custodies of every record of it. */
+  /**
+   * Everything known of one media object: its latest record, with the custodies of every record of it. Its type stays
+   * the first one known, because the storage keeps the object as it was first put.
+   */
   findRecord(digest: string): StoredRecord | undefined {
     const all = this.listRecords().filter((r) => r.digest === digest && Array.isArray(r.custodies))
     if (!all.length) return undefined
@@ -171,7 +174,9 @@ export class MediaState {
         if (!custodies.some((k) => k.providerId === c.providerId && k.key === c.key)) custodies.push(c)
       }
     }
-    return { ...all[all.length - 1], custodies }
+    const last = all[all.length - 1]
+    const known = all.find((r) => typeof r.mimeType === "string" && r.mimeType !== "application/octet-stream")
+    return { ...last, mimeType: (known ?? last).mimeType, custodies }
   }
 
   addShare(input: { digest: string; purpose: Purpose; by: string; expires?: Date; note?: string }, now = new Date()): Share {
