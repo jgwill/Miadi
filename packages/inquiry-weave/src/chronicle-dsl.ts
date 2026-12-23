@@ -112,6 +112,20 @@ export const EPISODE_COMPACTION_SEGMENT = "compaction"
  */
 const EPISODE_SEGMENT = /^(?:chapter|interlude|part)-\d{1,4}(?:-[A-Za-z0-9_~-]+)?$/i
 
+/**
+ * A chapter by its number alone, `598/2` (SPEC §15.1). One or two digits, after a
+ * number or a folder name that names an episode. Three digits stay an episode:
+ * `092/126` is Episode 126 reached through 92 (§1), as published pages write it.
+ */
+const CHAPTER_NUMBER = /^\d{1,2}$/
+
+/** `57/captures/2`: a path that ends in a chapter's number and names no chapter. It never opens Episode 2. */
+export function endsInALostNumber(segments: readonly string[]): boolean {
+  return segments.length > 1 && CHAPTER_NUMBER.test(segments[segments.length - 1]!)
+}
+
+const NAMES_AN_EPISODE = /^(?:\d{1,4}|\d{4}-\d{2}-\d{2}-.+)$/
+
 /** The room's query parameter that opens it on a chapter, an interlude or a part. */
 export const EPISODE_SEGMENT_PARAM = "segment"
 
@@ -152,7 +166,7 @@ export interface ParsedChronicleUri {
   artifact: ArtifactKind | null
   /** The one artifact of its kind the reference names: `550/foundations/<topic>` → "<topic>". */
   artifactName?: string
-  /** The chapter, interlude or part named inside the episode: `596/chapter-03` → "chapter-03". */
+  /** The chapter, interlude or part named inside the episode: `596/chapter-03` and `596/3` → "chapter-03". */
   episodeSegment?: string
   /** Query params minus the mc.* rendering options. */
   query: Record<string, string>
@@ -253,12 +267,15 @@ function namedCompaction(segments: string[]): string | undefined {
   return undefined
 }
 
-/** `<episode…>/chapter-NN[-slug]`: the segment, or undefined. A named packet, prototype, layer or diagram comes first. */
+/** `<episode…>/chapter-NN[-slug]` or `<episode…>/<N>`: the segment, or undefined. A named packet, prototype, layer or diagram comes first. */
 function namedEpisodeSegment(segments: string[]): string | undefined {
   const last = segments[segments.length - 1]
-  if (segments.length < 2 || last === undefined || !EPISODE_SEGMENT.test(last)) return undefined
+  const before = segments[segments.length - 2]
+  if (last === undefined || before === undefined) return undefined
+  if (CHAPTER_NUMBER.test(last) && NAMES_AN_EPISODE.test(before)) return `chapter-${last.padStart(2, "0")}`
+  if (!EPISODE_SEGMENT.test(last)) return undefined
   if (namedFoundation(segments) || namedPrototype(segments) || namedCompaction(segments)) return undefined
-  return segments[segments.length - 2] === "diagrams" ? undefined : last
+  return before === "diagrams" ? undefined : last
 }
 
 /** Strip a trailing reserved segment; what remains addresses an episode. */
@@ -311,9 +328,12 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
 
   const segments = m[1].split("/")
   const fragment = m[3] || undefined
+  const episodeSegment = namedEpisodeSegment(segments)
+  // `598/2` and `598/chapter-02` are one address: the canonical form says what the number counts.
+  const canonicalPath = episodeSegment ? [...segments.slice(0, -1), episodeSegment].join("/") : m[1]
   return {
     uri: uri.trim(),
-    canonical: buildCanonical(m[1], query, options, fragment),
+    canonical: buildCanonical(canonicalPath, query, options, fragment),
     episodePath: m[1],
     segments,
     episodeSegments: episodeSegmentsOf(segments),
@@ -321,7 +341,7 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     ...(namedFoundation(segments) ? { artifactName: namedFoundation(segments) } : {}),
     ...(namedPrototype(segments) ? { artifactName: namedPrototype(segments) } : {}),
     ...(namedCompaction(segments) ? { artifactName: namedCompaction(segments) } : {}),
-    ...(namedEpisodeSegment(segments) ? { episodeSegment: namedEpisodeSegment(segments) } : {}),
+    ...(episodeSegment ? { episodeSegment } : {}),
     query,
     options,
     fragment,
@@ -594,7 +614,8 @@ export function resolveChronicleRef(
 ): ChronicleResolution {
   const segments = parsed.episodeSegments
   const targetSegment = segments[segments.length - 1]
-  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment, parsed.episodeSegment)
+  const match = endsInALostNumber(segments) ? null : matchSegment(targetSegment, entries)
+  const target = toRef(targetSegment, match, parsed.fragment, parsed.episodeSegment)
   const waypoints = segments.slice(0, -1).map((s) => toRef(s, matchSegment(s, entries)))
   return { resolved: target.resolved, matchedBy: target.matchedBy, target, waypoints }
 }

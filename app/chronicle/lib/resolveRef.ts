@@ -9,7 +9,7 @@
  */
 
 import type { ChronicleEntryView } from "./types"
-import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri, type ParsedChronicleUri } from "./dsl"
+import { EPISODE_SEGMENT_PARAM, endsInALostNumber, parseMiadiChronicleUri, type ParsedChronicleUri } from "./dsl"
 
 export type MatchedBy = "folder-name" | "number" | "slug" | "date"
 
@@ -122,16 +122,17 @@ function toRef(
  * Resolve an already-parsed URI against the enriched catalog. A chapter named
  * after its episode (`596/chapter-03`, SPEC §15) resolves the episode, and the
  * route opens its room on that chapter. Callers pass the segments they resolve
- * with, so the chapter is stripped only when it is still the last of them.
+ * with, so the chapter is stripped only while they are still the whole path.
  */
 export function resolveChronicleRef(
   parsed: ParsedChronicleUri,
   entries: ChronicleEntryView[],
 ): ChronicleResolution {
-  const inside = parsed.segments.length > 1 && parsed.segments[parsed.segments.length - 1] === parsed.episodeSegment
+  const inside = parsed.episodeSegment !== undefined && parsed.segments.length === parsed.episodePath.split("/").length
   const segments = inside ? parsed.segments.slice(0, -1) : parsed.segments
   const targetSegment = segments[segments.length - 1]
-  const target = toRef(targetSegment, matchSegment(targetSegment, entries), parsed.fragment, inside ? parsed.episodeSegment : undefined)
+  const match = endsInALostNumber(segments) ? null : matchSegment(targetSegment, entries)
+  const target = toRef(targetSegment, match, parsed.fragment, inside ? parsed.episodeSegment : undefined)
   const waypoints = segments
     .slice(0, -1)
     .map((s) => toRef(s, matchSegment(s, entries)))

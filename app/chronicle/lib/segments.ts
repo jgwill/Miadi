@@ -18,11 +18,66 @@ export function segmentName(segment: RoomSegmentView): string {
   return segment.title && segment.kind !== "part" ? `${segment.label} · ${segment.title}` : segment.label
 }
 
-/** `miadi-chronicle://596/chapter-03`; the whole stem when the number names two; null when nothing names it alone. */
-export function segmentAddress(episode: { name: string; number?: number }, segment: RoomSegmentView, all: readonly RoomSegmentView[]): string | null {
-  const alone = numbered(segment, all).length === 1
-  if (!alone && !segment.id.startsWith(`${segment.kind}-`)) return null
-  return `miadi-chronicle://${episode.number ?? episode.name}/${alone ? nameOf(segment) : segment.id}`
+/** What names it in an address: `chapter-03`; the whole stem when the number names two; null when nothing names it alone. */
+export function segmentStem(segment: RoomSegmentView, all: readonly RoomSegmentView[]): string | null {
+  if (numbered(segment, all).length === 1) return nameOf(segment)
+  return segment.id.startsWith(`${segment.kind}-`) ? segment.id : null
+}
+
+/** An episode as an address names it: its number, or its folder when other episodes carry the number. */
+export function episodeInAddress(episode: { name: string; number?: number }, catalog: readonly { name: string; number?: number }[]): string {
+  const shared = catalog.some((other) => other.number === episode.number && other.name !== episode.name)
+  return episode.number === undefined || shared ? episode.name : String(episode.number)
+}
+
+/** The Miadi address of a chapter, or of a passage in it: `miadi-chronicle://596/chapter-03#the-film`. */
+export function segmentAddress(episode: string, stem: string, heading?: string | null): string {
+  return `miadi-chronicle://${episode}/${stem}${heading ? `#${heading}` : ""}`
+}
+
+/**
+ * The same on the web, from the address the page is read at, so a front that serves
+ * Miadi under a prefix keeps it. Nothing else of that address comes along: it can hold
+ * a reader's token.
+ */
+export function segmentWebAddress(here: string, episode: string, stem: string, heading?: string | null): string {
+  const url = new URL(here)
+  url.pathname = `${url.pathname.replace(/\/chronicle\/.*$/, "")}/chronicle/${encodeURIComponent(episode)}/${stem}`
+  url.search = ""
+  url.hash = heading ?? ""
+  return url.href
+}
+
+/** The address bar while a text is read: the page's own episode, then the chapter; what else the link carries stays. */
+export function addressWhileReading(here: string, stem: string | null, heading?: string | null): string {
+  const url = new URL(here)
+  url.pathname = url.pathname.replace(/(\/chronicle\/[^/]+).*$/, `$1${stem ? `/${stem}` : ""}`)
+  url.searchParams.delete("segment")
+  url.hash = heading ?? ""
+  return url.href
+}
+
+/**
+ * A heading as an address writes it, from its id in the page: `chapter-02-x-script-the-goal`
+ * is `the-goal`, and a heading of the narration keeps that word, `narration-the-goal`.
+ */
+export function headingInAddress(segmentId: string, elementId: string): string | null {
+  return elementId.startsWith(`${segmentId}-`) ? elementId.slice(segmentId.length + 1).replace(/^script-/, "") : null
+}
+
+/** The ids a fragment can stand for in a chapter, the likeliest first: a heading as an address writes it, or any id of the page. */
+export function headingIds(segmentId: string, fragment: string): string[] {
+  return [`${segmentId}-script-${fragment}`, `${segmentId}-${fragment}`, fragment]
+}
+
+/** The words after `#`, decoded; as written when they hold a broken escape. */
+export function fragmentOf(hash: string): string {
+  const written = hash.replace(/^#/, "")
+  try {
+    return decodeURIComponent(written)
+  } catch {
+    return written
+  }
 }
 
 /** Where what a chapter relates to opens; null for words that name no place. */

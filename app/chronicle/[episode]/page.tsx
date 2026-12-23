@@ -16,9 +16,9 @@ import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { episodeNumberRoute } from "../lib/resolveRef"
 import { reviewToLink } from "../lib/linkReview"
-import { segmentForVisitor } from "../lib/segments"
+import { segmentForVisitor, segmentStem } from "../lib/segments"
 import { segmentFocus } from "../lib/segmentFocus"
-import { EPISODE_SEGMENT_PARAM } from "../lib/dsl"
+import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri } from "../lib/dsl"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -67,6 +67,8 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
   }
   add("revision", "revision", room.revisionMd)
   if (texts.length === 0) return {}
+  // A chapter that an address can name hands over the address of each of its headings (jgwill/Miadi#1347).
+  const addressed = room.segments.filter((s) => segmentStem(s, room.segments) !== null).map((s) => `${s.id}-`)
 
   const references = await prepareReferences(texts.map((t) => t.md), { episodePath: room.name, externalLinksInNewTab: true })
   const img = episodeImageComponent(room.name)
@@ -80,6 +82,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
         style={PROSE_VARS}
         urlTransform={references.urlTransform}
         components={{ a: references.a, img }}
+        copiesPassages={addressed.some((prefix) => t.idPrefix.startsWith(prefix))}
       >
         {references.transform(t.md)}
       </MarkdownDocument>,
@@ -153,7 +156,11 @@ export default async function EpisodeRoomPage({
       for (const [key, value] of Object.entries((await searchParams) ?? {})) {
         for (const one of [value].flat()) if (one !== undefined) query.append(key, one)
       }
-      redirect(query.size > 0 ? `${route}?${query}` : route)
+      // `/chronicle/598/2` goes to the folder's page on that chapter, which the bar then names.
+      const chapter = parseMiadiChronicleUri(`miadi-chronicle:${episode}/${query.get(EPISODE_SEGMENT_PARAM)}`)?.episodeSegment
+      if (chapter) query.delete(EPISODE_SEGMENT_PARAM)
+      const place = chapter ? `${route}/${chapter}` : route
+      redirect(query.size > 0 ? `${place}?${query}` : place)
     }
   }
   // A chronicle-board link names the question it is about, so the room opens

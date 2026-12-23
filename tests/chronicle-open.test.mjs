@@ -112,6 +112,21 @@ test("a chapter opens its episode's room on that chapter (jgwill/Miadi#1347)", (
   assert.equal(open("miadi-chronicle:chapter-03"), null)
 })
 
+test("a chapter's number alone opens that chapter, never the episode of that number (jgwill/Miadi#1347)", () => {
+  const withTwo = [...ENTRIES, entry("2026-05-02-episode-002-the-second", 2, "2026-05-02")]
+  const openIn = (uri, entries = withTwo) => openRouteFor(parseMiadiChronicleUri(uri), entries, diagramExists, () => true, () => null)
+  assert.equal(openIn("miadi-chronicle://126/2"), `${ROOM_126}?segment=chapter-02`)
+  assert.equal(openIn("miadi-chronicle://126/2#the-goal"), `${ROOM_126}?segment=chapter-02#the-goal`)
+  assert.equal(openIn("miadi-chronicle://092/126/02"), `${ROOM_126}?segment=chapter-02`)
+  // An episode that is not here opens nothing, though Episode 2 is.
+  assert.equal(openIn("miadi-chronicle://999/2"), null)
+  // A name the episode does not hold opens nothing either.
+  assert.equal(openIn("miadi-chronicle://126/nowhere"), null)
+  assert.equal(openIn("miadi-chronicle://126/captures/2"), null)
+  // Three digits keep the journey of SPEC §1, which published pages use.
+  assert.equal(openIn("miadi-chronicle://311/126"), ROOM_126)
+})
+
 test("a reference that names no episode opens nothing", () => {
   assert.equal(open("miadi-chronicle:999"), null)
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)
