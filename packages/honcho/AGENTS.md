@@ -183,5 +183,5 @@ draws on a circle they do not sit in.
 ### Skills
 - `medicine-wheel-upstream-delivery` (`.claude/skills/`): the loop for any change to `@medicine-wheel/honcho`
 - `miadi-package-truth` (`skills/`): before writing this package's manifest
-- `dispatch-discipline` (`/etc/claude-code/skills/`): before briefing the eury seat
+- `dispatch-discipline` (jgwill/miadi-orchestration-kit `skills/`): before briefing the eury seat
 - `honcho-cli`, `honcho-memory`, `honcho-integration`: Honcho's own skills, for inspecting a workspace or a representation

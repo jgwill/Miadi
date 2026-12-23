@@ -74,6 +74,8 @@ export const RECORD_KINDS = [
   "session_completion_proposal",
   "research_artifact",
   "inquiry_episode_request",
+  // A new episode, or a relation between two, asked for through the connector (jgwill/Miadi#1267).
+  "episode_request",
   "session_steer_request",
   // A person stops a run's steering, or one steer still waiting at the runtime (jgwill/Miadi#930).
   "steering_revocation",

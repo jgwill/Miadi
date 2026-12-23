@@ -160,7 +160,7 @@ export MIADI_MIA_COMPANION_PLUGIN_PATH="/workspace/repos/jgwill/miadi-orchestrat
 export MIADI_PLUGIN_SESSION_OBSERVABILITY="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability" #IMPORTANT: in mia@gaia the plugin is intalled and this is how each account on our firekeeper system should be configured not with that path that could be a fallback... ; should probably be changed to MIADI_PLUGIN_SESSION_OBSERVABILITY_CLAUDE as MIADI_PLUGIN_SESSION_OBSERVABILITY_PI=/opt/binscripts/hooks/pi_hooks/event_capture.ts
 export MIADI_PLUGIN_SESSION_OBSERVABILITY_PI="$MIADI_INFRA_BINSCRIPTS_DIR/hooks/pi_hooks/event_capture.ts" #TODO migration into /workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-session-observability and creation of something that install it with "pi install jgwill/miadi-orchestration-kit/pi/miadi-session-observability or something like that it will need research...
 # uses alias : 'claudeyolo' with --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH fucking nothing else
-alias claudeyolomiacompanion="MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolomiacompanion} claudeyolo --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH"
+alias claudeyolomiacompanion='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolomiacompanion} claudeyolo --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH'
 export MIADI_MCP_CONFIG_DIR="$MIADI_SRC/etc" #TODO with "apt install miadi-*" that we are constructing in the `/workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/` this should be envisionned to be installed.  Probably my feeling is as simple as we will have a miadi-voice-companion-plugin which kind of into `/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion` that is already the case but how will that be organized will be the responsabilities of the adequate agent's team, for sure, we will require our agent to talk better than how prototyping into `$MIADI_SRC/app/voice` was created with question like: "How will that applicable into Talking Circle?","How will agents embody themselves and add an entry in the talking circle or into a kind of diary and the human will be capable to hear them?",... Ref: jgwill/miadi-orchestration-kit#48 ;  Ref: jgwill/miadi-orchestration-kit#55
 export MIADI_MCP_CONFIG_VOICE="$MIADI_MCP_CONFIG_DIR/mcp-config-voice.json" #TODO migrate to the /opt/binscripts/etc/bash_env_common and eventually the "apt install"
 export MIADI_MCP_CONFIG_MW_CHRONICLE="$MIADI_SRC/etc/mcp-config-mw-ilex.json"
@@ -170,15 +170,18 @@ export MIADI_MCP_CONFIG_HONCHO="$MIADI_MIA_WORK_DIR/.mcp.honcho.json" # TODO Wou
 export MIADI_CHRONICLE_PROD_EPISODE="2026-06-28-episode-103-film-preprod-report-phase-2" # TODO I am setting this variable instead of using it in 'claudeyoloep103' which basically is just an alias that implies access to a specific episode added to the workspace of claude but other agent as well in the future..
 alias claudeyoloep103='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyoloep103} claudeyolo --mcp-config $MIADI_MCP_CONFIG_VOICE $MIADI_MCP_CONFIG_MW_CHRONICLE --add-dir $MIADI_CHRONICLE_ROOT/$MIADI_CHRONICLE_PROD_EPISODE'
 
-export MIADI_ORCHESTRATION_KIT_MIETTE="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miette"  # Retired temporarely, it was in reaction of opus-5.0 being so stupid, it had interesting components to force the use of a skill when the output does not uses persona with Glyph that we'll want to consider...
-alias claudeyolochroniclemiette='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiette} claudeyolo --mcp-config $MIADI_MCP_CONFIG_VOICE $MIADI_MCP_CONFIG_MW_CHRONICLE --plugin-dir $MIADI_ORCHESTRATION_KIT_MIETTE' 
+# Which alias is for what, and the plugins each one loads: teams/launches.json in the orchestration kit, read by
+# scripts/fn_miadi-launches.test.sh, which fails when an alias here and its line there differ (jgwill/Miadi#1267).
+# claude/miette was retired from the kit (in reaction of opus-5.0): it had interesting components to force the use of a skill when the output does not uses persona with Glyph that we'll want to consider... The kit's git history holds it. The two aliases that loaded it keep their names.
+# What a server agent needs: the chronicle, its three MCP servers, and the server skills.
 alias claudeyolochronicle='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochronicle} claudeyolo --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN '
+alias claudeyolochroniclemiette='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiette} claudeyolochronicle'
 # uses alias : 'claudeyolochronicle' with --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH
-alias claudeyolochroniclemiacompanion="MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiacompanion} claudeyolochronicle --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH"
+alias claudeyolochroniclemiacompanion='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiacompanion} claudeyolochronicle --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH'
 alias claudeyolochroniclehoncho='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehoncho} claudeyolochronicle --mcp-config ${MIADI_MCP_CONFIG_HONCHO}'
 alias claudeyolochroniclehonchomiacompanion='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehonchomiacompanion} claudeyolochroniclehoncho --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH'
 export MIADI_MIA_SEAT_MCP_CONFIG="$MIA_WORK_DIR/.mcp.json" # @stcgoal I am setting this as that variable because it contains many tools that Mia needs as part of the prototype to give her a seat and this could be considered as becoming many config included in the most relevant orchestration-kit plugin...
-alias miaclaudeyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-miaclaudeyolo} claudeyolo --mcp-config $MIADI_MIA_SEAT_MCP_CONFIG $MIADI_MCP_CONFIG_HONCHO --plugin-dir $MIADI_ORCHESTRATION_KIT_MIETTE --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom'
+alias miaclaudeyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-miaclaudeyolo} claudeyolo --mcp-config $MIADI_MIA_SEAT_MCP_CONFIG $MIADI_MCP_CONFIG_HONCHO --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom'
 #altenate name for miacompanion + yolo based on alias 'claudeyolochroniclehonchomiacompanion' not 'miaclaudeyolo' so dont fucking use 'miaclaudeyolo'
 alias miacompanionyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehonchomiacompanion} claudeyolochroniclehonchomiacompanion'
 # Orpheus, the companion for music, in a conversation of an episode: the same stack as Mia's companion, its own
@@ -247,14 +250,31 @@ vifnmiadi() # vi the fn_miadi.sh and commit its changes
 }
 
 
-# Migrating from /opt/binscripts/etc/bash_aliases_common
-alias miadiclaudeallplugins="claudeyolochronicle --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-storyweaver-orchestration-kit/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-witness/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/mia-episode-companion/ " #TODO Migrate all alias such as this one into /opt/binscripts/scripts/fn_llm.sh
-
-alias miadicp=miadiclaudeallplugins
-alias miadia=miadicp
+# The --plugin-dir words of the kit plugins named, in order. A name given twice, and a folder with no plugin
+# manifest, load nothing in Claude Code, so they are left out. The words are written when this file is
+# sourced: tide reads an alias as plain words to find which one launched a seat.
+_miadi_kit_plugin_dirs() { # <plugin folder name>...
+	local _name _dirs=" "
+	for _name in "$@"; do
+		local _dir="$MIADI_ORCHESTRATION_KIT_ROOT/claude/$_name"
+		[ -f "$_dir/.claude-plugin/plugin.json" ] || continue
+		case "$_dirs" in *" $_dir "*) continue ;; esac
+		_dirs="$_dirs--plugin-dir $_dir "
+	done
+	_dirs="${_dirs# }"
+	printf '%s' "${_dirs% }" # no space at the end: bash would expand the next word typed as an alias
+}
 
 # @stcgoal An agent within the miadi-factory that is capable to deal with choosing which orchestration kit each team needs or if we dont know when starting the session, there could be handling of exiting and resuming with adequate kit; there would also be part of the process to see in cases a session will be forked for pivoting in other directions or simply to work in parallel to grow the same tree how plugins could be added by that agent responsible of forking... I will look at that with agents but if you read this and no work was done for helping that, we shall...
-alias miadiclaudeallplugins2="claudeyolochronicle --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-storyweaver-orchestration-kit/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-witness/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/mia-episode-companion/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-deepdiver --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-operator-desk --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/ava-companion" #TODO Migrate all alias such as this one into /opt/binscripts/scripts/fn_llm.sh
+# To prepare for it, teams/launches.json in the kit holds each launch as data: its name, its plugins, what it is for.
+#
+# The team launch: the server plugin, then every plugin a team works with. miadi-storyweaver-orchestration-kit
+# left this list on 2026-12-22: its folder has no manifest, so it loaded nothing (jgwill/Miadi#1267).
+alias miadiclaudeallplugins2="claudeyolochronicle $(_miadi_kit_plugin_dirs miadi-stateloom miadi-witness mia-episode-companion miadi-deepdiver miadi-operator-desk ava-companion)" #TODO Migrate all alias such as this one into /opt/binscripts/scripts/fn_llm.sh
+# The first list (miadicp, miadia) held four of them. Nothing started with it in the two weeks before 2026-12-22.
+alias miadiclaudeallplugins=miadiclaudeallplugins2
+alias miadicp=miadiclaudeallplugins
+alias miadia=miadicp
 alias miadicp2=miadiclaudeallplugins2
 alias miadia2=miadicp2
 

@@ -175,6 +175,14 @@ export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: str
   },
   read_ceremony: { since: "0.1.47" },
   contribute_to_ceremony: { since: "0.1.47" },
+  request_episode_mint: {
+    since: "0.1.66",
+    meanwhile: { tool: "propose_work", how: "propose_work asks a session to start the episode. Say its title, its goal and what it starts from. It starts a session, where request_episode_mint calls Miadi's door once." },
+  },
+  request_episode_lineage: {
+    since: "0.1.66",
+    meanwhile: { tool: "propose_work", how: "propose_work asks a session to relate the two episodes. Give both addresses and the sentence saying why. link_records does not relate episodes." },
+  },
 };
 
 export interface ClientToolsBlock {

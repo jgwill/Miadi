@@ -149,7 +149,7 @@ aliases do). A new name adds a provider.
   "launchers": {
     "claude": { "command": "claudeyolochronicle" }
   },
-  "paneGuard": "/etc/claude-code/skills/dispatch-discipline/pane-write-guard.sh"
+  "paneGuard": "/usr/lib/miadi-tide/pane-write-guard.sh"
 }
 ```
 
