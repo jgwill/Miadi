@@ -20,6 +20,9 @@ Media objects are private. A bucket is never made public. A reader receives a pr
 | `MIADI_MEDIA_DOOR_PREFIXES` | `/media` | path prefixes the door also answers under, as the tunnel routes them from the app's host |
 | `MIADI_MEDIA_SIGNED_IN_URL` | `https://miadi.sanctuaireagentique.com/media` | where a browser with no credential is sent to open an address signed in |
 | `MIADI_MEDIA_SIGN_IN_PAGE` | `/me` | the app's sign-in page, named to a browser that has no sign-in cookie |
+| `MIADI_MEDIA_APP_URL` | `https://miadi.sanctuaireagentique.com` | the app's public base: links to an episode's page and to sign in |
+| `MIADI_CHRONICLE_ROOT` | `/srv/miadi/episodes/miadi-chronicle` | where a short address finds the episode and its film records |
+| `MIADI_MEDIA_SESSION_HOURS` | `8` | how long the media host's own sign-in lasts |
 
 ## The command
 
@@ -50,13 +53,19 @@ Only finished work is stored: every put names `--nature rendering` (the door: `X
 
 ## The door
 
+A browser that opens a piece stays at `media.sanctuaireagentique.com`: it gets a page with the title, a player and a link to the episode's page. The player's source is the door, which sends that request to the provider, so the bytes go from R2 to the browser.
+
 | route | who | answers |
 |---|---|---|
-| `GET /m/<share>` | anyone holding the link | 302 to a read URL (inline, or attachment for a download share), or the bytes with range support |
-| `GET /m/<share>/embed` | anyone holding the link | a page holding the video, audio or image |
-| `GET /o/<digest>` | a signed-in caller: `Authorization: Bearer` with a Miadi token, or under the app's host (`/media/o/<digest>`) the app's sign-in cookie | the same, `?download=1` for an attachment. A browser with neither is sent to `/media/o/<digest>` on the app's host |
+| `GET /<episode number>/<name>` | a signed-in person | the piece its episode names: a film's record (`film/<folder>/film.json`, `name` or `short`) opens the version in force, else the last `media:` entry of `episode.yaml` with that `name` |
+| `GET /<episode number>/<name>/<version>` | a signed-in person | that version of the film, when its `versions[].media` names a stored object |
+| `GET /o/<digest>` | a signed-in person or agent | the same for one object, by its address |
+| `GET /m/<share>` | anyone holding the link | the same page, from a share a person made. `/m/<share>/embed` is the player alone |
+| `GET …?raw=1` | as above | the bytes: 302 to a provider read URL, or streamed with ranges. A request that does not ask for HTML (a player, an agent) gets the bytes without `raw` |
 | `PUT /o` | the writer token, or a person whose permissions hold `*` (a browser by its cookie: `PUT` only) | stores the body. Headers: `Content-Type`, `X-Miadi-Nature: rendering` (required), `X-Miadi-Stage`, `X-Miadi-Episode`, `X-Miadi-Production`, `X-Miadi-Title`, `X-Miadi-Name` (URL-encoded). Answers 201 with the record |
 | `GET /health` | anyone | `{"ok": true}` |
+
+Signed in, on the media host. The Miadi app's sign-in cookie stays on the app's host. A browser with no media-host sign-in is sent to the door under the app's host (`/media/auth/handoff`). There the door reads the app's cookie and gives a code that is used once, lives a minute, and is bound to the door path and to the browser that asked (a state cookie). The media host exchanges the code for its own host-only cookie (`miadi_media_session`: HttpOnly, Secure, SameSite=Lax, 8 hours) and returns to that path, never to a URL. A person who is not signed in to Miadi gets a page with the link to sign in. Under the app's host, a page is redirected to its media address. Players and agents are served there with the app's cookie or a bearer token.
 
 An expired, revoked or unknown share answers 404, with nothing about why.
 

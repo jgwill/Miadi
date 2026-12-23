@@ -7,7 +7,7 @@ import path from "node:path"
 import { createHash } from "node:crypto"
 import { MediaService, hostProviderFromConfig, bytesSource } from "@miadi/media-provider"
 import { MediaState, createDoor, writerIdentify, parseExpiry, digestOf, cookieValue, privateMediaReason, backupState } from "../dist/index.js"
-import { readFileSync, existsSync } from "node:fs"
+import { readFileSync, existsSync, mkdirSync } from "node:fs"
 
 const sha = (b) => createHash("sha256").update(b).digest("hex")
 
@@ -42,9 +42,9 @@ async function setup({ signer = false, door = {} } = {}) {
   const server = createServer((req, res) => void handler(req, res))
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   const base = `http://127.0.0.1:${server.address().port}`
-  const put = async (bytes, mime = "video/mp4", name = "clip.mp4") => {
+  const put = async (bytes, mime = "video/mp4", name = "clip.mp4", episode) => {
     const record = await service.put({ source: bytesSource(bytes, mime, name), stage: "distributed", mimeType: mime, name })
-    const stored = { ...record, at: new Date().toISOString(), by: "test", name }
+    const stored = { ...record, at: new Date().toISOString(), by: "test", name, ...(episode ? { episode } : {}) }
     state.addRecord(stored)
     return stored
   }
@@ -66,7 +66,12 @@ test("a share streams its bytes, with ranges, when the provider gives no read UR
   assert.equal(await part.text(), "2345")
   const embed = await fetch(`${s.base}/m/${share.id}/embed`)
   assert.equal(embed.status, 200)
-  assert.match(await embed.text(), new RegExp(`<video src="/m/${share.id}"`))
+  assert.match(await embed.text(), new RegExp(`<video src="/m/${share.id}\\?raw=1"`))
+  const page = await fetch(`${s.base}/m/${share.id}`, { headers: { accept: "text/html" } })
+  assert.equal(page.status, 200)
+  const pageText = await page.text()
+  assert.match(pageText, new RegExp(`<video src="/m/${share.id}\\?raw=1"`), "a person with no account gets the same page, from the share")
+  assert.doesNotMatch(pageText, /episode's page/)
 })
 
 test("a share redirects to a short read URL when the provider has one, with its disposition", async (t) => {
@@ -147,22 +152,108 @@ test("records of one object gather their custodies; expiry and addresses parse",
   assert.equal(digestOf("miadi-media://" + "c".repeat(64)), "c".repeat(64))
 })
 
-test("a browser with no credential is sent to the door under the app's host, where its sign-in cookie opens the object", async (t) => {
-  const s = await setup({ door: { prefixes: ["/media"], signedInUrl: "https://app.example/media", signInPage: "/me" } }); t.after(s.close)
-  const r = await s.put(Buffer.from("film for a person"), "text/plain", "film.txt")
+test("a piece opened in a browser stays on the media host: a hand-off, a code used once, its own cookie, a page whose player is the door", async (t) => {
+  const s = await setup({ door: { prefixes: ["/media"], signedInUrl: "https://app.example/media", appUrl: "https://app.example" } }); t.after(s.close)
+  const EP = "2026-11-28-episode-583-sessions"
+  const r = await s.put(Buffer.from("film bytes"), "video/mp4", "film.mp4", EP)
   const html = { accept: "text/html,application/xhtml+xml" }
-  const sent = await fetch(`${s.base}/o/${r.digest}?download=1`, { headers: html, redirect: "manual" })
-  assert.equal(sent.status, 302)
-  assert.equal(sent.headers.get("location"), `https://app.example/media/o/${r.digest}?download=1`)
-  assert.equal((await fetch(`${s.base}/o/${r.digest}`)).status, 401, "an agent without a credential is answered 401")
-  const unsigned = await fetch(`${s.base}/media/o/${r.digest}`, { headers: html })
-  assert.equal(unsigned.status, 401)
-  assert.match(await unsigned.text(), /href="\/me"/)
-  const opened = await fetch(`${s.base}/media/o/${r.digest}`, { headers: { ...html, cookie: "other=1; miadi_identity=admin-cookie" } })
-  assert.equal(opened.status, 200)
-  assert.equal(await opened.text(), "film for a person")
-  const share = s.state.addShare({ digest: r.digest, purpose: "stream", by: "Guillaume" })
-  assert.match(await (await fetch(`${s.base}/media/m/${share.id}/embed`)).text(), new RegExp(`href="/media/m/${share.id}"`))
+  const target = `/o/${r.digest}`
+
+  const first = await fetch(`${s.base}${target}`, { headers: html, redirect: "manual" })
+  assert.equal(first.status, 302)
+  const handoff = new URL(first.headers.get("location"))
+  assert.equal(handoff.origin + handoff.pathname, "https://app.example/media/auth/handoff")
+  assert.equal(handoff.searchParams.get("to"), target)
+  const st = handoff.searchParams.get("state")
+  assert.equal(first.headers.get("set-cookie"), `miadi_media_state=${st}; Path=/auth; Max-Age=300; HttpOnly; SameSite=Lax; Secure`)
+  const local = (u) => `${s.base}${u.pathname.replace(/^\/media(?=\/)/, "/media")}${u.search}`
+
+  const unsigned = await fetch(local(handoff), { redirect: "manual" })
+  const back = new URL(unsigned.headers.get("location"))
+  assert.equal(back.origin + back.pathname, "https://media.example/auth/callback")
+  assert.equal(back.searchParams.get("error"), "signin")
+  const askSignIn = await fetch(`${s.base}/auth/callback${back.search}`, { headers: { cookie: `miadi_media_state=${st}` } })
+  assert.equal(askSignIn.status, 401)
+  assert.match(await askSignIn.text(), /href="https:\/\/app\.example\/me"/)
+
+  const signed = await fetch(local(handoff), { headers: { cookie: "miadi_identity=admin-cookie" }, redirect: "manual" })
+  const cb = new URL(signed.headers.get("location"))
+  assert.equal(cb.origin + cb.pathname, "https://media.example/auth/callback")
+  assert.ok(cb.searchParams.get("code"))
+  assert.equal((await fetch(`${s.base}/auth/callback${cb.search}`, { headers: { cookie: "miadi_media_state=AAAAAAAAAAAAAAAAAAAAAA" }, redirect: "manual" })).status, 400, "another browser's state is refused")
+  const ok = await fetch(`${s.base}/auth/callback${cb.search}`, { headers: { cookie: `miadi_media_state=${st}` }, redirect: "manual" })
+  assert.equal(ok.status, 302)
+  assert.equal(ok.headers.get("location"), target, "it returns to a path on the door")
+  const setCookie = ok.headers.get("set-cookie")
+  assert.match(setCookie, /miadi_media_session=[A-Za-z0-9_-]+; Path=\/; Max-Age=28800; HttpOnly; SameSite=Lax; Secure/)
+  const sid = /miadi_media_session=([^;]+)/.exec(setCookie)[1]
+  assert.equal((await fetch(`${s.base}/auth/callback${cb.search}`, { headers: { cookie: `miadi_media_state=${st}` }, redirect: "manual" })).status, 400, "a code is used once")
+
+  const page = await fetch(`${s.base}${target}`, { headers: { ...html, cookie: `miadi_media_session=${sid}` } })
+  assert.equal(page.status, 200)
+  const body = await page.text()
+  assert.match(body, new RegExp(`<video src="/o/${r.digest}\\?raw=1"`))
+  assert.match(body, new RegExp(`href="https://app.example/chronicle/${EP}#film"`))
+  const raw = await fetch(`${s.base}${target}?raw=1`, { headers: { cookie: `miadi_media_session=${sid}` } })
+  assert.equal(await raw.text(), "film bytes", "the player's request is the door's")
+
+  assert.equal((await fetch(`${s.base}/media/auth/handoff?to=${encodeURIComponent("https://evil.example/")}&state=${st}`, { headers: { cookie: "miadi_identity=admin-cookie" }, redirect: "manual" })).status, 400, "a URL is never a return target")
+  const appNav = await fetch(`${s.base}/media${target}`, { headers: html, redirect: "manual" })
+  assert.equal(appNav.headers.get("location"), `https://media.example${target}`, "a page opened under the app's host is shown at its media address")
+  assert.equal(await (await fetch(`${s.base}/media${target}`, { headers: { cookie: "miadi_identity=admin-cookie" } })).text(), "film bytes", "the episode room's player keeps the app's cookie")
+  assert.equal((await fetch(`${s.base}${target}`)).status, 401)
+  assert.equal((await fetch(`${s.base}${target}`, { headers: { ...html, cookie: "miadi_media_session=forged" }, redirect: "manual" })).status, 302, "an unknown session starts a hand-off")
+})
+
+test("a short address names the piece its episode shows", async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "media-chronicle-"))
+  const s = await setup({ door: { prefixes: ["/media"], signedInUrl: "https://app.example/media", chronicleRoot: root } })
+  t.after(() => { s.close(); rmSync(root, { recursive: true, force: true }) })
+  const v3 = await s.put(Buffer.from("version 3"), "video/mp4", "v3.mp4")
+  const v4 = await s.put(Buffer.from("version 4"), "video/mp4", "v4.mp4")
+  const EP = "2026-11-28-episode-583-sessions-take-their-place"
+  mkdirSync(path.join(root, EP))
+  writeFileSync(path.join(root, EP, "episode.yaml"), [
+    "episode: 583",
+    "media:",
+    `  - address: miadi-media:${v3.digest}`,
+    "    name: une-session",
+    "    mime: video/mp4",
+    `  - address: miadi-media:${v4.digest}`,
+    "    name: une-session",
+    '    title: "Une session prend sa place, v4"',
+    "    mime: video/mp4",
+    "",
+  ].join("\n"))
+  const reader = { authorization: "Bearer reader" }
+  const page = await fetch(`${s.base}/583/une-session`, { headers: { accept: "text/html", ...reader } })
+  assert.equal(page.status, 200)
+  const body = await page.text()
+  assert.match(body, /<video src="\/583\/une-session\?raw=1"/)
+  assert.match(body, /Une session prend sa place, v4/)
+  assert.match(body, new RegExp(`/chronicle/${EP}#film`))
+  assert.equal(await (await fetch(`${s.base}/583/une-session?raw=1`, { headers: reader })).text(), "version 4", "the last entry with the name is the version")
+  assert.equal((await fetch(`${s.base}/583/nothing`, { headers: reader })).status, 404)
+  assert.equal((await fetch(`${s.base}/584/une-session`, { headers: reader })).status, 404)
+  const visitor = await fetch(`${s.base}/583/une-session`, { headers: { accept: "text/html" }, redirect: "manual" })
+  assert.equal(new URL(visitor.headers.get("location")).searchParams.get("to"), "/583/une-session")
+  assert.equal((await fetch(`${s.base}/o/${v3.digest}?raw=1`, { headers: reader })).status, 200, "the digest address stays valid")
+
+  // A film's record names its versions: the name opens the version in force, /<version> a stored one.
+  mkdirSync(path.join(root, EP, "film", "261214-une-session-prend-sa-place"), { recursive: true })
+  writeFileSync(path.join(root, EP, "film", "261214-une-session-prend-sa-place", "film.json"), JSON.stringify({
+    schema: "miadi.film.v1", name: "une-session-prend-sa-place", short: "une-session", title: "Une session prend sa place",
+    in_force: { version: "v4" },
+    versions: [{ version: "v3", media: `miadi-media:${v3.digest}` }, { version: "v4", media: `miadi-media:${v4.digest}` }, { version: "v5" }],
+  }))
+  const film = await fetch(`${s.base}/583/une-session-prend-sa-place`, { headers: { accept: "text/html", ...reader } })
+  assert.match(await film.text(), /Une session prend sa place, v4/)
+  assert.equal(await (await fetch(`${s.base}/583/une-session-prend-sa-place?raw=1`, { headers: reader })).text(), "version 4")
+  assert.equal(await (await fetch(`${s.base}/583/une-session-prend-sa-place/v3?raw=1`, { headers: reader })).text(), "version 3")
+  assert.equal(await (await fetch(`${s.base}/583/une-session/v3?raw=1`, { headers: reader })).text(), "version 3", "the short name opens the same film")
+  assert.equal((await fetch(`${s.base}/583/une-session-prend-sa-place/v5`, { headers: reader })).status, 404, "a version not stored does not open")
+  const toV3 = await fetch(`${s.base}/583/une-session-prend-sa-place/v3`, { headers: { accept: "text/html" }, redirect: "manual" })
+  assert.equal(new URL(toV3.headers.get("location")).searchParams.get("to"), "/583/une-session-prend-sa-place/v3")
 })
 
 test("a browser signed in by cookie stores only with PUT, and takes stay out", async (t) => {

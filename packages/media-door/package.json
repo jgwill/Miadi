@@ -1,6 +1,6 @@
 {
   "name": "@miadi/media-door",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The Miadi Factory's media door and the miadi-media command: put a file into the factory's media providers (R2 first) with placement and a record, read it back by its miadi-media: address, share it by a link a person creates, and serve /m/<share>, /m/<share>/embed and /o/<digest> from a private bucket through short-lived reads.",
   "license": "MIT",
   "publishConfig": {
@@ -33,7 +33,8 @@
   },
   "dependencies": {
     "@miadi/media-provider": "workspace:^",
-    "@miadi/media-provider-r2": "workspace:^"
+    "@miadi/media-provider-r2": "workspace:^",
+    "js-yaml": "^4.3.2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

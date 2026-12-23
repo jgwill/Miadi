@@ -90,6 +90,26 @@ export interface RoomDocView {
   label: string
 }
 
+/** One version of a film, from its record (film/<folder>/film.json, miadi.film.v1). */
+export interface FilmVersionView {
+  version: string
+  inForce: boolean
+  state?: string
+  seconds?: number
+  /** Present when the version is stored by the media door (versions[].media). */
+  address?: string
+  src?: string
+}
+
+/** A film the episode made, with its versions, the one in force first. */
+export interface FilmView {
+  name: string
+  title: string
+  /** Its short address on the media host, `<door>/<episode number>/<name>`. */
+  href?: string
+  versions: FilmVersionView[]
+}
+
 /** A film an episode holds under `media:`, played through the media door (jgwill/Miadi#1218). */
 export interface MediaVideoView {
   /** Its address, `miadi-media:<digest>`. */
@@ -120,6 +140,8 @@ export interface EpisodeRoom {
   audioTracks: AudioTrackView[]
   /** Films the episode holds under `media:`, played through the media door. */
   videos?: MediaVideoView[]
+  /** The films the episode made (film/<folder>/film.json), each with its versions. */
+  films?: FilmView[]
   /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`.
    *  Server-side only: it carries session names, so the page leaves it out of what it sends. */
   companionVoices: CompanionVoice[]
@@ -182,6 +204,52 @@ const MEDIA_ADDRESS = /^miadi-media:(?:\/\/)?([0-9a-f]{64})$/
  * door reads the visitor's sign-in cookie (jgwill/Miadi#1218). A visitor who is not signed in is refused there.
  * A `segment` naming a chapter's stem puts the track in that chapter. Films (`video/*`) are read by mediaVideos.
  */
+const VERSION_NUMBER = (v: string) => Number(/^v(\d+)$/.exec(v)?.[1] ?? -1)
+
+/**
+ * The films of an episode, read from film/<folder>/film.json (schema miadi.film.v1): the version in force first,
+ * then the others, newest first. A version whose `media` names a stored object plays through the media door.
+ */
+export async function filmsOf(dir: string, episodeNumber?: number): Promise<FilmView[]> {
+  const door = (process.env.MIADI_MEDIA_DOOR_URL ?? "https://media.sanctuaireagentique.com").replace(/\/+$/, "")
+  let folders: string[]
+  try {
+    folders = await fs.readdir(/*turbopackIgnore: true*/ path.join(dir, "film"))
+  } catch {
+    return []
+  }
+  const films: FilmView[] = []
+  for (const folder of folders.sort()) {
+    let record: { schema?: string; name?: string; title?: string; in_force?: { version?: string }; versions?: Record<string, unknown>[] }
+    try {
+      record = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ path.join(dir, "film", folder, "film.json"), "utf8"))
+    } catch {
+      continue
+    }
+    if (record?.schema !== "miadi.film.v1" || typeof record.name !== "string") continue
+    const inForce = record.in_force?.version
+    const versions = (Array.isArray(record.versions) ? record.versions : []).flatMap((v): FilmVersionView[] => {
+      if (typeof v?.version !== "string") return []
+      const m = typeof v.media === "string" ? MEDIA_ADDRESS.exec(v.media.trim()) : null
+      return [{
+        version: v.version,
+        inForce: v.version === inForce,
+        ...(typeof v.state === "string" ? { state: v.state } : {}),
+        ...(typeof v.seconds === "number" ? { seconds: v.seconds } : {}),
+        ...(m ? { address: `miadi-media:${m[1]}`, src: `/media/o/${m[1]}?raw=1` } : {}),
+      }]
+    })
+    versions.sort((a, b) => Number(b.inForce) - Number(a.inForce) || VERSION_NUMBER(b.version) - VERSION_NUMBER(a.version))
+    films.push({
+      name: record.name,
+      title: typeof record.title === "string" && record.title.trim() ? record.title.trim() : record.name,
+      ...(episodeNumber !== undefined && versions.some((v) => v.inForce && v.src) ? { href: `${door}/${episodeNumber}/${record.name}` } : {}),
+      versions,
+    })
+  }
+  return films
+}
+
 export function mediaTracks(raw: string | undefined): AudioTrackView[] {
   return heldMedia(raw)
     .filter((e) => e.mime.startsWith("audio/"))
@@ -214,7 +282,7 @@ function heldMedia(raw: string | undefined): { id: string; label: string; mime: 
       label: typeof title === "string" && title.trim() ? title.trim() : `miadi-media:${m[1].slice(0, 12)}`,
       mime,
       segment: typeof segment === "string" ? segment : "",
-      src: `/media/o/${m[1]}`,
+      src: `/media/o/${m[1]}?raw=1`,
     }]
   })
 }
@@ -407,7 +475,9 @@ export async function getEpisodeRoom(
   electPrimary(room.audioTracks)
   // Media the factory keeps for this episode (`media:` in episode.yaml), before the segments read their tracks.
   room.audioTracks.push(...mediaTracks(rawYaml))
-  room.videos = mediaVideos(rawYaml)
+  room.films = await filmsOf(dir, room.number)
+  const filmed = new Set(room.films.flatMap((f) => f.versions.flatMap((v) => (v.address ? [v.address] : []))))
+  room.videos = mediaVideos(rawYaml).filter((v) => !filmed.has(v.id))
 
   room.segments = await Promise.all(
     observed.segments.map(async (segment): Promise<RoomSegmentView> => {

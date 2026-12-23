@@ -1267,6 +1267,9 @@ importers:
       '@miadi/media-provider-r2':
         specifier: workspace:^
         version: link:../media-provider-r2
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

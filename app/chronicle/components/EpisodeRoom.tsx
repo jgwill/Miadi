@@ -500,9 +500,25 @@ export function EpisodeRoomView({
           )}
 
           {/* films the episode holds under media:, played through the media door (jgwill/Miadi#1218) */}
-          {room.videos && room.videos.length > 0 && (
+          {((room.films?.length ?? 0) > 0 || (room.videos?.length ?? 0) > 0) && (
             <Card title="Film" id="film">
-              {room.videos.map((v) => (
+              {(room.films ?? []).map((f) => (
+                <div key={f.name} style={{ marginBottom: 14 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>{f.title}</div>
+                  {f.href && (
+                    <a href={f.href} style={{ fontSize: 12, wordBreak: "break-all" }}>{f.href.replace(/^https?:\/\//, "")}</a>
+                  )}
+                  {f.versions.map((v) => (
+                    <figure key={v.version} style={{ margin: "8px 0 0" }}>
+                      <figcaption style={{ fontSize: 12, marginBottom: 4 }}>
+                        {v.version}{v.inForce ? " · in force" : ""}{v.seconds ? ` · ${Math.round(v.seconds)} s` : ""}{v.src ? "" : " · not stored"}
+                      </figcaption>
+                      {v.src && <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />}
+                    </figure>
+                  ))}
+                </div>
+              ))}
+              {(room.videos ?? []).map((v) => (
                 <figure key={v.id} style={{ margin: "0 0 12px" }}>
                   <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />
                   <figcaption style={{ fontSize: 13, marginTop: 6 }}>{v.label}</figcaption>
