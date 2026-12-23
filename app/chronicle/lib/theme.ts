@@ -35,7 +35,7 @@ export const PALETTE = {
   accentSoft: "#f0e2c0",
 } as const
 
-/** The companion's opener on a neutral ground, for every page of the app that mounts it. */
+/** The companion's opener on a neutral ground, as the Chronicle, ceremony and circle pages mount it. */
 export const COMPANION_THEME = { background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 } as const
 
 export const FONT_SANS = "'Nunito', system-ui, -apple-system, sans-serif"
