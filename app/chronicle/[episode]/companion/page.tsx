@@ -42,6 +42,10 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
   const room = await getEpisodeRoom(episode)
   if (!room) notFound()
 
+  // A public episode shows a visitor its texts, never this conversation (jgwill/Miadi#1367).
+  const conversationDoor = await accessDoor("signed-in", "What a companion and a person say to each other is read by people signed in.", false)
+  if (conversationDoor) return conversationDoor
+
   const mayWrite = await currentMayWrite()
   const voicesRead = !room.ledgerUnread
   const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })

@@ -6,6 +6,7 @@ import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/n
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
 import { identityOf } from "@/lib/identity"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
+import { requestReadsExchange } from "@/lib/private-exchange"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
 /**
@@ -31,7 +32,7 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   named by id must be one the companion keeps for that episode;
  * - `ceremony=<id>` on the thread, a take or its parts names a ceremony of that episode, whose
  *   conversation is read and written instead of the episode's whole one (jgwill/Miadi#1197);
- * - a reply's voice is heard as the room reads the episode;
+ * - a reply's voice is heard by people signed in, in a public episode too (jgwill/Miadi#1367);
  * - everything else needs a writer, as marks do (`app/api/chronicle/diagrams/marks`): the
  *   writes, and the thread, since it carries the person's takes (lib/episodeCompanion.ts
  *   keeps takes for a writer only).
@@ -48,7 +49,7 @@ const EPISODE_NAME = /^\d{4}-\d{2}-\d{2}-episode-\d+-[a-z0-9-]+$/
 const DEFAULT_URL = "http://127.0.0.1:8771"
 const MAX_JSON = 256 * 1024
 
-/** Read as the room reads the episode: a reply's voice, a step's voice. */
+/** Heard by people signed in: a reply's voice, a step's voice. */
 const HEARD = [new RegExp(`^replies/(${ID})/audio$`), new RegExp(`^replies/(${ID})/steps/\\d{1,2}/audio$`)]
 /** Read by a writer only. */
 const READ = [/^health$/, /^episodes$/, /^thread$/, /^recorder$/, /^replies$/]
@@ -140,6 +141,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     const denied = await requireApiAccess(req)
     if (denied) return denied
   }
+  if (heard && !(await requestReadsExchange(req))) return refuse(401, "what a companion and a person say to each other is heard by people signed in")
   if (!heard && !(await writes(req))) {
     const denied = await requireApiAccess(req, { write: true })
     if (denied) return denied
