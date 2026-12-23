@@ -1,6 +1,7 @@
 export * from "./state.js"
 export * from "./door.js"
 export * from "./backup.js"
+export * from "./pages.js"
 export { mimeOf } from "./mime.js"
 export { parseExpiry, main as cli } from "./cli.js"
 export { startDoor } from "./server.js"

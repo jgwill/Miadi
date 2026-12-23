@@ -333,11 +333,23 @@ await test("media the factory keeps for an episode plays through the media door,
   assert.equal(media.length, 1, "video and a malformed address are not played here")
   assert.deepEqual(
     { id: media[0].id, src: media[0].src, label: media[0].label, sub: media[0].sub },
-    { id: `miadi-media:${D}`, src: `/media/o/${D}`, label: "Chapter 3, strands and cutouts, a review", sub: "chapter-03-strands" },
+    { id: `miadi-media:${D}`, src: `/media/o/${D}?raw=1`, label: "Chapter 3, strands and cutouts, a review", sub: "chapter-03-strands" },
   )
   const chapter = room.segments.find((s) => s.id === "chapter-03-strands")
   assert.ok(chapter?.audio.some((t) => t.id === media[0].id), "the track sits in the chapter it names")
-  assert.deepEqual(room.videos, [{ id: `miadi-media:${"b".repeat(64)}`, label: `miadi-media:${"b".repeat(12)}`, mime: "video/mp4", src: `/media/o/${"b".repeat(64)}` }], "a film is read for the Film card")
+  assert.deepEqual(room.videos, [{ id: `miadi-media:${"b".repeat(64)}`, label: `miadi-media:${"b".repeat(12)}`, mime: "video/mp4", src: `/media/o/${"b".repeat(64)}?raw=1` }], "a film is read for the Film card")
+
+  // A film's record lists its versions; the one in force first, a version not stored without a player.
+  mkdirSync(join(chronicle, EP_MEDIA, "film", "261214-une-session"), { recursive: true })
+  writeFileSync(join(chronicle, EP_MEDIA, "film", "261214-une-session", "film.json"), JSON.stringify({
+    schema: "miadi.film.v1", name: "une-session-prend-sa-place", title: "Une session prend sa place", in_force: { version: "v4" },
+    versions: [{ version: "v3", seconds: 190 }, { version: "v4", seconds: 202, media: `miadi-media:${"b".repeat(64)}` }],
+  }))
+  const filmed = await getEpisodeRoom(EP_MEDIA, { episodeVoices: async () => [] })
+  assert.equal(filmed.films.length, 1)
+  assert.equal(filmed.films[0].href, "https://media.sanctuaireagentique.com/990/une-session-prend-sa-place")
+  assert.deepEqual(filmed.films[0].versions.map((v) => [v.version, v.inForce, v.src ?? null]), [["v4", true, `/media/o/${"b".repeat(64)}?raw=1`], ["v3", false, null]])
+  assert.deepEqual(filmed.videos, [], "a media: film that a film record holds is shown once")
   assert.deepEqual(mediaVideos("episode: 1\n"), [])
   assert.deepEqual(mediaTracks("episode: 1\nmedia: nope\n"), [])
   assert.deepEqual(mediaTracks(undefined), [])

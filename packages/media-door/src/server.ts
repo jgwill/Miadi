@@ -23,6 +23,9 @@ export async function startDoor(env: Readonly<Record<string, string | undefined>
     prefixes: (env.MIADI_MEDIA_DOOR_PREFIXES ?? "/media").split(",").map((p) => p.trim()).filter(Boolean),
     signedInUrl: env.MIADI_MEDIA_SIGNED_IN_URL ?? "https://miadi.sanctuaireagentique.com/media",
     signInPage: env.MIADI_MEDIA_SIGN_IN_PAGE ?? "/me",
+    appUrl: env.MIADI_MEDIA_APP_URL ?? "https://miadi.sanctuaireagentique.com",
+    chronicleRoot: env.MIADI_CHRONICLE_ROOT ?? "/srv/miadi/episodes/miadi-chronicle",
+    sessionHours: env.MIADI_MEDIA_SESSION_HOURS ? Number(env.MIADI_MEDIA_SESSION_HOURS) : undefined,
   })
   const port = Number(env.MIADI_MEDIA_DOOR_PORT || 3371)
   const host = env.MIADI_MEDIA_DOOR_HOST || "127.0.0.1"

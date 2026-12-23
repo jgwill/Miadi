@@ -15,6 +15,7 @@ import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { MediaError, isMediaError, fileSource, type ByteRange, type MediaService, type Stage, STAGES } from "@miadi/media-provider"
 import { digestOf, privateMediaReason, type MediaState, type Purpose, type StoredRecord } from "./state.js"
+import { PAGE_CSP, PIECE_NAME, VERSION, piecePage, resolveNamedPiece, signInPage, type NamedPiece } from "./pages.js"
 
 export interface Identity {
   name: string
@@ -25,6 +26,13 @@ export interface Identity {
 
 /** The Miadi app's sign-in cookie (lib/identity.ts IDENTITY_COOKIE). */
 export const IDENTITY_COOKIE = "miadi_identity"
+/** The media host's own sign-in, host-only, made from a hand-off. */
+export const SESSION_COOKIE = "miadi_media_session"
+/** Binds a hand-off to the browser that started it. */
+export const STATE_COOKIE = "miadi_media_state"
+/** The door paths a hand-off may return to: never a URL. */
+const TARGET = /^\/(?:o\/[0-9a-f]{64}|m\/[A-Za-z0-9_-]{16,64}|\d{1,4}\/[a-z0-9][a-z0-9-]{0,79}(?:\/v\d{1,3})?)$/
+const STATE = /^[A-Za-z0-9_-]{16,64}$/
 
 export type Identify = (req: IncomingMessage) => Promise<Identity | null>
 
@@ -47,6 +55,12 @@ export interface DoorOptions {
   signedInUrl?: string
   /** The app's page where a person signs in, named on the page a browser without the cookie sees. */
   signInPage?: string
+  /** The app's public base, for the links to an episode's page and its sign-in ("https://miadi.sanctuaireagentique.com"). */
+  appUrl?: string
+  /** The chronicle, where /<episode number>/<name> finds the piece an episode names under media:. */
+  chronicleRoot?: string
+  /** How long the media host's own sign-in lasts. */
+  sessionHours?: number
 }
 
 const SHARE_ID = /^[A-Za-z0-9_-]{16,64}$/
@@ -147,9 +161,44 @@ function wantsHtml(req: IncomingMessage): boolean {
   return /text\/html/.test(String(req.headers.accept ?? ""))
 }
 
+/** A browser opening a page, as opposed to a player, an agent or a download (`?raw=1`). */
+function isNavigation(req: IncomingMessage, url: URL): boolean {
+  return wantsHtml(req) && url.searchParams.get("raw") !== "1" && req.method !== "HEAD"
+}
+
 export function createDoor(options: DoorOptions): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const { service, state, identify, publicUrl } = options
   const prefixes = (options.prefixes ?? []).map((p) => "/" + p.replace(/^\/+|\/+$/g, "")).filter((p) => p !== "/")
+  const appUrl = (options.appUrl ?? "https://miadi.sanctuaireagentique.com").replace(/\/+$/, "")
+  const secure = publicUrl.startsWith("https:")
+  const sessionMs = (options.sessionHours ?? 8) * 3_600_000
+  const codes = new Map<string, { who: Identity; to: string; state: string; exp: number }>()
+  const sessions = new Map<string, { who: Identity; exp: number }>()
+
+  function sweep(): void {
+    const now = Date.now()
+    for (const [k, v] of codes) if (v.exp < now) codes.delete(k)
+    for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k)
+  }
+
+  function cookie(name: string, value: string, maxAge: number, cookiePath = "/"): string {
+    return `${name}=${value}; Path=${cookiePath}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+  }
+
+  function redirect(res: ServerResponse, location: string, headers: Record<string, string | string[]> = {}): void {
+    res.writeHead(302, { Location: location, "Cache-Control": "no-store", ...headers })
+    res.end()
+  }
+
+  /** On the media host its own cookie first; then a bearer token, the writer, or (under the app's host) the app's cookie. */
+  async function whoIs(req: IncomingMessage, base: string): Promise<Identity | null> {
+    if (!base) {
+      const sid = cookieValue(req.headers.cookie, SESSION_COOKIE)
+      const s = sid ? sessions.get(sid) : undefined
+      if (s && s.exp > Date.now()) return s.who
+    }
+    return identify(req)
+  }
   const readSeconds = options.readSeconds ?? 300
   const maxUpload = options.maxUploadBytes ?? 5 * 1024 ** 3
 
@@ -192,7 +241,7 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
   }
 
   function embedPage(shareId: string, record: StoredRecord, base: string): string {
-    const src = `${base}/m/${shareId}`
+    const src = `${base}/m/${shareId}?raw=1`
     const title = escapeHtml(record.title ?? record.name ?? "Miadi media")
     const kind = record.mimeType.split("/")[0]
     const media =
@@ -284,6 +333,51 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         return
       }
 
+      // The sign-in hand-off. Under the app's host the door reads the app's cookie and gives a code that is used once,
+      // lives a minute and is bound to one door path; the media host changes it for its own host-only cookie.
+      if (parts[0] === "auth" && parts[1] === "handoff" && parts.length === 2 && method === "GET" && base) {
+        const to = url.searchParams.get("to") ?? ""
+        const st = url.searchParams.get("state") ?? ""
+        if (!TARGET.test(to) || !STATE.test(st)) {
+          send(res, 400, "This sign-in link is not valid.\n")
+          return
+        }
+        const who = await identify(req)
+        if (!who) {
+          redirect(res, `${publicUrl}/auth/callback?error=signin&to=${encodeURIComponent(to)}&state=${st}`)
+          return
+        }
+        sweep()
+        const code = randomBytes(24).toString("base64url")
+        codes.set(code, { who: { name: who.name, write: false, via: "cookie" }, to, state: st, exp: Date.now() + 60_000 })
+        redirect(res, `${publicUrl}/auth/callback?code=${code}&to=${encodeURIComponent(to)}&state=${st}`)
+        return
+      }
+      if (parts[0] === "auth" && parts[1] === "callback" && parts.length === 2 && method === "GET" && !base) {
+        const to = url.searchParams.get("to") ?? ""
+        const st = url.searchParams.get("state") ?? ""
+        const clearState = cookie(STATE_COOKIE, "", 0, "/auth")
+        if (!TARGET.test(to) || !STATE.test(st) || cookieValue(req.headers.cookie, STATE_COOKIE) !== st) {
+          send(res, 400, "This sign-in did not start here. Open the link again.\n", "text/plain; charset=utf-8", { "Set-Cookie": clearState })
+          return
+        }
+        if (url.searchParams.get("error") === "signin") {
+          send(res, 401, signInPage(appUrl, to), "text/html; charset=utf-8", { "Set-Cookie": clearState, "Content-Security-Policy": PAGE_CSP })
+          return
+        }
+        const code = url.searchParams.get("code") ?? ""
+        const held = codes.get(code)
+        codes.delete(code)
+        if (!held || held.exp < Date.now() || held.to !== to || held.state !== st) {
+          send(res, 400, "This sign-in link was used or has expired. Open the link again.\n", "text/plain; charset=utf-8", { "Set-Cookie": clearState })
+          return
+        }
+        const sid = randomBytes(24).toString("base64url")
+        sessions.set(sid, { who: held.who, exp: Date.now() + sessionMs })
+        redirect(res, to, { "Set-Cookie": [cookie(SESSION_COOKIE, sid, Math.floor(sessionMs / 1000)), clearState] })
+        return
+      }
+
       if (parts[0] === "m" && (parts.length === 2 || (parts.length === 3 && parts[2] === "embed")) && (method === "GET" || method === "HEAD")) {
         const share = SHARE_ID.test(parts[1]) ? state.findShare(parts[1]) : undefined
         const record = share && state.findRecord(share.digest)
@@ -295,36 +389,68 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
           send(res, 200, embedPage(share.id, record, base), "text/html; charset=utf-8", { "Content-Security-Policy": "default-src 'self'; media-src * blob:; img-src * data:; style-src 'unsafe-inline'; frame-ancestors *", "Referrer-Policy": "no-referrer" })
           return
         }
+        if (isNavigation(req, url)) {
+          if (base) {
+            redirect(res, `${publicUrl}/m/${share.id}`)
+            return
+          }
+          const download = share.purpose === "download" ? `/m/${share.id}?raw=1` : undefined
+          send(res, 200, piecePage({ title: record.title ?? record.name ?? "Miadi media", mime: record.mimeType, src: `/m/${share.id}?raw=1`, downloadHref: download }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
+          return
+        }
         await serve(req, res, record, share.purpose)
         return
       }
 
-      if (parts[0] === "o" && parts.length === 2 && (method === "GET" || method === "HEAD")) {
-        const who = await identify(req)
+      const named = (parts.length === 2 || (parts.length === 3 && VERSION.test(parts[2]))) && /^\d{1,4}$/.test(parts[0]) && PIECE_NAME.test(parts[1])
+      if (((parts[0] === "o" && parts.length === 2) || named) && (method === "GET" || method === "HEAD")) {
+        const target = named ? `/${parts.join("/")}` : `/o/${parts[1]}`
+        const nav = isNavigation(req, url)
+        if (nav && base) {
+          // A page opened under the app's host is shown at its media address.
+          redirect(res, `${publicUrl}${TARGET.test(target) ? target : "/"}`)
+          return
+        }
+        const who = await whoIs(req, base)
         if (!who) {
-          if (wantsHtml(req) && !base && options.signedInUrl) {
-            res.writeHead(302, { Location: `${options.signedInUrl.replace(/\/+$/, "")}/o/${parts[1]}${url.search}`, "Cache-Control": "no-store" })
-            res.end()
+          if (nav && options.signedInUrl && TARGET.test(target)) {
+            const st = randomBytes(16).toString("base64url")
+            redirect(res, `${options.signedInUrl.replace(/\/+$/, "")}/auth/handoff?to=${encodeURIComponent(target)}&state=${st}`, { "Set-Cookie": cookie(STATE_COOKIE, st, 300, "/auth") })
             return
           }
-          if (wantsHtml(req) && base) {
-            const page = options.signInPage ?? "/me"
-            send(res, 401, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to Miadi</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><p>This media object opens for a person signed in to Miadi.</p><p><a href="${escapeHtml(page)}">Sign in</a>, then open this link again.</p></body></html>`, "text/html; charset=utf-8")
+          if (nav) {
+            send(res, 401, signInPage(appUrl, target), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP })
             return
           }
           send(res, 401, "Sign in to read a media object by its address.\n", "text/plain; charset=utf-8", { "WWW-Authenticate": 'Bearer realm="miadi-media"' })
           return
         }
         let digest: string
-        try {
-          digest = digestOf(decodeURIComponent(parts[1]))
-        } catch {
-          send(res, 400, "Not a media address.\n")
-          return
+        let piece: NamedPiece | null = null
+        if (named) {
+          piece = options.chronicleRoot ? resolveNamedPiece(options.chronicleRoot, Number(parts[0]), parts[1], parts[2]) : null
+          if (!piece) {
+            send(res, 404, "No episode names a piece here.\n")
+            return
+          }
+          digest = piece.digest
+        } else {
+          try {
+            digest = digestOf(decodeURIComponent(parts[1]))
+          } catch {
+            send(res, 400, "Not a media address.\n")
+            return
+          }
         }
         const record = state.findRecord(digest)
         if (!record) {
           send(res, 404, "No media record holds this address.\n")
+          return
+        }
+        if (nav) {
+          const episode = piece?.episode ?? record.episode
+          const episodeHref = episode ? `${appUrl}/chronicle/${encodeURIComponent(episode)}${record.mimeType.startsWith("video/") ? "#film" : ""}` : undefined
+          send(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1` }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
           return
         }
         await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream")
