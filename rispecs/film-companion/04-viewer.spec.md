@@ -32,7 +32,7 @@ The same companion with no player.
 
 What a reader sees when the film they opened is not the film of the companion.
 
-- **Behavior** Says which version the companion belongs to and which one was given, with the first 12 characters of both digests. Offers the version the companion names, and the text reading. Never lines up the old times on the new film.
+- **Behavior** Says which version the companion belongs to and which one was given, with the first 12 characters of both digests. Each opens to its 64. Offers the version the companion names, and the text reading. Never lines up the old times on the new film.
 
 ## Components
 
@@ -73,7 +73,7 @@ The position is kept as a decimal number of seconds. A returned position is exac
 
 ### Question
 
-- **Behavior** Says first who would read it, then the moment, the passage and the sources, and unfolds the whole packet of [`07`](./07-agent-and-connector.spec.md) word for word. Nothing leaves that is not in it. When the film leaves a question open, the field starts with it and says so. The person edits the question. Writing one keeps the passage as a flag, if it was not. When they go back, their words stay on the device with that flag, and the list says a question is waiting. "Send" is available when the person is signed in and may contribute. Without that, "Export" is.
+- **Behavior** Says first who would read it, or "Not known here" when the page cannot ask, then the moment, the passage and the sources, and unfolds the whole packet of [`07`](./07-agent-and-connector.spec.md) word for word. Nothing leaves that is not in it. When the film leaves a question open, the field starts with it and says so. The person edits the question. Writing one keeps the passage as a flag, if it was not. When they go back, their words stay on the device with that flag, and the list says a question is waiting. "Send" is available when the person is signed in and may contribute. Without that, "Export" is.
 
 ## Data
 
@@ -85,14 +85,14 @@ The position is kept as a decimal number of seconds. A returned position is exac
 
 ### What crosses between the page and the passages
 
-The film and the record above belong to the page. Story HTML is drawn in a frame that can reach neither.
+`companion.html` is always the whole page: the player, the map, the return control, the flags, the question and the reader's form. The film and the record above belong to it. When a story format drew the passages, its compiled story is inside that same file, as the `srcdoc` of a frame that can reach neither. So no second file is fetched, from a folder or from a site.
 
 | rule | why |
 |---|---|
 | **I1** The film plays in the page, never in the frame | the frame has no session with which to fetch an audience-limited film |
 | **I2** The frame has `sandbox="allow-scripts"` and nothing more | its document then has an opaque origin, and cannot read the page, its cookies or its token |
 | **I3** The page keeps the flags, not the frame | web storage throws a `SecurityError` in a document with an opaque origin [S20] [OB16]. Chapbook saves there by default [S22] |
-| **I4** The frame's document forbids every network request by policy: `default-src 'none'`, with inline style and script allowed for that document alone | a passage has nothing to fetch |
+| **I4** The frame's document forbids every network request by policy: `default-src 'none'`, with inline style and script allowed for that document alone. A `srcdoc` document also inherits the page's own policy [S32] [OB32], so the page's allows inline style and script and adds only the film | a passage has nothing to fetch |
 | **I5** The frame sends ids, never addresses | the page looks the id up in the manifest and opens only a source listed there |
 | **I6** The page accepts a message only when its source is that frame's window | the origin of an opaque document is the string `null` and proves nothing |
 
@@ -109,12 +109,12 @@ Messages, version 1:
 
 An unknown message, or an id the manifest does not hold, is ignored and counted.
 
-A page that draws the passages itself from the manifest needs no frame. The frame is for HTML that a story format produced.
+A page that draws the passages itself from the reader's form needs no frame, and I1 to I6 and T6 do not apply to it. The frame is for HTML that a story format produced.
 
 ### Offline
 
-- **Behavior** One folder: the companion's HTML, the manifest, the receipt, and the film beside it. Opened from disk with no network, it does all of the above except sending.
-- The page asks the reader for the film file when the browser will not load it by its relative path, and compares its digest before it plays.
+- **Behavior** One folder, `reader/` of [`10`](./10-two-copies-and-acceptance.spec.md): the page, the reader's form, the track, and the film when it was asked for. The authors' manifest and the receipt are not in it. Opened from disk with no network, it does all of the above except sending.
+- The page asks the reader for the film file when the browser will not load it by its relative path, and compares its digest and its length before it plays.
 - HYPOTHESIS: a page opened from disk can compute SHA-256 and keep its record in each of the three browser engines. The record of the trial in [`STATUS.md`](./STATUS.md) says which were tried. Where SHA-256 cannot be computed, the film does not play beside the companion: a render of the same length would pass a check of duration. The page says so and opens the text reading (K1). Where storage is missing, it offers the export.
 
 ## Accessibility
@@ -133,7 +133,7 @@ A page that draws the passages itself from the manifest needs no frame. The fram
 
 - The address proposed is `/chronicle/<episode>/films/<film>/companion`, resolved from the episode's catalog. The caller names an episode and a film and never a path, as the book route does [S10]. Exposure is H3.
 - A reader the episode is hidden from receives the same "not found" as for a film that does not exist.
-- The host page carries the media session. The frame's document is served with the policy of I4 as a header as well as inside the file.
+- The host page carries the media session, and gives the film only while the stored file has the digest the companion names ([`10`](./10-two-copies-and-acceptance.spec.md), Opening). The page's policy is sent as a header, and the frame's document, which is inside the page, inherits it and carries I4.
 - The film sheet of an episode links to the companion when one is `Offered`.
 
 ## Proof
@@ -142,8 +142,8 @@ A page that draws the passages itself from the manifest needs no frame. The fram
 |---|---|
 | **T1** | Open three concepts while the film plays, return each time: the position reported equals the held one within 0.05 s, and playing or paused is as it was |
 | **T2** | Keep two flags, seek, reload, close and reopen: both are there |
-| **T3** | Give the viewer another render: it refuses and names both digests |
+| **T3** | Give the viewer another render: it refuses and names both digests, whole |
 | **T4** | Keep a flag on v3 and open v4: it is listed under v3 and not shown at a v4 time |
 | **T5** | Walk T1 and T2 by keyboard alone, then with a screen reader |
-| **T6** | From the frame, try to read storage, cookies, the parent document and the network: each attempt fails |
+| **T6** | From the frame, try to read storage, cookies, the parent document and the network: each attempt fails. `not_applicable` when the page has no frame |
 | **T7** | Open the page at 400 px and at 1280 px: nothing scrolls sideways, and measured contrast meets A4 |

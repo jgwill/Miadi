@@ -30,7 +30,7 @@ The windows are the scenes of `cues/sections.json`, and the concepts are the sha
 | A participation joins a session to a ceremony | proposed (U6-6, 189.67 to 196.06) | **observed**. The wheel's package names four roles and four origins for it [S8], and a route lists and records a ceremony's participations, merged 2026-12-08 [S7] |
 | A routing decision opens a participation | proposed, with one trial told (U3-6, 86.83 to 93.92) | **proposed**. A participation can carry a `routing_decision_id` and the origin `routed` [S7] [S8]. No record type for the decision was found in `app`, `lib` or `packages` [S9] [OB8] |
 | A ceremonial agent answers for the circle | proposed, not built (U3-5, 80.54 to 86.33) | **proposed**. The four participation roles are worker, witness, coordinator and companion [S8] [OB9] |
-| The path is done by hand | observed (U4-9, 128.18 to 130.62) | HYPOTHESIS: still so. Settled by starting a session for a ceremony and seeing who writes its participation |
+| The path is done by hand | observed (U4-9, 128.18 to 130.62) | nobody has looked since. In the manifest `now` is `null` and the passage leaves the question. HYPOTHESIS: still so. Settled by starting a session for a ceremony and seeing who writes its participation |
 
 Table C is the first content of the manifest's `claim` fields. Its last column is read again when the companion is prepared.
 

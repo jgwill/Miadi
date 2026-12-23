@@ -8,7 +8,7 @@ As of 2026-12-22, read at jgwill/Miadi `4c5c003e`. **Specified. Nothing is built
 |---|---|---|
 | R Reverse-engineer | done | [`01-reverse-engineer.md`](./01-reverse-engineer.md) |
 | I Intent | done | [`02-intent.md`](./02-intent.md), [`film-companion.kin.md`](./film-companion.kin.md) |
-| S Specify | done, four held decisions stay open (H1 to H4) | [`SPEC.md`](./SPEC.md), parts 03, 04, 07, 08, six drawings and their system |
+| S Specify | done, four held decisions stay open (H1 to H4) | [`SPEC.md`](./SPEC.md), parts 03, 04, 07, 08, 10, the schema and its example, six drawings and their system |
 | E Export | done | [`05-export.md`](./05-export.md), [`09-film-companion-mockup.html`](./09-film-companion-mockup.html), the rows of `rispecs/README.md` and `.miadi/capabilities.jsonl` |
 | Return | not run. It waits for the first offline companion. One dated correction, below | [`05-export.md`](./05-export.md) |
 
@@ -17,6 +17,7 @@ As of 2026-12-22, read at jgwill/Miadi `4c5c003e`. **Specified. Nothing is built
 | | state |
 |---|---|
 | manifest for the 583 film | not written. The film is ready for it: v4 was watched and validated by Guillaume on 2026-12-15, verdict great [S30]. Jerry's own watching is awaited, apart |
+| schema and complete example | written, and valid. No film, page or track stands behind the example |
 | checks C1 to C13 | not written. Their code belongs to the kit's family |
 | renderer | not chosen. The kit's family measures three |
 | viewer | not built. The mockup shows its behaviour |
@@ -66,7 +67,36 @@ Run on 2026-12-22, before the pull request. A second agent, which had not writte
 | an offered version could go back to draft, and a superseded one could not be withdrawn | both corrected in `CompanionLifecycle` |
 | the readers of a comment and of an inquiry were given as one group | 07 gives each its own [S13] [S28] |
 
-The numbered observations balance: 31 observed, 26 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
+The numbered observations balance: 34 observed, 29 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
+
+## Second reading
+
+2026-12-22. An agent that had written neither text read both pull requests and returned ten findings [S33]. Each was checked again in the files by the authoring session. H1 to H4 stay open.
+
+| | found | now |
+|---|---|---|
+| F1 | a source left out of the page was still in the manifest given beside it | two forms, AF1 to AF6 (10). C11 covers every source a passage rests on |
+| F2 | the folders of the film, the work and the reader were one | three places, and a reader receives `reader/` alone (10) |
+| F3 | the receipt had no shape, and nothing said how it is accepted | the kit's schema, RA1 to RA7 and OF1 to OF4 (10), the ERD and `CompanionLifecycle` |
+| F4 | the page and the story of a format were not told apart | the page is always the whole page, the story is a `srcdoc` inside it (04) |
+| F5 | the audience answer was bound by a date, and a hosted film cannot be hashed before it plays | bound by digest, and the check of a hosted film is the route's (10). Proposed, within H3 |
+| F6 | the direction of a link and the form of the track were not stated | 03 for the meaning, the kit's 04 for the form |
+| F7 | extracts, and no shape to test against | [`companion.schema.json`](./companion.schema.json) and [`examples/`](./examples/companion.json) |
+| F8 | measures and slices waited on each other | the kit's 04 and 05. The screen-reader half of T5 is taken on a real companion (OF3) |
+| F9 | a packet prepared offline could not name its readers | it is a draft with `readers: null`, and is not sent (07) |
+| F10 | "Film Companion" also names an agent and may be read as an episode's book | a remark on H1, which stays open. The strings of the schema are not shown to a reader |
+
+**Tried on the example, 2026-12-22**, with a scratch script and `jsonschema` 4.25.1:
+
+| tried | result |
+|---|---|
+| the manifest, the reader's form, the audience answer and the receipt against their schemas | valid |
+| the reader's form made again by a second program | the same content, one source fewer, and its bytes are the canonical ones |
+| the digests the receipt gives for the manifest, the reader's form, the cue file and the audience answer | those of the files |
+| sixteen files broken on purpose | each refused by its schema |
+| nine manifests or answers broken on purpose, for C3, C5, C6, C7, C8, C9, C11 twice, and LN7 | each refused by the check it was made for, and by no other |
+
+That script is not the kit's code. C1, C2, C4, C10, C12, C13 and RA4 were not tried on files.
 
 ## Corrections
 
@@ -86,6 +116,6 @@ The sentence came from a field left empty in the film's sheet [OB31]. The citati
 ## Open
 
 - H1 to H4, in [`SPEC.md`](./SPEC.md).
-- V1 to V5 and V13, in [`05-export.md`](./05-export.md).
+- V1 to V5, V13 and V15, in [`05-export.md`](./05-export.md).
 - Clark and Brennan (1991), cited by jgwill/Miadi#1309, was not read. No sentence rests on it.
 - The article behind S23 was read by its abstract.

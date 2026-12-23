@@ -39,6 +39,8 @@
 | S29 | Episode 583, `diagrams/`: one system, one data drawing, one machine, two sequences | the relations among session, participation, circle and ceremony | high |
 | S30 | Guillaume's correction, received by the authoring session on 2026-12-22 at 18:45 | he watched v4 of the 583 film and validated it on 2026-12-15, verdict great. Jerry's own watching is separate and awaited | high. The person who watched says so |
 | S31 | `film.py`, the tool that writes a film's sheet, functions `write_sheet` and `v_sheet`. Its branch is not pushed (jgwill/miadi-orchestration-kit#255), so it was read on the host that keeps it | the default sentence of a sheet, and the `--watched-by` field that replaces it | high |
+| S32 | WHATWG HTML, "determining navigation params policy container", read on 2026-12-22 | a `srcdoc` document receives a copy of its parent's policy | high for the text. No engine was tried with a compiled story |
+| S33 | a second reading of both pull requests, by an agent that had written neither, kept in Episode 587 (miadi-chronicle://587) and received on 2026-12-22 | ten findings, each checked again here in the files before anything changed | high for what the two texts said |
 
 Not read, though jgwill/Miadi#1309 cites it: Clark and Brennan (1991) on grounding. No sentence here rests on it.
 
@@ -79,5 +81,8 @@ Each was numbered when seen. *Used* says where. *Parked* and *dropped* give the 
 | OB29 | The file door answers 415 for a `.vtt` file | used: 01, 04, captions made from the phrases |
 | OB30 | Without a sign-in, the file door gives `plan.json` of the 583 film | used: SPEC, 03, where the files wait, V13 |
 | OB31 | That sentence is what the sheet's tool writes when its `watched_by` field is empty. It shows that no watching was recorded, and not that none happened | used: 01, 08, the correction in STATUS |
+| OB32 | A `srcdoc` document is held by the page's policy as well as by its own, so the page's must allow what the story needs | used: 04, I4 |
+| OB33 | In the cue files of both pilots no time has more than three decimals | used: 03, 10, the schema, PA4 of the kit |
+| OB34 | The two texts of 2026-12-22 gave a manifest and a receipt by extracts alone, and named no file as the reader's | used: 10, the schema, the examples |
 
-Balance: 31 observed, 26 used, 4 parked, 1 dropped.
+Balance: 34 observed, 29 used, 4 parked, 1 dropped.

@@ -3,7 +3,8 @@
 > System: [`film-companion.sysdf.json`](./film-companion.sysdf.json) · Capability: `miadi-capability://jgwill/Miadi/app/film-companion`, stage specified
 > Drawings: data [`film-companion.erdf.json`](./film-companion.erdf.json) · machines [`companion-lifecycle.smdf.json`](./companion-lifecycle.smdf.json), [`flag-lifecycle.smdf.json`](./flag-lifecycle.smdf.json) · scenarios [`a-newcomer-opens-a-concept.sqdf.json`](./a-newcomer-opens-a-concept.sqdf.json), [`an-agent-prepares-an-inquiry.sqdf.json`](./an-agent-prepares-an-inquiry.sqdf.json), [`the-cues-change.sqdf.json`](./the-cues-change.sqdf.json)
 > HTML mockup: [`09-film-companion-mockup.html`](./09-film-companion-mockup.html), one interactive file with example data
-> Parts: [`03`](./03-manifest-and-graph.spec.md) manifest and graph · [`04`](./04-viewer.spec.md) viewer · [`07`](./07-agent-and-connector.spec.md) agent and connector · [`08`](./08-pilots-and-evaluation.spec.md) pilots and evaluation
+> Parts: [`03`](./03-manifest-and-graph.spec.md) manifest and graph · [`04`](./04-viewer.spec.md) viewer · [`07`](./07-agent-and-connector.spec.md) agent and connector · [`08`](./08-pilots-and-evaluation.spec.md) pilots and evaluation · [`10`](./10-two-copies-and-acceptance.spec.md) the authors' copy, the reader's copy, and how a companion is accepted
+> Shape and example: [`companion.schema.json`](./companion.schema.json), [`examples/companion.json`](./examples/companion.json), [`examples/companion.reader.json`](./examples/companion.reader.json)
 > Kin: [`film-companion.kin.md`](./film-companion.kin.md) · Status: [`STATUS.md`](./STATUS.md) · Issue: jgwill/Miadi#1309
 > RISE 2.5.1 [S3]. Specified 2026-12-22 at `4c5c003e`. Not built.
 
@@ -84,18 +85,19 @@ A person who was not in the ceremony plays the film of an episode with its compa
 
 | part | specified in | built in |
 |---|---|---|
-| the manifest's meaning, the graph, the checks, access | here, 03 | the schema's home is H2 |
+| the manifest's meaning and shape, the graph, the checks, access | here, 03 | the schema is a file of this folder until H2 names its home |
+| what a reader receives, and what this side compares before it accepts a build | here, 10 | the first in jgwill/miadi-orchestration-kit, the second in jgwill/Miadi |
 | the reader's interface and its host page | here, 04 | jgwill/Miadi, `app/chronicle` |
 | the agent's reading tools and the packet | here, 07 | `packages/connector`, after its capability review |
 | the compiler, the story format, the pinned upstream tools, the agent skills, the packages | `rise://jgwill/miadi-orchestration-kit/rispecs/film-companion-toolchain/SPEC.md` | jgwill/miadi-orchestration-kit |
 
-The two families meet at one file, the manifest, and one record, the build receipt. This side says what a manifest means and what a reader sees. The kit's side says how a manifest becomes a story and how a host gets the tools [S2].
+The two families meet at one file, the manifest, and one record, the build receipt. Part 10 and one shared example say how the two are compared. This side says what a manifest means and what a reader sees. The kit's side says how a manifest becomes a story and how a host gets the tools [S2].
 
 ## Phases
 
 | | phase | ends when | waits on |
 |---|---|---|---|
-| **P1** | The manifest and its checks | a manifest for the 583 film passes, and one with a shifted cue file is refused | the kit's slice L2, where the checks are written. H2 for the schema's home |
+| **P1** | The manifest and its checks | a manifest for the 583 film passes, and one with a shifted cue file is refused | the kit's slice L2, where the checks are written. It does not wait for H2: the schema stays in this folder meanwhile |
 | **P2** | One offline companion | the 583 companion opens from a folder, returns exactly and keeps its flags after a reload | the kit's slice L4 |
 | **P3** | The hosted companion | an approved audience opens it on the episode's page, passages isolated | H3, and V13 |
 | **P4** | The second film | the 596 companion uses the same format, with its own times | P2 |
@@ -107,7 +109,7 @@ The two families meet at one file, the manifest, and one record, the build recei
 
 | | decision | who decides | what stands meanwhile |
 |---|---|---|---|
-| **H1** | The canonical name. "Film Companion" is the issue's working name, and `rispecs/ceremony-threshold/06-ceremony-types.spec.md` already uses "film companion" for an agent that accompanies a ceremony [OB12] | Guillaume | "Film Companion" in this folder, always for the reading beside a film. An agent is called an agent |
+| **H1** | The canonical name. "Film Companion" is the issue's working name, and `rispecs/ceremony-threshold/06-ceremony-types.spec.md` already uses "film companion" for an agent that accompanies a ceremony [OB12] | Guillaume | "Film Companion" in this folder, always for the reading beside a film. An agent is called an agent. The strings `miadi.film-companion/1` and `miadi.film-companion-reader/1` identify a shape and are not shown to a reader, so another name for people would not change them |
 | **H2** | The relation between a film and its companion: its name, and the package that declares it. It is not the episode-to-book relation, which jgwill/Miadi#592 keeps in one place [S15] | the stewards of `@miadi/episodic-memory-schema` | the manifest names its film itself, and nothing is added to `stories:` |
 | **H3** | The hosted route and who opens it. jgwill/Miadi#1309 asks for a review before any new public endpoint | Guillaume, after the capability review | an offline file for an approved audience |
 | **H4** | Which audience a pilot companion is offered to, and the consent of the people in the film | the person who answers for each episode | the companion stays in state `Rendered` |

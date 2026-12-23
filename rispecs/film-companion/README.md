@@ -15,7 +15,8 @@
 | 4 | [`04-viewer.spec.md`](./04-viewer.spec.md) | screens, components, exact return, flags, isolation, accessibility |
 | 5 | [`07-agent-and-connector.spec.md`](./07-agent-and-connector.spec.md) | what an agent reads, the inquiry packet, the person's authorization |
 | 6 | [`08-pilots-and-evaluation.spec.md`](./08-pilots-and-evaluation.spec.md) | the windows of both pilots, the comparison of three conditions |
-| 7 | [`05-export.md`](./05-export.md) | what is built, in what order, where each piece lands |
+| 7 | [`10-two-copies-and-acceptance.spec.md`](./10-two-copies-and-acceptance.spec.md) | what authors keep, what a reader receives, how a build is accepted. With the schema [`companion.schema.json`](./companion.schema.json) and a complete example in [`examples/`](./examples/companion.json) |
+| 8 | [`05-export.md`](./05-export.md) | what is built, in what order, where each piece lands |
 
 How it was reached: [`01-reverse-engineer.md`](./01-reverse-engineer.md), [`02-intent.md`](./02-intent.md). Relatives: [`film-companion.kin.md`](./film-companion.kin.md). Sources, confidence and the numbered observations: [`06-source-ledger.md`](./06-source-ledger.md).
 

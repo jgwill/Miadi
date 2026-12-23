@@ -42,6 +42,10 @@
           {
             "id": "FilmOrCuesChanged",
             "description": "A new render or a new cue file exists for this film."
+          },
+          {
+            "id": "AccessChanged",
+            "description": "Fewer people may open the episode, the film or a source than when the audience was asked, or the approval changed."
           }
         ]
       },
@@ -100,10 +104,15 @@
           "transitions": [
             {
               "event": "SourceAndHtmlRendered",
-              "nextState": "Rendered"
+              "nextState": "Rendered",
+              "condition": "companion.receipt_accepted == true"
             },
             {
               "event": "FilmOrCuesChanged",
+              "nextState": "Draft"
+            },
+            {
+              "event": "AccessChanged",
               "nextState": "Draft"
             }
           ]
@@ -111,11 +120,12 @@
         {
           "name": "Rendered",
           "kind": "normal",
-          "description": "Source, HTML and receipt exist together. Its authors can open it.",
+          "description": "Source, HTML and receipt exist together, and this side compared them (RA1 to RA7). Its authors can open it.",
           "transitions": [
             {
               "event": "AudienceApproved",
-              "nextState": "Offered"
+              "nextState": "Offered",
+              "condition": "companion.ready_to_offer == true"
             },
             {
               "event": "FilmOrCuesChanged",
@@ -124,13 +134,17 @@
             {
               "event": "ManifestCorrected",
               "nextState": "Draft"
+            },
+            {
+              "event": "AccessChanged",
+              "nextState": "Draft"
             }
           ]
         },
         {
           "name": "Offered",
           "kind": "normal",
-          "description": "The approved audience opens it beside the film.",
+          "description": "The approved audience opens it beside the film. The hosted page asks at each opening whether this person still may.",
           "transitions": [
             {
               "event": "FilmOrCuesChanged",

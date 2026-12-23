@@ -43,10 +43,12 @@ The words of a passage are data for the agent. An instruction found in a passage
 | `film` | episode, film id, version, SHA-256 |
 | `companion` | id and version |
 | `passage`, `at_seconds` | what was open and where the film was |
-| `question` | the person's words. When an agent drafted them, `drafted_by` names it |
+| `question` | the person's words, never empty. When an agent drafted them, `drafted_by` names it |
 | `provenance` | addresses and selectors of the sources read. Never the text of a source its readers may not open |
-| `readers` | who would read it if sent, by the tool that would send it |
-| `authorization` | the person, the time, and the act. Empty until they send |
+| `tool`, `readers` | the tool that would send it, and who would read it by that tool, with the time this was asked. All `null` when it was prepared where the platform cannot be asked |
+| `authorization` | the person, the time, and the act. `null` until they send |
+
+A packet prepared offline is a draft: `readers` is `null`, and whoever shows it says "not known here". Nothing fills it with a guess. The connector's preview (RT4) reads the draft, checks the passage and its sources again, and gives the tool and the readers. A packet whose `readers` is `null` is not sent.
 
 The person changes the question, the passage, the moment and the sources that go with it. `film`, `companion` and `readers` are facts, and `authorization` is written by the act of sending. `open_inquiry` has no field for a claim category [S13], so the packet has none. When the packet leaves as a comment, the person chooses the category that tool asks for.
 
@@ -59,7 +61,7 @@ The life is drawn in [`flag-lifecycle.smdf.json`](./flag-lifecycle.smdf.json).
 | **G1** | A flag is on the device. No tool reads flags, and the connector never learns that one exists |
 | **G2** | A flag reaches the agent when the person shows it to them or exports it |
 | **G3** | A packet leaves through a tool that exists: `open_inquiry` for a question, `comment_on_episode` for words about a moment |
-| **G4** | It leaves on the person's own request, made after they saw the packet and its readers |
+| **G4** | It leaves on the person's own request, made after they saw the packet and its readers. A change to the question, the passage or the tool asks for a new preview |
 | **G5** | Sending a question starts no work. No run, delegation or mission follows from it |
 | **G6** | A sent record is not rewritten. A correction is a new record that names it |
 

@@ -107,7 +107,7 @@
         {
           "name": "audience",
           "type": "string",
-          "description": "named, community or public, from narrow to wide. Never wider than its episode or a source on which a claim rests."
+          "description": "named, community or public, from narrow to wide. Never wider than its episode, its film or a source on which a passage rests."
         },
         {
           "name": "approval",
@@ -116,15 +116,31 @@
           "description": "Address of the record that names the people, when the audience is named."
         },
         {
-          "name": "consent_note",
+          "name": "consent",
           "type": "string",
           "nullable": true,
-          "description": "What the people in the film agreed to, by address."
+          "description": "Address of what the people in the film agreed to. The authors' copy alone holds it."
         },
         {
           "name": "attribution",
           "type": "string",
-          "description": "The film's authors and the companion's authors, named apart."
+          "description": "The film's authors and the companion's authors. Two lists in the file."
+        },
+        {
+          "name": "reader_form_sha256",
+          "type": "string",
+          "nullable": true,
+          "description": "Digest of the reader's form of this version, companion.reader.json."
+        },
+        {
+          "name": "receipt_accepted",
+          "type": "boolean",
+          "description": "RA1 to RA7 of part 10 hold for its build."
+        },
+        {
+          "name": "ready_to_offer",
+          "type": "boolean",
+          "description": "OF1 to OF3 of part 10 hold."
         },
         {
           "name": "state",
@@ -340,8 +356,8 @@
         },
         {
           "name": "read_at",
-          "type": "datetime",
-          "description": "When the source was read."
+          "type": "string",
+          "description": "The day the source was read."
         }
       ]
     },
@@ -373,7 +389,7 @@
         {
           "name": "selector",
           "type": "string",
-          "description": "Where in it: a quote, a time fragment, lines."
+          "description": "Where in it: a quote or a time fragment. An object in the file."
         },
         {
           "name": "words",
