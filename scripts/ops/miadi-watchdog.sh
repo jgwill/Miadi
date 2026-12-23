@@ -159,8 +159,10 @@ while :; do
     fi
     # A refusal and an error come back at once, a silence has already waited.
     [[ "$SAW" == silent ]] || sleep 1
-    # A new request at least every 30 s: one that was lost is asked again.
-    ask "$(( left < 30 ? left : 30 ))"
+    # One request for all the time left. Cut in shorter ones, a server that needs
+    # 35 s for each answer would never be heard. A connection that breaks ends it
+    # early, and the next one asks again.
+    ask "$left"
     if [[ "$SAW" == ok ]]; then
         write SLOW "answered after ${SECONDS}s ($(load)): nothing restarted"
         exit 0

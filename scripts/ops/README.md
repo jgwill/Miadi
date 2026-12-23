@@ -173,8 +173,10 @@ sudo scripts/ops/miadi-watchdog-install.sh back      # puts that one in service 
 scripts/ops/miadi-watchdog-install.sh status         # which one is in service
 ```
 
-A script that stops or restarts `miadi-server` sources `miadi-server-lock.sh` and
-calls `miadi_server_lock_acquire <its name>` first.
+A script that swaps a build in, or changes the mode, sources
+`miadi-server-lock.sh` and calls `miadi_server_lock_acquire <its name>` before it
+stops the server. `miadi-refresh.sh` and `miadi-mode.sh` do. The other restart
+scripts do not: the watchdog waits 30 s before it calls a stopped server stopped.
 
 ## A lane's preview build
 

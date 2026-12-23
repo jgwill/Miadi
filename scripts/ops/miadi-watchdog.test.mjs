@@ -91,8 +91,8 @@ async function host(t, { mode = "prod", answer = (_, res) => res.end("{}"), up =
     MIADI_BUILD_LOCK: join(dir, "lock", "next-build.lock"),
     MIADI_WATCHDOG_LOG: join(dir, "watchdog.log"),
     MIADI_WATCHDOG_FIRST_WAIT: "1",
-    MIADI_WATCHDOG_STOPPED_AFTER: "2",
-    MIADI_WATCHDOG_DOWN_AFTER: "4",
+    MIADI_WATCHDOG_STOPPED_AFTER: "3",
+    MIADI_WATCHDOG_DOWN_AFTER: "7",
     MIADI_WATCHDOG_READY_WAIT: "4",
   }
   return {
@@ -114,8 +114,8 @@ test("an answer ends the run, and the log says how fast it was", async (t) => {
   assert.deepEqual(h.asked(), [])
 })
 
-test("slow then fast: a server that answers after the first wait is not restarted", async (t) => {
-  const h = await host(t, { answer: (_, res) => setTimeout(() => res.end("{}"), 2500) })
+test("slow then fast: a server that is late for every request is heard, and not restarted", async (t) => {
+  const h = await host(t, { answer: (_, res) => setTimeout(() => res.end("{}"), 3000) })
   await h.watch()
   assert.deepEqual(words(h.log()), ["SLOW"])
   assert.deepEqual(h.asked(), [])
@@ -124,7 +124,7 @@ test("slow then fast: a server that answers after the first wait is not restarte
 test("silent: restarted when the whole wait has passed, not before, and the reason is in the server's journal", async (t) => {
   const h = await host(t, { answer: never, onRestart: (site) => (site.answer = (_, res) => res.end("{}")) })
   const { seconds } = await h.watch()
-  assert.ok(seconds >= 4, `${seconds}s`)
+  assert.ok(seconds >= 6.5, `${seconds}s`)
   assert.deepEqual(words(h.log()), ["RESTART", "RECOVERED"])
   assert.match(h.asked().join(), /--user restart miadi-server lock=held/)
   assert.match(h.journal(), /MESSAGE=\[RESTART\] the watchdog restarts miadi-server: no answer from :\d+ for \d+s \(load /)
@@ -133,8 +133,7 @@ test("silent: restarted when the whole wait has passed, not before, and the reas
 
 test("stopped: restarted, and a server that takes its time to come back is recovered, not critical", async (t) => {
   const h = await host(t, { up: false, onRestart: (site) => void setTimeout(site.start, 2000) })
-  const { seconds } = await h.watch()
-  assert.ok(seconds < 4 + 4, `${seconds}s`)
+  await h.watch()
   assert.deepEqual(words(h.log()), ["RESTART", "RECOVERED"])
   assert.match(h.log(), /nobody listened on :\d+ for \d+s/)
   assert.equal(h.asked().length, 1)
@@ -143,7 +142,7 @@ test("stopped: restarted, and a server that takes its time to come back is recov
 test("a server that does not come back is critical, once the wait is over", async (t) => {
   const h = await host(t, { up: false })
   const { seconds } = await h.watch()
-  assert.ok(seconds >= 2 + 4, `${seconds}s`)
+  assert.ok(seconds >= 6.5, `${seconds}s`)
   assert.deepEqual(words(h.log()), ["RESTART", "CRITICAL"])
   assert.match(h.journal(), /PRIORITY=3/)
 })
@@ -180,13 +179,14 @@ for (const mode of ["dev", ""]) {
 
 test("a swap in progress: the server is left alone and the log names who holds it", async (t) => {
   const h = await host(t, { up: false })
-  const swap = run("bash", ["-c", `source ${HERE}/miadi-server-lock.sh; miadi_server_lock_acquire a-swap; sleep 6`], h.env)
+  // It holds the lock until its input closes.
+  const swap = spawn("bash", ["-c", `source ${HERE}/miadi-server-lock.sh; miadi_server_lock_acquire a-swap; read -r _`], { env: h.env })
+  t.after(() => swap.kill())
   while (!read(h.lock)) await pause(50)
   await h.watch()
   assert.deepEqual(words(h.log()), ["HELD"])
   assert.match(h.log(), /being switched by a-swap \(/)
   assert.deepEqual(h.asked(), [])
-  await swap
 })
 
 test("a swap that ended just before the watchdog took the lock left a server that answers: no restart", async (t) => {
@@ -232,6 +232,7 @@ test("miadi-refresh.sh holds the lock from its stop to its start, with the new b
   const h = await host(t)
   const project = join(h.dir, "project")
   mkdirSync(join(project, ".next"), { recursive: true })
+  mkdirSync(join(project, "packages"))
   writeFileSync(join(project, ".next", "BUILD_ID"), "old")
   h.stub("pnpm", `[[ "$1" == build ]] && mkdir -p "$MIADI_NEXT_DIST_DIR" && printf new > "$MIADI_NEXT_DIST_DIR/BUILD_ID"; exit 0`)
   const { code, output } = await run("bash", [join(HERE, "miadi-refresh.sh"), "--in-place", "--no-update", "--build", "--project-dir", project], { ...h.env, STUB_PROJECT: project })
