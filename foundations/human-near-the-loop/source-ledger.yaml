@@ -1,0 +1,134 @@
+meta:
+  packet: human-near-the-loop
+  generated: 2026-12-22
+  method: deep-research-foundations, minimal; written by Claude Code (Opus 5.5, jgi seat on gaia)
+  verification_status: mixed   # factory records read on gaia; outside sources carried from the 2026-12-16 review, not re-opened here
+  grounds: inquiry 5a92594e-8dc5-4560-8896-18f4cc7bf717 (miadisabelle/Etuaptmumk-RSM#315), miadi-chronicle://564, miadi-chronicle://587, jgwill/medicine-wheel#207, jgwill/Miadi#753, jgwill/miadi-orchestration-kit#265
+
+sources:
+  # ── field 1: when agents ask ──
+  - id: vijayvargiya-2025-ambig-swe
+    field: when-agents-ask
+    title: "Ambig-SWE: Interactive agents to overcome underspecificity in software engineering"
+    url: https://arxiv.org/html/2502.13069v2
+    supports: "some models never ask, others ask indiscriminately; the best setting reached 89% accuracy on when to ask"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: liu-2026-agentabstain
+    field: when-agents-ask
+    title: "AgentAbstain: Do LLM agents know when not to act?"
+    url: https://arxiv.org/pdf/2607.10059
+    supports: "across 17 models, abstain accuracy trails act accuracy by about 21 points"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+
+  # ── field 2: oversight as ritual ──
+  - id: green-2022
+    field: oversight-as-ritual
+    title: "The flaws of policies requiring human oversight of government algorithms"
+    venue: "Computer Law & Security Review, 2022"
+    doi: 10.1016/j.clsr.2022.105681
+    url: https://doi.org/10.1016/j.clsr.2022.105681
+    supports: "oversight requirements ask for oversight people cannot give and let institutions avoid accountability"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: parasuraman-manzey-2010
+    field: oversight-as-ritual
+    title: "Complacency and bias in human use of automation: An attentional integration"
+    venue: "Human Factors 52(3), 381-410, 2010"
+    doi: 10.1177/0018720810376055
+    url: https://doi.org/10.1177/0018720810376055
+    supports: "complacency and automation bias follow from how attention is allocated"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: bainbridge-1983
+    field: oversight-as-ritual
+    title: "Ironies of automation"
+    venue: "Automatica 19(6), 775-779, 1983"
+    doi: 10.1016/0005-1098(83)90046-8
+    url: https://doi.org/10.1016/0005-1098(83)90046-8
+    supports: "the more a system runs itself, the less practice the operator has for the rare failure"
+    verified: true
+    via: "cited in review miadi-review:fd810a4b-fe2e-491c-9d94-42ca92d7e393 (WILSON.ep120); not re-opened for this packet"
+  - id: sharma-2023-sycophancy
+    field: oversight-as-ritual
+    title: "Towards understanding sycophancy in language models"
+    url: https://arxiv.org/abs/2310.13548
+    supports: "models trained on human preference drift toward agreeing with the user"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+
+  # ── field 3: relational accountability and firekeeping ──
+  - id: wilson-2008
+    field: relational-accountability-and-firekeeping
+    title: "Research Is Ceremony: Indigenous Research Methods"
+    venue: "Fernwood Publishing, 2008, ISBN 978-1-55266-281-6"
+    url: https://fernwoodpublishing.ca/books/research-is-ceremony-shawn-wilson
+    supports: "research kept through relationality and relational accountability"
+    verified: true
+    via: "local source /src/IAIP/sources/wilson-2008-research-is-ceremony/"
+  - id: wilson-robinson-2022
+    field: relational-accountability-and-firekeeping
+    title: "Relational accountability (Practicing and presenting social research)"
+    url: https://pressbooks.bccampus.ca/undergradresearch/chapter/1-3-relational-accountability/
+    supports: "you are answering to all your relations"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: cbc-2024-firekeeper
+    field: relational-accountability-and-firekeeping
+    title: "How an Indigenous firekeeper links spirit and ceremony"
+    url: https://www.cbc.ca/lite/story/1.7336435
+    supports: "the firekeeper lights and puts out the fire; helpers may tend it"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: cbc-2025-firekeeper
+    field: relational-accountability-and-firekeeping
+    title: "Keeping the flame alive: This Indigenous firekeeper is training the next generation"
+    url: https://www.cbc.ca/lite/story/1.7646245
+    supports: "'If I light a fire, I'm responsible for that fire'"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: lewis-2020-ip-ai
+    field: relational-accountability-and-firekeeping
+    title: "Indigenous protocol and artificial intelligence position paper"
+    url: https://www.dragonfly.co.nz/publications/lewis_indigenous_2020/
+    supports: "a starting point, not a substitute for relationships with specific communities"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+  - id: github-fork-pr-changes
+    field: relational-accountability-and-firekeeping
+    title: "Allowing changes to a pull request branch created from a fork (GitHub Docs)"
+    url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork
+    supports: "the author of a pull request from a fork decides whether maintainers may push to its branch"
+    verified: true
+    via: "read by the author of the 2026-12-16 review; not re-opened for this packet"
+
+  # ── field 4: calibration from rulings (factory records) ──
+  - id: jev-study-564
+    field: calibration-from-rulings
+    title: "Jev study, Episode 564 (jev-study-261026.md)"
+    url: miadi-chronicle://564/jev-study-261026.md
+    supports: "F1 1,015 records / 10 rulings / 0 calibrations; F4 needs_person 0.42-0.61; S1 the six triggers; S5 the ruling and calibration after twenty"
+    verified: true
+    via: "read on gaia 2026-12-17, S5 and part 3 in full"
+  - id: chapter-8-587
+    field: calibration-from-rulings
+    title: "Episode 587, Chapter 8: The companion decides on every wake (outline)"
+    url: miadi-chronicle://587/chapter-08-the-companion-decides-on-every-wake.md
+    supports: "S4: thumbs on a reply become rulings; no model is calibrated"
+    verified: true
+    via: "read on gaia 2026-12-17"
+  - id: mia-review-261216
+    field: calibration-from-rulings
+    title: "Who tends the fire? FireKeepers, pull requests, and agents who keep asking for a babysitter"
+    url: https://github.com/miadisabelle/Etuaptmumk-RSM/issues/315
+    supports: "the babysitter loop; the literal gate checks already_out, whose_act, person_asked_wait; notice as the default"
+    verified: true
+    via: "inquiry shelf artefact who-tends-the-fire-…-261216-d2b58e26, read in full on gaia 2026-12-17; the repository is private"
+  - id: session-261217-261222
+    field: calibration-from-rulings
+    title: "The session that released fire-keeper 0.33.0 and the fork-owner trigger"
+    url: https://github.com/jgwill/miadi-orchestration-kit/issues/265
+    supports: "open-question model: defer on 8 of 8; Jev on Jerry's fork 0.92 before and under 0.5 after; third person's repository 0.98"
+    verified: true
+    via: "ledgers ~/.miadi/decisions/open-question.jsonl (oq-20261218031209003 to oq-20261218031218154) and worker-choice records wc-20261223013215284, wc-20261223013216377 on gaia (jgi)"
