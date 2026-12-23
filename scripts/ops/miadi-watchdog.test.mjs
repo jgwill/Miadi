@@ -167,6 +167,13 @@ test("a server that answers only errors is restarted", async (t) => {
   assert.match(h.log(), /the last one was HTTP 500/)
 })
 
+test("a server that drops every connection is asked about once a second, then restarted", async (t) => {
+  const h = await host(t, { answer: (req) => req.socket.destroy(), onRestart: (site) => (site.answer = (_, res) => res.end("{}")) })
+  await h.watch()
+  assert.deepEqual(words(h.log()), ["RESTART", "RECOVERED"])
+  assert.ok(h.site.requests <= 12, `${h.site.requests} requests`)
+})
+
 for (const mode of ["dev", ""]) {
   test(`mode ${mode || "not written"}: it writes what it saw and restarts nothing`, async (t) => {
     const h = await host(t, { mode, up: false })

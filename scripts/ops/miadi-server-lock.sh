@@ -14,7 +14,8 @@
 # server that dies during a build must still be restarted.
 #
 # An flock on an open file, like miadi-build-lock.sh, and in the same directory
-# for the same reason. It ends with the process that holds it.
+# for the same reason. It ends with the process that holds it. The name written in
+# the file can stay after that: `flock -n <file> true` says whether it is held.
 
 MIADI_SERVER_LOCK="${MIADI_SERVER_LOCK:-/run/lock/miadi/server-switch.lock}"
 MIADI_SERVER_LOCK_FD=""

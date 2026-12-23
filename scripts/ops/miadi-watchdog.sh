@@ -157,8 +157,8 @@ while :; do
         esac
         break
     fi
-    # A refusal and an error come back at once, a silence has already waited.
-    [[ "$SAW" == silent ]] || sleep 1
+    # A refusal, an error and a dropped connection come back at once.
+    sleep 1
     # One request for all the time left. Cut in shorter ones, a server that needs
     # 35 s for each answer would never be heard. A connection that breaks ends it
     # early, and the next one asks again.
@@ -212,7 +212,7 @@ while (( SECONDS < READY_WAIT )); do
         write_restart 5 RECOVERED "${UNIT} answered ${SECONDS}s after the watchdog's restart"
         break
     fi
-    [[ "$SAW" == silent ]] || sleep 1
+    sleep 1
 done
 if [[ "$SAW" != ok ]]; then
     write_restart 3 CRITICAL "${UNIT} did not answer in the ${SECONDS}s after the watchdog's restart (systemctl exit ${restart_rc}, last seen: ${SAW}). Read: journalctl --user -u ${UNIT} -n 50"
