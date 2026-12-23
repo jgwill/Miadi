@@ -8,6 +8,8 @@
 //      or every segment of a purpose list not yet born: { seed: { purpose: "follow-ups" }, capacity?, agent?, expected_seq?, expected_revision? }
 //      expected_revision: the registration revision the birth was read at; refused when the registration moved since
 //      (the record page's birth act sends it, jgwill/Miadi#1323).
+// A walk registered from 2026-12-21 23:50 UTC on needs no birth by an act: its segments are born as candidates at
+// registration (../../route.ts). A segment born here for such a walk, because its birth was owed, is a candidate too.
 //
 // Iggy's Portal, the FollowUp lifecycle: the registration's segment stays the source citation, the FollowUp carries the
 // lifecycle in an append-only log beside it. jgwill/Miadi#1241.

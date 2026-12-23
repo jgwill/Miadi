@@ -41,6 +41,7 @@ import { randomUUID } from "node:crypto"
 import path from "node:path"
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
+import { bringFollowUps } from "@/lib/screenwalk-portal"
 import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
   actorOf,
@@ -364,10 +365,13 @@ export async function POST(request: Request, { params }: Context) {
         return noStore({ error: "bad_request", message: "Say what to do: decide, propose, revise, verify, transcript, purpose, purpose_segment, route, hold, settle_name, or a structuring act (placement, topic, topic_placement, segmentation, notice, withdraw_notice, relate, name, duplicate, prompt_state, coverage, segment_fields, resupply, supplied, migrate)." }, 400)
     }
     const file = saveRegistration(found.episodeDir, next, expected)
+    // The two acts that add a purpose's segments bear the follow-ups those bring, as an amendment does (jgwill/Miadi#1323).
+    const adds = body.action === "purpose" || body.action === "purpose_segment"
+    const brought = adds ? bringFollowUps({ file, record: next, identity, agent: body.agent, by: "amendment" }) : null
     const synced = syncScreenwalkRecord(found, next)
-    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...(transcriptFile ? [transcriptFile] : [])], subject)
+    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...(transcriptFile ? [transcriptFile] : []), ...(brought?.files ?? [])], subject)
     schedulePublish(next, subject)
-    return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), landing })
+    return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), ...(brought ? { followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) } } : {}), landing })
   } catch (error) {
     return registrationErrorResponse(error)
   }
@@ -398,12 +402,13 @@ export async function PATCH(request: Request, { params }: Context) {
   try {
     const next = amendRegistration(found.record, { parts, note: typeof body.note === "string" ? body.note : "", by: by.name, at: new Date().toISOString(), expectedRevision: expected })
     const where = registrationAddresses(request, next.screenwalk)
-    if (body.dry_run === true) return noStore({ dry_run: true, written: false, revision: next.revision, ...where, registration: next, brief: registrationBrief(next) })
+    if (body.dry_run === true) return noStore({ dry_run: true, written: false, revision: next.revision, followups: { would_be_born: bringFollowUps({ file: found.file, record: next, identity: gate.identity, agent: body.agent, by: "amendment", dryRun: true }).born }, ...where, registration: next, brief: registrationBrief(next) })
     const file = saveRegistration(found.episodeDir, next, expected)
+    const brought = bringFollowUps({ file, record: next, identity: gate.identity, agent: body.agent, by: "amendment" })
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
-    const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name} (${Object.keys(parts).join(", ")})`)
+    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name} (${Object.keys(parts).join(", ")})`)
     schedulePublish(next, `amended by ${by.name}, revision ${next.revision}`)
-    return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), ...where, landing, registration: next })
+    return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: next })
   } catch (error) {
     return registrationErrorResponse(error)
   }

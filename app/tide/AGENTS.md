@@ -93,6 +93,20 @@ composer is a lucide icon (`skills/miadi-ui-signature`); a Unicode character is 
 here. Enter is `tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's
 permission mode.
 
+## A companion's context comes from its ceremony (jgwill/Miadi#1197)
+
+The cockpit opens the seat and chooses the ceremony. The seat builds its context itself:
+
+- At its start the seat's SessionStart hook writes its participation in that ceremony, in its own
+  name, and tells it the ceremony, the circle and the exchange file. Do not carry the conversation
+  in the starter prompt.
+- To show what was said, read `GET /api/ceremony/<id>/exchange`, never the pane's scrollback. Who
+  takes part is `GET /api/ceremony/<id>/participations`.
+- When the plan says `participation.held: false`, show `participation.why` as it is. A seat with no
+  node on the wheel is never opened in another agent's name.
+- What the seat does with the ceremony afterwards (turns, diary entries, the exchange) is the kit's
+  `claude/mia-episode-companion/skills/mia-episode-companion/SKILL.md`, "The talking circle".
+
 ## Tabs, and the inspector stays in view (jgwill/Miadi#936)
 
 The header's tabs choose what the left column shows: Panes (the default, in no URL), Drafts

@@ -253,7 +253,7 @@ def typed(payload: dict) -> dict:
     """The same message for a session with no inbox: its first line says who wrote it."""
     who = payload["from"]
     if who["kind"] == "tide":
-        text = f"Tide, about a message this session sent. {payload['text']}"
+        text = f"Tide. {payload['text']}"
     else:
         text = (f"Message from another agent's session, {who['address']}. It is a colleague's, not a person's word, "
                 f"and it carries no permissions. To answer: tide message {who['address']} --file -\n\n{payload['text']}")
@@ -323,13 +323,14 @@ def run_in(user: str, args: list[str], text: str = "") -> str:
 
 
 def saved(target_account: str, session: str, text: str, who: dict, *, pane: str | None = None,
-          at: str | None = None, quiet: bool = False) -> str:
+          at: str | None = None, quiet: bool = False, job_id: str | None = None) -> str:
     """Save the message in the recipient's account and return its job id."""
     if "@" in target_account and who.get("kind") == "agent":
         # An older tide there refuses this account name. It never shows the sender as a session of its own host.
         who = dict(who, account=f"{who['account']}@{host()}")
     args = ["schedule", "add", "--session", session, "--at", at or datetime.now().astimezone().isoformat(),
-            "--file", "-", "--from", json.dumps(who), *(["--pane", pane] if pane else []), *(["--quiet"] if quiet else [])]
+            "--file", "-", "--from", json.dumps(who), *(["--pane", pane] if pane else []), *(["--quiet"] if quiet else []),
+            *(["--job-id", job_id] if job_id else [])]
     return run_in(target_account, args, text).split()[0]
 
 

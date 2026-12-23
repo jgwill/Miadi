@@ -7,8 +7,10 @@ from datetime import datetime
 
 import click
 
-from . import limit_watch, subscriptions
-from .schedule import Schedule
+from . import limit_watch, subscriptions, usage_notices
+from .schedule import Schedule, due_time
+from .schedule_cli import checked
+from .account import local_account
 
 
 def _when(text: str | None) -> str:
@@ -20,6 +22,8 @@ def _when(text: str | None) -> str:
 
 def lines(data: dict) -> list[str]:
     account = data.get("account") or {}
+    if data.get("error"):
+        return [f"{account.get('user', '?')}@{account.get('host', '?')}: {data['error']}"]
     out = [f"{account.get('user', '?')}@{account.get('host', '?')}, looked at {_when(data.get('looked_at'))}"]
     for item in data.get("subscriptions", []):
         head = f"  {item['title']:<12} "
@@ -39,15 +43,64 @@ def lines(data: dict) -> list[str]:
 @click.group(invoke_without_command=True)
 @click.option("--json", "as_json", is_flag=True, help="The stored answer as JSON.")
 @click.option("--refresh", is_flag=True, help="Ask the programs now, whatever the age of the stored answer.")
+@click.option("--account", "accounts", multiple=True, help="Read this local Unix account's usage. Repeat to compare accounts.")
 @click.pass_context
-def usage(ctx, as_json, refresh):
+def usage(ctx, as_json, refresh, accounts):
     """Which agent subscriptions this account is signed in with, how much is used, and when each resets.
 
-    Claude Code and Codex answer for themselves, with no model turn. The daemon asks every quarter hour."""
+    Claude Code and Codex answer for themselves, with no model turn. The daemon asks every quarter hour,
+    or every five minutes when a five-hour window is above 70%."""
     if ctx.invoked_subcommand:
         return
-    data = subscriptions.refresh(force=refresh)
-    click.echo(json.dumps(data, ensure_ascii=False, indent=2) if as_json else "\n".join(lines(data)))
+    if not accounts:
+        data = subscriptions.refresh(force=refresh)
+        click.echo(json.dumps(data, ensure_ascii=False, indent=2) if as_json else "\n".join(lines(data)))
+        return
+    user = (local_account() or {}).get("user")
+    readings = [subscriptions.refresh(force=refresh) if name == user else subscriptions.read_account(name)
+                for name in dict.fromkeys(accounts)]
+    click.echo(json.dumps({"accounts": readings}, ensure_ascii=False, indent=2) if as_json
+               else "\n".join(line for reading in readings for line in lines(reading)))
+
+
+@usage.group(invoke_without_command=True)
+@click.option("--to", help="Recipient: miadi-tmux://account@host:session, or a local session name.")
+@click.option("--at", "marks", default=",".join(str(mark) for mark in usage_notices.DEFAULT_MARKS),
+              show_default=True, help="Comma-separated percentage marks.")
+@click.option("--for-hours", type=click.FloatRange(min=0, min_open=True),
+              default=usage_notices.DEFAULT_LIFETIME / 3600, show_default=True,
+              help="Lifetime of the subscription in hours.")
+@click.option("--until", help="Explicit expiry as an ISO date/time with UTC offset.")
+@click.pass_context
+@checked
+def notify(ctx, to, marks, for_hours, until):
+    """Ask this account's Tide to send usage mark, reset and stale-reading notices."""
+    if ctx.invoked_subcommand:
+        return
+    if not to:
+        raise click.UsageError("Supply --to or use notify list")
+    now = time.time()
+    watch = usage_notices.subscribe(to, [float(mark) for mark in marks.split(",")],
+                                    due_time(until) if until else now + for_hours * 3600, now)
+    click.echo(f"Watching {to} at {', '.join(f'{mark:g}%' for mark in watch['marks'])}"
+               f" until {subscriptions._iso(watch['expires'])}")
+
+
+@notify.command("list")
+@checked
+def list_notices():
+    """List active subscriptions in this account."""
+    for target, watch in usage_notices.list_watches().items():
+        marks = ",".join(f"{mark:g}" for mark in watch["marks"])
+        click.echo(f"{target}  {marks}%  until {subscriptions._iso(watch['expires'])}")
+
+
+@notify.command("remove")
+@click.option("--to", required=True)
+@checked
+def remove_notice(to):
+    """Remove the subscription to this session."""
+    click.echo("Removed" if usage_notices.remove(to) else "No such subscription")
 
 
 @usage.command("continue")

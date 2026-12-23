@@ -398,17 +398,32 @@ export const FOLLOWUP_EVENTS = ["born", "confirmed", "claimed", "released", "sta
 export type FollowUpEventKind = (typeof FOLLOWUP_EVENTS)[number]
 
 /**
- * The stale flag (open, unclaimed, no event for N days) is HELD: 14 days is proposed in jgwill/Miadi#1241 and is
- * Guillaume's to confirm, his answer recorded in Episode 592's circle. The flag reads its interval from one setting
- * and is not shown until that setting holds his number.
+ * The stale flag: open or reopened, unclaimed, no event for N days. Guillaume confirmed 14 days on 2026-12-21
+ * (jgwill/Miadi#1323). The flag reads N from one setting, and a server where that setting is absent answers `unset`
+ * and flags nothing.
  */
 export const FOLLOWUP_STALE = {
-  state: "held",
-  proposed_days: 14,
+  state: "unset",
+  confirmed_days: 14,
   setting: "MIADI_FOLLOWUP_STALE_DAYS",
-  lifted_by: "Guillaume",
-  recorded_in: "Episode 592's circle",
+  confirmed_by: "Guillaume",
+  confirmed_on: "2026-12-21",
+  recorded_in: "jgwill/Miadi#1323",
 } as const
+
+/**
+ * Guillaume's hybrid (2026-12-21, jgwill/Miadi#1323): a walk's follow-ups are born by themselves at registration, all
+ * as candidates, and a person promotes one to an open follow-up with the `confirm` act. It governs the walks
+ * registered from the decision on; a walk registered before keeps the birth by an act and #1241's source rule.
+ */
+export const FOLLOWUPS_BORN_AT_REGISTRATION = {
+  since: "2026-12-21T23:50:00.000Z",
+  decided_by: "Guillaume",
+  recorded_in: "jgwill/Miadi#1323",
+} as const
+
+/** The purpose lists whose segments become FollowUps: the work a walk names, and what it left unfinished. */
+export const FOLLOWUP_BIRTH_PURPOSES = ["follow-up", "unfinished"] as const
 
 export interface FollowUpSource {
   kind: FollowUpSourceKind
@@ -483,8 +498,23 @@ export interface FollowUp {
 export interface CitableRegistration {
   screenwalk: string
   revision: number
-  purposes: { id: string; purpose: string; label?: string; segments: { id: string; label: string; start?: string; end?: string; owner?: { name: string } }[] }[]
+  /** When the walk was registered: what says whether its follow-ups are born by themselves. */
+  registered?: { at: string }
+  purposes: {
+    id: string
+    purpose: string
+    label?: string
+    /** `identical`: the list repeats another whole, so its own purpose was not answered. */
+    duplicate_of?: { extent: string }
+    segments: { id: string; label: string; start?: string; end?: string; owner?: { name: string } }[]
+  }[]
   knowledge: { questions: { text: string }[] }
+}
+
+/** True for a walk registered from Guillaume's decision on: its follow-ups are born at registration, as candidates. */
+export function bornAtRegistration(registration: Pick<CitableRegistration, "registered">): boolean {
+  const at = Date.parse(registration.registered?.at ?? "")
+  return Number.isFinite(at) && at >= Date.parse(FOLLOWUPS_BORN_AT_REGISTRATION.since)
 }
 
 const CLOSED: FollowUpState[] = ["done", "declined", "superseded"]
@@ -637,11 +667,24 @@ export interface FollowUpBirth {
   candidate?: unknown
 }
 
+const citesSegment = (f: FollowUp, purpose: string, segment: string) => f.source.kind === "segment" && f.source.purpose === purpose && f.source.segment === segment
+
+/** The next `f-<n>`, for a FollowUp that takes no segment's id. */
+function nextOwnId(existing: FollowUp[]): string {
+  let n = existing.filter((f) => /^f-\d+$/.test(f.id)).length + 1
+  while (existing.some((f) => f.id === `f-${n}`)) n += 1
+  return `f-${n}`
+}
+
 /**
- * A FollowUp born from a cited source. A segment of a `follow-up` purpose list is explicit in the record and is
- * born open; so is a person's named addition. Every other source is an inference and is born a candidate, waiting
- * for a named confirmation: an inference is never promoted into a commitment in someone's name. The walk's owner
- * name is kept as `named_in_walk`, a historical fact: nobody is claimed by being named.
+ * A FollowUp born from a cited source. A person's named addition is born open. On a walk registered before
+ * `FOLLOWUPS_BORN_AT_REGISTRATION.since`, so is a segment of a `follow-up` purpose list, explicit in the record. Every
+ * other source, and every segment of a walk registered since, is born a candidate, waiting for a named confirmation:
+ * nothing is promoted into a commitment in someone's name. The walk's owner name is kept as `named_in_walk`, a
+ * historical fact: nobody is claimed by being named.
+ *
+ * A FollowUp born from a segment takes the segment's id. When another list's segment took that id first, it takes the
+ * next `f-<n>`, so that nothing is lost at birth.
  */
 export function bornFollowUp(events: FollowUpEvent[], registration: CitableRegistration, input: FollowUpBirth, ctx: ActContext, discoveries: Discovery[] = []): FollowUpEvent {
   checkSeq(events, ctx.expected_seq)
@@ -660,12 +703,13 @@ export function bornFollowUp(events: FollowUpEvent[], registration: CitableRegis
     const seg = list?.segments.find((x) => x.id === segmentId)
     if (!list || !seg) throw new PortalError("invalid", `No segment ${segmentId} in purpose list ${purposeId} at revision ${registration.revision}: no citation, not a FollowUp.`)
     Object.assign(source, { purpose: purposeId, segment: segmentId, ...(seg.start ? { start: seg.start } : {}), ...(seg.end ? { end: seg.end } : {}), cited: seg.label })
-    id = segmentId
+    if (existing.some((f) => citesSegment(f, purposeId, segmentId))) throw new PortalError("conflict", `Follow-up ${segmentId} of ${purposeId} is already born in this walk.`)
+    id = existing.some((f) => f.id === segmentId) ? nextOwnId(existing) : segmentId
     words = words ?? seg.label
     named = seg.owner?.name ? { name: seg.owner.name } : null
-    explicit = list.purpose === "follow-up"
+    explicit = list.purpose === "follow-up" && !bornAtRegistration(registration)
   } else {
-    id = `f-${existing.filter((f) => /^f-\d+$/.test(f.id)).length + 1}`
+    id = nextOwnId(existing)
     if (sourceKind === "question") {
       const n = Number(src.question)
       const q = Number.isInteger(n) && n >= 1 ? registration.knowledge.questions[n - 1] : undefined
@@ -707,11 +751,34 @@ export function seedFollowUps(events: FollowUpEvent[], registration: CitableRegi
   const list = registration.purposes.find((p) => p.id === purposeId)
   if (!list) throw new PortalError("invalid", `No purpose list ${purposeId} in this registration (lists: ${registration.purposes.map((p) => p.id).join(", ") || "none"}).`)
   const out: FollowUpEvent[] = []
-  const born = new Set(followUpsOf(events).map((f) => f.id))
+  const born = followUpsOf(events)
   for (const seg of list.segments) {
-    if (born.has(seg.id)) continue
+    if (born.some((f) => citesSegment(f, purposeId, seg.id))) continue
     const event = bornFollowUp([...events, ...out], registration, { source: { kind: "segment", purpose: purposeId, segment: seg.id } }, { ...ctx, expected_seq: undefined })
     out.push(event)
+  }
+  return out
+}
+
+/** The segments of the follow-up and unfinished lists that no FollowUp cites yet, list by list, in the record's order. A list that repeats another whole holds none of its own. */
+export function unbornSegments<P extends CitableRegistration["purposes"][number]>(events: FollowUpEvent[], registration: { purposes: P[] }): { list: P; segments: P["segments"] }[] {
+  const born = followUpsOf(events)
+  return registration.purposes
+    .filter((l) => (FOLLOWUP_BIRTH_PURPOSES as readonly string[]).includes(l.purpose) && l.duplicate_of?.extent !== "identical")
+    .map((list) => ({ list, segments: list.segments.filter((s) => !born.some((f) => citesSegment(f, list.id, s.id))) }))
+    .filter((x) => x.segments.length > 0)
+}
+
+/**
+ * The births a registration, or an amendment that adds segments, brings by itself: one candidate per segment of the
+ * follow-up and unfinished lists that no FollowUp cites yet. None for a walk registered before Guillaume's decision.
+ * Each event says what brought it (`brought_by`), so a birth by the rule reads apart from a birth by a person's act.
+ */
+export function bearAtRegistration(events: FollowUpEvent[], registration: CitableRegistration, ctx: ActContext, broughtBy: "registration" | "amendment"): FollowUpEvent[] {
+  if (!bornAtRegistration(registration)) return []
+  const out: FollowUpEvent[] = []
+  for (const { list } of unbornSegments(events, registration)) {
+    for (const e of seedFollowUps([...events, ...out], registration, list.id, { ...ctx, expected_seq: undefined })) out.push({ ...e, data: { ...e.data, brought_by: broughtBy } })
   }
   return out
 }
@@ -859,8 +926,8 @@ export const FOLLOWUP_GROUPS = [
 ] as const satisfies readonly { key: string; label: string; states: readonly FollowUpState[] }[]
 
 /**
- * The follow-ups grouped by state, as the Portal presents them. `staleDays` is the confirmed interval, or null while
- * it is held: then no follow-up carries a stale flag and the answer says what holds it.
+ * The follow-ups grouped by state, as the Portal presents them. `staleDays` is the interval in effect on this server, or
+ * null where the setting is absent: then no follow-up carries a stale flag and the answer names the setting to give.
  */
 export function groupFollowUps(list: FollowUp[], options: { now: string; staleDays: number | null }) {
   const days = options.staleDays && options.staleDays > 0 ? options.staleDays : null
