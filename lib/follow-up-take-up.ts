@@ -21,7 +21,7 @@ import os from "node:os"
 import path from "node:path"
 import { after } from "next/server"
 import { decisionId, runDecision, type DecisionModelDefinition, type DecisionTransport } from "@miadi/stateloom-protocol"
-import { TAKE_UP_REPOSITORIES, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpItem, type TakeUpWalk } from "@/lib/follow-up-take-up-values"
+import { TAKE_UP_REPOSITORIES, recordRefs, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpItem, type TakeUpWalk } from "@/lib/follow-up-take-up-values"
 import { appendLog, landPortal, portalFile, readLog } from "@/lib/screenwalk-portal"
 import { listRegistrations, type Landing } from "@/lib/screenwalk-registry"
 import {
@@ -117,7 +117,7 @@ function engine(binding: DecisionModelDefinition["binding"]): DecisionTransport 
       signal: AbortSignal.timeout(timeout),
       cache: "no-store",
     })
-    if (!res.ok) throw new Error(`the decision engine answered ${res.status}`)
+    if (!res.ok) throw new Error(`the decision engine answered with an error (${res.status})`)
     const body = (await res.json()) as { answers?: Record<string, unknown>; model?: string; billing?: { run_id?: string; paid_input_tokens_used?: number } }
     const paid = Number(res.headers.get("x-jev-paid-input-tokens-used") ?? body.billing?.paid_input_tokens_used)
     return {
@@ -208,7 +208,8 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
         const at = new Date(state.last).toISOString()
         const list = record.purposes.find((p) => p.id === f.source.purpose)
         const item: TakeUpItem = { walk, id: f.id, kind: list && (list.id === "unfinished" || list.purpose === "unfinished") ? "unfinished business" : "follow-up", label: f.text, owner: f.named_in_walk?.name ?? "no one named" }
-        const result = await runDecision(document, takeUpValues(item, record as unknown as TakeUpWalk, records, others), {
+        const values = takeUpValues(item, record as unknown as TakeUpWalk, records, others)
+        const result = await runDecision(document, values, {
           transport: engine(model.binding),
           at,
           id: decisionId(model.settings.name, at),
@@ -226,13 +227,14 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
         const event = takeUpRead(
           readLog<FollowUpEvent>(log),
           f.id,
-          { outcome: outcome as TakeUpOutcome, rule, ...(because ? { because } : {}), decision_id: line.id, model: { name: line.definition.name, version: line.definition.version ?? "unstated", sha256: line.definition.sha256 } },
+          { outcome: outcome as TakeUpOutcome, rule, ...(because ? { because } : {}), records: recordRefs(values.records), decision_id: line.id, model: { name: line.definition.name, version: line.definition.version ?? "unstated", sha256: line.definition.sha256 } },
           { at: new Date().toISOString(), by: ctx.by, capacity: ctx.capacity },
         )
         appendLog(log, [event])
         run.read.push({ id: f.id, outcome: outcome as TakeUpOutcome })
       } catch (error) {
         run.unread.push({ id: f.id, why: words(error) })
+        state.owed.set(`${walk}/${f.id}`, words(error))
       } finally {
         state.reading.delete(`${walk}/${f.id}`)
       }

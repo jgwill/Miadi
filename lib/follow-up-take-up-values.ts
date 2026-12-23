@@ -85,6 +85,11 @@ export function nearestRecords(item: Pick<TakeUpItem, "walk" | "label">, issues:
   return [...nearIssues, ...later].join("\n") || "No record shares its words."
 }
 
+/** The addresses of the records in a `records` value, without their titles. */
+export function recordRefs(records: string): string[] {
+  return records.split("\n").filter((l) => l.includes(" · ")).map((l) => l.split(" · ")[0].trim())
+}
+
 /** The model's four values for one item. */
 export function takeUpValues(item: TakeUpItem, walk: TakeUpWalk, issues: TakeUpIssue[], others: TakeUpItem[]): { followup: string; walk: string; records: string; standing: string } {
   const proposal = walk.rounds?.at(-1)?.proposal

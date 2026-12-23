@@ -48,6 +48,18 @@ export function TakeUpCounts({ counts, quiet = false }: { counts: { read: { outc
   )
 }
 
+/** A record the model was given, as a link: an issue on GitHub, or a later walk's page. */
+function RecordLink({ record }: { record: string }) {
+  const issue = record.match(/^([\w.-]+\/[\w.-]+)#(\d+)$/), later = record.match(/^walk (\S+)\/\S+$/)
+  const href = issue ? `https://github.com/${issue[1]}/issues/${issue[2]}` : later ? `/screenwalks/${encodeURIComponent(later[1])}#follow-ups` : null
+  if (!href) return <span>{record}</span>
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontFamily: FONT_MONO, fontSize: 12, minHeight: 34, outlineColor: PALETTE.accent, overflowWrap: "anywhere", padding: "0 4px" }}>
+      {record}
+    </a>
+  )
+}
+
 const when = (at: string) => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`
 
 export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity }: { walk: string; id: string; takeUp: TakeUp; reading: boolean; failed: boolean; ruler: string | null; capacity: { capacity: string; mandate_source: string } }) {
@@ -86,7 +98,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
     }).catch(() => null)
     const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string }
     setSending(false)
-    if (!res?.ok) return setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The registry did not answer. Try again."))
+    if (!res?.ok) return setError(answer.message ?? `The correction was not recorded: ${res ? `the server answered with an error (${res.status})` : "the server did not answer"}. Try again.`)
     setRecorded(true)
     startRefresh(() => router.refresh())
   }
@@ -133,7 +145,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
         </p>
       )}
       {open && (
-        <div style={{ border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, gridTemplateColumns: "minmax(0, 1fr)", marginTop: 4, padding: "10px 12px" }}>
+        <div style={{ border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, gridTemplateColumns: "minmax(0, 1fr)", marginTop: 8, padding: "10px 12px" }}>
           <ul style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 }}>
             {takeUp.readings.map((r) => (
               <li key={r.decision_id} style={LINE}>
@@ -146,6 +158,14 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
                 </span>
               </li>
             ))}
+            {(latest.outcome === "done_already" || latest.outcome === "carried_elsewhere") && !!latest.records?.length && (
+              <li style={{ ...LINE, alignItems: "center", flexWrap: "wrap" }}>
+                <span>The records it compared, nearest first:</span>
+                {latest.records.slice(0, 4).map((r) => (
+                  <RecordLink key={r} record={r} />
+                ))}
+              </li>
+            )}
             {takeUp.rulings.map((r) => (
               <li key={`${r.at}-${r.decision_id}`} style={LINE}>
                 <PenLine aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
@@ -168,7 +188,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
               </label>
               <label style={LABEL}>
                 What is wrong with the answer, in your words
-                <textarea value={words} rows={2} maxLength={2000} onChange={(e) => setWords(e.target.value)} style={{ ...FIELD, resize: "vertical" }} />
+                <textarea value={words} rows={3} maxLength={2000} onChange={(e) => setWords(e.target.value)} style={{ ...FIELD, resize: "vertical" }} />
               </label>
               <p style={LINE}>
                 <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
@@ -230,7 +250,9 @@ export function AskTakeUp({ walk, unread, reading }: { walk: string; unread: str
     clearTimeout(rows)
     const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string; read?: unknown[]; unread?: { id: string; why: string }[] }
     setAsking(false)
-    if (!res?.ok && !answer.unread?.length) setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The server did not answer. Try again."))
+    const at = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    if (answer.unread?.length) setError(`Asked at ${at}. No answer yet on ${answer.unread.map((u) => u.id).join(", ")}: ${answer.unread[0].why}.`)
+    else if (!res?.ok) setError(answer.message ?? `Asked at ${at}: ${res ? `the server answered with an error (${res.status})` : "the server did not answer"}. Try again.`)
     setAnswered(answer.read?.length ?? 0)
     startRefresh(() => router.refresh())
   }

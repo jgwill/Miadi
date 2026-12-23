@@ -118,11 +118,11 @@ function bornBy(list: FollowUp[], events: FollowUpEvent[]): string[] {
 function within(items: (FollowUp & { stale?: boolean })[]): string {
   const n = (test: (f: FollowUp & { stale?: boolean }) => boolean) => items.filter(test).length
   const parts = [
-    [n((f) => f.state === "candidate"), "candidates"],
-    [n((f) => f.state === "open" || f.state === "reopened"), "open"],
-    [n((f) => !!f.stale), "stale"],
+    [n((f) => f.state === "candidate"), "candidate", "candidates"],
+    [n((f) => f.state === "open" || f.state === "reopened"), "open", "open"],
+    [n((f) => !!f.stale), "stale", "stale"],
   ] as const
-  return parts.filter(([count]) => count > 0).map(([count, word]) => `${count} ${word}`).join(", ")
+  return parts.filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`).join(", ")
 }
 
 /** Who promotes from this page, and in what capacity; null when the reader may not act. */
@@ -268,7 +268,7 @@ export function FollowUpsSection({ found, mayAct, agent, actor, capacity, promot
             <ScanText aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
             <span>
               The take-up model reads each one and says whether an agent can take it. <span style={{ color: PALETTE.text }}>{TAKE_UP_LEAD}</span>
-              {taken?.ruler ? " Where an answer is wrong, the pen on its row corrects it, in your words." : agent ? " An agent promotes only what an agent can take." : ""}
+              {taken?.ruler ? " The pen on a row shows why it answered so, and corrects it in your words." : agent ? " An agent promotes only what an agent can take." : ""}
             </span>
           </p>
           {!beingRead &&
