@@ -1259,6 +1259,22 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/media-door:
+    dependencies:
+      '@miadi/media-provider':
+        specifier: workspace:^
+        version: link:../media-provider
+      '@miadi/media-provider-r2':
+        specifier: workspace:^
+        version: link:../media-provider-r2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/media-generation:
     dependencies:
       '@miadi/capture':
