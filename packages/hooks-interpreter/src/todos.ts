@@ -278,9 +278,11 @@ export function diffTodoLists(prev: TodoItem[], next: TodoItem[]): TodoChange[] 
       match[j] = i;
     }
   });
-  // An unmatched item where an unmatched one stood is the same item, reformulated.
-  next.forEach((_, j) => {
-    if (match[j] < 0 && j < prev.length && !prevUsed[j]) {
+  // An unmatched item where an unmatched one stood is the same item, reformulated, unless the one
+  // that stood there was completed and this one is not: then the list went on to another step.
+  // Without this a new plan written over a finished one reads as every step reopened (0.18.1).
+  next.forEach((item, j) => {
+    if (match[j] < 0 && j < prev.length && !prevUsed[j] && !(prev[j].status === "completed" && item.status !== "completed")) {
       prevUsed[j] = true;
       match[j] = j;
     }

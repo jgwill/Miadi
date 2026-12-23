@@ -243,7 +243,8 @@ its PostToolUse records with the same normalization (`todoRecordFromHook`).
   folded; a disagreement is a `resync` change, never a silent overwrite.
 - **TodoWrite and update_plan send the whole list** without ids. Two lists are matched by text,
   then an unmatched item where an unmatched one stood is the same item reworded; the rest are
-  added or removed (`diffTodoLists`). A Codex call whose argument was code the capture did not
+  added or removed (`diffTodoLists`). Since 0.18.1 an open item written where a completed one
+  stood is another step, so a new plan over a finished one reopens nothing. A Codex call whose argument was code the capture did not
   run (`op` `unparsed`) leaves the list as it was and says so.
 
 Measured 2026-12-13 on gaia with Claude Code 2.1.346 and Codex 0.175.0: a picnic and a talk

@@ -148,3 +148,23 @@ test("the todos command prints each step, and the digest names the list and how 
   assert.deepEqual(digest.todos.map((t) => [t.list, t.calls, t.open.length]), [["plan", 5, 3]]);
   assert.match(renderDigest(digest).join("\n"), /todos {5}plan \(codex\): 5 calls, ends 1 completed, 3 pending/);
 });
+
+test("a new plan written over a finished one leaves the finished steps done, and reopens none", () => {
+  // Codex thread 01a2a401-f6ed-70a2-886b-5accf0a58582, 2026-12-23: a steering came after the first plan was complete.
+  assert.deepEqual(
+    diffTodoLists(
+      [{ text: "read", status: "completed" }, { text: "write", status: "completed" }],
+      [{ text: "review", status: "in_progress" }, { text: "restore", status: "pending" }]
+    ),
+    [
+      { kind: "added", text: "review", to: "in_progress" },
+      { kind: "added", text: "restore", to: "pending" },
+      { kind: "removed", text: "read", from: "completed" },
+      { kind: "removed", text: "write", from: "completed" }
+    ]
+  );
+  // A completed step reformulated and still completed is the same step.
+  assert.deepEqual(diffTodoLists([{ text: "read", status: "completed" }], [{ text: "read all", status: "completed" }]), [
+    { kind: "reworded", text: "read all", from: "read", to: "read all" }
+  ]);
+});

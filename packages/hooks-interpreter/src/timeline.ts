@@ -785,7 +785,7 @@ export function renderTimeline(t: SessionTimeline): string[] {
       out.push(`- ${todoMark(i.status)} ${i.id ? `#${i.id} ` : ""}${i.text}${i.blocked_by?.length ? ` · blocked by ${i.blocked_by.map((b) => `#${b}`).join(", ")}` : ""}`);
       if (i.description && flat(i.description) !== flat(i.text)) out.push(`  - ${clip(i.description, 400)}`);
     }
-    for (const d of l.deleted) out.push(`- [-] ${d.id ? `#${d.id} ` : ""}${d.text} · left the list at step ${d.step}${d.from ? `, ${d.from} until then` : ""}`);
+    for (const d of l.deleted) out.push(`- ${d.from === "completed" ? "[x]" : "[-]"} ${d.id ? `#${d.id} ` : ""}${d.text} · left the list at step ${d.step}${d.from ? `, ${d.from} until then` : ""}`);
     for (const r of l.returns) out.push(`- ↩ ${r.kind.replace(/_/g, " ")} at step ${r.step}: ${r.id ? `#${r.id} ` : ""}${r.text}`);
   }
 
