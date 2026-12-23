@@ -20,7 +20,7 @@ All three share one result shape (`primary`, `secondary`, `context`, `outputs`, 
 
 - The milestone decomposition chain: `.github-hooks/handlers/milestone_chain_helpers.sh` runs `miaco decompose run` and `miaco memory resolve` from a GitHub milestone, `milestone_routing.mjs` routes open items to author, circle or agent (jgwill/Miadi#770), `app/api/pde/milestone-chain` keeps chain state in Redis with a Postgres shadow (`lib/pde-neon.ts`). Its capability row is at stage prototype.
 - `lib/pde/steer-runner.ts` shells to `miaco steer` from the workbench (jgwill/Miadi#286).
-- Every agent seat, through `/etc/claude-code/skills/pde-vessel-ceremony`.
+- Every agent seat, through the skill `pde-vessel-ceremony` (jgwill/miadi-orchestration-kit `skills/pde-vessel-ceremony`, carried by its server plugin).
 
 ### What works and stays
 

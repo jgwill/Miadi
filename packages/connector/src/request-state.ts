@@ -30,6 +30,7 @@ export const APPROVABLE_KINDS = [
   "work_proposal",
   "session_completion_proposal",
   "inquiry_episode_request",
+  "episode_request",
   "session_steer_request",
 ] as const;
 

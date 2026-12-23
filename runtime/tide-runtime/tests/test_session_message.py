@@ -1,6 +1,7 @@
 """A message between two agent sessions reaches a busy one, says who wrote it, and is followed (jgwill/Miadi#942)."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import time
@@ -236,6 +237,67 @@ def test_addresses(monkeypatch, text, expected):
     assert sm.parse_address(text) == expected
     with pytest.raises(ValueError, match="another host"):
         sm.parse_address("miadi-tmux://mia@eury:t8")
+
+
+REMOTE = "miadi-tmux://jgi@hu:hu-setup"
+
+
+def test_another_host_is_reached_only_where_this_session_steers(monkeypatch):
+    monkeypatch.setattr(sm, "host", lambda: "gaia")
+    monkeypatch.delenv("MIADI_TIDE_SSH_ACCOUNTS", raising=False)
+    monkeypatch.delenv("MIADI_TIDE_SSH_OBSERVE", raising=False)
+    with pytest.raises(ValueError, match="MIADI_TIDE_SSH_ACCOUNTS does not name it"):
+        sm.parse_address(REMOTE)
+    monkeypatch.setenv("MIADI_TIDE_SSH_ACCOUNTS", "jgi@hu mia@hu")
+    monkeypatch.setenv("MIADI_TIDE_SSH_OBSERVE", "mia@hu mia@eury")
+    assert sm.parse_address(REMOTE) == ("jgi@hu", "hu-setup")
+    assert sm.address("hu-setup", "jgi@hu") == REMOTE
+    for observed in ("miadi-tmux://mia@hu:t8", "miadi-tmux://mia@eury:t8", "miadi-tmux://other@hu:t8"):
+        with pytest.raises(ValueError, match="another host"):
+            sm.parse_address(observed)
+
+
+def test_a_message_crosses_over_ssh_with_the_senders_host(monkeypatch):
+    monkeypatch.setattr(sm, "host", lambda: "gaia")
+    ran = []
+
+    def run(argv, **kw):
+        ran.append((argv, kw["input"]))
+        return subprocess.CompletedProcess(argv, 0, "abc123  hu-setup\n", "")
+    monkeypatch.setattr(sm.subprocess, "run", run)
+    assert sm.saved("jgi@hu", "it's; a seat", "Pull the kit.", WHO) == "abc123"
+    argv, text = ran[0]
+    assert argv[:7] == ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", "jgi@hu"] and len(argv) == 8
+    there = shlex.split(argv[7])
+    assert there[:5] == ["tide", "schedule", "add", "--session", "it's; a seat"] and text == "Pull the kit."
+    assert json.loads(there[there.index("--from") + 1])["account"] == "jgi@gaia"
+    monkeypatch.setattr(sm.subprocess, "run", lambda argv, **kw: subprocess.CompletedProcess(argv, 255, "", "Permission denied"))
+    with pytest.raises(ValueError, match="not reached over SSH: Permission denied"):
+        sm.saved("jgi@hu", "s", "x", WHO)
+
+
+def test_a_sender_of_another_host_is_taken_over_ssh_only(monkeypatch):
+    monkeypatch.setattr(sm, "host", lambda: "hu")
+    monkeypatch.setattr(sm, "account", lambda: "jgi")
+    monkeypatch.delenv("SUDO_USER", raising=False)
+    monkeypatch.delenv("SSH_CONNECTION", raising=False)
+    far = dict(WHO, account="jgi@gaia")
+    with pytest.raises(ValueError, match="over SSH only"):
+        sm.check_sender(far)
+    monkeypatch.setenv("SSH_CONNECTION", "100.0.0.1 1 100.0.0.2 22")
+    assert sm.check_sender(far) == dict(WHO, account="jgi@gaia", address="miadi-tmux://jgi@gaia:t8-usage")
+    for bad in ("jgi@hu", "-oProxy@gaia", "jgi@ga ia"):
+        with pytest.raises(ValueError, match="Not an account of another host"):
+            sm.check_sender(dict(WHO, account=bad))
+
+
+def test_a_sender_of_another_host_is_told_there(host, monkeypatch):
+    host.adapter()
+    host.ready = "busy"
+    job = host.queue.add(sm.KIND, sm.new_payload(TARGET, "Pull the kit.", dict(WHO, account="jgi@hu")), time.time() - 400)
+    host.tick(job)
+    host.tick(job)
+    assert [user for user, _, _ in host.crossed] == ["jgi@hu"]
 
 
 def test_the_command_crosses_waits_and_says_what_became_of_it(monkeypatch):
