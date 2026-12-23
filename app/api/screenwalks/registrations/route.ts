@@ -18,12 +18,16 @@
 //     agent?: { name, session?, seat? }, proposed_by?: { name, session?, seat? } }   (the agent whose run wrote the proposal)
 //
 // A registration is kept in its episode at captures/screenwalk-<id>/registration.json and landed in the chronicle.
+// Its follow-ups are born with it, in the same commit: every segment of its follow-up and unfinished lists as a
+// candidate, which a person promotes from the walk's page. An amendment that adds such segments bears them the same
+// way (Guillaume's hybrid of 2026-12-21, jgwill/Miadi#1323). A walk registered before is left as it is.
 // Seeing and registering take `screenwalk_steward` (the writer token holds it, naming the agent in `agent`);
 // seeing also comes with `screenwalk_review` or a facilitator's seat in a circle of the episode. jgwill/Miadi#1016.
 import path from "node:path"
 import { noStore } from "@/app/explorer/lib/access"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { identityOf, type Identity } from "@/lib/identity"
+import { bringFollowUps, broughtWords } from "@/lib/screenwalk-portal"
 import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
   actorOf,
@@ -39,12 +43,14 @@ import {
   resolveEpisodeFolder,
   rightsFor,
   saveRegistration,
+  screenwalkDir,
   syncScreenwalkRecord,
   type FoundRegistration,
 } from "@/lib/screenwalk-registry"
 import {
   COVERAGE_LEVELS,
   RegistrationError,
+  SCREENWALK_REGISTRATION_FILE,
   amendRegistration,
   amendmentChanges,
   amendmentFromEntry,
@@ -131,15 +137,19 @@ export async function POST(request: Request) {
     })
     const where = registrationAddresses(request, record.screenwalk)
     const notes = proposalNotes(record.rounds[0]?.proposal ?? {})
-    if (dryRun) return noStore({ dry_run: true, written: false, mode: "create", id: record.screenwalk, reference: record.reference, episode, notes, ...where, registration: record, brief: registrationBrief(record) })
     const episodeDir = path.join(chronicleRoot(), episode)
+    if (dryRun) {
+      const would = bringFollowUps({ file: path.join(screenwalkDir(episodeDir, record.screenwalk), SCREENWALK_REGISTRATION_FILE), record, identity, agent: body.agent, by: "registration", dryRun: true })
+      return noStore({ dry_run: true, written: false, mode: "create", id: record.screenwalk, reference: record.reference, episode, notes: [...notes, ...broughtWords(would, false)], followups: { would_be_born: would.born }, ...where, registration: record, brief: registrationBrief(record) })
+    }
     const file = saveRegistration(episodeDir, record, null)
+    const brought = bringFollowUps({ file, record, identity, agent: body.agent, by: "registration" })
     // A test record keeps no screenwalk record in the episode: its removal leaves the episode as it was.
     const synced = record.test ? null : syncScreenwalkRecord({ episodeDir, episodeFolder: episode }, record)
-    const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${record.screenwalk}: registered through the entry door by ${by.name}${record.test ? " (a test record)" : ""}`)
+    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${record.screenwalk}: registered through the entry door by ${by.name}${record.test ? " (a test record)" : ""}`)
     // The registration is finished: its review of type screenwalk is published once this answer is sent (jgwill/Miadi#1182).
     schedulePublish(record, `registered through the entry door by ${by.name}`)
-    return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes, ...where, landing, registration: record }, 201)
+    return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes: [...notes, ...broughtWords(brought)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: record }, 201)
   } catch (error) {
     return registrationErrorResponse(error)
   }
@@ -198,12 +208,16 @@ async function amendThroughTheDoor(
     const round = next.rounds.find((r) => r.state === "open") ?? next.rounds[next.rounds.length - 1]
     const notes = proposalNotes((round?.proposal ?? {}) as NamesProposal)
     const changes = amendmentChanges(record, next, parts)
-    if (dryRun) return noStore({ dry_run: true, written: false, ...summary, revision: next.revision, changes, notes, ...where, registration: next, brief: registrationBrief(next) })
+    if (dryRun) {
+      const would = bringFollowUps({ file: found.file, record: next, identity, agent: body.agent, by: "amendment", dryRun: true })
+      return noStore({ dry_run: true, written: false, ...summary, revision: next.revision, changes, notes: [...notes, ...broughtWords(would, false)], followups: { would_be_born: would.born }, ...where, registration: next, brief: registrationBrief(next) })
+    }
     const file = saveRegistration(found.episodeDir, next, record.revision)
+    const brought = bringFollowUps({ file, record: next, identity, agent: body.agent, by: "amendment" })
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
-    const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name}, revision ${next.revision} (${parts.join(", ")})`)
+    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name}, revision ${next.revision} (${parts.join(", ")})`)
     schedulePublish(next, `amended through the entry door by ${by.name}, revision ${next.revision}`)
-    return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes, ...where, landing, registration: next })
+    return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes: [...notes, ...broughtWords(brought)], followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: next })
   } catch (error) {
     if (error instanceof RegistrationError) {
       const status = error.code === "conflict" || error.code === "not_open" ? 409 : 400
@@ -219,12 +233,12 @@ function entryDoor(request: Request) {
   return {
     door: "the screenwalk registry's entry door",
     operations: {
-      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, mode: create, id, reference, revision, status, episode, notes, page_url, brief_url, record_url, landing, registration }" },
+      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, mode: create, id, reference, revision, status, episode, notes, followups, page_url, brief_url, record_url, landing, registration }. followups.born names the follow-ups born with the registration: every segment of the follow-up and unfinished lists, as a candidate a person promotes from the walk's page" },
       amend_by_entry: {
         method: "POST",
         url: base,
         body: "the entry of a walk already registered, whole or in part, with note (why). dry_run: true first: it answers mode: amend, the parts that differ, revision_from and revision. Then the same entry with expected_revision: revision_from writes it.",
-        answers: "200 { amended, mode: amend, revision, parts, unchanged, ignored, notes, landing, registration }; without expected_revision, 409 duplicate as before",
+        answers: "200 { amended, mode: amend, revision, parts, unchanged, ignored, notes, followups, landing, registration }, followups.born naming the candidates the added segments brought; without expected_revision, 409 duplicate as before",
         who: "the person who registered the walk, or a holder of screenwalk_steward",
       },
       amend: { method: "PATCH", url: `${base}/<id>`, body: `{ expected_revision, note, …the parts to replace, each whole: ${entryDescription().amend_parts.join(", ")} }`, answers: "200 { amended, revision, brief_url, landing, registration }", who: "the person who registered the walk, or a holder of screenwalk_steward" },
