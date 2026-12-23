@@ -17,11 +17,13 @@ import { rateLimit } from "express-rate-limit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
 import { registerStandingRoutes } from "./standing-page.js";
 import { registerTranscriptRoutes } from "./transcript-routes.js";
+import { Deliveries, DeliveryRefusal, emptyDeliveryState, type DeliveryState } from "./delivery.js";
 import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps, page } from "./approve.js";
 import { intentionsStorePath, startIntentionsStore } from "./intentions-store.js";
 import type { FetchCaptions } from "./captions.js";
@@ -77,6 +79,8 @@ export interface ConnectorDeps {
   localTranscription?: FetchCaptions;
   /** The event folder: the review.created facts this connector takes, and the ledger it announces outcomes in (jgwill/Miadi#995). */
   eventsDir?: string;
+  /** How long a client's file may send nothing before it is let go (default 30 s; tests pass less). */
+  deliveryIdleMs?: number;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them (jgwill/Miadi#924). */
@@ -184,6 +188,18 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   startTranscriptSettling(approvalDeps);
   // Every intention's chart, with its steward and Missions, as one store Asterion projects privately (rispecs/factory-charts step 4).
   startIntentionsStore(ledger, intentionsStorePath(paths.ledger), (event) => logDecision(approvalDeps, { phase: "intentions_store", ...event }));
+  const deliveries = new Deliveries({
+    ledger,
+    state: new JsonFile<DeliveryState>(paths.deliveries, emptyDeliveryState),
+    miadiUrl: config.miadiUrl,
+    publicUrl: config.publicUrl,
+    ...(config.deliveryFileHosts ? { hosts: config.deliveryFileHosts } : {}),
+    ...(config.deliveryMaxBytes ? { maxBytes: config.deliveryMaxBytes } : {}),
+    ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
+    ...(deps.deliveryIdleMs ? { idleMs: deps.deliveryIdleMs } : {}),
+    log: (event) => logDecision(approvalDeps, event),
+  });
+  approvalDeps.deliveries = deliveries;
   registerApprovalRoutes(app, approvalDeps);
   registerTranscriptRoutes(app, approvalDeps, config.publicUrl);
   registerProviderPolicyRoutes(app, approvalDeps);
@@ -272,6 +288,24 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   };
 
   app.post("/mcp", auth, express.json({ limit: "4mb" }), handle);
+  // The file of an approved delivery, from an agent on a machine (jgwill/Miadi#1390). Who sends it and what it answers
+  // are settled before a byte is read; Miadi compares the bytes with what was approved.
+  app.use("/deliveries", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));
+  app.put("/deliveries/:id", auth, async (req, res) => {
+    const signed = (req as express.Request & { auth?: AuthInfo }).auth;
+    res.set("cache-control", "no-store");
+    try {
+      if (!signed?.scopes.includes(SCOPE_CONTRIBUTE)) throw new DeliveryRefusal("insufficient_scope", `This sign-in may read and not contribute (${SCOPE_CONTRIBUTE}).`, 403);
+      const length = Number(req.headers["content-length"] ?? NaN);
+      const done = await deliveries.fromBody(String(req.params.id), signed.extra?.person as MiadiPerson, req, Number.isFinite(length) ? length : undefined);
+      res.status(done.already ? 200 : 201).json(done);
+    } catch (error) {
+      if (res.headersSent) return;
+      if (error instanceof DeliveryRefusal) return void res.status(error.status).json({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
+      console.error("[connector] /deliveries", error instanceof Error ? error.message : "failed");
+      res.status(500).json({ error: "failed", message: "The delivery failed here. Nothing was kept; send the file again." });
+    }
+  });
   app.get("/mcp", auth, (_req, res) => {
     res.status(405).set("Allow", "POST").json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed" }, id: null });
   });
@@ -298,5 +332,6 @@ Rules every tool keeps:
 - A review's transcript is acquired by ensure_review_transcript, for a review made anywhere. It needs no decision and no pasted text, takes the video's own captions, or transcribes its audio on the Miadi host when the video has none, never overwrites and calls no model service. review_lookup and review_versions carry the transcript's state (unknown, absent, acquiring, stored, held or failed). review_transcript_status follows a job, and every answer carries plain links that work when no card is shown.
 - A registered screenwalk is read with get_screenwalk, by its registry id, miadi-screenwalk:<id> or its page URL, and the registrations are listed with list_screenwalks. What it returns is the Screenwalk Registry's own record, read as the signed-in person: the canonical video, the names and where they stand, and the inventory already prepared (question sets, segments, purpose lists, relations). That inventory is not a review and not a transcript, and nothing copies it into a review. request_screenwalk_review is the one step from a registration to its review: it relates the registration to the review that already exists for its video, or prepares one create request that a person approves. Never ask the person to copy a YouTube URL that a registration already holds.
 - An episode's films and other finished media are found with list_episode_media. Give the person the open address it returns, never a storage address. Recordings of people, captures and ceremony files are not offered by any tool.
+- A finished piece the person wants in an episode is delivered with request_media_delivery: it stores nothing, a person decides on the card, and deliver_media brings the file afterwards when the approval did not find it. Only a finished piece: never a recording of a person, a take, a capture or a ceremony's file.
 - An unknown id is answered as not found, never invented. A missing backing service is answered as unavailable.
 - Use the miadi-review:<uuid>, miadi-chronicle://<n>, miadi-screenwalk:<id>, owner/repo#n and session:<uuid> reference forms.`;

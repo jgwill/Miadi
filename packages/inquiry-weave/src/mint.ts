@@ -220,6 +220,8 @@ export type EpisodeServiceErrorCode =
   | "invalid_review"
   | "review_not_found"
   | "review_unreachable"
+  | "invalid_media"
+  | "media_conflict"
   | "invalid_foundation"
   | "invalid_notebook"
   | "invalid_prototype"

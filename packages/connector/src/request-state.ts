@@ -31,6 +31,7 @@ export const APPROVABLE_KINDS = [
   "session_completion_proposal",
   "inquiry_episode_request",
   "episode_request",
+  "media_delivery_request",
   "session_steer_request",
 ] as const;
 
@@ -106,6 +107,8 @@ const OUTCOME_WORDS: Record<string, string> = {
   linked: "filed in the episode",
   woven: "woven into the episode",
   minted_and_woven: "a new episode minted with it",
+  awaiting_bytes: "waiting for the file",
+  delivered: "in the episode",
   marked_ready: "marked ready for Deep Diver",
   decided: "recorded",
   released: "the source is released",
@@ -253,6 +256,19 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     );
   }
 
+  // Approved, and its file comes from whoever asked: for seven days, then it is asked again (jgwill/Miadi#1390).
+  if (record.state === "in_progress" && outcome === "awaiting_bytes") {
+    const until = text(receipt.expires_at);
+    const ended = Date.parse(until) <= Date.now();
+    const lines = decisionLines(decision);
+    lines.push(ended ? `The file did not come before ${until}. Ask again with request_media_delivery.` : `Waiting for the approved file until ${until}. Whoever asked brings it, with deliver_media or with PUT.`);
+    if (text(receipt.last_try?.message)) lines.push(`Last try: ${text(receipt.last_try.message)}`);
+    return finish(
+      { ...base, stage: ended ? "failed" : "dispatching", standing: ended ? "stopped" : "open", decision, label: ended ? "Approved, and the file never came" : "Approved, waiting for the file", outcome },
+      lines,
+    );
+  }
+
   if (record.state === "in_progress") {
     const delivered = ctx.queue?.state === "delivered";
     const outstanding: string[] = [];
@@ -287,6 +303,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
   const lines = [...decisionLines(decision)];
   if (outcomeWord) lines.push(`Outcome: ${outcomeWord}.`);
   if (receiptUrl) lines.push(`Review: ${receiptUrl}`);
+  if (record.kind === "media_delivery_request" && text(receipt.open)) lines.push(`It opens at ${text(receipt.open)} for a person signed in to Miadi.`);
   lines.push(...transcriptLines(receipt.transcript));
   if (receipt.source_words?.title_taken === false) lines.push("The source's title and description were sent, and the review service does not use them yet, so this review was written from the video alone.");
   lines.push(...outstanding);

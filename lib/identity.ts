@@ -177,6 +177,14 @@ export async function identityFromToken(token: string): Promise<Identity | null>
   return identity;
 }
 
+/** A person by their node, with no credential: for an act they decided earlier (jgwill/Miadi#1390). Null once deactivated. */
+export async function identityOfPerson(id: string): Promise<Identity | null> {
+  const node = await wheel().nodes.get(id);
+  const person = personFromNode(node);
+  if (!person || person.status === "deactivated") return null;
+  return { person, grants: personGrantsOf(node?.metadata) };
+}
+
 /**
  * The person each credential last resolved to, by credential id. The token is
  * verified locally, but the person lives on the chronicle wheel behind an ssh

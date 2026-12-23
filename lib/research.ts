@@ -109,6 +109,8 @@ export function approvalEffect(r: ConnectorRecord): string {
       return b.operation === "mint"
         ? `Approving starts a new episode, "${b.title}".`
         : `Approving relates miadi-chronicle://${b.episode} to miadi-chronicle://${b.to}, with the sentence above.`
+    case "media_delivery_request":
+      return `Approving stores "${b.title}" (${b.mime_type}) for miadi-chronicle://${b.episode} and writes its address in ${b.record}. Any person signed in to Miadi who has the address can open it.${b.visitors ? " The episode's page names it to visitors." : ""}`
     case "inquiry_episode_request":
       return b.new_episode
         ? `Approving starts a new episode, "${b.new_episode.title}", and copies the ${b.visibility ?? "private"} folder into it.`

@@ -9,7 +9,7 @@
 import { useState } from "react"
 import type React from "react"
 import Link from "next/link"
-import { ArrowUpRight, Ban, BookOpen, CalendarDays, Check, CircleCheck, CircleDashed, CircleX, Undo2, ChevronDown, ChevronRight, ClipboardList, Compass, Eye, FileText, Inbox, Link2, LoaderCircle, LogOut, MessageCircleQuestion, Plus, ScrollText, Send, ShieldAlert, SquareTerminal, Target, Video, Waves, Waypoints, X, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Ban, BookOpen, CalendarDays, Check, CircleCheck, CircleDashed, CircleX, Undo2, ChevronDown, ChevronRight, ClipboardList, Compass, Eye, FileText, Film, Inbox, Link2, LoaderCircle, LogOut, MessageCircleQuestion, Plus, ScrollText, Send, ShieldAlert, SquareTerminal, Target, Video, Waves, Waypoints, X, type LucideIcon } from "lucide-react"
 import type { RequestProjection } from "@/lib/research"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 
@@ -25,6 +25,7 @@ export const KIND: Record<string, { label: string; icon: LucideIcon }> = {
   research_artifact: { label: "Report delivered", icon: FileText },
   inquiry_episode_request: { label: "Inquiry to episode", icon: Waypoints },
   episode_request: { label: "Episode", icon: Waypoints },
+  media_delivery_request: { label: "Media into an episode", icon: Film },
   handoff: { label: "Handoff", icon: Send },
   observation: { label: "Observation", icon: Eye },
   link: { label: "Link", icon: Link2 },
