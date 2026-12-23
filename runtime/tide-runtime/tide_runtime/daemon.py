@@ -48,6 +48,7 @@ from tide_runtime import pane_drafts
 from tide_runtime import recovery
 from tide_runtime import shell_line
 from tide_runtime import subscriptions
+from tide_runtime import usage_notices
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
@@ -364,7 +365,8 @@ class NavigatorDaemon:
             except Exception as error:
                 self._audit.log_daemon_event("limit.error", error=f"{type(error).__name__}: {error}")
             try:
-                await asyncio.to_thread(subscriptions.refresh)
+                data = await asyncio.to_thread(subscriptions.refresh)
+                await asyncio.to_thread(usage_notices.tick, data)
             except Exception as error:
                 self._audit.log_daemon_event("usage.error", error=f"{type(error).__name__}: {error}")
 

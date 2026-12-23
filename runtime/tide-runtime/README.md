@@ -381,6 +381,49 @@ session, it answers "Trust all and continue" when a plugin update changed hooks 
 already trusted. A hook source never trusted is left for the person. A seat the restore
 relaunched that meets a usage limit is told to continue once the limit resets.
 
+### Subscription usage and notices (jgwill/Miadi#850)
+
+Run the following in the Unix account whose subscription usage you want to watch.
+The recipient can be a session in either local account.
+
+```bash
+tide usage
+tide usage --json --account mia --account jgi
+tide usage notify --to miadi-tmux://mia@gaia:coordinator --at 80,95
+tide usage notify --to miadi-tmux://mia@gaia:coordinator --at 90 --for-hours 6
+tide usage notify list
+tide usage notify remove --to miadi-tmux://mia@gaia:coordinator
+```
+
+The marks default to 80% and 95%. A watch expires after 24 hours by default.
+Use `--for-hours` or `--until` (an ISO date/time with an offset) to set its
+lifetime. The session's disappearance expires the watch too. Re-registering
+the same live session updates its marks and expiry while retaining its
+already-delivered marks. Notices already queued remain messages.
+
+The daemon checks each provider every 15 minutes, every five minutes when
+a five-hour window is above 70%, and just after a known reset. A probe has
+40 seconds to answer, or 120 seconds when the host load reaches its CPU
+count (at least four). The queries spend no model turn.
+
+Each fresh window emits one line per newly reached mark, including on the
+first reading after registration. A fresh reading that confirms reopening
+emits a reset line and re-arms the marks. A failed look retains the last
+reading and its timestamp. Once the reading is at least 30 minutes old,
+one warning per provider and outage identifies it as historical. An
+unread provider warns after 30 minutes without any successful reading.
+The durable session-message queue delivers notices and queues each event
+once, including across retries. The message names the account, program,
+window, percentage, observed time and reset time.
+
+`tide usage --json` without account arguments still returns the current
+account's reading. With one or more `--account` arguments it returns an
+`accounts` array. Other accounts are read from their default Tide cache
+using existing file permissions, even with `--refresh`. An unreadable
+cache has an explicit error. The `shared_key` identifies subscriptions
+shared by multiple accounts so a coordinator can recognize the common
+limit. Watches report each account independently.
+
 ### Drafts (unsent lines at a shell prompt)
 
 ```bash
