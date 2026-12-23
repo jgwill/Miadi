@@ -73,6 +73,7 @@ import {
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
+  EPISODE_AUDIENCE_READERS,
   episodeDoorStatus,
   landEpisode,
   mintEpisode,
@@ -309,7 +310,7 @@ const TOOLS = [
   {
     name: "chronicle_episode_mint",
     description:
-      "Mint a Chronicle episode vessel in mkepisode's shape (episode.yaml + .mw-registration.json), register its card, commit and push it path-limited, and report the five-stage closing proof. dryRun previews without writing. Run it with dryRun first: its chapterOrEpisode shows the rule that says whether this is a chapter of an open episode or an episode, with the nearest episodes to look at. Then answer in openedAs.",
+      "Mint a Chronicle episode vessel in mkepisode's shape (episode.yaml + .mw-registration.json), register its card, commit and push it path-limited, and report the five-stage closing proof and who can read it. dryRun previews without writing. Run it with dryRun first: its chapterOrEpisode shows the rule that says whether this is a chapter of an open episode or an episode, with the nearest episodes to look at. Then answer in openedAs.",
     inputSchema: {
       type: "object",
       properties: {
@@ -319,6 +320,7 @@ const TOOLS = [
         number: { type: "integer", minimum: 1, description: "Explicit number; absent → allocated max+1 over disk ∪ origin ∪ wheel." },
         date: { type: "string", description: "YYYY-MM-DD; default today (local)." },
         status: { type: "string", default: "vessel" },
+        audience: { type: "string", enum: Object.keys(EPISODE_AUDIENCE_READERS), default: "community", description: "Who reads it. community: people signed in to Miadi. public: everyone, only when a person asks for it." },
         lineage: {
           type: "array",
           items: {
@@ -707,6 +709,7 @@ async function callTool(name: string, args: Json): Promise<unknown> {
         number: typeof args.number === "number" ? args.number : undefined,
         date: typeof args.date === "string" ? args.date : undefined,
         status: typeof args.status === "string" ? args.status : undefined,
+        audience: typeof args.audience === "string" ? args.audience : undefined,
         lineage: Array.isArray(args.lineage) ? (args.lineage as Json[]).map(lineageArgs) : undefined,
         openedAs: args.openedAs && typeof args.openedAs === "object"
           ? {

@@ -297,6 +297,8 @@ async function applyEpisodeOverlay(
       date: episode.date,
       series: "miadi-chronicle",
       status: "vessel",
+      // Without this line the site shows the episode to everyone (jgwill/Miadi#950).
+      ...(manifestExisted ? {} : { audience: "community" }),
     }
     for (const [key, value] of Object.entries(identity)) {
       if (value !== undefined && !doc.has(key)) doc.set(key, value)

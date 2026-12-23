@@ -219,6 +219,8 @@ export interface CreateEpisodeInput {
   goal: string;
   /** Ordered provenance locators, `owner/repo#n`. Required, repeatable. */
   references: string[];
+  /** Who reads it: `community` (the default, people signed in) or `public` (everyone). */
+  audience?: "community" | "public";
   /** Voice to publish into the vessel the moment it exists. It publishes like
    *  any other voice and therefore owes the same return address. */
   firstVoice?: { text: string; persona?: string; lang?: VoiceLang; origin: VoiceOriginInput };
@@ -228,6 +230,8 @@ export interface CreateEpisodeResult {
   episode: EpisodeFolderName;
   nodeId: EpisodeNodeId;
   path: string;
+  /** Who reads the new episode. */
+  audience: "community" | "public";
   /** Every stage, with its proof. Stages the tool cannot perform read `owed`. */
   closing: ClosingStageProof[];
   /** The exact commands a human runs to redeem each `owed` stage, in order. */

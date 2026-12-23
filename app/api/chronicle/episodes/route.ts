@@ -199,6 +199,7 @@ export async function POST(request: Request) {
       number: body.number === undefined || body.number === null ? undefined : (body.number as number),
       date: optionalString(body.date),
       status: optionalString(body.status),
+      audience: body.audience as string | undefined,
       lineage: lineageFromBody(body.lineage),
       openedAs:
         body.openedAs && typeof body.openedAs === "object"

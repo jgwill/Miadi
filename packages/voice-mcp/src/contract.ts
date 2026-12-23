@@ -61,7 +61,7 @@ export interface VoiceMcpConfig {
    *  tree for a chronicle it cannot see. */
   chronicleGitRoot: string;
   /** Node entry point for `mkepisode`. */
-  mkepisodePath: string;
+  mkepisodePath?: string;
   /**
    * Where `LocalAudioStore` keeps the MP3s. Offered so a caller on the same host
    * can play a file directly instead of streaming it back from the server.
@@ -168,9 +168,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): VoiceMcpConfig
     wheelUrl: mwUrlFromEnv(env) || "http://127.0.0.1:8040",
     chronicleRoot,
     chronicleGitRoot: env.MIADI_CHRONICLE_GIT_ROOT || "/srv/miadi/episodes",
-    mkepisodePath:
-      env.MIADI_MKEPISODE_PATH ||
-      "/usr/local/src/mightyeagle/packages/passages/js/mkepisode.js",
+    // The installed `mkepisode` on PATH unless a host names another: a path to one
+    // checkout kept running its July copy, which writes no audience (jgwill/Miadi#950).
+    mkepisodePath: env.MIADI_MKEPISODE_PATH || undefined,
     audioRoot: env.ASSEMBLY_VOICE_AUDIO_DIR || "/srv/miadi/voice-audio",
   };
 }

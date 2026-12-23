@@ -40,6 +40,8 @@ Flags:
       --status <text>      manifest status (default: vessel). An adopted directory
                            usually already holds finished work — say so here rather
                            than stamping it empty
+      --audience <who>     who reads it: community (default: people signed in to
+                           Miadi) or public (everyone), when a person asks for it
       --register [url]     register the episode card into medicine-wheel; url
                            defaults to $MIADI_CHRONICLE_MW_URL, then the legacy
                            $MW_API_URL_OVERRIDE / $MW_API_URL (no other default
@@ -83,6 +85,12 @@ function normalizeSlug(title) {
     .replace(/^-+|-+$/g, "")
 }
 
+/** Who reads an episode. The same words as inquiry-weave's EPISODE_AUDIENCE_READERS. */
+const AUDIENCE_READERS = {
+  community: "people signed in to Miadi",
+  public: "everyone, without signing in",
+}
+
 const PLAIN_SCALAR = /^[A-Za-z][A-Za-z0-9 ._-]*$/
 const YAML_RESERVED = /^(true|false|null|~|yes|no|on|off)$/i
 
@@ -100,6 +108,7 @@ function buildManifestYaml(vessel) {
     `date: '${vessel.date}'`,
     "series: miadi-chronicle",
     `status: ${yamlScalar(vessel.status ?? "vessel")}`,
+    `audience: ${vessel.audience ?? "community"}`,
     "type: chronicle-episode",
     `goal: ${yamlScalar(vessel.goal)}`,
     "references:",
@@ -174,6 +183,10 @@ function parseArgs(argv) {
         parsed.status = valueOf(index, token)
         index += 1
         break
+      case "--audience":
+        parsed.audience = valueOf(index, token)
+        index += 1
+        break
       case "--nearest":
         parsed.nearest = true
         break
@@ -221,7 +234,9 @@ function validate(parsed) {
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
   const status = (parsed.status ?? "vessel").trim()
   if (status === "") throw new MkepisodeUsageError("--status must be non-empty")
-  return { number, title, goal, references, slug, status, adopt: parsed.adopt === true, outOfSequence: parsed.outOfSequence === true }
+  const audience = parsed.audience ?? "community"
+  if (!Object.hasOwn(AUDIENCE_READERS, audience)) throw new MkepisodeUsageError(`--audience must be community or public (got '${audience}')`)
+  return { number, title, goal, references, slug, status, audience, adopt: parsed.adopt === true, outOfSequence: parsed.outOfSequence === true }
 }
 
 /**
@@ -542,6 +557,7 @@ async function runMkepisode(argv, options = {}) {
       `  slug: ${identity.slug ?? vessel.slug}`,
       `  goal: ${vessel.goal}`,
       `  references: ${vessel.references.length}`,
+      `  audience: ${vessel.audience}, read by ${AUDIENCE_READERS[vessel.audience]}`,
       ...(field ? [`  ${field}: ${vessel.other.name}`] : []),
     ]
 
@@ -612,6 +628,7 @@ module.exports = {
   parseArgs,
   validate,
   normalizeSlug,
+  AUDIENCE_READERS,
   buildManifestYaml,
   loadInquiryWeave,
   isMissingInquiryWeavePackage,

@@ -174,6 +174,7 @@ slug: honcho-eval-adequate-memories
 date: '2026-07-15'
 series: miadi-chronicle
 status: vessel
+audience: community
 type: chronicle-episode
 goal: goal text
 references:
@@ -190,6 +191,7 @@ Field requirements:
 | `date` | UTC creation date in `YYYY-MM-DD` form. |
 | `series` | Literal `miadi-chronicle`. |
 | `status` | Literal `vessel`, meaning created but not yet narrated. |
+| `audience` | `community` (people signed in to Miadi), or `public` (everyone) when `--audience public` is given. Any other value is refused. |
 | `type` | Literal `chronicle-episode`. |
 | `goal` | Exact trimmed `--goal` value. |
 | `references` | Ordered, non-empty list preserving repeated `--reference` values. |

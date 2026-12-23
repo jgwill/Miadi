@@ -87,6 +87,7 @@ test("buildManifestYaml matches the vessel contract", () => {
       "date: '2026-07-15'",
       "series: miadi-chronicle",
       "status: vessel",
+      "audience: community",
       "type: chronicle-episode",
       "goal: goal text",
       "references:",
@@ -234,10 +235,37 @@ test("--adopt gives a manifest-less directory its episode.yaml in place", async 
   assert.match(yaml, /^date: '2026-06-19'$/m)
   assert.match(yaml, /^slug: renaud-meeting$/m)
   assert.match(yaml, /^status: vessel$/m)
+  assert.match(yaml, /^audience: community$/m)
   // Nothing that predated the adoption is touched, and no second directory appears.
   assert.equal(await readFile(join(dir, "draft.md"), "utf8"), "hand-written before adoption\n")
   assert.deepEqual(await readdir(roots.chronicleRoot), [name])
   assert.deepEqual((await readdir(dir)).sort(), ["draft.md", "episode.yaml"])
+})
+
+test("a new episode is read by the community, and public only when it is asked for", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const mint = (number, title, ...more) =>
+    run(["-n", String(number), "-t", title, "-g", "g", "-r", "owner/repo#1", "--chronicle-root", roots.chronicleRoot, ...more])
+  const yamlOf = (number, title) =>
+    readFile(join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-${number}-${title}`, "episode.yaml"), "utf8")
+
+  const closed = await mint(133, "closed")
+  assert.equal(closed.code, 0, closed.stderr)
+  assert.match(closed.stdout, /audience: community, read by people signed in to Miadi/)
+  assert.match(await yamlOf(133, "closed"), /^audience: community$/m)
+
+  const open = await mint(134, "open", "--audience", "public")
+  assert.equal(open.code, 0, open.stderr)
+  assert.match(open.stdout, /audience: public, read by everyone, without signing in/)
+  assert.match(await yamlOf(134, "open"), /^audience: public$/m)
+
+  for (const wrong of ["private", "toString"]) {
+    const refused = await mint(135, "refused", "--audience", wrong)
+    assert.equal(refused.code, 2)
+    assert.match(refused.stderr, /community or public/)
+  }
+  assert.equal((await readdir(roots.chronicleRoot)).length, 2, "nothing is written on a refusal")
 })
 
 test("--adopt refuses to overwrite an existing manifest", async (t) => {

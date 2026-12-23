@@ -42,6 +42,10 @@ mkepisode \
   -r "owner/repo#133"
 ```
 
+A new episode carries `audience: community`: only people signed in to Miadi read
+it. When a person asks for it to be open to everyone, add `--audience public`. The
+command says who can read the episode it made.
+
 #### A chapter or an episode? — `--nearest`
 
 `--nearest` creates nothing. It prints the rule and the episodes to look at, the

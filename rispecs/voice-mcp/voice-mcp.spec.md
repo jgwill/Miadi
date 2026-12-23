@@ -236,8 +236,8 @@ new episode."*
   `firstVoice` into the new vessel, which makes the episode audible at birth.
 - **Inputs:** `number` (positive integer, must be free), `title`, `goal`,
   `references` (at least one `owner/repo#n`, ordered, repeatable),
-  `firstVoice?`.
-- **Returns:** `CreateEpisodeResult` — folder name, wheel node id, path, the five
+  `audience?` (`community`, the default, or `public`), `firstVoice?`.
+- **Returns:** `CreateEpisodeResult` — folder name, wheel node id, path, audience, the five
   `ClosingStageProof` entries, `owedActions`, and the first voice when one was
   published.
 - **Invocation contract:**
@@ -411,7 +411,7 @@ the honest answer is `pending`, truthfully dated, with the retry owed.
 | `MW_API_URL` | `http://127.0.0.1:8040` | Chronicle wheel. Never Gaia's ceremony wheel |
 | `MIADI_CHRONICLE_ROOT` | `/srv/miadi/episodes/miadi-chronicle` | Episode folders |
 | `MIADI_CHRONICLE_GIT_ROOT` | `/srv/miadi/episodes` | Git root — **one level above** the chronicle root |
-| `MIADI_MKEPISODE_PATH` | `/usr/local/src/mightyeagle/packages/passages/js/mkepisode.js` | Vessel creation |
+| `MIADI_MKEPISODE_PATH` | — | A `mkepisode.js` to run in place of the installed `mkepisode` |
 
 Audio storage selection (`ASSEMBLY_VOICE_AUDIO_DIR`, `BLOB_READ_WRITE_TOKEN`) and
 KV credentials belong to the server process, never to this one.

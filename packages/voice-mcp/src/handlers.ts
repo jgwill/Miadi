@@ -371,6 +371,7 @@ export function createHttpHandlers(
         episode: mint.folder,
         nodeId: episodeNodeId(mint.folder),
         path: mint.vesselPath,
+        audience: input.audience ?? "community",
         closing: report.closing,
         owedActions: report.owedActions,
       };
