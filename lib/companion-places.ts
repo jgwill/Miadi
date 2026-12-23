@@ -20,7 +20,7 @@ export function isRootCeremony(ceremony: { source?: string }, episodePath: strin
  * type is named, "the opening ceremony of 8 Dec". With `hour`, for two of one day; the root is told by its mark.
  * The day and the hour are the reader's own, as the page's header writes them.
  */
-export function placeName(ceremony: CeremonyRecord, hour = false): string {
+export function placeName(ceremony: Pick<CeremonyRecord, "type" | "timestamp">, hour = false): string {
   const at = new Date(ceremony.timestamp)
   const kind = ceremony.type === "talking_circle" ? "ceremony" : `${ceremonyTypeLabel(ceremony.type).toLowerCase().replace(/ ceremony$/, "")} ceremony`
   if (Number.isNaN(at.getTime())) return `the ${kind}`

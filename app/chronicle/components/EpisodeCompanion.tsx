@@ -16,12 +16,11 @@
  */
 
 import Link from "next/link"
-import { useState, type CSSProperties } from "react"
+import type { CSSProperties } from "react"
 import {
   CompanionCard,
   CompanionDialogue,
   CompanionOpener,
-  httpCompanionTransport,
   sayMarks,
   seatLabel,
   type CompanionLink,
@@ -34,20 +33,18 @@ import {
 } from "@miadi/companion-ui"
 import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
-import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { useSessionModels } from "@/components/tide/use-session-models"
-import { useCompanionPlaces } from "@/components/companion/use-companion-door"
+import { companionTransport } from "@/components/companion/companion-transport"
+import { RunningCompanionList, useRunningCompanions } from "@/components/companion/running-companions"
+import { useCompanionPlaces, useMayOpenCompanion } from "@/components/companion/use-companion-door"
 import { companionPaneHref } from "@/lib/companion-places"
 import { TAKE_SPEAKER } from "../lib/takeSpeaker"
 import { COMPANION_THEME, FONT_MONO, PALETTE } from "../lib/theme"
 import { ArrowRight, ArrowUpRight, ArrowUpToLine, Mic } from "lucide-react"
 import { MARK_EVENT, TALK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 import { ROW, ROW_CLASS } from "./Reference"
-import { EpisodeHandoff } from "./EpisodeHandoff"
 import { mountedPath } from "@/lib/public-mount"
-
-const transport = httpCompanionTransport("/api/tide/companion")
 
 export interface EpisodeCompanionProps {
   episode: string
@@ -63,8 +60,6 @@ export interface EpisodeCompanionProps {
   walkable?: boolean
   /** The drawings the room's board draws (file names in `diagrams/`): a mark on one of them can be opened there. */
   drawingFiles?: readonly string[]
-  /** The handoff to the cockpit or the phone page, for a writer. Null when neither exists. */
-  handoff?: HandoffView | null
 }
 
 /** Ask the room's board to open a mark's drawing on its thread (EpisodeDiagrams listens). */
@@ -117,7 +112,7 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened, inRoom = true
   const places: CompanionPlaces | undefined = found && inRoom ? { ...found, roomHref: "#medicine-wheel" } : found
   return (
     <CompanionOpener
-      transport={transport}
+      transport={companionTransport}
       episode={episode}
       places={places}
       seats={seats}
@@ -131,21 +126,21 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened, inRoom = true
 }
 
 /**
- * The seat's opener, and under it the handoff once a plan has opened a seat here or a seat is
- * listening. Before either, the handoff would point at nothing.
+ * The companions that run in the episode, its own first and then those of its ceremonies, each with its phone
+ * page and QR code, and under them the opener. Both are for a person who may open a companion.
  */
-function SeatWithHandoff({ episode, seats, handoff, inRoom }: { episode: string; seats: readonly string[]; handoff?: HandoffView | null; inRoom?: boolean }) {
-  const [opened, setOpened] = useState(false)
+function SeatWithRunning({ episode, seats, inRoom }: { episode: string; seats: readonly string[]; inRoom?: boolean }) {
+  const running = useRunningCompanions(useMayOpenCompanion() ? { episode } : null)
   return (
     <>
-      <EpisodeCompanionOpener episode={episode} seats={seats} onOpened={() => setOpened(true)} inRoom={inRoom} />
-      {handoff && (opened || handoff.live) ? <EpisodeHandoff targets={handoff.targets} /> : null}
+      <RunningCompanionList running={running} named dark className="mb-3" />
+      <EpisodeCompanionOpener episode={episode} seats={seats} inRoom={inRoom} />
     </>
   )
 }
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles, handoff }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles }: EpisodeCompanionProps) {
   // A person who may write talks with the companion in the board's dock, "Talk with Mia": this card
   // does not repeat the replies for them and points there. A reader, who has no dock, keeps the card
   // as the page's record (jgwill/Miadi#1225, H1 answered 2026-12-08).
@@ -192,7 +187,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
           )
         })}
         <div style={{ marginTop: 12 }}>
-          <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} />
+          <SeatWithRunning episode={episode} seats={seats} />
         </div>
       </div>
     )
@@ -214,7 +209,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         companionName={seatLabel(seats[0] ?? "mia")}
         title={`Companion · ${seatLabel(seats[0] ?? "mia")}`}
       >
-        {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
+        {mayWrite ? <SeatWithRunning episode={episode} seats={seats} /> : null}
       </CompanionCard>
     </div>
   )
@@ -237,7 +232,6 @@ export function EpisodeConversation({
   title,
   voicesRead = true,
   drawingFiles,
-  handoff,
 }: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
   const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
   const who = seatLabel(seats[0] ?? "mia")
@@ -291,7 +285,7 @@ export function EpisodeConversation({
                     {link.label}{link.external ? <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} /> : <ArrowRight aria-hidden size={14} strokeWidth={1.9} />}
                   </a>
                 ))}
-                {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} inRoom={false} /> : null}
+                {mayWrite ? <SeatWithRunning episode={episode} seats={seats} inRoom={false} /> : null}
               </div>
             </div>
           )}

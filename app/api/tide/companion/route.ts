@@ -1,10 +1,10 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { mayWrite, requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { openCompanion, TideError } from "@miadi/tide"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
-import { personFor, placeForCompanion } from "@/lib/companion-place"
+import { mayOpenCompanion, personFor, placeForCompanion } from "@/lib/companion-place"
 import { loadSessionModels } from "@/lib/factory-models"
 import { identityOf } from "@/lib/identity"
 import { isSessionModel } from "@/lib/tide-team-session"
@@ -68,8 +68,7 @@ function exitTwo(output: string): { status: number; error: string } {
 
 /** GET — may this caller open a companion's seat? The gate of POST, asked by a page before it draws the door. */
 export async function GET(req: NextRequest) {
-  const open = (isTrustedTailnetRequest(req) || (await mayWrite(req))) && !(await factorySeatDenied(req, "write"))
-  return NextResponse.json({ open }, { headers: { "cache-control": "no-store" } })
+  return NextResponse.json({ open: await mayOpenCompanion(req) }, { headers: { "cache-control": "no-store" } })
 }
 
 export async function POST(req: NextRequest) {

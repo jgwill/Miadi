@@ -11,11 +11,10 @@
 // (jgwill/Miadi#1197). Every seat tide opens is offered, the pressed agent's first.
 
 import { useEffect, useState } from "react"
-import { COMPANION_SEATS, CompanionGlyphBar, CompanionOpener as Opener, httpCompanionTransport, type CompanionAgent } from "@miadi/companion-ui"
+import { COMPANION_SEATS, CompanionGlyphBar, CompanionOpener as Opener, type CompanionAgent } from "@miadi/companion-ui"
+import { companionTransport } from "@/components/companion/companion-transport"
 import { companionPaneHref, placesOfEpisode } from "@/lib/companion-places"
 import { useSessionModels } from "./use-session-models"
-
-const transport = httpCompanionTransport("/api/tide/companion")
 
 /** The factory's agents, once per page. A failed read leaves Mia, the seat tide has always opened. */
 export function useFactoryAgents(): CompanionAgent[] {
@@ -42,5 +41,5 @@ export function CompanionGlyphs({ agents, open, onToggle }: { agents: CompanionA
 export function CompanionOpener({ seat }: { seat: string }) {
   const models = useSessionModels()
   // The models a session starts on, and with them Code Mode (jgwill/Miadi#1082).
-  return <Opener key={seat} transport={transport} places={placesOfEpisode} seats={[seat, ...COMPANION_SEATS.filter((s) => s !== seat)]} paneHref={companionPaneHref} models={models} style={{ margin: "10px 16px" }} />
+  return <Opener key={seat} transport={companionTransport} places={placesOfEpisode} seats={[seat, ...COMPANION_SEATS.filter((s) => s !== seat)]} paneHref={companionPaneHref} models={models} style={{ margin: "10px 16px" }} />
 }

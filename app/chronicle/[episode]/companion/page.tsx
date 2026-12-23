@@ -3,13 +3,12 @@ import { notFound } from "next/navigation"
 import { accessDoor } from "@/components/community/access-door"
 import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
 import { pageTitle } from "@/lib/page-title"
+import { readerMayOpenCompanion } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { getEpisodeRoom } from "../../lib/episodeRoom"
 import { readEpisodeDrawings } from "../../lib/drawings"
 import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
-import { companionHandoff } from "../../lib/handoff"
-import { companionStateDir, readCompanionPresence } from "../../lib/companionPresence"
 import { openPageOfNumber } from "../../lib/numberDoor"
 import { EpisodeConversation } from "../../components/EpisodeCompanion"
 import { PALETTE, FONT_SANS } from "../../lib/theme"
@@ -51,8 +50,8 @@ export default async function EpisodeConversationPage({ params, searchParams }: 
   const mayWrite = await currentMayWrite()
   const voicesRead = !room.ledgerUnread
   const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
-  const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
-  const handoff = mayWrite ? await companionHandoff(episode, room.number, thread, readCompanionPresence(companionStateDir(), room.name)) : null
+  // The phone page asks nobody to sign in: its address is for a person who may open a companion.
+  const links = mayWrite && (await readerMayOpenCompanion()) ? await companionLinks(episode, room.number, thread) : []
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
   // The drawings the room's board draws: a mark on one of them opens there.
   const drawingFiles = thread.marks > 0 ? (readEpisodeDrawings(episode)?.drawings.map((d) => d.file) ?? []) : []
@@ -70,7 +69,6 @@ export default async function EpisodeConversationPage({ params, searchParams }: 
         voicesRead={voicesRead}
         title={title}
         drawingFiles={drawingFiles}
-        handoff={handoff}
       />
     </main>
   )

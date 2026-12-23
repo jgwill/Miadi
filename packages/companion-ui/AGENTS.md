@@ -19,6 +19,8 @@ here (convention: jgwill/Miadi#685).
   `runtime/tide-runtime/tide_runtime/companion.py`: change the two together. Hosts of the opener:
   Miadi's `components/companion/` (the ceremony and circle pages), `EpisodeCompanion.tsx` and
   `components/tide/companion-opener.tsx`; `lib/companion-places.ts` builds their places.
+  They pass `components/companion/companion-transport.ts`, which tells the page that a start was asked for;
+  `running-companions.tsx` beside it says from the server what runs, with the phone page and its QR code.
 - A seat is added to `COMPANION_SEATS` when `tide companion open --seat` accepts it
   (`COMPANION_SEATS` in `companion.py`). `/api/factory/agents` lists the registered agents among them:
   a seat with no agent there, Orpheus today, has no glyph in the cockpit's bar and is chosen in the opener.

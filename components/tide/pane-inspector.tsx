@@ -12,6 +12,7 @@ import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
 import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, Share2, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
+import { CompanionBadge } from "./companion-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
@@ -1334,6 +1335,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         {/* The team is changed from its badge: a write, so a witness is drawn none. */}
         {target.kind === "tmux" && ownRecords && writes && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
         {target.kind === "tmux" && ownRecords && <MissionBadge session={session} missions={missions} />}
+        {target.kind === "tmux" && ownRecords && <CompanionBadge key={session} session={session} />}
         {reachSays && ReachIcon && (
           <PopMenu label={<ReachIcon {...ICON} />} title={reachLong} ariaLabel={`Trust: ${reachSays.short}`} buttonClassName="tide-icon tide-inspector__tap tide-trust" align="start">
             {() => <div className="tide-pop__list tide-trust__panel" data-reach={reachSays.kind}>{sharing}</div>}
