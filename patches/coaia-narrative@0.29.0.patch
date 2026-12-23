@@ -1,0 +1,64 @@
+diff --git a/dist/src/jsonl-preservation.js b/dist/src/jsonl-preservation.js
+index 934fb8018e1c20115177f43f660334c15db37675..5f7ad1ce2a9f8e4847b8e9dad5d78cd27c5d0fbe 100644
+--- a/dist/src/jsonl-preservation.js
++++ b/dist/src/jsonl-preservation.js
+@@ -103,16 +103,24 @@ function serializeRelation(relation, original) {
+         metadata: mergePreservedMetadata(original?.metadata, relation.metadata)
+     });
+ }
+-function findRecord(records, key) {
+-    return records.find((record) => {
+-        if ((isEntityRecord(record) || isLegacyNarrativeBeatRecord(record)) && record.name === key) {
+-            return true;
+-        }
+-        if (isRelationRecord(record)) {
+-            return relationKey(record) === key;
++/**
++ * The records by the key each one is checked under: an entity's name, a relation's three parts. The first
++ * record of a key is kept. Searching the whole list for each record held the thread for seconds on a store
++ * of 8,000 records.
++ */
++function indexRecords(records) {
++    const byKey = new Map();
++    for (const record of records) {
++        const key = isEntityRecord(record) || isLegacyNarrativeBeatRecord(record)
++            ? record.name
++            : isRelationRecord(record)
++                ? relationKey(record)
++                : undefined;
++        if (key !== undefined && !byKey.has(key)) {
++            byKey.set(key, record);
+         }
+-        return false;
+-    });
++    }
++    return byKey;
+ }
+ function validateRecordPreservation(beforeRecords, afterRecords, graph) {
+     if (!beforeRecords || beforeRecords.length === 0) {
+@@ -120,6 +128,7 @@ function validateRecordPreservation(beforeRecords, afterRecords, graph) {
+     }
+     const currentEntityNames = new Set(graph.entities.map((entity) => entity.name));
+     const currentRelationKeys = new Set(graph.relations.map((relation) => relationKey(relation)));
++    const afterByKey = indexRecords(afterRecords);
+     const failures = [];
+     for (const before of beforeRecords) {
+         if (isEntityRecord(before) || isLegacyNarrativeBeatRecord(before)) {
+@@ -127,7 +136,7 @@ function validateRecordPreservation(beforeRecords, afterRecords, graph) {
+             if (!currentEntityNames.has(name)) {
+                 continue;
+             }
+-            const after = findRecord(afterRecords, name);
++            const after = afterByKey.get(name);
+             if (!after) {
+                 failures.push(`${name}: record missing after write`);
+                 continue;
+@@ -150,7 +159,7 @@ function validateRecordPreservation(beforeRecords, afterRecords, graph) {
+             if (!currentRelationKeys.has(key)) {
+                 continue;
+             }
+-            const after = findRecord(afterRecords, key);
++            const after = afterByKey.get(key);
+             if (!after) {
+                 failures.push(`${key}: relation missing after write`);
+                 continue;

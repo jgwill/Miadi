@@ -84,3 +84,6 @@ onlyBuiltDependencies:
   - esbuild
   - koffi
   - protobufjs
+
+patchedDependencies:
+  coaia-narrative@0.29.0: patches/coaia-narrative@0.29.0.patch
