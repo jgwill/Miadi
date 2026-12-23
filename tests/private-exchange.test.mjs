@@ -48,6 +48,10 @@ const V = {
   // Named by the other episode's teaching, bound to this one.
   borrowed: voice(5, OPEN, "phone-capture"),
   closedTeaching: voice(6, CLOSED, "teaching", "miette"),
+  // A conversation opened in its own ceremony binds its voices to a path inside the episode, not to
+  // its folder, so asking whether that folder is closed never matched.
+  inClosedCeremony: voice(7, `${CLOSED}/ceremonies/33333333-3333-4333-8333-333333333333/companion/20261007-mia`, "phone-capture"),
+  inOpenCeremony: voice(8, `${OPEN}/ceremonies/33333333-3333-4333-8333-333333333333/companion/20261007-mia`, "phone-capture"),
 }
 
 let root, identityDir, repliesDir, service, token
@@ -132,7 +136,7 @@ test("a visitor is given only the voice a text of the episode names", async () =
 
 test("a visitor plays that voice and no other, by its own address", async () => {
   assert.equal(await play(V.teaching), 200)
-  for (const name of ["reply", "report", "unnamed", "borrowed", "closedTeaching"]) assert.equal(await play(V[name]), 401, name)
+  for (const name of ["reply", "report", "unnamed", "borrowed", "closedTeaching", "inClosedCeremony", "inOpenCeremony"]) assert.equal(await play(V[name]), 401, name)
 })
 
 test("a visitor does not hear a companion's reply", async () => {
@@ -161,7 +165,7 @@ for (const [who, bearer] of Object.entries(READERS)) {
   test(`nothing changes for a caller with the ${who}'s token`, async () => {
     const t = bearer()
     assert.deepEqual((await heardIn(OPEN, t)).sort(), [V.reply, V.report, V.teaching, V.unnamed, V.borrowed].map((m) => m.id).sort())
-    for (const name of ["reply", "report", "unnamed", "borrowed"]) assert.equal(await play(V[name], t), 200, name)
+    for (const name of ["reply", "report", "unnamed", "borrowed", "inClosedCeremony", "inOpenCeremony"]) assert.equal(await play(V[name], t), 200, name)
     assert.equal((await replyAudio(t)).status, 200)
     assert.deepEqual((await marksOf(t)).map((m) => m.text), [SAID])
     assert.equal((await fileOf(MARKS, t)).status, 200)
