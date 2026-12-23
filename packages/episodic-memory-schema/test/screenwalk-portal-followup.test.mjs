@@ -4,7 +4,8 @@
 // method; done rests on an evidence link; a block links a Discovery and resolving it unblocks, on both histories;
 // declined needs a reason, superseded a link, reopened keeps the history; the stale flag reads its interval from the
 // server's setting. From Guillaume's decision of 2026-12-21 on (jgwill/Miadi#1323), a walk's follow-ups are born with
-// its registration, all candidates, and a person promotes one with `confirm`.
+// its registration, all candidates, and a person promotes one with `confirm`. The take-up model's answer and a person's
+// ruling on it are two events of the log that change no state.
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
@@ -21,6 +22,8 @@ import {
   followUpsOf,
   groupFollowUps,
   seedFollowUps,
+  takeUpCounts,
+  takeUpRead,
   unblockOnResolve,
   unbornSegments,
 } from "../dist/index.js"
@@ -243,4 +246,64 @@ test("an act on a log that moved since it was read is a conflict", () => {
   const log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-08T23:00:00Z"))
   assert.throws(() => followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z", { expected_seq: 1 })), (e) => e.code === "conflict")
   assert.equal(followUpAct(log, "fu-1", { act: "claim" }, ctx(mia, "2026-12-08T23:01:00Z", { expected_seq: 2 })).events[0].seq, 3)
+})
+
+const answer = (outcome, decision_id, extra = {}) => ({ outcome, rule: 5, because: "the result is clear", decision_id, model: { name: "FollowUpTakeUp", version: "0.1.0", sha256: "a".repeat(64) }, ...extra })
+const machine = { kind: "agent", name: "Miadi Factory" }
+
+test("the take-up model's answer is kept on a candidate, changes no state, and a second run hides nothing", () => {
+  let log = bearAtRegistration([], since, ctx(iggy, "2026-12-23T07:00:00Z"), "registration")
+  assert.deepEqual(followUpsOf(log)[0].take_up, { standing: null, readings: [], rulings: [] })
+  assert.deepEqual(takeUpCounts(followUpsOf(log)), { read: [], unread: ["fu-1", "fu-2", "un-1"] })
+  log = apply(log, takeUpRead(log, "fu-1", answer("agent_now", "futu-1"), ctx(machine, "2026-12-23T07:00:10Z")))
+  log = apply(log, takeUpRead(log, "un-1", answer("not_a_task", "futu-2"), ctx(machine, "2026-12-23T07:00:11Z")))
+  let f = followUpsOf(log)
+  assert.deepEqual(f.map((x) => x.state), ["candidate", "candidate", "candidate"])
+  assert.deepEqual(f[0].take_up.standing, { outcome: "agent_now", from: "reading" })
+  assert.equal(f[0].take_up.readings[0].model.version, "0.1.0")
+  assert.deepEqual(takeUpCounts(f), { read: [{ outcome: "agent_now", n: 1 }, { outcome: "not_a_task", n: 1 }], unread: ["fu-2"] })
+  log = apply(log, takeUpRead(log, "fu-1", answer("person_first", "futu-3"), ctx(machine, "2026-12-23T08:00:00Z")))
+  f = followUpsOf(log)
+  assert.deepEqual(f[0].take_up.readings.map((r) => r.outcome), ["agent_now", "person_first"])
+  assert.equal(f[0].take_up.standing.outcome, "person_first")
+  assert.throws(() => takeUpRead(log, "fu-1", answer("agent_now", "futu-3"), ctx(machine, "2026-12-23T08:01:00Z")), (e) => e.code === "conflict")
+  assert.throws(() => takeUpRead(log, "fu-1", answer("maybe", "futu-4"), ctx(machine, "2026-12-23T08:01:00Z")), (e) => e.code === "invalid")
+  assert.throws(() => takeUpRead([], "fu-1", answer("agent_now", "futu-4"), ctx(machine, "2026-12-23T08:01:00Z")), (e) => e.code === "not_found", "a walk removed while the model read takes no answer")
+})
+
+test("a person says the answer is wrong, in their words: the ruling stands over it and over a later run", () => {
+  let log = bearAtRegistration([], since, ctx(iggy, "2026-12-23T07:00:00Z"), "registration")
+  const rule = { act: "rule", outcome: "person_first", words: "The pages belong to a published book." }
+  assert.throws(() => followUpAct(log, "fu-1", rule, ctx(guillaume, "2026-12-23T07:00:05Z")), (e) => e.code === "conflict", "no answer yet, nothing to correct")
+  log = apply(log, takeUpRead(log, "fu-1", answer("agent_now", "futu-1"), ctx(machine, "2026-12-23T07:00:10Z")))
+  assert.throws(() => followUpAct(log, "fu-1", rule, ctx(mia, "2026-12-23T07:01:00Z")), (e) => e.code === "conflict", "a ruling is a person's")
+  assert.throws(() => followUpAct(log, "fu-1", { ...rule, words: " " }, ctx(guillaume, "2026-12-23T07:01:00Z")), (e) => e.code === "invalid")
+  assert.throws(() => followUpAct(log, "fu-1", { ...rule, decision_id: "futu-9" }, ctx(guillaume, "2026-12-23T07:01:00Z")), (e) => e.code === "invalid")
+  log = apply(log, followUpAct(log, "fu-1", rule, ctx(guillaume, "2026-12-23T07:01:00Z")))
+  log = apply(log, takeUpRead(log, "fu-1", answer("agent_now", "futu-2"), ctx(machine, "2026-12-23T08:00:00Z")))
+  const [f] = followUpsOf(log)
+  assert.equal(f.state, "candidate")
+  assert.deepEqual(f.take_up.standing, { outcome: "person_first", from: "ruling" })
+  assert.deepEqual([f.take_up.rulings[0].words, f.take_up.rulings[0].decision_id, f.take_up.rulings[0].by.name], ["The pages belong to a published book.", "futu-1", "Guillaume"])
+  assert.equal(f.take_up.readings.length, 2)
+})
+
+test("where the model reads a walk's candidates, an agent promotes only what an agent can take; a person promotes any", () => {
+  let log = bearAtRegistration([], since, ctx(iggy, "2026-12-23T07:00:00Z"), "registration")
+  const at = (by) => ctx(by, "2026-12-23T07:02:00Z")
+  const decides = { takeUpDecides: true }
+  assert.throws(() => followUpAct(log, "fu-1", { act: "confirm" }, at(mia), decides), (e) => e.code === "conflict" && /not read it yet/.test(e.message))
+  log = apply(log, takeUpRead(log, "fu-1", answer("agent_now", "futu-1"), ctx(machine, "2026-12-23T07:00:10Z")))
+  log = apply(log, takeUpRead(log, "fu-2", answer("person_first", "futu-2"), ctx(machine, "2026-12-23T07:00:11Z")))
+  assert.throws(() => followUpAct(log, "fu-2", { act: "confirm" }, at(mia), decides), (e) => e.code === "conflict" && /A person comes first/.test(e.message))
+  assert.equal(followUpAct(log, "fu-1", { act: "confirm" }, at(mia), decides).events[0].event, "confirmed")
+  assert.equal(followUpAct(log, "fu-2", { act: "confirm" }, at(guillaume), decides).events[0].event, "confirmed")
+  assert.equal(followUpAct(log, "fu-2", { act: "confirm" }, at(mia)).events[0].event, "confirmed", "a walk the model does not read stays as it was")
+})
+
+test("the model's own answer is no event of the work: it does not clear a stale flag", () => {
+  let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-12-01T00:00:00Z"))
+  log = apply(log, takeUpRead(log, "fu-1", answer("agent_now", "futu-1"), ctx(machine, "2026-12-20T00:00:00Z")))
+  const g = groupFollowUps(followUpsOf(log), { now: "2026-12-23T00:00:00Z", staleDays: 14 })
+  assert.deepEqual(g.groups[0].items.map((f) => f.stale), [true, true])
 })

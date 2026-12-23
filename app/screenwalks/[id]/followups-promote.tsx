@@ -14,7 +14,7 @@ const ICON = { flex: "0 0 auto" } as const
 const SOUTH_INK = "var(--mw-south-ink, #ff7b72)"
 const LINE = { alignItems: "flex-start", color: PALETTE.textDim, display: "flex", flex: "1 1 100%", fontSize: 13, gap: 6, lineHeight: 1.45, margin: 0, minWidth: 0 } as const
 
-export function PromoteFollowUp({ walk, id, text, candidate, actor, capacity }: { walk: string; id: string; text: string; candidate: boolean; actor: string; capacity: { capacity: string; mandate_source: string } }) {
+export function PromoteFollowUp({ walk, id, text, candidate, agent, actor, capacity }: { walk: string; id: string; text: string; candidate: boolean; agent: boolean; actor: string; capacity: { capacity: string; mandate_source: string } }) {
   const router = useRouter()
   const [sending, setSending] = useState(false)
   // The row is read again after a promotion. Until it is, the button stays busy, so no row says "candidate" and "open".
@@ -42,7 +42,8 @@ export function PromoteFollowUp({ walk, id, text, candidate, actor, capacity }: 
     setSending(false)
     if (!res?.ok) {
       // Moved meanwhile: the row is not read again by itself, since it could leave this group and take these words with it.
-      if (res?.status === 409) setError(`${id} is no longer a candidate: someone moved it since this page was read. Reload the page to see where it stands.`)
+      // An agent's refusal can be the model's answer instead, and the door says which.
+      if (res?.status === 409 && !agent) setError(`${id} is no longer a candidate: someone moved it since this page was read. Reload the page to see where it stands.`)
       else setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The registry did not answer. Try again."))
       return
     }

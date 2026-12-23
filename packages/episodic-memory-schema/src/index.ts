@@ -365,6 +365,11 @@ export {
   followUpAct,
   unblockOnResolve,
   groupFollowUps,
+  TAKE_UP_OUTCOMES,
+  TAKE_UP_WORDS,
+  TAKE_UP_LEAD,
+  takeUpRead,
+  takeUpCounts,
 } from "./screenwalk-portal.js"
 export type {
   PortalActor,
@@ -395,6 +400,10 @@ export type {
   CitableRegistration,
   FollowUpBirth,
   FollowUpActName,
+  TakeUp,
+  TakeUpOutcome,
+  TakeUpReading,
+  TakeUpRuling,
 } from "./screenwalk-portal.js"
 
 /**

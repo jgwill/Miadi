@@ -25,11 +25,13 @@ import {
   TriangleAlert,
 } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
+import { takeUpCovers, takeUpProgress, takeUpStanding, takeUpUnavailable } from "@/lib/follow-up-take-up"
 import { portalFile, readLog, staleDays } from "@/lib/screenwalk-portal"
 import type { FoundRegistration } from "@/lib/screenwalk-registry"
 import {
   FOLLOWUP_STALE,
   SCREENWALK_FOLLOWUP_FILE,
+  TAKE_UP_LEAD,
   bornAtRegistration,
   followUpsOf,
   groupFollowUps,
@@ -41,6 +43,7 @@ import {
 import { BODY, FACTS, ICON, ROW, ROW_CLASS, SECTION, SOUTH_INK, SectionTitle, day } from "../components"
 import { BirthFollowUps, type UnbornList } from "./followups-birth"
 import { PromoteFollowUp } from "./followups-promote"
+import { AskTakeUp, TakeUpCounts, TakeUpLine, TakeUpWatch } from "./followups-take-up"
 import { itemAnchor } from "./nonlinear"
 
 const LIST = { display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 } as const
@@ -122,10 +125,15 @@ function within(items: (FollowUp & { stale?: boolean })[]): string {
 }
 
 /** Who promotes from this page, and in what capacity; null when the reader may not act. */
-type Promoter = { walk: string; actor: string; capacity: { capacity: string; mandate_source: string } } | null
+type Promoter = { walk: string; actor: string; capacity: { capacity: string; mandate_source: string }; agent: boolean } | null
 
-function FollowUpRow({ f, now, promoter }: { f: FollowUp & { stale?: boolean }; now: number; promoter: Promoter }) {
+/** What the take-up model needs to show on a row: whether it reads this walk, and who may correct it, a person only. */
+type Taken = { ruler: string | null; capacity: { capacity: string; mandate_source: string } } | null
+
+function FollowUpRow({ f, now, promoter, taken }: { f: FollowUp & { stale?: boolean }; now: number; promoter: Promoter; taken: Taken }) {
   const s = f.source
+  // An agent promotes only what an agent can take, as the door checks again; on a walk the model does not read, any.
+  const promotes = promoter && !(promoter.agent && taken && f.take_up.standing?.outcome !== "agent_now") ? promoter : null
   const quiet = Math.floor((now - Date.parse(f.last_event_at)) / 86_400_000)
   const anchor = s.kind === "segment" && s.purpose && s.segment ? itemAnchor(`${s.purpose}/${s.segment}`) : null
   const at = s.start ? (s.end && s.end !== s.start ? `${s.start}–${s.end}` : s.start) : null
@@ -149,7 +157,7 @@ function FollowUpRow({ f, now, promoter }: { f: FollowUp & { stale?: boolean }; 
           </a>
         )}
       </span>
-      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, marginTop: promoter && f.state === "candidate" ? 8 : 0, minWidth: 0, paddingLeft: 23 }}>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, marginTop: promotes && f.state === "candidate" ? 8 : 0, minWidth: 0, paddingLeft: 23 }}>
         <p className="miadi-facts" style={{ ...FACTS, flex: "1 1 180px", minWidth: 0 }}>
           <span title={STATE_WORDS[f.state]}>{f.state === "candidate" ? "candidate" : f.state === "contributed" ? "contributed" : STATE_WORDS[f.state]}</span>
           {f.stale && (
@@ -165,8 +173,13 @@ function FollowUpRow({ f, now, promoter }: { f: FollowUp & { stale?: boolean }; 
           {f.evidence.length > 0 && <span>evidence {f.evidence.length}</span>}
           {f.blocked_by.length > 0 && <span>blocked by {f.blocked_by.join(", ")}</span>}
         </p>
-        {promoter && <PromoteFollowUp walk={promoter.walk} id={f.id} text={f.text} candidate={f.state === "candidate"} actor={promoter.actor} capacity={promoter.capacity} />}
+        {promotes && <PromoteFollowUp walk={promotes.walk} id={f.id} text={f.text} candidate={f.state === "candidate"} agent={promotes.agent} actor={promotes.actor} capacity={promotes.capacity} />}
       </div>
+      {taken && (
+        <div style={{ minWidth: 0, paddingLeft: 23 }}>
+          <TakeUpLine walk={f.screenwalk ?? ""} id={f.id} takeUp={f.take_up} {...takeUpProgress(f.screenwalk ?? "", f.id)} ruler={taken.ruler} capacity={taken.capacity} />
+        </div>
+      )}
     </li>
   )
 }
@@ -174,9 +187,10 @@ function FollowUpRow({ f, now, promoter }: { f: FollowUp & { stale?: boolean }; 
 /**
  * The section. `mayAct` is whether the signed-in person may act on the walk's portal records (a steward, a reviewer or
  * the registrant, as the portal's door checks again on the write); `capacity` is what a birth from this page records,
- * `promoteCapacity` what a promotion does.
+ * `promoteCapacity` what a promotion does. `agent` is whether the reader is an agent: it corrects no answer of the
+ * take-up model, and promotes only what the model says an agent can take.
  */
-export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapacity }: { found: FoundRegistration; mayAct: boolean; actor: string; capacity: { capacity: string; mandate_source: string }; promoteCapacity: { capacity: string; mandate_source: string } }) {
+export function FollowUpsSection({ found, mayAct, agent, actor, capacity, promoteCapacity }: { found: FoundRegistration; mayAct: boolean; agent: boolean; actor: string; capacity: { capacity: string; mandate_source: string }; promoteCapacity: { capacity: string; mandate_source: string } }) {
   const r = found.record
   let events: FollowUpEvent[] = []
   let unreadable: string | null = null
@@ -191,7 +205,12 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
   const { groups, stale } = groupFollowUps(list, { now: now.toISOString(), staleDays: staleDays() })
   // From Guillaume's decision on, the registration bears its follow-ups itself: one still unborn is a birth owed.
   const byItself = bornAtRegistration(r)
-  const promoter: Promoter = mayAct ? { walk: r.screenwalk, actor, capacity: promoteCapacity } : null
+  const promoter: Promoter = mayAct ? { walk: r.screenwalk, actor, capacity: promoteCapacity, agent } : null
+  const covered = takeUpCovers(r)
+  const taken: Taken = covered ? { ruler: mayAct && !agent ? actor : null, capacity: { capacity: "Correcting the take-up model's answer", mandate_source: "jgwill/Miadi#1323" } } : null
+  const answered = covered ? takeUpStanding(found) : null
+  const beingRead = covered && list.some((f) => takeUpProgress(r.screenwalk, f.id).reading)
+  const unread = covered && !beingRead ? list.filter((f) => !f.take_up.standing).map((f) => f.id) : []
   const unborn: UnbornList[] = unbornSegments(events, r).map(({ list: l, segments }) => ({ list: l.id, label: l.label, purpose: l.purpose as UnbornList["purpose"], segments: segments.map((sg) => ({ id: sg.id, label: sg.label })) }))
   const waiting = unborn.reduce((n, l) => n + l.segments.length, 0)
   const json = `/api/screenwalks/registrations/${encodeURIComponent(r.screenwalk)}/followups`
@@ -202,7 +221,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
         <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
         <span>
           {byItself
-            ? "Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. Once promoted, a candidate is open for someone to claim, and its row says who promoted it."
+            ? `Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. The take-up model then reads each one and says whether an agent can take it. ${TAKE_UP_LEAD} Once promoted, a candidate is open for someone to claim, and its row says who promoted it.`
             : "Blue’s follow-through step. Each follow-up and unfinished item of this walk becomes a record here, cited to its segment. A stated follow-up is born open. An unfinished item is born a candidate, and waits for a person to promote it."}{" "}
           Claims, evidence and verification are kept in the walk&apos;s follow-up log.
           {"days" in stale && stale.days ? ` An open, unclaimed follow-up with no event for more than ${stale.days} days is flagged stale.` : ` The ${FOLLOWUP_STALE.confirmed_days}-day stale flag is not turned on for this server.`}
@@ -235,6 +254,13 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
           <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>The follow-up log cannot be read: {unreadable}</span>
         </p>
       )}
+      {answered && (
+        <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 10px" }}>
+          <TakeUpCounts counts={answered} />
+        </p>
+      )}
+      {beingRead && <TakeUpWatch />}
+      {mayAct && unread.length > 0 && !takeUpUnavailable() && <AskTakeUp walk={r.screenwalk} unread={unread} />}
       <div style={{ height: 6 }} />
       {!unreadable && mayAct && <BirthFollowUps id={r.screenwalk} revision={r.revision} lastSeq={lastSeq} lists={unborn} asCandidates={byItself} actor={actor} capacity={capacity} />}
       {list.length === 0 && !unreadable && (waiting === 0 || !mayAct) && (
@@ -255,7 +281,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
             </h3>
             <ul style={LIST}>
               {g.items.map((f) => (
-                <FollowUpRow key={f.id} f={f} now={now.getTime()} promoter={promoter} />
+                <FollowUpRow key={f.id} f={f} now={now.getTime()} promoter={promoter} taken={taken} />
               ))}
             </ul>
           </div>

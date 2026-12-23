@@ -59,6 +59,8 @@ export const FEED_EVENT_TYPES = [
   "followup.declined",
   "followup.superseded",
   "followup.reopened",
+  "followup.take-up-read",
+  "followup.take-up-ruled",
   "discovery.filed",
   "discovery.triaged",
   "discovery.routed",
@@ -317,6 +319,9 @@ function sourceWords(s: unknown): string {
   }
 }
 
+/** The take-up model's answer as the log names it (`agent_now`), its underscores as spaces: this file imports no words. */
+const takeUpWords = (outcome: unknown) => String(outcome).replace(/_/g, " ")
+
 function followUpWords(id: string, event: string, by: FeedActor, d: Record<string, unknown>): string {
   switch (event) {
     case "born": {
@@ -326,6 +331,10 @@ function followUpWords(id: string, event: string, by: FeedActor, d: Record<strin
     }
     case "confirmed":
       return `${id} confirmed by ${who(by)}`
+    case "take-up-read":
+      return `${id} read by the take-up model: ${takeUpWords(d.outcome)}`
+    case "take-up-ruled":
+      return `${id}, the take-up model's answer corrected by ${who(by)} to "${takeUpWords(d.outcome)}": ${short(d.words)}`
     case "claimed":
       return `${id} claimed by ${who(by)}`
     case "released":

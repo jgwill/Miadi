@@ -394,8 +394,56 @@ export type EvidenceKind = (typeof EVIDENCE_KINDS)[number]
 export const VERIFICATION_METHODS = ["registry-read-back", "watch-page", "listening", "file-check"] as const
 export type VerificationMethod = (typeof VERIFICATION_METHODS)[number]
 
-export const FOLLOWUP_EVENTS = ["born", "confirmed", "claimed", "released", "started", "noted", "routed", "blocked", "unblocked", "evidence-added", "contributed", "verified", "done", "declined", "superseded", "reopened"] as const
+export const FOLLOWUP_EVENTS = ["born", "confirmed", "claimed", "released", "started", "noted", "routed", "blocked", "unblocked", "evidence-added", "contributed", "verified", "done", "declined", "superseded", "reopened", "take-up-read", "take-up-ruled"] as const
 export type FollowUpEventKind = (typeof FOLLOWUP_EVENTS)[number]
+
+/**
+ * What the take-up model answers about a FollowUp (`FollowUpTakeUp`, Episode 587, on Guillaume's take of 2026-12-22:
+ * the obvious follow-ups need no person's yes). The model never changes a state: its answer is a `take-up-read` event,
+ * a person's correction a `take-up-ruled` one, and both stay in the log. jgwill/Miadi#1323.
+ */
+export const TAKE_UP_OUTCOMES = ["agent_now", "person_first", "done_already", "carried_elsewhere", "not_a_task"] as const
+export type TakeUpOutcome = (typeof TAKE_UP_OUTCOMES)[number]
+
+/** Each answer in plain words, as a row says it, and as a count says it. */
+export const TAKE_UP_WORDS: Record<TakeUpOutcome, { row: string; count: string }> = {
+  agent_now: { row: "An agent can take this", count: "an agent can take" },
+  person_first: { row: "A person comes first", count: "a person first" },
+  done_already: { row: "May be finished: its proof is looked for first", count: "may be finished" },
+  carried_elsewhere: { row: "Another record may carry this", count: "may be carried elsewhere" },
+  not_a_task: { row: "Not a task", count: "not a task" },
+}
+
+/** What whoever takes a FollowUp up does first: the model was given titles, not finished work. */
+export const TAKE_UP_LEAD = "An answer is a lead, not a proof. Look first for the proof that the work is finished, and do the work if it is not."
+
+export interface TakeUpReading {
+  outcome: TakeUpOutcome
+  /** The model's rule that gave it, from 1, and its words. */
+  rule: number | null
+  because?: string
+  decision_id: string
+  model: { name: string; version: string; sha256: string }
+  at: string
+  by: PortalActor
+}
+
+export interface TakeUpRuling {
+  outcome: TakeUpOutcome
+  words: string
+  /** The run it answers. */
+  decision_id: string
+  at: string
+  by: PortalActor
+}
+
+export interface TakeUp {
+  /** The answer that stands: the person's latest ruling, else the model's latest reading. */
+  standing: { outcome: TakeUpOutcome; from: "ruling" | "reading" } | null
+  /** Every run, in order: a second one hides nothing. */
+  readings: TakeUpReading[]
+  rulings: TakeUpRuling[]
+}
 
 /**
  * The stale flag: open or reopened, unclaimed, no event for N days. Guillaume confirmed 14 days on 2026-12-21
@@ -490,6 +538,8 @@ export interface FollowUp {
   superseded: { link: string; by: PortalActor; at: string } | null
   reopened: number
   notes: { text: string; at: string; by: PortalActor }[]
+  take_up: TakeUp
+  /** The last event that says something about the work: the model's own answer is not one, so it never clears a stale flag. */
   last_event_at: string
   history: FollowUpEvent[]
 }
@@ -552,6 +602,7 @@ export function followUpsOf(events: FollowUpEvent[], screenwalk = ""): FollowUp[
         superseded: null,
         reopened: 0,
         notes: [],
+        take_up: { standing: null, readings: [], rulings: [] },
         last_event_at: e.at,
         history: [e],
       })
@@ -560,7 +611,7 @@ export function followUpsOf(events: FollowUpEvent[], screenwalk = ""): FollowUp[
     const x = byId.get(e.followup)
     if (!x) continue
     x.history.push(e)
-    x.last_event_at = e.at
+    if (e.event !== "take-up-read") x.last_event_at = e.at
     const addEvidence = () => {
       for (const ev of (d.evidence as Omit<Evidence, "at" | "by">[]) ?? []) x.evidence.push({ ...ev, at: e.at, by: e.by })
     }
@@ -638,6 +689,14 @@ export function followUpsOf(events: FollowUpEvent[], screenwalk = ""): FollowUp[
         x.done = null
         x.declined = null
         x.superseded = null
+        break
+      case "take-up-read":
+        x.take_up.readings.push({ ...(d as unknown as Omit<TakeUpReading, "at" | "by">), at: e.at, by: e.by })
+        if (!x.take_up.rulings.length) x.take_up.standing = { outcome: d.outcome as TakeUpOutcome, from: "reading" }
+        break
+      case "take-up-ruled":
+        x.take_up.rulings.push({ ...(d as unknown as Omit<TakeUpRuling, "at" | "by">), at: e.at, by: e.by })
+        x.take_up.standing = { outcome: d.outcome as TakeUpOutcome, from: "ruling" }
         break
     }
   }
@@ -783,7 +842,7 @@ export function bearAtRegistration(events: FollowUpEvent[], registration: Citabl
   return out
 }
 
-const FOLLOWUP_ACTS = ["confirm", "claim", "release", "start", "note", "route", "block", "unblock", "evidence", "contribute", "verify", "done", "decline", "supersede", "reopen"] as const
+const FOLLOWUP_ACTS = ["confirm", "claim", "release", "start", "note", "route", "block", "unblock", "evidence", "contribute", "verify", "done", "decline", "supersede", "reopen", "rule"] as const
 export type FollowUpActName = (typeof FOLLOWUP_ACTS)[number]
 
 /**
@@ -796,7 +855,7 @@ export function followUpAct(
   id: string,
   input: Record<string, unknown>,
   ctx: ActContext,
-  options: { discoveries?: DiscoveryEvent[]; steward?: boolean } = {},
+  options: { discoveries?: DiscoveryEvent[]; steward?: boolean; takeUpDecides?: boolean } = {},
 ): { events: FollowUpEvent[]; discoveryEvents: DiscoveryEvent[] } {
   checkSeq(events, ctx.expected_seq)
   const f = followUpsOf(events).find((x) => x.id === id)
@@ -813,6 +872,11 @@ export function followUpAct(
   switch (act) {
     case "confirm":
       refuse(["candidate"])
+      // `takeUpDecides`: a walk whose candidates the model reads. An agent promotes only what an agent can take.
+      if (options.takeUpDecides && ctx.by.kind === "agent" && f.take_up.standing?.outcome !== "agent_now") {
+        const stands = f.take_up.standing ? `the answer that stands is "${TAKE_UP_WORDS[f.take_up.standing.outcome].row}"` : "the take-up model has not read it yet"
+        throw new PortalError("conflict", `An agent promotes only a follow-up an agent can take, and for ${id} ${stands}. A person may promote it.`)
+      }
       return one("confirmed", text(input.note) ? { note: text(input.note) } : {})
     case "claim":
       refuse(["open", "reopened"])
@@ -888,8 +952,44 @@ export function followUpAct(
     case "reopen":
       refuse(["contributed", "verified", "done", "declined", "superseded"])
       return one("reopened", { reason: required(input.reason, "reason") })
+    case "rule": {
+      if (ctx.by.kind !== "person") throw new PortalError("conflict", `A ruling on the model's answer is a person's. An agent that reads it otherwise says so in a note: { act: "note", text }.`)
+      const latest = f.take_up.readings[f.take_up.readings.length - 1]
+      if (!latest) throw new PortalError("conflict", `The take-up model has not read ${id} yet: there is no answer to correct.`)
+      const run = text(input.decision_id, 80) || latest.decision_id
+      if (!f.take_up.readings.some((r) => r.decision_id === run)) throw new PortalError("invalid", `No answer ${run} on ${id}.`)
+      return one("take-up-ruled", { outcome: oneOf(input.outcome, TAKE_UP_OUTCOMES, "outcome"), words: required(input.words, "words (what is wrong with the answer, in the person's own words)", 2000), decision_id: run })
+    }
   }
   throw new PortalError("invalid", `Unknown act ${String(act)}.`)
+}
+
+/**
+ * The model's answer on one FollowUp, as the event to append. It changes no state. Refused when the FollowUp is not in
+ * the log (its walk was removed while the model read) or when the run is recorded already.
+ */
+export function takeUpRead(events: FollowUpEvent[], id: string, answer: Omit<TakeUpReading, "at" | "by">, ctx: ActContext): FollowUpEvent {
+  checkSeq(events, ctx.expected_seq)
+  const f = followUpsOf(events).find((x) => x.id === id)
+  if (!f) throw new PortalError("not_found", `No follow-up ${id} in this walk's log.`)
+  const run = required(answer.decision_id, "decision_id", 80)
+  if (f.take_up.readings.some((r) => r.decision_id === run)) throw new PortalError("conflict", `The run ${run} is on ${id} already.`)
+  const data = {
+    outcome: oneOf(answer.outcome, TAKE_UP_OUTCOMES, "outcome"),
+    rule: answer.rule,
+    ...(answer.because ? { because: answer.because } : {}),
+    decision_id: run,
+    model: { name: required(answer.model?.name, "model.name", 80), version: required(answer.model?.version, "model.version", 40), sha256: required(answer.model?.sha256, "model.sha256", 64) },
+  }
+  return { schema: FOLLOWUP_EVENT_SCHEMA, seq: nextSeq(events), followup: id, event: "take-up-read", at: ctx.at, by: ctx.by, capacity: ctx.capacity, data }
+}
+
+/** How many of a list each answer stands on, and how many have none, in the order the answers are listed. */
+export function takeUpCounts(list: FollowUp[]): { read: { outcome: TakeUpOutcome; n: number }[]; unread: string[] } {
+  return {
+    read: TAKE_UP_OUTCOMES.map((outcome) => ({ outcome, n: list.filter((f) => f.take_up.standing?.outcome === outcome).length })).filter((c) => c.n > 0),
+    unread: list.filter((f) => !f.take_up.standing).map((f) => f.id),
+  }
 }
 
 /**

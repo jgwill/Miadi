@@ -6,9 +6,11 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
+import { takeUpStanding } from "@/lib/follow-up-take-up"
 import { globalRights, listRegistrations, registrationSummary, rightsFor } from "@/lib/screenwalk-registry"
 import { REGISTRATION_STATUS_LABEL, isRegistrationStatus, type RegistrationStatus } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 import { BODY, day, episodeAddress, FACTS, ICON, registrationHref, RegistryShell, ROW, ROW_CLASS, SECTION, SectionTitle, StatusGlyph } from "./components"
+import { TakeUpCounts } from "./[id]/followups-take-up"
 import { CoverageGlyph } from "./[id]/nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalks") }
@@ -59,7 +61,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
   if (!identity) redirect(signInHref("/screenwalks"))
   const rights = await globalRights(identity)
   const all = listRegistrations()
-    .map((found) => registrationSummary(found, rightsFor(rights, found.episodeFolder)))
+    .map((found) => ({ ...registrationSummary(found, rightsFor(rights, found.episodeFolder)), take_up: takeUpStanding(found) }))
     .filter((r) => r.rights.steward || r.rights.reviewer)
   const words = q.toLowerCase()
   const found = all.filter((r) => !words || [r.screenwalk, r.current.safe_title, r.current.title, r.video.uploaded_title, r.episode].some((x) => x?.toLowerCase().includes(words)))
@@ -221,6 +223,12 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                             {r.detail.resupply.open} asked again
                           </span>
                         )}
+                      </span>
+                    )}
+                    {r.take_up && (
+                      <span className="miadi-facts" title="What the take-up model answered on the follow-ups that wait for someone" style={FACTS}>
+                        <span>follow-ups</span>
+                        <TakeUpCounts counts={r.take_up} />
                       </span>
                     )}
                     <span className="miadi-facts" style={FACTS}>

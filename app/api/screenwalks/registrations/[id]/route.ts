@@ -41,6 +41,7 @@ import { randomUUID } from "node:crypto"
 import path from "node:path"
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
+import { scheduleTakeUp } from "@/lib/follow-up-take-up"
 import { bringFollowUps } from "@/lib/screenwalk-portal"
 import { schedulePublish } from "@/lib/screenwalk-review-publish"
 import {
@@ -371,7 +372,8 @@ export async function POST(request: Request, { params }: Context) {
     const synced = syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : []), ...(transcriptFile ? [transcriptFile] : []), ...(brought?.files ?? [])], subject)
     schedulePublish(next, subject)
-    return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), ...(brought ? { followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) } } : {}), landing })
+    const asked = brought ? scheduleTakeUp({ file, record: next }, brought.born) : null
+    return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), ...(brought ? { followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}), ...(asked ? { take_up: asked } : {}) } } : {}), landing })
   } catch (error) {
     return registrationErrorResponse(error)
   }
@@ -408,7 +410,8 @@ export async function PATCH(request: Request, { params }: Context) {
     const synced = next.test ? null : syncScreenwalkRecord(found, next)
     const landing = await landRegistration([file, ...(synced ? [synced] : []), ...brought.files], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name} (${Object.keys(parts).join(", ")})`)
     schedulePublish(next, `amended by ${by.name}, revision ${next.revision}`)
-    return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}) }, ...where, landing, registration: next })
+    const asked = scheduleTakeUp({ file, record: next }, brought.born)
+    return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), followups: { born: brought.born, ...(brought.owed ? { owed: brought.owed } : {}), ...(asked ? { take_up: asked } : {}) }, ...where, landing, registration: next })
   } catch (error) {
     return registrationErrorResponse(error)
   }
