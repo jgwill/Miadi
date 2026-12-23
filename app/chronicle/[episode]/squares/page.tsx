@@ -4,7 +4,8 @@ import { notFound } from "next/navigation"
 import { JSON_SCHEMA, load } from "js-yaml"
 import { readThreadRecord } from "@miadi/squares-ui"
 import { accessDoor } from "@/components/community/access-door"
-import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
+import { episodeHiddenFromReader, readerIsSignedIn } from "@/lib/chronicle-audience"
+import { forReader } from "@/lib/host-text"
 import { pageTitle } from "@/lib/page-title"
 import { getEpisodeRoom, resolveWithinRoot } from "../../lib/episodeRoom"
 import { EpisodeSquares } from "../../components/EpisodeSquares"
@@ -51,7 +52,7 @@ export default async function EpisodeSquaresPage({ params }: { params: Promise<{
   if (!room) notFound()
 
   const address = room.number !== undefined ? `miadi-chronicle:${room.number}` : undefined
-  const record = readThreadRecord(readThreads(episode), address ? { episodeAddress: address } : {})
+  const record = readThreadRecord(forReader(readThreads(episode), await readerIsSignedIn()), address ? { episodeAddress: address } : {})
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
 
   return (
