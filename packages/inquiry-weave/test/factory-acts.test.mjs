@@ -55,6 +55,7 @@ function app(me = GUILLAUME, { closed = false, visibility = "link" } = {}) {
 test("the account's own token is sent, and never the writer's", async () => {
   assert.equal(factoryCaller({ MIADI_ACCOUNT_TOKEN: "own", MIADI_PERSON_TOKEN: "p", MIADI_API_TOKEN_WRITER: "w" }, "http://app").token, "own")
   assert.equal(factoryCaller({ MIADI_PERSON_TOKEN: "seat" }, "http://app").token, "seat")
+  assert.equal(factoryCaller({ MIADI_SEAT_TOKEN: "mino", MIADI_ACCOUNT_TOKEN: "own" }, "http://app").token, "mino")
   assert.throws(() => factoryCaller({ MIADI_API_TOKEN_WRITER: "w" }, "http://app"), /no token of its own/)
   const site = app()
   await personAct(site.caller, {})
@@ -100,16 +101,22 @@ test("a name two people answer to is not chosen", async () => {
   await assert.rejects(circleAct(app().caller, { act: "seat", circle: "circle:1:a", person: "igg" }), /names 2 people.*node:agent:3:iggy/)
 })
 
-test("an agent speaks at once, a human's token is shown first", async () => {
+test("an agent that says who it is speaks at once, and never as another", async () => {
   const mia = app(MIA)
-  assert.equal((await circleAct(mia.caller, { act: "speak", ceremony: "c-1", said: "hello" })).state, "done")
+  await assert.rejects(circleAct(mia.caller, { act: "speak", ceremony: "c-1", said: "hello", as: "Mino" }), /recorded as Mia's, not Mino's/)
+  assert.equal((await circleAct(mia.caller, { act: "speak", ceremony: "c-1", said: "hello" })).state, "confirm")
+  assert.deepEqual(mia.written, [])
+  assert.equal((await circleAct(mia.caller, { act: "speak", ceremony: "c-1", said: "hello", as: "mia" })).state, "done")
   assert.deepEqual(mia.written, [["POST", "/api/ceremony/c-1/turns", { said: "hello" }]])
+})
+
+test("a human's words are shown first, whatever the caller says", async () => {
   const human = app()
-  const shown = await circleAct(human.caller, { act: "diary", ceremony: "c-1", content: "one two" })
+  const shown = await circleAct(human.caller, { act: "diary", ceremony: "c-1", content: "one two", as: "Guillaume" })
   assert.equal(shown.state, "confirm")
   assert.match(shown.then, /Guillaume is a human/)
   assert.deepEqual(human.written, [])
-  await circleAct(human.caller, { act: "diary", ceremony: "c-1", content: "one two", confirm: shown.confirm })
+  await circleAct(human.caller, { act: "diary", ceremony: "c-1", content: "one two", as: "Guillaume", confirm: shown.confirm })
   assert.equal(human.written.length, 1)
 })
 

@@ -41,10 +41,14 @@ export class FactoryActError extends Error {
   }
 }
 
-/** The account's own token first. `MIADI_PERSON_TOKEN` is how a seat's config hands it its own. */
+/**
+ * The token of whoever acts: the seat's own when the seat is another agent than
+ * its account (Mino in Mia's account), else the account's. `MIADI_PERSON_TOKEN`
+ * comes last, because in some accounts it answers for a human.
+ */
 export function factoryCaller(env: Record<string, string | undefined>, base: string): FactoryCaller {
   if (!base) throw new FactoryActError("MIADI_INQUIRY_API_BASE is not set: it is the app's address.")
-  const token = env.MIADI_ACCOUNT_TOKEN?.trim() || env.MIADI_PERSON_TOKEN?.trim()
+  const token = env.MIADI_SEAT_TOKEN?.trim() || env.MIADI_ACCOUNT_TOKEN?.trim() || env.MIADI_PERSON_TOKEN?.trim()
   if (!token) {
     throw new FactoryActError(`This account has no token of its own (MIADI_ACCOUNT_TOKEN). A person makes one on ${base}/me, and miadi-config onboard keeps it.`)
   }
@@ -266,13 +270,20 @@ export async function circleAct(caller: FactoryCaller, args: Json): Promise<Json
       const { entry } = await ask(caller, "POST", `/api/ceremony/${seg(id)}/diary`, { content, ...only(args, ["phase", "entryType"]) })
       return { entry: only(entry as Json, ["id", "timestamp", "phase", "entryType"]), address: `miadi-ceremony://${id}` }
     }
-    // An agent speaks with its own voice at once. A token that answers for a human speaks as that human.
-    if (as.being === "agent") return { state: "done", as, ...(await write()) }
+    // Two agents can share an account, so the words go at once only when the caller says whose they are.
+    const said = words(args.as)
+    if (said && said.toLowerCase() !== as.name.toLowerCase()) {
+      throw new FactoryActError(`These words would be recorded as ${as.name}'s, not ${said}'s: that is who the token of this seat answers for. A seat with its own identity puts its token in MIADI_SEAT_TOKEN before it starts.`)
+    }
+    if (said && as.being === "agent") return { state: "done", as, ...(await write()) }
     return inTwoCalls(
       {
         as,
         will: act === "speak" ? `Say ${content.split(/\s+/).length} words in the ceremony ${id}, as ${as.name}.` : `Write a diary entry in the ceremony ${id}, as ${as.name}.`,
-        then: `${as.name} is a human: the ceremony will show these words as theirs. Send only what ${as.name} said, or use an account of your own.`,
+        then:
+          as.being === "agent"
+            ? `The ceremony will show these words as ${as.name}'s. Say as: "${as.name}" to write in one call.`
+            : `${as.name} is a human: the ceremony will show these words as theirs. Send only what ${as.name} said, or use an account of your own.`,
         about: [id, content, args.title, args.phase, args.entryType],
       },
       args,

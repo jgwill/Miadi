@@ -400,14 +400,16 @@ through one tool:
 | `chronicle_screenwalk` | the registered walks; one with its follow-ups and its review | moves a follow-up, adds one, publishes the review |
 
 They send the account's own token (`MIADI_ACCOUNT_TOKEN`, else
-`MIADI_PERSON_TOKEN`) to `MIADI_INQUIRY_API_BASE`, and never the writer token.
+`MIADI_PERSON_TOKEN`) to `MIADI_INQUIRY_API_BASE`, and never the writer token. A
+seat that is another agent than its account puts its token in `MIADI_SEAT_TOKEN`,
+which goes first.
 The app decides what that person may do, and each change answers with their name.
 
 A change of who can read or do something takes two calls. The first writes
 nothing and says what will change, under whose name, with a code. The second
 carries the code in `confirm`. When what was shown changed in between, it is
 shown again. An agent whose token is its own speaks and writes its diary in one
-call. When the token answers for a human, those are shown first too, and an act
+call by giving its name in `as`. When the token answers for a human, those are shown first too, and an act
 on a screenwalk names the agent in `agent`.
 
 ## A person's address
