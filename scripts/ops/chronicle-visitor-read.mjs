@@ -5,8 +5,9 @@
 //   node scripts/ops/chronicle-visitor-read.mjs [--base http://localhost:3335] [--episodes 594,587]
 //
 // The routes come from app/api/chronicle/, so a new one is read without being named here. No token and
-// no cookie is sent, and a forwarding header says the request came from outside: on this host the API
-// trusts a plain loopback caller (lib/api-gate.ts).
+// no cookie is sent. On this host the API trusts a plain loopback caller (lib/api-gate.ts), so a
+// loopback base is asked with a forwarding header that says the request came from outside. The public
+// address is asked without it: Cloudflare refuses that header from a client (403, error 1000).
 //
 //   everywhere            no URL to a private host, no private network address, no path of the host
 //   an episode's proof    the same, and no URL, no address and no absolute path at all in its stages,
@@ -22,7 +23,10 @@ import { fileURLToPath } from "node:url"
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROUTES = join(HERE, "..", "..", "app", "api", "chronicle")
 /** What makes the API see a caller from outside. The address is one reserved for documentation. */
-const VISITOR = { "cf-connecting-ip": "203.0.113.7", accept: "application/json" }
+export function visitorHeaders(base) {
+  const local = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/.test(new URL(base).hostname)
+  return { accept: "application/json", ...(local ? { "cf-connecting-ip": "203.0.113.7" } : {}) }
+}
 
 const PRIVATE_ADDRESS = /(?<![\d.])(?:127|10)(?:\.\d{1,3}){3}(?![\d.])|(?<![\d.])192\.168(?:\.\d{1,3}){2}(?![\d.])|(?<![\d.])172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}(?![\d.])|(?<![\d.])100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2}(?![\d.])|https?:\/\/localhost\b|\.ts\.net\b/i
 const HOST_PATH = /(?<![\w.:/-])\/(?:srv|home|a|src|workspace|etc|usr|opt|tmp|var|mnt|media|root)\/[\w.@-]/
@@ -70,10 +74,11 @@ export async function readAsVisitor({ base, episodes, routes = publicRoutes(), f
     route.includes("[ref]") ? episodes.map((episode) => ({ route, path: route.replace("[ref]", encodeURIComponent(episode)) })) : [{ route, path: route }],
   )
   const results = []
+  const headers = visitorHeaders(base)
   const next = async () => {
     for (let one = asked.shift(); one; one = asked.shift()) {
       try {
-        const response = await fetchImpl(new URL(one.path, base), { headers: VISITOR, redirect: "manual", signal: AbortSignal.timeout(50_000) })
+        const response = await fetchImpl(new URL(one.path, base), { headers, redirect: "manual", signal: AbortSignal.timeout(50_000) })
         const text = await response.text()
         let answer = null
         try {
