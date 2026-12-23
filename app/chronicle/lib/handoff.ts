@@ -96,11 +96,15 @@ export function seatSession(
   return thread.sessions.at(-1) ?? own
 }
 
-/** A QR code of `text` as an SVG data URL: dark modules on white, with the quiet zone scanners need. */
+/**
+ * A QR code of `text` as an SVG data URL: dark modules on white, with the quiet zone scanners need. A
+ * conversation's address is about 160 characters, so the code keeps the lowest correction: on a screen nothing
+ * is torn or stained, and fewer modules are wider ones, which a camera reads from a computer at one pixel per point.
+ */
 export async function qrDataUrl(text: string): Promise<string> {
   const svg = await QRCode.toString(text, {
     type: "svg",
-    errorCorrectionLevel: "M",
+    errorCorrectionLevel: "L",
     margin: 1,
     color: { dark: "#111111", light: "#ffffff" },
   })

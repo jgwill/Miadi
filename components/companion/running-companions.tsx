@@ -198,8 +198,8 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
           )}
           {codeShown && (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <img src={target.qr} alt={`QR code that opens the ${target.label.toLowerCase()} of ${name}`} width={164} height={164} className="rounded-lg border bg-white p-2.5" style={{ flex: "0 0 auto", width: 164, height: 164, boxSizing: "border-box" }} />
-              <div className="min-w-0 flex-1 basis-44 space-y-2">
+              <img src={target.qr} alt={`QR code that opens the ${target.label.toLowerCase()} of ${name}`} width={204} height={204} className="rounded-lg border bg-white p-2" style={{ flex: "0 0 auto", width: 204, height: 204, boxSizing: "border-box" }} />
+              <div className="min-w-0 flex-1 basis-36 space-y-2">
                 <p className="leading-snug">Scan it to open this on another device. {target.hint}</p>
                 {/* Cut at its start, so the end that names the conversation shows; selected, it copies whole. */}
                 <p dir="rtl" title={target.href} className="truncate text-left font-mono text-[11px] leading-normal text-muted-foreground"><bdi dir="ltr">{target.href}</bdi></p>
