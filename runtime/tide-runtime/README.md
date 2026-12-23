@@ -346,15 +346,30 @@ comes back as soon as its pane is back and its login shell waits at its prompt. 
 hook's `tide agents restore` then skips them and brings back the rest. The lead pass writes
 `restore/lead-<server start>.json` and its log `restore/lead-<time>.log` (jgwill/Miadi#1287). The words a
 person had left unsent in the input box of one of these agents are typed back as soon as its box shows,
-in pieces and with Ctrl-J for a newline, so they can go on writing them.
+in pieces and with Ctrl-J for a newline, so they can go on writing them. An agent that comes back later (a
+session kept down after 7 days without a message and opened by a person, one resumed by hand, one slower than
+the restore waited) gets its words within about a minute, once, when its box is empty and nobody is typing
+there. They do not expire while the agent's conversation is still on disk (jgwill/Miadi#1300).
 
 Claude Code shows a paste as `[Pasted text #1 +44 lines]` and keeps its words in memory, and it scrolls a
 box of more rows than fit. `tide agents box-editor on`, run once per account, lets tide save the whole text:
 it names a small editor of tide's in Claude Code's user settings (`env.VISUAL`), and tide asks the agent for
 the box through it, with Ctrl-G, once the box has been still for a few seconds. The box stays as it was, and
 the person's own Ctrl-G still opens their editor. It counts for agents started after it, and a restart then
-types the full text back in place of the placeholder. An attached image is not saved. `off` puts the
-settings back (jgwill/Miadi#1287, Episode 587). A Mia companion that had
+types the full text back in place of the placeholder. `off` puts the settings back
+(jgwill/Miadi#1287, Episode 587).
+
+Codex is read the same way (`tide_runtime/codex_box.py`, measured on 0.179.0). The command above also names the
+editor in `~/.codex/.env`, so on an account that ran it before ironsilk 0.9.143 it is run once more. Codex shows
+a paste over 1,000 characters as `[Pasted Content 1200 chars]`. When tide asks for the box, Codex unfolds that
+paste and puts the cursor at the end of the text, so tide waits longer while a person looks at it: 20 seconds
+at the end of the text, 2 minutes elsewhere. In a Codex started before the command ran, a folded paste is not
+kept, and tide never keeps a part as if it were the whole. The pictures in a box come back with it, for Claude
+Code and Codex. One that tide cannot tell from another says `[Image #1: lost at the restart]`. A Codex that had
+no prompt yet has no session to resume: tide starts it again with its own command line and types the words there
+(jgwill/Miadi#1300).
+
+A Mia companion that had
 answered and was waiting for a take comes back silent, whatever else it left running; one cut in the
 middle of a reply is told to continue (jgwill/Miadi#1207).
 
