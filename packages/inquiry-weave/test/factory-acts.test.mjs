@@ -162,6 +162,7 @@ test("a review is published in two calls, and says who can read it", async () =>
   assert.equal((await screenwalkAct(site.caller, { screenwalk: "26", act: "publish_review", confirm: shown.confirm })).state, "confirm")
   const { confirm } = await screenwalkAct(site.caller, { screenwalk: "26", act: "publish_review" })
   assert.equal((await screenwalkAct(site.caller, { screenwalk: "26", act: "publish_review", confirm })).published, true)
+  assert.match((await screenwalkAct(app(MIA).caller, { screenwalk: "26", act: "publish_review" })).then, /without signing in.*may also list/)
   assert.match((await screenwalkAct(app(MIA, { visibility: "private" }).caller, { screenwalk: "26", act: "publish_review" })).then, /signed in/)
 })
 

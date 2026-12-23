@@ -456,7 +456,7 @@ export async function screenwalkAct(caller: FactoryCaller, args: Json): Promise<
       {
         as,
         will: known ? `Write revision ${now.revision} of the screenwalk ${walk} as a new version of its review, ${known.url}.` : `Publish the review of the screenwalk ${walk}, "${body.title ?? walk}", at ${trial.url}.`,
-        then: `${body.visibility === "private" ? "Only a person signed in to the review service's manager reads it." : "Anyone who has its link reads it. It is listed nowhere public."} read review_page shows the text.`,
+        then: `${body.visibility === "private" ? "Only a person signed in to the review service's manager reads it." : "Anyone who has its link reads it, without signing in. The review service may also list its title and link on a page anyone opens."} read review_page shows the text.`,
         about: [walk, now.revision, known?.id ?? null, codeOf(body)],
       },
       args,
