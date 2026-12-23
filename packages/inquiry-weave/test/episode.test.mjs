@@ -81,6 +81,7 @@ test("scaffoldEpisode creates dir, minimal episode.yaml, inquiry/, padded number
   assert.match(yaml, /episode: 7/)
   assert.match(yaml, /series: miadi-chronicle/)
   assert.match(yaml, /status: scaffold/)
+  assert.match(yaml, /^audience: community$/m)
 })
 
 test("resolution and the manifest are two different questions", async (t) => {

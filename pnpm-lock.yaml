@@ -1198,6 +1198,9 @@ importers:
 
   packages/inquiry-weave:
     dependencies:
+      '@medicine-wheel/episode-vessel':
+        specifier: ^0.25.0
+        version: 0.25.0
       '@miadi/episodic-memory-schema':
         specifier: workspace:^
         version: link:../episodic-memory-schema

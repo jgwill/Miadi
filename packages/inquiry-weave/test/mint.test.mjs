@@ -50,6 +50,7 @@ test("buildVesselManifestYaml is byte-identical to passages' mkepisode buildMani
     { number: 348, title: "the wheel remembered what git forgot", slug: "the-wheel-remembered-what-git-forgot", date: "2026-09-04", goal: "a plain goal", references: ["jgwill/Miadi#621"] },
     { number: 7, title: "Yes", slug: "yes", date: "2026-01-01", goal: "colons: and \"quotes\"", references: ["/abs/path#frag", "owner/repo#9"], status: "closed" },
     { number: 588, title: "made again", slug: "made-again", date: "2026-12-22", goal: "g", references: ["owner/repo#9"], openedAs: { branch: "made_again", of: "583", reason: "drawn: not written" } },
+    { number: 599, title: "open to all", slug: "open-to-all", date: "2026-12-23", goal: "g", references: ["owner/repo#9"], audience: "public" },
   ]
   for (const vessel of cases) {
     assert.equal(buildVesselManifestYaml(vessel), passages.buildManifestYaml(vessel))
@@ -172,6 +173,9 @@ test("dry run writes nothing, posts nothing, and reports the manifest and files 
   assert.equal(result.identity.name, "2026-09-04-episode-348-the-wheel-remembered")
   assert.equal(result.number.source, "explicit")
   assert.match(result.manifest, /^episode: 348\ntitle: The Wheel Remembered\n/)
+  assert.match(result.manifest, /^audience: community$/m)
+  assert.equal(result.audience, "community")
+  assert.equal(result.readBy, "people signed in to Miadi")
   assert.deepEqual(result.files, [
     "miadi-chronicle/2026-09-04-episode-348-the-wheel-remembered/episode.yaml",
     "miadi-chronicle/2026-09-04-episode-348-the-wheel-remembered/.mw-registration.json",
@@ -181,6 +185,24 @@ test("dry run writes nothing, posts nothing, and reports the manifest and files 
   assert.equal(existsSync(result.identity.dir), false)
   assert.equal(wheel.requests.filter((r) => r.method === "POST").length, 0)
   assert.equal(git(repos.gitRoot, "status", "--porcelain"), "")
+})
+
+test("mint: public only when it is asked for, and any other audience is refused (jgwill/Miadi#950)", async (t) => {
+  const repos = await makeChronicleRepos()
+  const wheel = await makeWheel()
+  t.after(async () => {
+    await wheel.close()
+    await repos.cleanup()
+  })
+  const ask = (audience) =>
+    mintEpisode(context(repos, wheel), { title: "An Open Door", goal: "g", references: REFS, number: 349, dryRun: true, audience })
+  const open = await ask("public")
+  assert.match(open.manifest, /^audience: public$/m)
+  assert.equal(open.readBy, "everyone, without signing in")
+  assert.equal((await ask(undefined)).audience, "community")
+  for (const wrong of ["Public", "private", "", true]) {
+    await assert.rejects(ask(wrong), (error) => error.code === "invalid_audience", String(wrong))
+  }
 })
 
 test("mint: manifest in mkepisode shape, receipt, path-limited commit, push, five stages proven", async (t) => {
@@ -220,6 +242,7 @@ test("mint: manifest in mkepisode shape, receipt, path-limited commit, push, fiv
       "date: '2026-09-04'",
       "series: miadi-chronicle",
       "status: vessel",
+      "audience: community",
       "type: chronicle-episode",
       "goal: a proven vessel",
       "references:",

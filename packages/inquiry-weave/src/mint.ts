@@ -204,6 +204,7 @@ export type EpisodeServiceErrorCode =
   | "invalid_date"
   | "invalid_field"
   | "invalid_branch"
+  | "invalid_audience"
   | "chapter_not_episode"
   | "invalid_ref"
   | "invalid_artefact"
@@ -266,10 +267,26 @@ export interface VesselManifestInput {
   goal: string
   references: string[]
   status?: string
+  /** Who reads it. A new episode is for the community unless public is asked for (jgwill/Miadi#950). */
+  audience?: NewEpisodeAudience
   /** Which branch of the chapter-or-episode rule held, and why. */
   openedAs?: EpisodeBranchAnswer
   /** The caller wrote that edge in other words, so the reason stays here too. */
   keepReason?: boolean
+}
+
+/** Who reads an episode, in the words a mint answers with. The site reads the same two values. */
+export const EPISODE_AUDIENCE_READERS = {
+  community: "people signed in to Miadi",
+  public: "everyone, without signing in",
+} as const
+export type NewEpisodeAudience = keyof typeof EPISODE_AUDIENCE_READERS
+
+/** `community` when nobody says: the site shows an episode without this line to everyone. */
+export function parseNewEpisodeAudience(raw: unknown): NewEpisodeAudience {
+  if (raw === undefined || raw === null) return "community"
+  if (raw === "community" || raw === "public") return raw
+  throw new EpisodeServiceError("invalid_audience", `audience must be community or public (got '${String(raw)}')`)
 }
 
 /** Byte-identical to passages' mkepisode buildManifestYaml(). */
@@ -281,6 +298,7 @@ export function buildVesselManifestYaml(vessel: VesselManifestInput): string {
     `date: '${vessel.date}'`,
     "series: miadi-chronicle",
     `status: ${yamlScalar(vessel.status ?? "vessel")}`,
+    `audience: ${vessel.audience ?? "community"}`,
     "type: chronicle-episode",
     `goal: ${yamlScalar(vessel.goal)}`,
     "references:",
@@ -2836,6 +2854,8 @@ export interface MintEpisodeInput {
   number?: number
   date?: string
   status?: string
+  /** `community` (the default: people signed in) or `public` (everyone). */
+  audience?: string
   lineage?: LineageEdgeRequest[]
   /**
    * Which branch of the rule holds and why (`CHAPTER_OR_EPISODE_RULE`). It writes
@@ -2866,6 +2886,9 @@ export interface MintEpisodeResult {
   identity: EpisodeIdentity
   number: { source: "explicit" | "allocated"; observed: string }
   manifest: string
+  /** Who reads the new episode: the value in `episode.yaml`, and what it means. */
+  audience: NewEpisodeAudience
+  readBy: string
   files: string[]
   lineage: LineageEdgeReport[]
   inquiry: WeaveInquiryReport | null
@@ -2893,6 +2916,7 @@ function validateMintInput(input: MintEpisodeInput): {
   goal: string
   references: string[]
   status: string
+  audience: NewEpisodeAudience
   date?: string
   number?: number
   lineage: LineageEdgeRequest[]
@@ -2910,6 +2934,7 @@ function validateMintInput(input: MintEpisodeInput): {
   const slug = normalizeSlug(title)
   if (!slug) throw new EpisodeServiceError("identity_required", `title '${title}' yields an empty slug`)
   const status = typeof input.status === "string" && input.status.trim() ? input.status.trim() : "vessel"
+  const audience = parseNewEpisodeAudience(input.audience)
   if (input.date !== undefined && (typeof input.date !== "string" || !DATE.test(input.date))) {
     throw new EpisodeServiceError("invalid_date", "date must be YYYY-MM-DD")
   }
@@ -2941,7 +2966,7 @@ function validateMintInput(input: MintEpisodeInput): {
     if (written) keepReason = written.relation !== openedAs.reason
     else lineage.push({ field, to: openedAs.of, relation: openedAs.reason, reverse: undefined })
   }
-  return { title, slug, goal, references, status, date: input.date, number, lineage, ...(openedAs ? { openedAs } : {}), ...(keepReason ? { keepReason } : {}) }
+  return { title, slug, goal, references, status, audience, date: input.date, number, lineage, ...(openedAs ? { openedAs } : {}), ...(keepReason ? { keepReason } : {}) }
 }
 
 /** The goal a review-born episode carries when the caller wrote none. Computed, and said to be. */
@@ -3036,6 +3061,8 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
         identity,
         number: { source, observed: numberObserved },
         manifest,
+        audience: vessel.audience,
+        readBy: EPISODE_AUDIENCE_READERS[vessel.audience],
         files: [`${rel}/episode.yaml`, ...(register ? [`${rel}/${MW_RECEIPT_BASENAME}`] : [])],
         lineage,
         inquiry: null,
@@ -3113,6 +3140,8 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
       identity,
       number: { source, observed: numberObserved },
       manifest,
+      audience: vessel.audience,
+      readBy: EPISODE_AUDIENCE_READERS[vessel.audience],
       files,
       lineage,
       inquiry,

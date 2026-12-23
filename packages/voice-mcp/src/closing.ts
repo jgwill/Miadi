@@ -339,15 +339,18 @@ export async function mintEpisode(
 ): Promise<MintResult> {
   refusePoisonedWheel(config.wheelUrl);
 
-  // The configured entry point, verified before it is stood on; the
-  // PATH-installed `mkepisode` (npm passages) is the fallback.
-  let cmd = "node";
-  let lead: string[] = [config.mkepisodePath];
-  try {
-    await fs.access(config.mkepisodePath);
-  } catch {
-    cmd = "mkepisode";
-    lead = [];
+  // The PATH-installed `mkepisode` (npm passages), or the entry point a host
+  // configured when it can be read.
+  let cmd = "mkepisode";
+  let lead: string[] = [];
+  if (config.mkepisodePath) {
+    try {
+      await fs.access(config.mkepisodePath);
+      cmd = "node";
+      lead = [config.mkepisodePath];
+    } catch {
+      // Not readable here: the installed command mints.
+    }
   }
 
   const args = [
@@ -359,6 +362,9 @@ export async function mintEpisode(
     "-g",
     input.goal,
     ...input.references.flatMap((r) => ["-r", r]),
+    // Always said: a mkepisode too old to know it refuses, and mints nothing open to everyone.
+    "--audience",
+    input.audience ?? "community",
   ];
 
   const result = await observe(cmd, args, {

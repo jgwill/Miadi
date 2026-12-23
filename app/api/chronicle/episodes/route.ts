@@ -54,6 +54,7 @@ const USAGE = {
       number: "optional; absent → allocated max+1 over disk ∪ origin/main ∪ wheel (never fills a hole)",
       date: "optional YYYY-MM-DD",
       status: "optional, default vessel",
+      audience: "optional: community (default, people signed in to Miadi) or public (everyone). The answer says which, in audience and readBy",
       openedAs: { branch: "made_again | starts_from | separate (chapter is refused: it takes no episode number)", of: "<ref>, for made_again and starts_from", reason: "why this branch holds, kept in episode.yaml" },
       lineage: [{ field: "continues_from | branch_of | relates_to", to: "<ref>", relation: "<prose>", reverse: "<prose, optional>" }],
       inquiry: { artefact: "<directory name on the server's inquiry shelf>", issue: "owner/repo#n (optional)" },
@@ -63,6 +64,7 @@ const USAGE = {
     },
     note: "a POST without `number` twice mints two episodes; when a retry is possible, GET ?allocate=1 first and POST with the number",
   },
+  "POST /api/chronicle/episodes/audience": "{ episodes: [<ref>], set?: community | public, because?, confirm?, dryRun? } without set, who can read each episode. Opening one to the public answers first with the files a visitor would see and a code to send back in confirm",
   "GET /api/chronicle/episodes/{ref}": "five-stage closing proof (public)",
   "POST /api/chronicle/episodes/{ref}/land": "commit + push the vessel files (recovery verb)",
   "POST /api/chronicle/episodes/{ref}/lineage": "{ field, to, relation, reverse?, land?, dryRun? }",
@@ -199,6 +201,7 @@ export async function POST(request: Request) {
       number: body.number === undefined || body.number === null ? undefined : (body.number as number),
       date: optionalString(body.date),
       status: optionalString(body.status),
+      audience: body.audience as string | undefined,
       lineage: lineageFromBody(body.lineage),
       openedAs:
         body.openedAs && typeof body.openedAs === "object"

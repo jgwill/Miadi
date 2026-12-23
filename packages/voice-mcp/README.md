@@ -103,7 +103,7 @@ A **front**, not a second implementation.
 | `MIADI_CHRONICLE_MW_URL` | `http://127.0.0.1:8040` | **Chronicle** wheel. Read first; `MW_API_URL_OVERRIDE` / `MW_API_URL` are legacy fallbacks. |
 | `MIADI_CHRONICLE_ROOT` | `/srv/miadi/episodes/miadi-chronicle` | Episode folders |
 | `MIADI_CHRONICLE_GIT_ROOT` | `/srv/miadi/episodes` | Git root — one level **above** the chronicle root |
-| `MIADI_MKEPISODE_PATH` | `…/mightyeagle/packages/passages/js/mkepisode.js` | Vessel creation |
+| `MIADI_MKEPISODE_PATH` | — | A `mkepisode.js` to run in place of the installed `mkepisode` |
 
 The chronicle wheel is the only correct target for episode work. A retired wheel host is
 refused outright, because an episode registered there would be lost.
@@ -124,6 +124,9 @@ cannot see.
 | `pushed` | the human |
 | `registered` | the tool |
 | `receipt-verified` | the tool |
+
+The new episode is read by people signed in to Miadi. `audience: "public"` opens it
+to everyone, only when a person asks for that, and the answer names the audience.
 
 `mkepisode` exits 0 whether registration succeeded, skipped, or failed —
 registration is fail-open by design, so the gate belongs to the caller. The tool

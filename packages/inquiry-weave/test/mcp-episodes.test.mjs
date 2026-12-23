@@ -88,6 +88,7 @@ test("MCP lists the seven episode tools and mints through the library when the c
     "chronicle_episode_lineage",
     "chronicle_episode_inquiry",
     "chronicle_episode_register",
+    "chronicle_episode_audience",
   ]) {
     assert.ok(names.includes(expected), expected)
   }
@@ -106,6 +107,11 @@ test("MCP lists the seven episode tools and mints through the library when the c
 
   const status = await mcp.call("chronicle_episode_status", { episode: "ep40" })
   assert.equal(status.body.ok, true)
+
+  const audience = await mcp.call("chronicle_episode_audience", { episodes: ["40"] })
+  assert.equal(audience.body.episodes[0].audience, "community")
+  const opening = await mcp.call("chronicle_episode_audience", { episodes: ["40"], set: "public", because: "asked" })
+  assert.equal(opening.body.episodes[0].state, "confirm")
 
   const refused = await mcp.call("chronicle_episode_mint", { title: "twin", goal: "g", references: ["x/y#1"], number: 40 })
   assert.equal(refused.result.isError, true)

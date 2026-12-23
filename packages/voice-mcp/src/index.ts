@@ -56,7 +56,7 @@ const NAME = "@miadi/voice-mcp";
 // the package was 0.3.1 and the registry held 0.3.2, so every banner and every
 // MCP handshake announced a version that had not existed for weeks. A server
 // that misreports its own identity makes every downstream bug report wrong.
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 
 // ── Shared schema fragments ─────────────────────────────────────────────────
 
@@ -349,6 +349,11 @@ export function createServer(
           .describe(
             "Provenance locators as owner/repo#n, ordered. Required and repeatable; " +
               "the first becomes the card's source_issue.",
+          ),
+        audience: z.enum(["community", "public"]).optional()
+          .describe(
+            "Who reads it. community (default): people signed in to Miadi. " +
+              "public: everyone, only when a person asks for it.",
           ),
         firstVoice: z
           .object({

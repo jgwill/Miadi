@@ -31,6 +31,7 @@ let lineage
 let inquiry
 let register
 let reviews
+let audience
 let service
 const REVIEW = "1e1ba57a-9e30-41ea-8126-5735c3f344bd"
 
@@ -62,6 +63,7 @@ before(async () => {
   inquiry = await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts")
   register = await importRoute("app/api/chronicle/episodes/[ref]/register/route.ts")
   reviews = await importRoute("app/api/chronicle/episodes/[ref]/reviews/route.ts")
+  audience = await importRoute("app/api/chronicle/episodes/audience/route.ts")
 })
 
 after(async () => {
@@ -161,7 +163,39 @@ test("POST mint: dry run is side-effect free, the real thing lands and proves fi
   assert.equal(refused.detail.existing[0].seen, "disk")
 })
 
-test("GET /api/chronicle/episodes/{ref} is public; unknown → 404; a path → 422", async () => {
+test("a minted episode is read by the community; POST …/episodes/audience reads it, and opens it only after showing what a visitor would see (#950)", async () => {
+  const refused = await collection.POST(
+    req("/api/chronicle/episodes", { method: "POST", body: { title: "x", goal: "g", references: ["jgwill/Miadi#950"], audience: "everyone", dryRun: true } }),
+  )
+  assert.equal(refused.status, 422)
+  assert.equal((await refused.json()).error, "invalid_audience")
+
+  const visitor = async () => (await status.GET(req("/api/chronicle/episodes/ep348", { token: null }), ctx("ep348"))).status
+  assert.equal(await visitor(), 404)
+
+  const ask = (body, token) => audience.POST(req("/api/chronicle/episodes/audience", { method: "POST", body, token }))
+  assert.equal((await ask({ episodes: ["348"] }, null)).status, 401)
+  const read = await (await ask({ episodes: ["348"] })).json()
+  assert.equal(read.episodes[0].audience, "community")
+  assert.equal(read.episodes[0].readBy, "people signed in to Miadi")
+
+  const show = await (await ask({ episodes: ["348"], set: "public", because: "asked" })).json()
+  assert.equal(show.episodes[0].state, "confirm")
+  const opened = await (await ask({ episodes: ["348"], set: "public", because: "asked", confirm: show.opening.confirm })).json()
+  assert.equal(opened.episodes[0].state, "set")
+  assert.equal(await visitor(), 200)
+  assert.equal((await ask({ episodes: ["348"], set: null, because: "asked" })).status, 422)
+  assert.equal((await ask({ episodes: ["9999"] })).status, 404)
+  const closed = await (await ask({ episodes: ["348"], set: "community", because: "asked" })).json()
+  assert.equal(closed.episodes[0].state, "set")
+  assert.match(git(repos.gitRoot, "log", "-1", "--format=%s"), /^Episode 348: read by people signed in to Miadi/)
+
+  const again = await (await ask({ episodes: ["348"], set: "public", because: "asked" })).json()
+  await ask({ episodes: ["348"], set: "public", because: "asked", confirm: again.opening.confirm })
+  assert.equal(await visitor(), 200, "left open: the tests below read it as a visitor")
+})
+
+test("GET /api/chronicle/episodes/{ref} answers a visitor for an episode open to the public; unknown → 404; a path → 422", async () => {
   const ok = await status.GET(req("/api/chronicle/episodes/ep348", { token: null }), ctx("ep348"))
   assert.equal(ok.status, 200)
   const body = await ok.json()

@@ -249,6 +249,8 @@ export async function scaffoldEpisode(
     date,
     series: "miadi-chronicle",
     status: "scaffold",
+    // Without this line the site shows the episode to everyone (jgwill/Miadi#950).
+    audience: "community",
     issue_anchors: [],
     artifacts: [],
   }
