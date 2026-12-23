@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { test } from "node:test"
-import { hostFields, publicRoutes, readAsVisitor } from "./chronicle-visitor-read.mjs"
+import { hostFields, publicRoutes, readAsVisitor, visitorHeaders } from "./chronicle-visitor-read.mjs"
 
 const PROOF = "/api/chronicle/episodes/[ref]"
 
@@ -45,4 +45,9 @@ test("it asks as a visitor: no token, no cookie, and a header that says it comes
     assert.ok(headers["cf-connecting-ip"])
     for (const name of ["authorization", "cookie", "x-miadi-token"]) assert.equal(headers[name], undefined)
   }
+})
+
+test("the forwarding header goes to a loopback base only: Cloudflare refuses it from a client", () => {
+  for (const base of ["http://localhost:3335", "http://127.0.0.1:3335", "http://[::1]:3335"]) assert.ok(visitorHeaders(base)["cf-connecting-ip"], base)
+  for (const base of ["https://miadi.example.org", "https://localhost.example.org"]) assert.equal("cf-connecting-ip" in visitorHeaders(base), false, base)
 })
