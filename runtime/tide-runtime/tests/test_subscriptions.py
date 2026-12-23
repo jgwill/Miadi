@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from tide_runtime import subscriptions as subs
@@ -61,6 +62,15 @@ def test_codex_says_its_plan_and_both_windows():
     found = subs.read_codex(Path("/x/codex"), NOW, lambda program: CODEX)
     assert (found["state"], found["plan"]) == ("signed-in", "plus")
     assert [(w["name"], w["used_percent"]) for w in found["windows"]] == [("5h", 3.0), ("week", 17.0)]
+
+
+def test_partial_probe_is_a_failure_instead_of_a_fresh_empty_reading():
+    with pytest.raises(ValueError):
+        subs.read_codex(Path("/x/codex"), NOW, lambda program: {1: CODEX[1]})
+    with pytest.raises(ValueError):
+        subs.read_codex(Path("/x/codex"), NOW, lambda program: {1: CODEX[1], 2: {"result": {}}})
+    with pytest.raises(ValueError):
+        claude(words="no usage answer")
 
 
 def test_a_signed_out_program_says_what_the_person_runs():
