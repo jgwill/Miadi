@@ -2,6 +2,10 @@
  * The media door: media.sanctuaireagentique.com. It checks a share or a sign-in, then redirects to a provider
  * read URL that lives for minutes (R2), or streams the bytes when the provider has none. It never makes a bucket
  * public. It also takes uploads from a writer, so a host without provider credentials can store media.
+ *
+ * A browser signed in to Miadi reaches the door under the app's own host, at a path prefix the tunnel routes to the
+ * door (miadi.sanctuaireagentique.com/media/...). The app's sign-in cookie is host-only and never widened: the
+ * door reads it there, where the browser already sends it, and media.sanctuaireagentique.com sends a browser there.
  */
 
 import { createWriteStream, mkdirSync, rmSync } from "node:fs"
@@ -10,12 +14,17 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { MediaError, isMediaError, fileSource, type ByteRange, type MediaService, type Stage, STAGES } from "@miadi/media-provider"
-import { digestOf, type MediaState, type Purpose, type StoredRecord } from "./state.js"
+import { digestOf, privateMediaReason, type MediaState, type Purpose, type StoredRecord } from "./state.js"
 
 export interface Identity {
   name: string
   write: boolean
+  /** How the caller proved it: the writer token, a Miadi bearer token, or the app's sign-in cookie. */
+  via?: "writer" | "bearer" | "cookie"
 }
+
+/** The Miadi app's sign-in cookie (lib/identity.ts IDENTITY_COOKIE). */
+export const IDENTITY_COOKIE = "miadi_identity"
 
 export type Identify = (req: IncomingMessage) => Promise<Identity | null>
 
@@ -29,6 +38,15 @@ export interface DoorOptions {
   publicUrl: string
   /** Largest upload taken through the door, in bytes. */
   maxUploadBytes?: number
+  /** Path prefixes the door also answers under, as the tunnel routes them from the app's host ("/media"). */
+  prefixes?: string[]
+  /**
+   * Where a browser with no credential is sent to open an address signed in: the door under the app's host
+   * ("https://miadi.sanctuaireagentique.com/media"). Absent: it is answered 401.
+   */
+  signedInUrl?: string
+  /** The app's page where a person signs in, named on the page a browser without the cookie sees. */
+  signInPage?: string
 }
 
 const SHARE_ID = /^[A-Za-z0-9_-]{16,64}$/
@@ -76,21 +94,23 @@ export function writerIdentify(writerToken: string | undefined, fallback?: Ident
     const m = /^Bearer\s+(.+)$/i.exec(auth)
     if (expected && m) {
       const got = createHash("sha256").update(m[1].trim()).digest()
-      if (timingSafeEqual(got, expected)) return { name: "factory writer", write: true }
+      if (timingSafeEqual(got, expected)) return { name: "factory writer", write: true, via: "writer" }
     }
     return fallback ? fallback(req) : null
   }
 }
 
 /**
- * Ask the Miadi app who the caller is, with the caller's own Authorization or Cookie. Answers are kept for a
- * minute per credential. A person whose permissions hold "*" may write; any signed-in person may read.
+ * Ask the Miadi app who the caller is, with the caller's own bearer token or its sign-in cookie (only that cookie
+ * is forwarded). Answers are kept for a minute per credential. A person whose permissions hold "*" may write; any
+ * signed-in person may read.
  */
 export function miadiIdentify(identityUrl: string, ttlMs = 60_000): Identify {
   const cache = new Map<string, { at: number; identity: Identity | null }>()
   return async (req) => {
     const auth = req.headers.authorization
-    const cookie = req.headers.cookie
+    const signedIn = cookieValue(req.headers.cookie, IDENTITY_COOKIE)
+    const cookie = !auth && signedIn ? `${IDENTITY_COOKIE}=${signedIn}` : undefined
     if (!auth && !cookie) return null
     const key = createHash("sha256").update(`${auth ?? ""}\n${cookie ?? ""}`).digest("hex")
     const hit = cache.get(key)
@@ -102,7 +122,7 @@ export function miadiIdentify(identityUrl: string, ttlMs = 60_000): Identify {
       })
       if (r.ok) {
         const me = (await r.json()) as { person?: { name?: string }; permissions?: string[] }
-        if (me.person) identity = { name: me.person.name ?? "signed in", write: (me.permissions ?? []).includes("*") }
+        if (me.person) identity = { name: me.person.name ?? "signed in", write: (me.permissions ?? []).includes("*"), via: auth ? "bearer" : "cookie" }
       }
     } catch {
       identity = null
@@ -112,8 +132,24 @@ export function miadiIdentify(identityUrl: string, ttlMs = 60_000): Identify {
   }
 }
 
+export function cookieValue(header: string | undefined, name: string): string | undefined {
+  for (const part of (header ?? "").split(";")) {
+    const i = part.indexOf("=")
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      const v = part.slice(i + 1).trim()
+      return v || undefined
+    }
+  }
+  return undefined
+}
+
+function wantsHtml(req: IncomingMessage): boolean {
+  return /text\/html/.test(String(req.headers.accept ?? ""))
+}
+
 export function createDoor(options: DoorOptions): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const { service, state, identify, publicUrl } = options
+  const prefixes = (options.prefixes ?? []).map((p) => "/" + p.replace(/^\/+|\/+$/g, "")).filter((p) => p !== "/")
   const readSeconds = options.readSeconds ?? 300
   const maxUpload = options.maxUploadBytes ?? 5 * 1024 ** 3
 
@@ -155,8 +191,8 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
     res.end()
   }
 
-  function embedPage(shareId: string, record: StoredRecord): string {
-    const src = `/m/${shareId}`
+  function embedPage(shareId: string, record: StoredRecord, base: string): string {
+    const src = `${base}/m/${shareId}`
     const title = escapeHtml(record.title ?? record.name ?? "Miadi media")
     const kind = record.mimeType.split("/")[0]
     const media =
@@ -199,12 +235,19 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         createWriteStream(tmp, { mode: 0o600 }),
       )
       const name = header("x-miadi-name")
+      const nature = header("x-miadi-nature")
+      const refused = privateMediaReason({ nature })
+      if (refused) {
+        json(res, 403, { error: "private_media", message: refused })
+        return
+      }
       const mimeType = String(req.headers["content-type"] ?? "application/octet-stream").split(";")[0].trim()
       const record = await service.put({
         source: { ...fileSource(tmp, mimeType), name },
         stage: stageHeader as Stage,
         mimeType,
         episode: header("x-miadi-episode"),
+        ...(nature === "rendering" ? { nature: "rendering" as const } : {}),
         production: header("x-miadi-production"),
         title: header("x-miadi-title"),
         name,
@@ -228,7 +271,8 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
   return async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://door")
-      const parts = url.pathname.split("/").filter(Boolean)
+      const base = prefixes.find((p) => url.pathname === p || url.pathname.startsWith(p + "/")) ?? ""
+      const parts = url.pathname.slice(base.length).split("/").filter(Boolean)
       const method = req.method ?? "GET"
 
       if (parts.length === 0 && (method === "GET" || method === "HEAD")) {
@@ -248,7 +292,7 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
           return
         }
         if (parts.length === 3) {
-          send(res, 200, embedPage(share.id, record), "text/html; charset=utf-8", { "Content-Security-Policy": "default-src 'self'; media-src * blob:; img-src * data:; style-src 'unsafe-inline'; frame-ancestors *", "Referrer-Policy": "no-referrer" })
+          send(res, 200, embedPage(share.id, record, base), "text/html; charset=utf-8", { "Content-Security-Policy": "default-src 'self'; media-src * blob:; img-src * data:; style-src 'unsafe-inline'; frame-ancestors *", "Referrer-Policy": "no-referrer" })
           return
         }
         await serve(req, res, record, share.purpose)
@@ -258,6 +302,16 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
       if (parts[0] === "o" && parts.length === 2 && (method === "GET" || method === "HEAD")) {
         const who = await identify(req)
         if (!who) {
+          if (wantsHtml(req) && !base && options.signedInUrl) {
+            res.writeHead(302, { Location: `${options.signedInUrl.replace(/\/+$/, "")}/o/${parts[1]}${url.search}`, "Cache-Control": "no-store" })
+            res.end()
+            return
+          }
+          if (wantsHtml(req) && base) {
+            const page = options.signInPage ?? "/me"
+            send(res, 401, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to Miadi</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><p>This media object opens for a person signed in to Miadi.</p><p><a href="${escapeHtml(page)}">Sign in</a>, then open this link again.</p></body></html>`, "text/html; charset=utf-8")
+            return
+          }
           send(res, 401, "Sign in to read a media object by its address.\n", "text/plain; charset=utf-8", { "WWW-Authenticate": 'Bearer realm="miadi-media"' })
           return
         }
@@ -285,6 +339,10 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         }
         if (!who.write) {
           json(res, 403, { error: "not_a_writer" })
+          return
+        }
+        if (who.via === "cookie" && method !== "PUT") {
+          json(res, 403, { error: "put_only", message: "A browser signed in by its cookie stores with PUT." })
           return
         }
         await upload(req, res, who)

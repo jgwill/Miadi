@@ -159,3 +159,19 @@ export class MediaState {
     return share
   }
 }
+
+/**
+ * Takes, captures and what is said in ceremonies and with a companion stay out of the factory's bucket until who
+ * reads them is settled (conversations are private; any signed-in account reads an object whose digest it knows).
+ * Answers why a put is refused, or undefined.
+ */
+export function privateMediaReason(input: { file?: string; nature?: string }): string | undefined {
+  if (input.nature === "take") return "A take is not stored in the factory's bucket: who reads takes is not settled."
+  if (input.file) {
+    const segments = input.file.split(/[\\/]+/)
+    for (const s of ["captures", "ceremonies", "companion"]) {
+      if (segments.includes(s)) return `A file under ${s}/ is not stored in the factory's bucket: takes, captures and what is said in ceremonies stay private.`
+    }
+  }
+  return undefined
+}
