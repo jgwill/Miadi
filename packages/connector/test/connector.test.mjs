@@ -2124,6 +2124,38 @@ const decideOnCard = (admin, id, token, decision, instructions) =>
 
 const approvalPost = (url, fields) => fetch(url, { method: "POST", body: new URLSearchParams(fields) });
 
+test("#1344: done outside this request is a Mission's decision only, on the card with where it was done, and runs nothing", async () => {
+  const review = await awaitingReview(REVIEW_OK);
+  const onPage = await approvalPost(review.data.approval_url, { person_token: ADMIN, decision: "done_elsewhere", instructions: "Elsewhere." });
+  assert.equal(onPage.status, 400);
+  assert.match(await onPage.text(), /Only a Mission, a run request or a work proposal, is decided as done outside its request\./);
+  const reviewPage = await (await approvalPost(review.data.approval_url, { person_token: ADMIN })).text();
+  assert.doesNotMatch(reviewPage, /value="done_elsewhere"/, "a review operation's page does not offer it");
+
+  const run = await call(READER, "request_authorized_run", { task: "Work someone did by hand already.", circle: "engineering", refs: ["jgwill/Miadi#1344"] });
+  const { admin, token } = await cardFor(run.data.id);
+  const bare = await decideOnCard(admin, run.data.id, token, "done_elsewhere");
+  assert.equal(bare.isError, true);
+  assert.equal(JSON.parse(bare.content[0].text).error, "instructions_required");
+  assert.match(JSON.parse(bare.content[0].text).message, /Say where the work was done\./);
+  const calls = reviewCalls.length;
+  const done = await decideOnCard(admin, run.data.id, token, "done_elsewhere", "jgwill/Miadi#1341");
+  assert.notEqual(done.isError, true, done.content[0].text);
+  const answer = JSON.parse(done.content[0].text);
+  assert.equal(answer.decision, "declined");
+  assert.equal(answer.state, "completed");
+  assert.equal(answer.receipt.decision, "done_elsewhere");
+  assert.equal(answer.receipt.outcome, "done_elsewhere");
+  assert.equal(answer.summary, "Done outside this request, as Guillaume decided. Nothing ran.");
+  assert.equal(answer.projection.label, "Done outside this request");
+  assert.equal(answer.projection.standing, "done");
+  assert.equal(reviewCalls.length, calls, "nothing was called");
+  const page = await (await approvalPost(run.data.approval_url, { person_token: ADMIN })).text();
+  assert.match(page, /Done outside this request/);
+  assert.doesNotMatch(page, /name="decision"/, "nothing is left to decide");
+});
+
+
 test("A1: a request decided on a card shows as decided on the approval page, and the review is called once", async () => {
   const req = await awaitingReview(REVIEW_OK);
   const { admin, token } = await cardFor(req.data.id);

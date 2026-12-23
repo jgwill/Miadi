@@ -43,7 +43,7 @@ export type RequestStage = "awaiting_decision" | "recording" | "declined" | "sen
 export type RequestStanding = "waiting" | "open" | "done" | "stopped";
 
 export interface RequestDecision {
-  /** approve, approve_with_changes, request_revision or decline, as the person chose. */
+  /** approve, approve_with_changes, request_revision, decline or done_elsewhere, as the person chose. */
   choice: string;
   by: string;
   by_id?: string;
@@ -92,6 +92,7 @@ const CHOICE_WORDS: Record<string, string> = {
   approve_with_changes: "Approved with changes",
   request_revision: "Sent back for revision",
   decline: "Declined",
+  done_elsewhere: "Done outside this request",
   covered_by_grant: "Covered by the approved run's steering grant",
   covered_by_standing_permission: "Covered by the person's standing permission to steer",
   superseded: "Superseded by a later version",
@@ -108,6 +109,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   decided: "recorded",
   released: "the source is released",
   nothing_to_run: "nothing to run",
+  done_elsewhere: "done outside this request, nothing ran",
   accepted: "typed into an idle session, which turned busy; its delivery says whether the model read it",
   queued_at_runtime: "handed to the session's inbox, on its way to the model",
   delivered_to_agent_context: "delivered: the model has it",
@@ -191,6 +193,12 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     return finish({ ...base, stage: "awaiting_decision", standing: "waiting", label: "Awaiting a decision" }, [
       record.kind === "participant_consent_request" ? `Waiting for ${text((record.body as Record<string, unknown>).decider_name)} to decide.` : "Waiting for a person with Miadi's write tier to decide.",
     ]);
+  }
+  // A Mission's work done outside its request: nothing ran, and the request is done (jgwill/Miadi#1344).
+  if (record.approval_state === "declined" && choice === "done_elsewhere") {
+    const lines = decisionLines(decision).map((l) => l.replace(/^Instructions: /, "Where it was done: "));
+    lines.push("Nothing ran from this request.");
+    return finish({ ...base, stage: "completed", standing: "done", decision, label: "Done outside this request", outcome: "done_elsewhere" }, lines);
   }
   if (record.approval_state === "declined") {
     return finish({ ...base, stage: "declined", standing: "stopped", decision, label: "Declined" }, decisionLines(decision));

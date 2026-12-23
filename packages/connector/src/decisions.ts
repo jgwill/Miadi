@@ -382,6 +382,8 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     // The ring on a mission would move with its report and read as a verdict, so a mission's buttons carry none (jgwill/Miadi#939).
     var mission=r.kind==="run_request"||r.kind==="work_proposal";
     var buttons=[["approve","Approve",mission?"":"primary"],["approve_with_changes","Approve with my changes",""],["request_revision","Send back for revision",""],["decline","Decline",""]];
+    // A Mission whose work was done elsewhere is decided as such, with where in the instructions; nothing runs (jgwill/Miadi#1344).
+    if(mission)buttons.push(["done_elsewhere","Done outside this request",""]);
     var btns=[];
     // A field set, or a floor no model meets, leaves only Approve with my changes: the plain Approve would be refused (critic U1, U5).
     var asRequestedOff=Boolean(floorUnmet(r)||accountRefused(r)||Object.keys(fieldsOf(r.id)).length);
@@ -393,7 +395,7 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       var set=fieldsOf(r.id);var any=Object.keys(set).length>0;
       if(any&&choice==="approve"){status.className="fail";status.textContent="A field you set changes the request: press Approve with my changes, or set it back to Keep.";return;}
       if(choice==="approve_with_changes"&&accountRefused(r)){status.className="fail";status.textContent="Choose an account you may start a session in.";return;}
-      if((choice==="approve_with_changes"&&!text&&!any)||(choice==="request_revision"&&!text)){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply, or set one of the fields.";ta.focus();return;}
+      if((choice==="approve_with_changes"&&!text&&!any)||(choice==="request_revision"&&!text)||(choice==="done_elsewhere"&&!text)){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":choice==="done_elsewhere"?"Say where the work was done.":"Write the changes to apply, or set one of the fields.";ta.focus();return;}
       btns.forEach(function(x){x.disabled=true;});status.className="note";status.textContent="Recording your decision…";pending[r.id]=true;delete errors[r.id];
       var args={record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token};
       if(choice==="approve_with_changes")for(var k in set)args[k]=set[k];

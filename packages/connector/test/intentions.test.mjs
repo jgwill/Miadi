@@ -343,3 +343,45 @@ test("every intention is written as one coaia-narrative store with its steward a
   assert.equal(readFileSync(path, "utf8"), text);
   assert.equal(intentionsStore([]), "", "no intention, an empty store");
 });
+
+test("#1344: a Mission decided as done outside its request runs nothing, reads done, and closes on its intention's chart", async () => {
+  const i = (await record(STEWARD, { ...CHART, label: "Work done before its Mission was decided", idempotency_key: "done-elsewhere-1" })).data;
+  const run = await call(STEWARD, "request_authorized_run", { task: "Carry it out.", circle: "engineering", intention_id: i.id, idempotency_key: "done-elsewhere-mission-1" });
+  assert.equal(run.isError, false, JSON.stringify(run.data));
+  const post = (fields) => fetch(run.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: STEWARD, version: "1", ...fields }) });
+
+  const page = await (await fetch(run.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: STEWARD }) })).text();
+  assert.match(page, /value="done_elsewhere">Done outside this request</, "the approval page offers it for a Mission");
+
+  const bare = await post({ decision: "done_elsewhere" });
+  assert.equal(bare.status, 400);
+  assert.match(await bare.text(), /Say where the work was done\./);
+  assert.equal((await call(STEWARD, "read_intention", { id: i.id })).data.mission.id, run.data.id, "refused, it still waits");
+
+  const done = await post({ decision: "done_elsewhere", instructions: "jgwill/Miadi#1341, merged 480a1ed8" });
+  assert.equal(done.status, 200);
+  assert.match(await done.text(), /<h1>Done outside this request<\/h1>/);
+
+  const status = (await call(STEWARD, "mission_status", { ref: run.data.id })).data;
+  assert.equal(status.mission_stage, "closed", JSON.stringify(status.stage_truth ?? status));
+  assert.equal(status.stage_truth.closed, true);
+  assert.equal(status.stage_truth.closure_evidence.ending, "done_elsewhere");
+  assert.equal(status.stage_truth.closure_evidence.decided_by, "Guillaume");
+  assert.equal(status.stage_truth.queued, false, "nothing was queued");
+  assert.equal(status.standing.label, "Done outside this request");
+  assert.ok(status.standing.lines.some((l) => l === "Where it was done: jgwill/Miadi#1341, merged 480a1ed8"), JSON.stringify(status.standing.lines));
+
+  const read = (await call(STEWARD, "read_intention", { id: i.id })).data;
+  assert.equal(read.mission, null, "no live Mission once it is done");
+  assert.equal(read.chart.mission, null);
+  assert.equal(read.chart.mission_history.length, 1);
+  assert.equal(read.chart.mission_history[0].missionId, run.data.id);
+  assert.equal(read.chart.mission_history[0].ending, "closed");
+  assert.equal(read.chart.mission_history[0].endNote, "Done outside this request: jgwill/Miadi#1341, merged 480a1ed8");
+  assert.deepEqual(read.chart.problems, []);
+
+  const again = await post({ decision: "approve" });
+  assert.equal(again.status, 409, "a request done outside cannot be approved after");
+  const next = await call(STEWARD, "propose_work", { title: "The next one", desired_outcome: "It exists.", circle: "engineering", intention_id: i.id });
+  assert.equal(next.isError, false, "the intention is free for a new Mission");
+});
