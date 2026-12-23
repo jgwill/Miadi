@@ -1,5 +1,7 @@
 # @miadi/ava8-react
 
+<!-- {% raw %} -->
+
 React components and hooks for ABC notation — engraving, playback, **a cursor on
 the score you can see**, transport, volume and export — with **no CSS and no
 UI-kit dependency**.
@@ -437,3 +439,5 @@ render(<AbcScore abc={tune} source={{ strategy: 'inject', abcjs: fake }} />)
 ```
 
 ---
+
+<!-- {% endraw %} -->

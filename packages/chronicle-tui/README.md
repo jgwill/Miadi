@@ -1,5 +1,7 @@
 # @miadi/chronicle-tui
 
+<!-- {% raw %} -->
+
 Browse the Miadi Chronicle from a terminal, and take part in its talking
 circles. `miadi-chronicle` lists every episode, filters them as you type,
 searches their text, reads a vessel's files, and opens the room, the wheel or
@@ -557,3 +559,5 @@ the diary, close) are keys of its overlay, offered where the app's `can`
 allows them.
 
 Ref: jgwill/Miadi#706
+
+<!-- {% endraw %} -->

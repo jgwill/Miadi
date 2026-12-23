@@ -1,5 +1,7 @@
 # @miadi/reference-ui
 
+<!-- {% raw %} -->
+
 Part of the Miadi stack: `@miadi/inquiry-weave/references` parses and scans Miadi
 addresses, and this package renders them. A Miadi address is a name for a thing in
 the chronicle or its grounding:
@@ -115,3 +117,5 @@ hover surface in both themes.
 `Object.fromEntries(views)`; `lookupView` and `createReferenceLink` accept either form.
 Keys come from `referenceKey`, so look a view up with `lookupView(views, href)`, never
 with `views[href]`.
+
+<!-- {% endraw %} -->

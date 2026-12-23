@@ -1,5 +1,7 @@
 # @miadi/annotate-ui
 
+<!-- {% raw %} -->
+
 The React version of the Miadi annotator: mark a document by block or by exact words, sign
 the mark, see everyone's marks, and hand the review on.
 
@@ -48,3 +50,5 @@ under them.
 
 It holds no URL or token. Everything the component reads or writes goes through
 the `transport`.
+
+<!-- {% endraw %} -->

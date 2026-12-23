@@ -1,5 +1,7 @@
 # @miadi/companion-ui
 
+<!-- {% raw %} -->
+
 An episode's companion seat, as React: the conversation a person held with the seat, and
 the opener that plans and opens the seat for an episode.
 
@@ -163,3 +165,5 @@ opener or not), and passes the transport.
 ```bash
 npm test
 ```
+
+<!-- {% endraw %} -->
