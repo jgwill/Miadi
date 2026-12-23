@@ -36,6 +36,14 @@
 #                    --project-dir's .next (see "Build directory")
 #   --in-place       build in --project-dir itself, uncommitted files included
 #
+# The packages first
+# ------------------
+# The site reads its workspace packages from packages/*/dist, which git ignores.
+# Before the site's build, miadi-package-builds.mjs builds each package whose
+# source is newer than its dist, in the checkout the site is built in, and names
+# each one (jgwill/Miadi#1363). A package that does not build stops the refresh
+# there, like a failed site build: the mode flag and the server are untouched.
+#
 # One build at a time
 # -------------------
 # `next build` runs under the host-wide lock of miadi-build-lock.sh. When a lane
@@ -53,9 +61,10 @@
 # Without options that checkout is $MIADI_REFRESH_BUILD_DIR
 # (/a/ws/jgwill/Miadi/3335-build). The refresh creates it, moves it to HEAD
 # (discarding what the previous refresh changed there), links .env and
-# .env.local, and copies the packages' dist from the project dir. --build-dir
-# names another checkout, which is used as it is. --in-place builds in the
-# project dir as before.
+# .env.local, and builds the packages that changed there. After the swap it
+# delivers their dist to the project dir, where services and the site's own
+# commands run from it. --build-dir names another checkout, which is not moved to
+# HEAD. --in-place builds in the project dir as before.
 #
 # This changes what ships. A build in place ships every file in the project
 # dir, tracked or not. A build dir ships the committed HEAD and nothing else:
@@ -120,7 +129,8 @@ TARGET_REAL="$(pwd -P)"
 
 # Where the build runs: the project dir, unless --build-dir named another checkout.
 BUILD_IN="$TARGET_REAL"
-# The managed build checkout: HEAD of the project dir, its .env files, its dist.
+# The managed build checkout: HEAD of the project dir and its .env files. It keeps
+# the dist it built itself: the project dir's may come from uncommitted source.
 # Only for a refresh that builds, and never when the caller chose --in-place or
 # a --build-dir of their own.
 if [[ -z "$BUILD_DIR" && "$IN_PLACE" != true ]] \
@@ -137,12 +147,6 @@ if [[ -z "$BUILD_DIR" && "$IN_PLACE" != true ]] \
     fi
     for f in .env .env.local; do
         [[ -e "$TARGET_REAL/$f" ]] && ln -sfn "$TARGET_REAL/$f" "$MANAGED_BUILD_DIR/$f"
-    done
-    for d in "$TARGET_REAL"/packages/*/dist; do
-        [[ -d "$d" ]] || continue
-        pkg="$(basename "$(dirname "$d")")"
-        [[ -d "$MANAGED_BUILD_DIR/packages/$pkg" ]] || continue
-        rsync -a --delete "$d/" "$MANAGED_BUILD_DIR/packages/$pkg/dist/"
     done
     left_out="$(git -C "$TARGET_REAL" status --short -- app components lib packages | grep -v '/dist/' || true)"
     if [[ -n "$left_out" ]]; then
@@ -220,6 +224,11 @@ if [[ "$BUILD" == true ]]; then
     fi
     # One build at a time on the host: a lane's build ends before this one starts.
     miadi_build_lock_acquire refresh "$BUILD_IN" "$STAGE_DIR"
+    if ! node "${SCRIPT_DIR}/miadi-package-builds.mjs" --project "$BUILD_IN"; then
+        miadi_build_lock_release
+        echo "✗ A package did not build — the site's build was not started, mode flag and running server left untouched." >&2
+        exit 1
+    fi
     echo "→ Building ${BUILD_IN} into ${STAGE_DIR} (server still serving from .next)..."
     build_start=$(date +%s)
     build_rc=0
@@ -345,6 +354,12 @@ if [[ "$DO_RESTART" == true ]]; then
         swap_in_build
         echo "→ Starting miadi-server..."
         sc start miadi-server
+        if [[ "$BUILD_IN" != "$TARGET_REAL" ]]; then
+            # The site is already up on its new build: a dist that cannot be
+            # copied is said, and does not fail the refresh.
+            node "${SCRIPT_DIR}/miadi-package-builds.mjs" --project "$BUILD_IN" --deliver "$TARGET_REAL" \
+                || echo "⚠ The built packages were not all delivered to ${TARGET_REAL}/packages" >&2
+        fi
     else
         echo "→ Restarting miadi-server..."
         sc restart miadi-server
