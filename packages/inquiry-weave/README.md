@@ -306,6 +306,12 @@ resolution failure.
 is then the chapter's own text. A last number of three digits is an episode reached
 through another, `092/126` (DSL SPEC §15).
 
+## Private recordings
+
+`refusePrivateMedia(piece, places)` says why a file is not stored in the factory's media, or `null`. `@miadi/inquiry-weave/private-media` exports it alone, for a caller that needs nothing else. It refuses what is said to be anything but `rendering`, what is named as a take or under `captures/`, `ceremonies/` or `companion/`, and any file whose bytes are those of a recording kept there: same size, then same SHA-256, over the whole Chronicle. A folder whose name holds the word captures counts as `captures/`, and a file named as a take is compared wherever it lies.
+
+`privateMediaPlaces(env)` reads where the recordings are: `MIADI_CHRONICLE_ROOT`, and `MIADI_PRIVATE_MEDIA_DIRS` for more folders (absolute paths separated by a colon). Links are followed. When a folder cannot be read, the answer is a refusal with the code `not_compared`. Its `reason` is for a person and gives no path. Its `at` names the place, for the host's own log. A question reads thousands of folders, so check who asks first. Questions that come together share one reading.
+
 ## Relation records
 
 The artefact owns `.weave.yaml`; the episode owns `inquiry/weave.yaml`, which

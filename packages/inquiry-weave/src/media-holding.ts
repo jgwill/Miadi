@@ -11,10 +11,11 @@
  * carries uncommitted changes is refused rather than committed for its author.
  *
  * The bytes are not here. They are kept by the media door (packages/media-door), and whoever calls this has checked
- * them against the digest. Takes, captures, ceremony files and a companion's voice are refused by `mediaRefusal`.
+ * them against the digest. Takes, captures, ceremony files and a companion's voice are refused by
+ * `refusePrivateMedia` (private-media.ts).
  */
 
-import { existsSync } from "node:fs"
+import { existsSync, lstatSync } from "node:fs"
 import { readFile, readdir, writeFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { isDeepStrictEqual } from "node:util"
@@ -66,10 +67,6 @@ export const MEDIA_NAME = /^[a-z0-9][a-z0-9-]{0,79}$/
 const FILM_VERSION = /^v\d{1,3}$/
 /** What a browser plays or shows and cannot run: no HTML, no SVG. */
 export const MEDIA_TYPES = /^(?:audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|image\/(?:png|jpeg|gif|webp|avif)|application\/pdf)$/
-const PRIVATE_FOLDERS = new Set(["captures", "ceremonies", "companion"])
-/** A phone take is named by its moment: 261223142537.m4a. */
-const TAKE_NAME = /^(?:take[-_ ]?)?\d{12}(?:[-_.][^/]*)?$/i
-
 const invalid: (message: string) => never = (message) => {
   throw new EpisodeServiceError("invalid_media", message)
 }
@@ -77,19 +74,8 @@ const conflict: (message: string) => never = (message) => {
   throw new EpisodeServiceError("media_conflict", message)
 }
 
-/** Why something is not delivered to an episode, read from what it is said to be and how its file is named. Null when nothing says no. */
-export function mediaRefusal(input: { nature?: unknown; names?: readonly (string | undefined)[] }): string | null {
-  if (input.nature !== "rendering") return "Only a finished piece is delivered: say nature rendering. A take, a capture, a ceremony file or a companion's voice is not delivered here."
-  for (const name of input.names ?? []) {
-    if (!name) continue
-    const parts = name.split(/[\\/]+/).map((p) => p.trim())
-    if (parts.some((p) => PRIVATE_FOLDERS.has(p.toLowerCase()))) return `${name} is under a folder whose files stay private: takes, captures and what is said in ceremonies are not delivered here.`
-    if (TAKE_NAME.test(parts[parts.length - 1]!)) return `${name} is named as a take, by the moment it was recorded. A take is not delivered here.`
-  }
-  return null
-}
-
-function checkInput(input: EpisodeMediaInput): void {
+/** Whether a piece can be delivered at all, by its shape alone. It reads no file. */
+export function checkEpisodeMedia(input: EpisodeMediaInput): void {
   if (!DIGEST.test(input.sha256)) invalid("sha256 is 64 lowercase hexadecimal characters.")
   if (!Number.isSafeInteger(input.bytes) || input.bytes < 1) invalid("bytes is the size of the file, a whole number above 0.")
   if (!MEDIA_TYPES.test(input.mime_type)) invalid(`${input.mime_type} is not delivered here: audio, video, PNG, JPEG, GIF, WebP, AVIF or PDF.`)
@@ -104,15 +90,16 @@ interface FilmRecord {
   film: Record<string, any>
 }
 
+/** As the media door reads them (packages/media-door/src/pages.ts): a linked folder or file is not a film's, and one that cannot be read is left out alone. */
 async function filmRecords(dir: string): Promise<FilmRecord[]> {
   const root = join(dir, "film")
-  if (!existsSync(root)) return []
+  if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) return []
   const out: FilmRecord[] = []
   for (const entry of await readdir(root, { withFileTypes: true })) {
     const file = `film/${entry.name}/film.json`
-    if (!entry.isDirectory() || !existsSync(join(dir, file))) continue
-    const text = await readFile(join(dir, file), "utf8")
+    if (!entry.isDirectory() || !lstatSync(join(dir, file), { throwIfNoEntry: false })?.isFile()) continue
     try {
+      const text = await readFile(join(dir, file), "utf8")
       const film = JSON.parse(text)
       if (film?.schema === "miadi.film.v1") out.push({ file, text, film })
     } catch {
@@ -122,6 +109,8 @@ async function filmRecords(dir: string): Promise<FilmRecord[]> {
   return out
 }
 
+/** The versions a film lists, without what is not a version. */
+const versionsOf = (film: Record<string, any>): Record<string, any>[] => (Array.isArray(film.versions) ? film.versions.filter((v: unknown) => v && typeof v === "object") : [])
 const addressOf = (value: unknown): string | null => (typeof value === "string" ? (/^miadi-media:(?:\/\/)?([0-9a-f]{64})$/.exec(value.trim())?.[1] ?? null) : null)
 
 /** film.json with one line added to one version, after its render. Null when the file is not laid out one field a line. */
@@ -194,7 +183,7 @@ function withMediaEntry(text: string, entry: Record<string, unknown>): string | 
 
 /** What recording this piece would change in the episode, with every reason to refuse found before anything is stored. */
 export async function planEpisodeMedia(identity: EpisodeIdentity, input: EpisodeMediaInput, now = new Date()): Promise<EpisodeMediaPlan> {
-  checkInput(input)
+  checkEpisodeMedia(input)
   const address = `miadi-media:${input.sha256}`
   const films = await filmRecords(identity.dir)
   const short = (name: string, version?: string) => (identity.number != null && MEDIA_NAME.test(name) ? `${identity.number}/${name}${version ? `/${version}` : ""}` : `o/${input.sha256}`)
@@ -204,14 +193,14 @@ export async function planEpisodeMedia(identity: EpisodeIdentity, input: Episode
     const named = films.filter((f) => f.film.name === name || f.film.short === name)
     if (named.length !== 1) invalid(named.length ? `Several films of this episode are named ${name}.` : `This episode has no film named ${name}.`)
     const record = named[0]!
-    const listed = (Array.isArray(record.film.versions) ? record.film.versions : []).filter((v: any) => v?.version === version)
+    const listed = versionsOf(record.film).filter((v) => v.version === version)
     if (listed.length !== 1) invalid(`${record.file} lists no version ${version}, so there is nothing to give a file to.`)
     const base = { file: record.file, address, opens: short(record.film.name, version), before: record.text }
-    if (listed[0].media !== undefined && listed[0].media !== null) {
-      if (addressOf(listed[0].media) === input.sha256) return { ...base, already: true, after: record.text }
+    if (listed[0]!.media !== undefined && listed[0]!.media !== null) {
+      if (addressOf(listed[0]!.media) === input.sha256) return { ...base, already: true, after: record.text }
       conflict(`${version} of ${name} already has another file. A version keeps the file it was given: a changed film is a new version.`)
     }
-    const made = (Array.isArray(record.film.made) ? record.film.made : []).filter((m: any) => m?.path && m.path === listed[0].render && typeof m.sha256 === "string")
+    const made = (Array.isArray(record.film.made) ? record.film.made : []).filter((m: any) => m?.path && m.path === listed[0]!.render && typeof m.sha256 === "string")
     if (made.length && !made.some((m: any) => m.sha256 === input.sha256)) conflict(`The file is not the one ${record.file} recorded for ${version}: its SHA-256 differs.`)
     const after = withVersionMedia(record, version, address)
     if (after === null) return conflict(`${record.file} is not laid out one field a line, so the address cannot be added alone.`)
@@ -236,7 +225,7 @@ export async function planEpisodeMedia(identity: EpisodeIdentity, input: Episode
     const opened = typeof there.name === "string" && held.filter((e) => e.name === there.name).pop() === there ? short(there.name) : `o/${input.sha256}`
     return { file, address, opens: opened, already: true, before, after: before }
   }
-  const inFilm = films.find((f) => (f.film.versions ?? []).some((v: any) => addressOf(v?.media) === input.sha256))
+  const inFilm = films.find((f) => versionsOf(f.film).some((v) => addressOf(v.media) === input.sha256))
   if (inFilm) conflict(`This file is already a version of ${inFilm.film.name}, in ${inFilm.file}.`)
   if (name && (held.some((e) => e.name === name) || films.some((f) => f.film.name === name || f.film.short === name))) conflict(`${name} already opens another piece of this episode. Choose another name.`)
   const entry = {
@@ -265,7 +254,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim()
  * and change nothing. Called again with the same piece, it writes nothing more.
  */
 export async function attachEpisodeMedia(context: EpisodeDoorContext, ref: string, input: EpisodeMediaInput, options: { dryRun?: boolean } = {}): Promise<EpisodeMediaResult> {
-  checkInput(input)
+  checkEpisodeMedia(input)
   const identity = await resolveDoorEpisode(context, ref)
   const gitRoot = context.gitRoot ?? (context.gitRoot = await chronicleGitRoot(context.chronicleRoot))
   const now = context.now ? context.now() : new Date()

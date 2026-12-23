@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
+import { endMediaSignIn } from "@/lib/media-sign-in";
 import { audit, identityOf, withIdentityCookie, withoutIdentityCookie, wheelFailure } from "@/lib/identity";
 
 export const runtime = "nodejs";
 
 /**
  * Sign in with a token: the browser gets an httpOnly cookie carrying it. The
- * token is never echoed back. DELETE signs out.
+ * token is never echoed back. DELETE signs out, of the media host too, and so
+ * does a sign-in that replaces another person's.
  */
 export async function POST(request: Request) {
   let token: unknown;
@@ -23,6 +25,7 @@ export async function POST(request: Request) {
     if (!identity) return NextResponse.json({ error: "Unknown or revoked token" }, { status: 401 });
     await audit(identity, "session.signed_in", { type: "person", id: identity.person.id }, { via: "cookie", ...(identity.credential ? { credential: identity.credential.id } : {}), ...(identity.system ? { system: identity.system } : {}) }, request);
     const res = NextResponse.json({ person: identity.person, ...(identity.system ? { system: identity.system } : {}) }, { headers: { "cache-control": "no-store" } });
+    await endMediaSignIn(request, token.trim());
     return withIdentityCookie(res, request, token.trim());
   } catch (err) {
     return wheelFailure(err, "identity/login");
@@ -32,5 +35,6 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const identity = await identityOf(request).catch(() => null);
   if (identity) await audit(identity, "session.signed_out", { type: "person", id: identity.person.id }, undefined, request);
+  await endMediaSignIn(request);
   return withoutIdentityCookie(NextResponse.json({ signed_out: true }));
 }

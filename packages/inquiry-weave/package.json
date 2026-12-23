@@ -1,6 +1,6 @@
 {
   "name": "@miadi/inquiry-weave",
-  "version": "0.22.8",
+  "version": "0.22.9",
   "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only — never inquiry content.",
   "publishConfig": {
     "access": "public"
@@ -23,6 +23,11 @@
       "types": "./dist/readings.d.ts",
       "import": "./dist/readings.js",
       "default": "./dist/readings.js"
+    },
+    "./private-media": {
+      "types": "./dist/private-media.d.ts",
+      "import": "./dist/private-media.js",
+      "default": "./dist/private-media.js"
     },
     "./package.json": "./package.json"
   },

@@ -3,7 +3,7 @@
  * Two append-only JSONL files in the state directory. The bytes are with the providers, never here.
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
+import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync } from "node:fs"
 import { randomBytes } from "node:crypto"
 import path from "node:path"
 import {
@@ -78,14 +78,61 @@ export interface Share {
   expires?: string
   note?: string
   revoked?: { at: string; by: string }
+  /** What the link shows, as it was when the person made it: the same bytes stored again change nothing here. */
+  title?: string
+  name?: string
+  mimeType?: string
 }
 
-function readLines<T>(file: string): T[] {
+/** A media record as a share shows it. */
+export function asShared(record: StoredRecord, share: Share): StoredRecord {
+  return share.mimeType ? { ...record, title: share.title, name: share.name, mimeType: share.mimeType } : record
+}
+
+const told = new Set<string>()
+
+/**
+ * The lines of a record file. A line cut by a full disk or a reset is passed over, so it closes nothing else, and is
+ * named once in the log by its number: what it holds may be a share's id. `torn` can say what a cut line still means.
+ */
+function readLines<T>(file: string, torn: (line: string) => T | null = () => null): T[] {
   if (!existsSync(file)) return []
   return readFileSync(file, "utf8")
     .split("\n")
-    .filter((l) => l.trim())
-    .map((l) => JSON.parse(l) as T)
+    .flatMap((line, i) => {
+      if (!line.trim()) return []
+      try {
+        const value = JSON.parse(line) as T
+        if (value && typeof value === "object") return [value]
+      } catch {
+        /* said below */
+      }
+      const at = `${file}:${i + 1}`
+      if (!told.has(at)) {
+        told.add(at)
+        console.error(`miadi-media: ${at} cannot be read and is passed over.`)
+      }
+      const meant = torn(line)
+      return meant ? [meant] : []
+    })
+}
+
+/** A share is written when it is made and when it is revoked. A cut line that carries a whole id of a share already there is a revocation. */
+function tornShare(line: string): Share | null {
+  const id = /^\{"id":"([A-Za-z0-9_-]{16,64})"/.exec(line)?.[1]
+  return id ? { id, digest: "", purpose: "stream", by: "", at: "", revoked: { at: "", by: "" } } : null
+}
+
+function endsInALine(file: string): boolean {
+  if (!existsSync(file)) return true
+  const fd = openSync(file, "r")
+  try {
+    const { size } = fstatSync(fd)
+    const last = Buffer.alloc(1)
+    return size === 0 || (readSync(fd, last, 0, 1, size - 1) === 1 && last[0] === 0x0a)
+  } finally {
+    closeSync(fd)
+  }
 }
 
 export class MediaState {
@@ -103,7 +150,7 @@ export class MediaState {
 
   private append(file: string, value: unknown): void {
     mkdirSync(this.dir, { recursive: true, mode: 0o750 })
-    appendFileSync(file, JSON.stringify(value) + "\n", { mode: 0o640 })
+    appendFileSync(file, `${endsInALine(file) ? "" : "\n"}${JSON.stringify(value)}\n`, { mode: 0o640 })
   }
 
   addRecord(record: StoredRecord): void {
@@ -114,9 +161,12 @@ export class MediaState {
     return readLines<StoredRecord>(this.records)
   }
 
-  /** Everything known of one media object: its latest record, with the custodies of every record of it. */
+  /**
+   * Everything known of one media object: its latest record, with the custodies of every record of it. Its type stays
+   * the first one known, because the storage keeps the object as it was first put.
+   */
   findRecord(digest: string): StoredRecord | undefined {
-    const all = this.listRecords().filter((r) => r.digest === digest)
+    const all = this.listRecords().filter((r) => r.digest === digest && Array.isArray(r.custodies))
     if (!all.length) return undefined
     const custodies: Custody[] = []
     for (const r of all) {
@@ -124,12 +174,15 @@ export class MediaState {
         if (!custodies.some((k) => k.providerId === c.providerId && k.key === c.key)) custodies.push(c)
       }
     }
-    return { ...all[all.length - 1], custodies }
+    const last = all[all.length - 1]
+    const known = all.find((r) => typeof r.mimeType === "string" && r.mimeType !== "application/octet-stream")
+    return { ...last, mimeType: (known ?? last).mimeType, custodies }
   }
 
   addShare(input: { digest: string; purpose: Purpose; by: string; expires?: Date; note?: string }, now = new Date()): Share {
     if (!input.by.trim()) throw new MediaError("invalid_config", "A share names the person who creates it.")
-    if (!this.findRecord(input.digest)) throw new MediaError("not_found", "No media record holds this digest.")
+    const record = this.findRecord(input.digest)
+    if (!record) throw new MediaError("not_found", "No media record holds this digest.")
     const share: Share = {
       id: randomBytes(16).toString("base64url"),
       digest: input.digest,
@@ -138,6 +191,9 @@ export class MediaState {
       at: now.toISOString(),
       ...(input.expires ? { expires: input.expires.toISOString() } : {}),
       ...(input.note ? { note: input.note } : {}),
+      ...(record.title ? { title: record.title } : {}),
+      ...(record.name ? { name: record.name } : {}),
+      mimeType: record.mimeType,
     }
     this.append(this.shares, share)
     return share
@@ -151,29 +207,16 @@ export class MediaState {
 
   /** A share that still opens: not revoked, not expired. With includeClosed, the last line of it whatever its state. */
   findShare(id: string, now = new Date(), includeClosed = false): Share | undefined {
-    const lines = readLines<Share>(this.shares).filter((s) => s.id === id)
+    const lines = readLines<Share>(this.shares, tornShare).filter((s) => s.id === id)
     const share = lines[lines.length - 1]
-    if (!share || includeClosed) return share
+    if (!share) return undefined
+    if (includeClosed) {
+      // A revocation cut short still closes the share. What the share was is in its last whole line.
+      const whole = lines.filter((s) => s.digest).pop()
+      return whole && { ...whole, ...(share.revoked ? { revoked: share.revoked } : {}) }
+    }
     if (share.revoked) return undefined
     if (share.expires && Date.parse(share.expires) <= now.getTime()) return undefined
     return share
   }
-}
-
-/**
- * Takes, captures and what is said in ceremonies and with a companion stay out of the factory's bucket until who
- * reads them is settled (conversations are private; any signed-in account reads an object whose digest it knows).
- * Answers why a put is refused, or undefined.
- */
-export function privateMediaReason(input: { file?: string; nature?: string }): string | undefined {
-  if (input.file) {
-    const segments = input.file.split(/[\\/]+/)
-    for (const s of ["captures", "ceremonies", "companion"]) {
-      if (segments.includes(s)) return `A file under ${s}/ is not stored in the factory's bucket: takes, captures and what is said in ceremonies stay private.`
-    }
-  }
-  if (input.nature === "take") return "A take is not stored in the factory's bucket: who reads takes is not settled."
-  // A take copied elsewhere carries no path to read, so the one who stores says what it is (0.3.0).
-  if (input.nature !== "rendering") return "Say what is stored: only finished work (nature rendering) goes in the factory's bucket, and a put that names no nature is refused."
-  return undefined
 }

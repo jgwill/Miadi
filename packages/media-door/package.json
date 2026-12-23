@@ -1,6 +1,6 @@
 {
   "name": "@miadi/media-door",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "The Miadi Factory's media door and the miadi-media command: put a file into the factory's media providers (R2 first) with placement and a record, read it back by its miadi-media: address, share it by a link a person creates, and serve /m/<share>, /m/<share>/embed and /o/<digest> from a private bucket through short-lived reads.",
   "license": "MIT",
   "publishConfig": {
@@ -28,10 +28,11 @@
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
-    "test": "pnpm --filter @miadi/media-provider build && pnpm --filter @miadi/media-provider-r2 build && npm run build && node --test test/*.test.mjs",
+    "test": "pnpm --filter @miadi/inquiry-weave build && pnpm --filter @miadi/media-provider build && pnpm --filter @miadi/media-provider-r2 build && npm run build && node --test test/*.test.mjs",
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
+    "@miadi/inquiry-weave": "workspace:^",
     "@miadi/media-provider": "workspace:^",
     "@miadi/media-provider-r2": "workspace:^",
     "js-yaml": "^4.3.2"
