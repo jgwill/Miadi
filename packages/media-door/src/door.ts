@@ -395,7 +395,7 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
             return
           }
           const download = share.purpose === "download" ? `/m/${share.id}?raw=1` : undefined
-          send(res, 200, piecePage({ title: record.title ?? record.name ?? "Miadi media", mime: record.mimeType, src: `/m/${share.id}?raw=1`, downloadHref: download }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
+          send(res, 200, piecePage({ title: record.title ?? record.name ?? "Miadi media", mime: record.mimeType, src: `/m/${share.id}?raw=1`, downloadHref: download, freshSeconds: readSeconds }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
           return
         }
         await serve(req, res, record, share.purpose)
@@ -456,7 +456,7 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         if (nav) {
           const episode = piece?.episode ?? record.episode
           const episodeHref = episode ? `${appUrl}/chronicle/${encodeURIComponent(episode)}${record.mimeType.startsWith("video/") ? "#film" : ""}` : undefined
-          send(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1` }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
+          send(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer" })
           return
         }
         await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream")
