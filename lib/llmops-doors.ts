@@ -58,7 +58,8 @@ export async function requireScopedCaller(request: Request): Promise<Caller> {
   return { caller, scope: scoped.scope }
 }
 
-/** A prompt name from a catch-all route's segments. Next hands them decoded; a segment holding a `/` is refused by the name check. */
+/** The u/ route prefix expresses the /u/ system path; an encoded name is already decoded by Next. */
 export function promptNameFrom(segments: string[] | undefined): string {
-  return (segments ?? []).join("/")
+  const name = (segments ?? []).join("/")
+  return segments?.[0] === "u" ? `/${name}` : name
 }

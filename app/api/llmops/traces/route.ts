@@ -20,7 +20,9 @@ export const dynamic = "force-dynamic"
  * Every text passes the reviewedText gate of `@miadi/llmops/session-trace` (not empty, at most
  * 1500 characters, no host path, no key, no media file name), so no observation is finished with
  * an empty input or output. A prompt (a skill held as a prompt) is linked by name and resolved
- * version, on a generation, and must be of the caller's scope. A trace id already held by another
+ * version, on a generation, and must be of the caller's scope. Both the stored name and /u/
+ * system path are accepted; the returned links include name and systemPath (jgwill/Miadi#1206).
+ * A trace id already held by another
  * caller's trace is refused; the caller's own is written again.
  */
 export async function POST(request: Request) {

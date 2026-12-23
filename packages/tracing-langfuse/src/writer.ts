@@ -275,14 +275,15 @@ export class LangfuseWriter {
     if (status >= 400) throw new LangfuseWriteError(status, `labelling ${name} v${version} answered ${status}`)
   }
 
-  /** Record one call as a trace with a single span. Returns the trace id. */
+  /** Record one call as a trace with a single observation. Returns the trace id. */
   async recordTrace(domain: TracingDomain, record: TraceRecord): Promise<{ traceId: string }> {
     const traceId = hex(16)
     const started = record.startedAt ?? new Date()
     const ended = record.endedAt ?? new Date()
     const attributes = [
       attr("langfuse.trace.name", record.name),
-      attr("langfuse.observation.type", "span"),
+      // Langfuse links prompt versions to generations (jgwill/Miadi#1350).
+      attr("langfuse.observation.type", record.prompt ? "generation" : "span"),
       ...(record.input !== undefined ? [attr("langfuse.trace.input", record.input), attr("langfuse.observation.input", record.input)] : []),
       ...(record.output !== undefined ? [attr("langfuse.trace.output", record.output), attr("langfuse.observation.output", record.output)] : []),
       ...(record.metadata ? [attr("langfuse.trace.metadata", record.metadata)] : []),
