@@ -1,0 +1,14 @@
+{
+  "schema_version": "miadi.session-return.current.v0",
+  "observed_at": "2026-10-24T23:00:00-04:00",
+  "host": "hu",
+  "session_runtime_status": "unknown",
+  "checkout": {
+    "repository": "jgwill/Miadi",
+    "revision": "fixture-revision-b"
+  },
+  "available_providers": [],
+  "evidence_locations": {
+    "conversation": "evidence/archive/conversation.txt"
+  }
+}
