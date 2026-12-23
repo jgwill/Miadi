@@ -67,7 +67,7 @@
   display: inline-flex;
   vertical-align: middle;
   padding: 9px;
-  margin: -9px -9px -9px 0;
+  margin: -9px -9px -9px 4px;
   border-radius: 9px;
 }
 /* The passage an address opened, or the one just copied. */
@@ -83,11 +83,11 @@
 }
 /* Under the mark and out of the flow, so no line of the text moves. */
 .doc :global(.md-passage[data-copied])::after {
-  content: "address in the bar";
+  content: "in the bar";
   position: absolute;
   top: 100%;
   right: 9px;
-  margin-top: -5px;
+  margin-top: 1px;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
@@ -95,6 +95,11 @@
 }
 .doc :global(.md-passage[data-copied="yes"])::after {
   content: "copied";
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc :global(.md-anchor) {
+    transition: none;
+  }
 }
 /* A phone has no hover, so there the mark is always shown. */
 @media (hover: none) {

@@ -43,13 +43,15 @@ export interface MarkdownDocumentProps {
   urlTransform?: Options["urlTransform"]
 }
 
-const stroke = (d: string) => ({ type: "element" as const, tagName: "path", properties: { d }, children: [] })
-/** lucide's `Link2`, as the tree a heading's mark is made of (rehype, not React). */
-const LINK_ICON = {
+/** lucide's `Copy`, as the tree a heading's mark is made of (rehype, not React). */
+const COPY_ICON = {
   type: "element" as const,
   tagName: "svg",
   properties: { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", ariaHidden: "true" },
-  children: [stroke("M9 17H7A5 5 0 0 1 7 7h2"), stroke("M15 7h2a5 5 0 1 1 0 10h-2"), stroke("M8 12h8")],
+  children: [
+    { type: "element" as const, tagName: "rect", properties: { width: 14, height: 14, x: 8, y: 8, rx: 2, ry: 2 }, children: [] },
+    { type: "element" as const, tagName: "path", properties: { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }, children: [] },
+  ],
 }
 const COPIES = "Copy the web address of this passage"
 
@@ -97,7 +99,7 @@ export function MarkdownDocument({
               properties: copiesPassages
                 ? { className: ["md-anchor", "md-passage", "miadi-press"], title: COPIES, ariaLabel: COPIES }
                 : { className: ["md-anchor"], ariaLabel: "Link to this section" },
-              content: copiesPassages ? LINK_ICON : { type: "text", value: "#" },
+              content: copiesPassages ? COPY_ICON : { type: "text", value: "#" },
             },
           ],
         ]}

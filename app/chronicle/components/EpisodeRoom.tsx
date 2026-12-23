@@ -260,7 +260,7 @@ export function EpisodeRoomView({
   const episodeName = episodeInAddress(room, catalog)
   const stem = active?.segment ? segmentStem(active.segment, room.segments) : null
   const places = stem
-    ? { web: (heading?: string) => segmentWebAddress(window.location.href, episodeName, stem, heading), miadi: (heading?: string) => segmentAddress(episodeName, stem, heading), passage: passage && { heading: passage, words: passageWords } }
+    ? { web: (heading?: string) => segmentWebAddress(window.location.href, episodeName, stem, heading), miadi: (heading?: string) => segmentAddress(episodeName, stem, heading), passage: passage ? { heading: passage, words: passageWords } : null }
     : null
   const [said, setSaid] = useState("")
   // The heading of that passage is marked in the text, and its words name it.
