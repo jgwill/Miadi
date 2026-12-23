@@ -1,6 +1,6 @@
 # Specification: a person's client delivers a finished piece to an episode
 
-> RISE specification. Status: built, 2026-12-23, for jgwill/Miadi#1390, written by Mia in Mission Q of Episode 587 (miadi-chronicle://587), from Guillaume's take 261223142537. The reading side is `list_episode_media` in `@miadi/connector` 0.1.69, the delivering side `request_media_delivery`, `deliver_media` and `PUT /deliveries/<id>` in 0.1.70, with Miadi's door `app/api/chronicle/episodes/[ref]/media`. Not observed yet: a file handed over by ChatGPT itself (Order of the work, 1).
+> RISE specification. Status: built, 2026-12-23, for jgwill/Miadi#1390, written by Mia in Mission Q of Episode 587 (miadi-chronicle://587), from Guillaume's take 261223142537. The reading side is `list_episode_media` in `@miadi/connector` 0.1.69, the delivering side `request_media_delivery`, `deliver_media` and `PUT /deliveries/<id>` in 0.1.70, with Miadi's door `app/api/chronicle/episodes/[ref]/media`. Not observed yet: a file handed over by ChatGPT itself (Order of the work, 1). Revised the same day after a second reading of the code: what is private is told by its bytes, the signature has a secret of its own and a list of approvals beside it, and the card says the file's name (`@miadi/connector` 0.1.71, `@miadi/media-door` 0.5.0, `@miadi/inquiry-weave` 0.22.8).
 
 ## Intent
 
@@ -13,7 +13,7 @@ A person who works with a client (ChatGPT, Claude, an agent on their own machine
 - The person's card names the episode and who can read it, the piece with its size and duration, whether it is a film's version or another piece, and who will be able to open it once stored.
 - After the approval the bytes arrive, their SHA-256 is compared with the approved one, they are stored through the media door, the episode's own record names their address, and that record is committed and pushed. The request then shows the address the person opens.
 - Bytes that differ from what was approved are refused, and the request says so.
-- Takes, captures, ceremony files and a companion's voice cannot be delivered this way. Who reads them is settled in miadi-ceremony://fa3864d2-e47e-4b3c-86d4-af7b8ed85d39, and nothing here opens them.
+- Takes, captures, ceremony files and a companion's voice cannot be delivered this way, whatever name the file carries now. Who reads them is settled in miadi-ceremony://fa3864d2-e47e-4b3c-86d4-af7b8ed85d39, and nothing here opens them.
 
 ## Current Reality
 
@@ -60,13 +60,13 @@ States of a request: `awaiting_approval`, `declined`, `revision_requested`, then
 1. The client names the episode, the title and the target, and either gives a file field or states `sha256`, `bytes` and `mime_type`.
 2. The episode is read through Miadi as the person. A person who may not read it is refused, as in `list_episode_media`.
 3. When a file field is given, the connector reads the URL once to count the bytes and compute the SHA-256, and keeps none of them. It accepts an `https:` URL only, on a host named in its configuration (`MIADI_DELIVERY_FILE_HOSTS`, by default the hosts under `oaiusercontent.com`), checks each redirect the same way, and stops at the largest size (`MIADI_DELIVERY_MAX_BYTES`, 100 MiB).
-4. `nature` has one value, `rendering`. The tool's description says a recording of a person, a take, a capture or a file of a ceremony is not delivered here, and a file name or a path that says so is refused.
+4. `nature` has one value, `rendering`. The tool's description says a recording of a person, a take, a capture or a file of a ceremony is not delivered here, and a file name or a path that says so is refused. Miadi then compares the bytes with the private recordings ("What is private", below), at the request, at the approval, and again before the bytes are read.
 5. For a film version, `film.json` must list the version, the version must carry no `media` yet, and when `made[]` holds the render's SHA-256 the piece must match it.
 6. The record is written with `approval_state: awaiting_approval`. The temporary URL is never written in the record, in a log or in an answer. The process may keep it in memory for the time the request waits. The record keeps the URL's host and when it answered.
 
 ### Deciding
 
-The card and the approval page use the connector's existing decisions. The consequence sentence reads: "Stores <title> (<size>, <type>) for Episode <n>, writes its address in <record> and pushes the commit. Any person signed in to Miadi who has the address can open it." When the episode is readable without signing in, the page says the episode's page will name the piece to visitors, and that the piece itself still asks for a sign-in.
+The card and the approval page use the connector's existing decisions. The consequence sentence reads: "Stores <title>, from the file <file name> (<size>, <type>), for Episode <n>, writes its address in <record> and pushes the commit. Any person signed in to Miadi who has the address can open it." When the episode is readable without signing in, the page says the episode's page will name the piece to visitors, and that the piece itself still asks for a sign-in.
 
 ### Bringing the bytes
 
@@ -75,7 +75,12 @@ The card and the approval page use the connector's existing decisions. The conse
 3. The connector passes the bytes to Miadi's episode door as they come and keeps none. Miadi writes them to a temporary file while their SHA-256 is computed. A size or a digest that differs ends the act, the temporary file is removed, and the request stays `awaiting_bytes` with the reason.
 4. Miadi stores the piece and writes the record. The connector holds no storage credential.
 
-The approval happened earlier, so the approver's token is gone when the bytes arrive. At the decision the connector calls Miadi's door with the approver's own token. Miadi checks that this person has the write tier, and answers a **signed delivery**: this episode, this place in it, this SHA-256, this size, this approver, for 7 days. The bytes come with that signed delivery and no token. It lets in nothing but the approved bytes, at the approved place, and Miadi reads the approver's right again when they arrive. The first version of this specification gave the connector a service token that writes in every episode. It holds none.
+The approval happened earlier, so the approver's token is gone when the bytes arrive. At the decision the connector calls Miadi's door with the approver's own token. Miadi checks that this person has the write tier, and answers a **signed delivery**: this episode, this place in it, this SHA-256, this size, this approver, for 7 days. The bytes come with that signed delivery and no token. It lets in nothing but the approved bytes, at the approved place, and Miadi reads the approver's right again when they arrive.
+
+The signature is made with a secret of its own. The app makes it at the first approval, in a folder and a file that only its account reads (`MIADI_MEDIA_DELIVERY_DIR`, else `miadi-media-delivery` in that account's state folder), and no backup copies it. It comes from no token, because agents carry tokens. Beside it, Miadi keeps the list of what people approved, and takes bytes only for a delivery that is signed and in the list. A secret that another account could read is replaced, which ends the approvals that still wait.
+
+What this prevents: an agent or a person who holds the shared writer token, or who runs in another account of the host, cannot make a delivery in anybody's name. What it does not prevent: an agent of the app's own account can read the secret and write in the list, so it can still sign as somebody, and it can write in the Chronicle by hand as well. Whoever holds the writer token can still store a piece through the media door, in the factory's name and in no person's, and that piece enters no episode.
+The first version of this specification gave the connector a service token that writes in every episode. It holds none.
 
 ### Miadi's door: `/api/chronicle/episodes/<ref>/media`
 
@@ -86,6 +91,15 @@ The approval happened earlier, so the approver's token is gone when the bytes ar
 - It writes only its own field and leaves the rest of the file as it was. When the same digest is already recorded there, it answers what exists and commits nothing.
 - It commits that one file, with the approver as the one who decided. A record with changes nobody committed is refused rather than committed for its author, and other files of the episode stay out of the commit.
 - When the piece was stored and the record could not be written, it answers so with the address. Asking again finishes the record, because storing the same bytes twice keeps one object.
+
+## What is private
+
+One function decides it for Miadi's episode door, the media door's `PUT /o` and the `miadi-media` command: `refusePrivateMedia` in `@miadi/inquiry-weave` (`src/private-media.ts`).
+
+- The nature is `rendering`, and no name or title says a take, `captures/`, `ceremonies/` or `companion/`. Case does not matter.
+- The bytes are not those of a private recording: no file of the same size and the same SHA-256 is under a `captures/`, `ceremonies/` or `companion/` folder of the whole Chronicle, or under a folder the host names in `MIADI_PRIVATE_MEDIA_DIRS` (paths separated by a colon). Links are followed.
+- When one of those folders cannot be read, nothing was compared. The piece is refused (`not_compared`, 503) and the answer says why. The host's own log names the folder, and the answer does not.
+- A recording that was cut or converted has other bytes and passes. That is why the card says the file's name, and why a person decides.
 
 ## Creative Advancement Scenario: a song made in ChatGPT reaches its episode
 
@@ -112,6 +126,8 @@ Each line has its test: `packages/inquiry-weave/test/media-holding.test.mjs`, `t
 - A request, listed before any decision, leaves the storage's records and the episode's folder unchanged.
 - Bytes that differ by one from the approved piece are refused, and no temporary file remains.
 - A person who may not read the episode is refused, and so is a request whose file is named as a take or a capture.
+- A recording of `captures/` sent under its own name or another is refused at the request, and no person is asked.
+- A delivery signed with a key made from the writer token is refused, and so is one signed with the app's own secret that nobody approved.
 - A second approval, or bytes brought twice, writes one entry and one commit.
 - No URL given by a client appears in the ledger or the logs.
 - Neither tool creates a share. A link for a person without an account stays that person's own act.
