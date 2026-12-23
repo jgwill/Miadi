@@ -165,7 +165,7 @@ export function broughtWords(brought: BroughtFollowUps, written = true): string[
   const n = brought.born.length
   if (!n) return []
   const were = !written ? "would be" : n === 1 ? "was" : "were"
-  return [`${n} follow-up${n === 1 ? "" : "s"} ${were} born as ${n === 1 ? "a candidate" : "candidates"} (${brought.born.join(", ")}). A person promotes each from the walk's page.`]
+  return [`${n} follow-up${n === 1 ? "" : "s"} ${were} born as ${n === 1 ? "a candidate" : "candidates"} (${brought.born.join(", ")}). Each is promoted from the walk's page, or by the confirm act.`]
 }
 
 /**

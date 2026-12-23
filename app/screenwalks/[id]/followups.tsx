@@ -202,7 +202,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
         <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
         <span>
           {byItself
-            ? "Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. A person promotes a candidate, and it is then open for someone to claim."
+            ? "Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. Once promoted, a candidate is open for someone to claim, and its row says who promoted it."
             : "Blue’s follow-through step. Each follow-up and unfinished item of this walk becomes a record here, cited to its segment. A stated follow-up is born open. An unfinished item is born a candidate, and waits for a person to promote it."}{" "}
           Claims, evidence and verification are kept in the walk&apos;s follow-up log.
           {"days" in stale && stale.days ? ` An open, unclaimed follow-up with no event for more than ${stale.days} days is flagged stale.` : ` The ${FOLLOWUP_STALE.confirmed_days}-day stale flag is not turned on for this server.`}

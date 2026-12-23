@@ -58,3 +58,5 @@ A candidate is never flagged. Nobody has taken it as work yet, and it stays unde
 ## The phase after this one
 
 Guillaume named it with the decision, and it is not built here: how a follow-up comes back to a steward (Iggy, Sugi, or anyone else in the factory community who can be responsible for the action), and how an action is triggered once follow-ups are standing somewhere. His aim is to be able to tell Jerry and Sugi: "there are actions you can pick up", take the intention and do something about it.
+
+On 2026-12-22 at 22:57 he added to it (take 261222225745 of Episode 587, miadi-chronicle://587): some follow-ups are "obvious steps that don't need a human to actually say yes", and he asked for "a way to classify and decide to do them". The classification is not built here. The `confirm` act already accepts an agent that acts in its own name, and the event records that name and that it is an agent.

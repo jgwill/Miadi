@@ -138,7 +138,7 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, asCandidates = fa
               <Line icon={<CircleDashed {...iconProps(PALETTE.faint)} />}>
                 <span>
                   {inferred.length} born as candidates.{" "}
-                  {asCandidates ? "They were due with the registration and did not go through. Each becomes open only when a person promotes it." : "An unfinished item is inferred, not a commitment. It becomes open only when a person promotes it."}
+                  {asCandidates ? "They were due with the registration and did not go through. Each becomes open only when it is promoted." : "An unfinished item is inferred, not a commitment. It becomes open only when a person promotes it."}
                 </span>
                 <Items items={inferred} />
               </Line>
