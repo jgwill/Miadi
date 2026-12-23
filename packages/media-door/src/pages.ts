@@ -4,6 +4,7 @@
  * episode gives a piece (/<episode number>/<name>), read from the `media:` entries of its episode.yaml.
  */
 
+import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { JSON_SCHEMA, load } from "js-yaml"
@@ -92,7 +93,13 @@ function escapeHtml(s: string): string {
 
 const STYLE = "html,body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.15rem;font-weight:600;margin:4px 0 14px}video,img{display:block;width:100%;max-height:80vh;background:#000;border-radius:6px}audio{width:100%}nav{margin-top:12px;font-size:.95rem;display:flex;gap:18px;flex-wrap:wrap}a{color:#9cf}p{line-height:1.5}"
 
-export const PAGE_CSP = "default-src 'none'; media-src 'self' https:; img-src 'self' https: data:; style-src 'unsafe-inline'; frame-ancestors 'self'"
+/**
+ * A player whose read URL has expired (a film paused longer than MIADI_MEDIA_READ_SECONDS) asks the door again,
+ * which gives a fresh one, and goes back to the second it was at.
+ */
+const RESUME_SCRIPT = 'for(const m of document.querySelectorAll("video,audio")){let t=0,p=false,last=0;m.addEventListener("timeupdate",()=>{t=m.currentTime;p=!m.paused});m.addEventListener("error",()=>{const now=Date.now();if(now-last<10000)return;last=now;const s=m.getAttribute("src").replace(/[?&]r=\\d+/,"");m.addEventListener("loadedmetadata",()=>{m.currentTime=t;if(p)m.play().catch(()=>{})},{once:true});m.src=s+(s.includes("?")?"&":"?")+"r="+now})}'
+
+export const PAGE_CSP = `default-src 'none'; media-src 'self' https:; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'sha256-${createHash("sha256").update(RESUME_SCRIPT).digest("base64")}'; frame-ancestors 'self'`
 
 /** The page of one piece: its title, a player whose source is the door, and the links it has. */
 export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string }): string {
@@ -108,7 +115,21 @@ export function piecePage(o: { title: string; mime: string; src: string; episode
     o.episodeHref ? `<a href="${escapeHtml(o.episodeHref)}">The episode's page</a>` : "",
     o.downloadHref ? `<a href="${escapeHtml(o.downloadHref)}">Download</a>` : "",
   ].filter(Boolean)
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title}</title><style>${STYLE}</style></head><body><main><h1>${title}</h1>${player}${links.length ? `<nav>${links.join("")}</nav>` : ""}</main></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title}</title><style>${STYLE}</style></head><body><main><h1>${title}</h1>${player}${links.length ? `<nav>${links.join("")}</nav>` : ""}</main>${kind === "video" || kind === "audio" ? `<script>${RESUME_SCRIPT}</script>` : ""}</body></html>`
+}
+
+/** The page a signed-in person sees for a name or version the episode does not store. */
+export function notStoredPage(what: string, episodeHref?: string): string {
+  const link = episodeHref ? `<nav><a href="${escapeHtml(episodeHref)}">The episode's page</a></nav>` : ""
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not stored</title><style>${STYLE}</style></head><body><main><h1>This piece is not stored.</h1><p>${escapeHtml(what)}</p>${link}</main></body></html>`
+}
+
+/** The single directory of an episode in the chronicle, or null. */
+export function episodeDirOf(root: string, episodeNumber: number): string | null {
+  if (!existsSync(root)) return null
+  const pattern = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-episode-0*${episodeNumber}-`)
+  const dirs = readdirSync(root).filter((d) => pattern.test(d))
+  return dirs.length === 1 ? dirs[0] : null
 }
 
 /** The page a browser sees on the media host when its person is not signed in to Miadi. */
