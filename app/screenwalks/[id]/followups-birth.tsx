@@ -5,6 +5,8 @@
 // /api/screenwalks/registrations/<id>/followups, { seed: { purpose } }). The plan unfolds under its row before anything
 // is written. The confirm sends what the plan was read at, the registration's revision and the log's last event, so a
 // registration or a log that moved meanwhile is refused. jgwill/Miadi#1323, over the lifecycle of jgwill/Miadi#1241.
+// It serves the walks registered before Guillaume's decision of 2026-12-21. A walk registered since bears its follow-ups
+// itself, and this row shows there only for a birth that did not go through: those are born candidates (`asCandidates`).
 import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
 import { BookMarked, ChevronDown, ChevronUp, Circle, CircleDashed, Info, ListPlus, LoaderCircle, TriangleAlert, UserRound, X } from "lucide-react"
@@ -43,7 +45,7 @@ function Items({ items }: { items: { id: string; label: string }[] }) {
 const iconProps = (color: string) => ({ "aria-hidden": true as const, size: 16, strokeWidth: 1.9, style: { ...ICON, color, marginTop: 3 } })
 
 /** Birth the walk's follow-ups that are not born yet: the row, its plan, then the confirm. */
-export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }: { id: string; revision: number; lastSeq: number; lists: UnbornList[]; actor: string; capacity: { capacity: string; mandate_source: string } }) {
+export function BirthFollowUps({ id, revision, lastSeq, lists, asCandidates = false, actor, capacity }: { id: string; revision: number; lastSeq: number; lists: UnbornList[]; asCandidates?: boolean; actor: string; capacity: { capacity: string; mandate_source: string } }) {
   const chronicle = useChronicleWords()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -52,8 +54,8 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
   const [owed, setOwed] = useState<string | null>(null)
   const [bornNote, setBornNote] = useState<string | null>(null)
   const ordered = [...lists].sort((a, b) => (a.purpose === b.purpose ? 0 : a.purpose === "follow-up" ? -1 : 1))
-  const plain = ordered.filter((l) => l.purpose === "follow-up").flatMap((l) => l.segments)
-  const inferred = ordered.filter((l) => l.purpose === "unfinished").flatMap((l) => l.segments)
+  const plain = ordered.filter((l) => l.purpose === "follow-up" && !asCandidates).flatMap((l) => l.segments)
+  const inferred = ordered.filter((l) => l.purpose === "unfinished" || asCandidates).flatMap((l) => l.segments)
   const total = plain.length + inferred.length
   if (!total && !owed && !bornNote) return null
 
@@ -134,7 +136,10 @@ export function BirthFollowUps({ id, revision, lastSeq, lists, actor, capacity }
             )}
             {inferred.length > 0 && (
               <Line icon={<CircleDashed {...iconProps(PALETTE.faint)} />}>
-                <span>{inferred.length} born as candidates. An unfinished item is inferred, not a commitment. It becomes open only when someone confirms it by name.</span>
+                <span>
+                  {inferred.length} born as candidates.{" "}
+                  {asCandidates ? "They were due with the registration and did not go through. Each becomes open only when a person promotes it." : "An unfinished item is inferred, not a commitment. It becomes open only when a person promotes it."}
+                </span>
                 <Items items={inferred} />
               </Line>
             )}

@@ -1,12 +1,24 @@
 # 10 — The FollowUp lifecycle of a walk (Iggy's Portal)
 
-Builds jgwill/Miadi#1241. Parent jgwill/Miadi#1239. Rules: `packages/episodic-memory-schema/src/screenwalk-portal.ts`. Doors: `app/api/screenwalks/registrations/[id]/followups/`. The Discovery log it links to is `09-portal-discovery-log.spec.md`.
+Builds jgwill/Miadi#1241, and Guillaume's two decisions of 2026-12-21 (jgwill/Miadi#1323): follow-ups are born with the registration as candidates, and an open one nobody claims goes stale after 14 days. Parent jgwill/Miadi#1239. Rules: `packages/episodic-memory-schema/src/screenwalk-portal.ts`. Doors: `app/api/screenwalks/registrations/[id]/followups/`. The Discovery log it links to is `09-portal-discovery-log.spec.md`.
 
 ## What exists
 
 A FollowUp is a related entity of a registration. The registration's segment (`fu-n`, `un-n`, its timeframe, the owner as named in the walk) stays the source citation. The FollowUp carries the lifecycle in an append-only event log beside the registration, `captures/screenwalk-<id>/followups.jsonl`. The registration is not changed. Each write is landed in the chronicle by path.
 
-Identity follows the Cosmo report template's model (`screenwalk-report-template-261126`: Walk produces FollowUp; `text`, `kind`, `routed_to`, `owner`). The template's `owner` is `named_in_walk` here. `action` is added to its kinds for work a walk names. A FollowUp born from a segment keeps the segment's id (`fu-1`). Any other is `f-<n>`.
+Identity follows the Cosmo report template's model (`screenwalk-report-template-261126`: Walk produces FollowUp; `text`, `kind`, `routed_to`, `owner`). The template's `owner` is `named_in_walk` here. `action` is added to its kinds for work a walk names. A FollowUp born from a segment keeps the segment's id (`fu-1`). Any other is `f-<n>`, and so is one whose segment's id was taken first by another list's segment.
+
+## Birth
+
+A walk's follow-ups are born with its registration, in the same commit. Every segment of its `follow-up` and `unfinished` lists becomes a FollowUp, and all of them are candidates. Nothing waits for a manual birth to exist. Nothing is open until a person promoted it.
+
+- **Who and why.** The birth is recorded under the registering actor, in the capacity "The registry's rule: follow-ups are born as candidates at registration", and its event carries `brought_by: "registration"`.
+- **An amendment** that adds segments bears them the same way, with `brought_by: "amendment"`. So do the acts `purpose` and `purpose_segment`. An amendment that gives an id already born to other words bears nothing again: the FollowUp keeps the words cited at its birth.
+- **A list that repeats another whole** (`duplicate_of`, `identical`) bears nothing, since its purpose was not answered.
+- **A birth that fails** never undoes a registration. The door's answer says it is owed, and the record page offers it. The door's check (`dry_run`) names what would be born.
+- **From when.** The rule governs the walks registered from the decision on, 2026-12-21 23:50 UTC (`FOLLOWUPS_BORN_AT_REGISTRATION`). A walk registered before stays as it is, amended or not: its page offers the birth as an act, a stated follow-up is born open there, and an unfinished item a candidate.
+
+**Promotion.** One press on the candidate's row promotes it. It is the lifecycle's `confirm` act and its `confirmed` event, unchanged: candidate → open, a named confirmation. The two mean the same, so no event was added. The id does not change with the state: `u-1` promoted is `u-1`, open, because the id is the citation's.
 
 ## Lifecycle
 
@@ -14,8 +26,8 @@ candidate → open → claimed → in_progress → blocked → contributed → v
 
 | act | from | requires |
 |---|---|---|
-| born | | a cited source: `segment` (purpose, segment), `question` (its position), `validation` (ref), `discovery` (d-n), `addition` (said_by, where). A segment of a `follow-up` list and a person's named addition are born open. Every other source is born a candidate. |
-| confirm | candidate | the actor is the named confirmer |
+| born | | a cited source: `segment` (purpose, segment), `question` (its position), `validation` (ref), `discovery` (d-n), `addition` (said_by, where). A person's named addition is born open. Every segment and every other source is born a candidate. Birth says what holds for a walk registered before the decision. |
+| confirm | candidate | the actor is the named confirmer. The record page's Promote is this act. |
 | claim, release, start | open or reopened; claimed or in_progress; claimed | release and start are the claimant's, or a steward's |
 | block, unblock | open, claimed, in_progress, reopened; blocked | block names one or more open discoveries, and each gets a `linked` event. Resolving a discovery unblocks its follow-ups by itself, with an `unblocked` event on both logs. A manual unblock needs a reason. |
 | evidence | any worked state | `{ kind, ref }`, kind one of registry-revision, media, youtube (with `read_back`), goal, issue, pr, ceremony-turn, file, commit |
@@ -37,6 +49,12 @@ Every act carries the token's actor and the caller's capacity label (`unstated` 
 
 Rights are the Discovery log's (09).
 
-## Held
+## Stale
 
-The stale flag (open, unclaimed, no event for N days) reads N from `MIADI_FOLLOWUP_STALE_DAYS`. While that setting is unset, no follow-up carries the flag and the answer says `stale: { state: "held", proposed_days: 14, lifted_by: "Guillaume", recorded_in: "Episode 592's circle" }`. 14 days is proposed in jgwill/Miadi#1241 and is Guillaume's to confirm.
+A follow-up open or reopened, unclaimed, with no event for more than N days, is flagged stale. N is `MIADI_FOLLOWUP_STALE_DAYS`, set to 14 on the :3335 service: Guillaume confirmed 14 days on 2026-12-21 (jgwill/Miadi#1323). The door answers `stale: { state: "in-effect", days: 14 }` and each item carries `stale`. The record page marks the row. A server without the setting flags nothing and answers `state: "unset"`.
+
+A candidate is never flagged. Nobody has taken it as work yet, and it stays under Needs attention until a person promotes or declines it.
+
+## The phase after this one
+
+Guillaume named it with the decision, and it is not built here: how a follow-up comes back to a steward (Iggy, Sugi, or anyone else in the factory community who can be responsible for the action), and how an action is triggered once follow-ups are standing somewhere. His aim is to be able to tell Jerry and Sugi: "there are actions you can pick up", take the intention and do something about it.

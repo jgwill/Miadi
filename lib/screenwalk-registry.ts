@@ -63,7 +63,7 @@ export function episodeNumberOf(folder: string): number | undefined {
   return m ? Number(m[1]) : undefined
 }
 
-function screenwalkDir(episodeDir: string, id: string): string {
+export function screenwalkDir(episodeDir: string, id: string): string {
   return path.join(episodeDir, "captures", `screenwalk-${id}`)
 }
 
