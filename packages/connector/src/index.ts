@@ -103,3 +103,4 @@ export { reviewDraft, redactForJev, namesExactPlace, runningMissions, draftRevie
 export { BUILT_IN_STANDARD, parseStandard, standardSource, STANDARD_NAME, type MissionStandard, type StandardAspect, type StandardSource } from "./mission-standard.js";
 export { endStanding, giveStanding, parseSessionAddress, reachSession, standingPermissionOf, steersUnder, type Reach, type SessionAddress } from "./standing-steer.js";
 export { VERSION } from "./version.js";
+export { INTENTIONS_STORE_FILE, intentionsStore, intentionsStorePath, writeIntentionsStore } from "./intentions-store.js";

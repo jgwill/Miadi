@@ -2,12 +2,12 @@
 // @medicine-wheel/ontology-core/stc-contract, and the one Mission that carries it out (jgwill/Miadi#1280).
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkChartStore, storeFromRecords, getDesiredOutcome, getFlatActionSteps, getChartEntity } from "@medicine-wheel/ontology-core/stc-contract";
 
-import { createConnectorApp } from "../dist/index.js";
+import { createConnectorApp, current, intentionsStore, intentionsStorePath, writeIntentionsStore, INTENTIONS_STORE_FILE } from "../dist/index.js";
 
 const STEWARD = "person-token-intent-steward-0123456";
 const OTHER_WRITER = "person-token-intent-writer-01234567";
@@ -28,8 +28,9 @@ const fakeFetch = async () => new Response(JSON.stringify({ error: "not found" }
 
 let server;
 let base;
+let state;
 before(async () => {
-  const state = mkdtempSync(join(tmpdir(), "miadi-connector-intentions-"));
+  state = mkdtempSync(join(tmpdir(), "miadi-connector-intentions-"));
   const config = { publicUrl: "http://127.0.0.1:0", host: "127.0.0.1", port: 0, miadiUrl: "http://miadi.test", miadiPublicUrl: "https://miadi.example", reviewUrl: "http://reviews.test", reviewToken: "review-token", stateDir: state };
   const deps = () => ({
     identify: async (token) => (PEOPLE[token] ? { ...PEOPLE[token], token } : null),
@@ -316,4 +317,29 @@ test("connector 0.1.59: a client holding an older tool list sends completed_step
   const refused = (await res.json()).result;
   assert.equal(refused.isError, true);
   assert.match(refused.content[0].text, /completed_steps/);
+});
+
+test("every intention is written as one coaia-narrative store with its steward and Missions, for Asterion to project privately", async () => {
+  const { data: i } = await record(STEWARD, { ...CHART, label: "An intention Asterion reads", idempotency_key: "store-1" });
+  await call(STEWARD, "request_authorized_run", { task: "Carry it out.", circle: "engineering", intention_id: i.id, idempotency_key: "store-mission-1" });
+  const ledger = readFileSync(join(state, "ledger.jsonl"), "utf8").split("\n").map((l) => l.replace(/^\0+/, "")).filter(Boolean).map((l) => JSON.parse(l));
+  const folded = current(ledger);
+  const text = intentionsStore(folded);
+  const store = storeFromRecords(text.trim().split("\n").map((l) => JSON.parse(l)));
+  assert.deepEqual(checkChartStore(store).problems ?? [], [], "the store keeps the contract");
+  const chartId = i.chart.id;
+  const chart = getChartEntity(store, chartId);
+  assert.equal(chart.metadata.steward.name, "Guillaume");
+  assert.match(chart.metadata.mission.missionId, /^run_request:/);
+  assert.equal(chart.metadata.mission.startedBy, "person:guillaume");
+  assert.equal(getDesiredOutcome(store, chartId).observations[0], CHART.desired_outcome);
+
+  const path = join(state, INTENTIONS_STORE_FILE);
+  assert.equal(intentionsStorePath(join(state, "ledger.jsonl"), {}), path);
+  assert.equal(intentionsStorePath(join(state, "ledger.jsonl"), { MIADI_INTENTIONS_STORE: "off" }), null);
+  assert.equal(writeIntentionsStore(path, folded), "written");
+  assert.equal(statSync(path).mode & 0o777, 0o600, "readable by the service's own account only");
+  assert.equal(writeIntentionsStore(path, folded), "unchanged");
+  assert.equal(readFileSync(path, "utf8"), text);
+  assert.equal(intentionsStore([]), "", "no intention, an empty store");
 });

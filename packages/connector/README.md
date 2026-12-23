@@ -310,6 +310,7 @@ A service reads the same file with `EnvironmentFile=-/etc/miadi/miadi.env`, and 
 | `MIADI_CONNECTOR_MIADI_URL` | `http://127.0.0.1:3335` | the Miadi app it calls, as the person |
 | `MIADI_PUBLIC_URL` | `MIADI_URL_BASE`, else `MIADI_CONNECTOR_MIADI_URL` | the Miadi app's address in the links people open from an answer (`/chronicle/…`, `/research`) |
 | `MIADI_CONNECTOR_STATE_DIR` | `/srv/miadi/connector` | `oauth.json` (token digests, clients), `ledger.jsonl` (records) and `client-tools.json` (the tool list each client last fetched), mode 0700 |
+| `MIADI_INTENTIONS_STORE` | `<state dir>/intentions.coaia-narrative.jsonl` | every intention's chart with its steward and Missions, as one coaia-narrative store (mode 0600), rewritten within a minute of a change; Asterion projects it as the private project `factory-intentions` (rispecs/factory-charts step 4). `off` writes none |
 | `MIADI_REVIEW_BASE_URL` | `https://miadi-review-service.vercel.app` | the review service |
 | `MIADI_REVIEW_TOKEN` | read from `~/.env` | review search and approved review operations |
 | `MIADI_FACTORY_DIR` | `~/.miadi/factory` | the queue approved runs are written to |
