@@ -15,6 +15,12 @@ import { relationHref, segmentName } from "../lib/segments"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { addressOf, Reference, ROW, ROW_CLASS } from "./Reference"
 
+/** The reader's own day: a chapter opened at 23:41 here is the next day in UTC. */
+function dayOf(iso: string): string {
+  const at = new Date(iso)
+  return Number.isNaN(at.getTime()) ? iso.slice(0, 10) : at.toLocaleDateString("en-CA")
+}
+
 export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
   const { record } = segment
   const State = record?.state === "closed" ? CircleCheck : CircleDashed
@@ -30,7 +36,7 @@ export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
               {record.state}
             </span>
           )}
-          {record.opened_at && <time dateTime={record.opened_at} title={record.opened_at}>opened {record.opened_at.slice(0, 10)}</time>}
+          {record.opened_at && <time dateTime={record.opened_at} title={record.opened_at} suppressHydrationWarning>opened {dayOf(record.opened_at)}</time>}
         </div>
       )}
       {record?.answers && (
