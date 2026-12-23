@@ -8,14 +8,14 @@
  * `piece` is { target, title, sha256, bytes, mime_type, nature: "rendering", file_name?, requested_by?, request? }, and
  * `target` is { kind: "piece", name? } or { kind: "film_version", film, version }. One record is written, never both:
  * `film.json` for a film's version, `media:` in `episode.yaml` for another piece. Nothing here creates a share or
- * changes who reads an episode.
+ * changes who reads an episode. A private recording is refused by its bytes at each of the three, whatever its name.
  */
 
-import { attachEpisodeMedia, mediaRefusal, resolveDoorEpisode, type EpisodeMediaInput, type EpisodeMediaResult, type MediaTarget } from "@miadi/inquiry-weave";
+import { attachEpisodeMedia, resolveDoorEpisode, type EpisodeMediaInput, type EpisodeMediaResult, type MediaTarget } from "@miadi/inquiry-weave";
 import { forbidden, personAccess, tierOfIdentity } from "@/lib/api-access";
 import { episodeHiddenFromRequest, hiddenFrom, requestIsSignedIn } from "@/lib/chronicle-audience";
 import { identityOfPerson } from "@/lib/identity";
-import { DELIVERY_GRANT_MS, DeliveryError, maxDeliveryBytes, readDelivery, receiveApproved, signDelivery, storeInMediaDoor } from "@/lib/media-delivery";
+import { DELIVERY_GRANT_MS, DeliveryError, approveDelivery, maxDeliveryBytes, readDelivery, receiveApproved, refusePrivateDelivery, storeInMediaDoor } from "@/lib/media-delivery";
 import { doorContext, errorResponse, noStore, optionalString, readJsonBody, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -35,15 +35,15 @@ function targetOf(value: unknown): MediaTarget {
   throw new DeliveryError(422, "invalid_media", 'target is { kind: "piece", name? } or { kind: "film_version", film, version }.');
 }
 
-function pieceOf(body: Record<string, unknown>): EpisodeMediaInput {
+async function pieceOf(body: Record<string, unknown>, chronicleRoot: string): Promise<EpisodeMediaInput> {
   const target = targetOf(body.target);
   const title = optionalString(body.title) ?? "";
   const names = [body.file_name, title, target.kind === "piece" ? target.name : undefined].map((n) => optionalString(n));
-  const refused = mediaRefusal({ nature: body.nature, names });
-  if (refused) throw new DeliveryError(403, "private_media", refused);
   const bytes = Number(body.bytes);
+  const sha256 = optionalString(body.sha256) ?? "";
+  await refusePrivateDelivery({ nature: body.nature, names, sha256, bytes }, chronicleRoot);
   if (bytes > maxDeliveryBytes()) throw new DeliveryError(413, "too_large", `The piece is ${bytes} bytes, and at most ${maxDeliveryBytes()} are delivered this way. An agent on the factory's host stores a larger one.`, { max_bytes: maxDeliveryBytes() });
-  return { target, title, sha256: optionalString(body.sha256) ?? "", bytes, mime_type: (optionalString(body.mime_type) ?? "").split(";")[0]!.trim().toLowerCase() };
+  return { target, title, sha256, bytes, mime_type: (optionalString(body.mime_type) ?? "").split(";")[0]!.trim().toLowerCase() };
 }
 
 const doorBase = () => (process.env.MIADI_MEDIA_DOOR_URL ?? "https://media.sanctuaireagentique.com").replace(/\/+$/, "");
@@ -65,7 +65,7 @@ export async function POST(request: Request, context: RefRouteContext) {
     const door = doorContext();
     const identity = await resolveDoorEpisode(door, await refOf(context));
     if (await episodeHiddenFromRequest(request, identity.name)) return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
-    const media = pieceOf(body);
+    const media = await pieceOf(body, door.chronicleRoot);
 
     if (body.dry_run === true) {
       const plan = await attachEpisodeMedia(door, identity.name, media, { dryRun: true });
@@ -82,7 +82,7 @@ export async function POST(request: Request, context: RefRouteContext) {
     const approved: EpisodeMediaInput = { ...media, approved_by: approver.name, ...(text(body.requested_by, 200) ? { requested_by: text(body.requested_by, 200)! } : {}), ...(text(body.request, 200) ? { request: text(body.request, 200)! } : {}) };
     const plan = await attachEpisodeMedia(door, identity.name, approved, { dryRun: true });
     const exp = Date.now() + DELIVERY_GRANT_MS;
-    return noStore({ ...answerOf(plan), delivery: signDelivery({ episode: identity.name, media: approved, approver, exp }), expires_at: new Date(exp).toISOString() }, 201);
+    return noStore({ ...answerOf(plan), delivery: approveDelivery({ episode: identity.name, media: approved, approver, exp }), expires_at: new Date(exp).toISOString() }, 201);
   } catch (error) {
     return failed(error);
   }
@@ -105,6 +105,8 @@ export async function PUT(request: Request, context: RefRouteContext) {
       await request.body?.cancel().catch(() => undefined);
       return noStore(answerOf(settled));
     }
+    // Something recorded since the approval may be this very file.
+    await refusePrivateDelivery({ nature: "rendering", names: [grant.media.title], sha256: grant.media.sha256, bytes: grant.media.bytes }, door.chronicleRoot);
     const declared = Number(request.headers.get("content-length") ?? NaN);
     if (Number.isFinite(declared) && declared !== grant.media.bytes) throw new DeliveryError(422, "size_mismatch", `${declared} bytes are announced, and ${grant.media.bytes} were approved. Nothing was read.`, { approved: grant.media.bytes, received: declared });
 

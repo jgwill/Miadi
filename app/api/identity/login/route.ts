@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { endMediaSignIn } from "@/lib/media-sign-in";
 import { audit, identityOf, withIdentityCookie, withoutIdentityCookie, wheelFailure } from "@/lib/identity";
 
 export const runtime = "nodejs";
 
 /**
  * Sign in with a token: the browser gets an httpOnly cookie carrying it. The
- * token is never echoed back. DELETE signs out.
+ * token is never echoed back. DELETE signs out, of the media host too.
  */
 export async function POST(request: Request) {
   let token: unknown;
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  await endMediaSignIn(request);
   const identity = await identityOf(request).catch(() => null);
   if (identity) await audit(identity, "session.signed_out", { type: "person", id: identity.person.id }, undefined, request);
   return withoutIdentityCookie(NextResponse.json({ signed_out: true }));

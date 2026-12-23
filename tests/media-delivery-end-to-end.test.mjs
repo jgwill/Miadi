@@ -48,8 +48,8 @@ before(async () => {
     storage.push({ digest, nature: req.headers["x-miadi-nature"], method: req.method, url: req.url })
     res.writeHead(201, { "content-type": "application/json" }).end(JSON.stringify({ digest }))
   })
-  Object.assign(process.env, { NODE_ENV: "development", TMPDIR: temp, MIADI_API_TOKEN_WRITER: "test-writer-token-1390-end-to-end-000", MIADI_IDENTITY_DIR: mkdtempSync(join(temp, "identity-")), MIADI_CHRONICLE_ROOT: repos.chronicleRoot, MIADI_MEDIA_DOOR_INTERNAL_URL: at(media), MIADI_MEDIA_DOOR_URL: "https://media.example.test" })
-  for (const k of ["MIADI_API_TOKEN_READER", "MIADI_TRUST_TAILNET_SERVICE", "MIADI_TAILNET_LOGINS", "MIADI_GATE_TRUST_LOOPBACK_HOST"]) delete process.env[k]
+  Object.assign(process.env, { NODE_ENV: "development", TMPDIR: temp, MIADI_API_TOKEN_WRITER: "test-writer-token-1390-end-to-end-000", MIADI_IDENTITY_DIR: mkdtempSync(join(temp, "identity-")), MIADI_MEDIA_DELIVERY_DIR: join(temp, "approvals"), MIADI_CHRONICLE_ROOT: repos.chronicleRoot, MIADI_MEDIA_DOOR_INTERNAL_URL: at(media), MIADI_MEDIA_DOOR_URL: "https://media.example.test" })
+  for (const k of ["MIADI_API_TOKEN_READER", "MIADI_TRUST_TAILNET_SERVICE", "MIADI_TAILNET_LOGINS", "MIADI_GATE_TRUST_LOOPBACK_HOST", "MIADI_PRIVATE_MEDIA_DIRS"]) delete process.env[k]
   globalThis.__testWheelNodes = { [ADMIN]: node(ADMIN, "Admin", "admin"), [ASKER]: node(ASKER, "Asker", "participant") }
   const store = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
   tokens = Object.fromEntries(await Promise.all([ADMIN, ASKER].map(async (id) => [id, (await store.issue(id, "test")).token])))
@@ -130,4 +130,15 @@ test("the approver loses the right before a large file comes: the reason reaches
   const said = await put(r.id, V1.subarray(1))
   assert.deepEqual([said.status, said.body.error], [409, "approver_lost_access"], "Miadi answers before the body ends, and its words are kept")
   assert.equal(storage.length, 1)
+})
+
+test("a companion's recording, sent by a client under its own name, is refused before a person is asked", async () => {
+  const voice = Buffer.from("a companion's reply, recorded")
+  await mkdir(join(repos.chronicleRoot, EP, "captures"), { recursive: true })
+  await writeFile(join(repos.chronicleRoot, EP, "captures/mia-reply-20261223T142537.mp3"), voice)
+  const n = storage.length
+  const said = await ask({ film: undefined, version: undefined, name: "reply", title: "A reply", sha256: sha(voice), bytes: voice.length, mime_type: "audio/mpeg", file_name: "mia-reply-20261223T142537.mp3" })
+  assert.equal(said.approval_state, undefined, JSON.stringify(said))
+  assert.match(JSON.stringify(said), /private_media/)
+  assert.equal(storage.length, n)
 })

@@ -10,10 +10,10 @@
 
 import { after, before, beforeEach, test } from "node:test"
 import assert from "node:assert/strict"
-import { createHash } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
 import { createServer } from "node:http"
-import { mkdtempSync, readdirSync } from "node:fs"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore } from "@medicine-wheel/community-identity"
@@ -52,11 +52,12 @@ before(async () => {
     TMPDIR: temp,
     MIADI_API_TOKEN_WRITER: WRITER,
     MIADI_IDENTITY_DIR: mkdtempSync(join(temp, "identity-")),
+    MIADI_MEDIA_DELIVERY_DIR: join(temp, "approvals"),
     MIADI_CHRONICLE_ROOT: repos.chronicleRoot,
     MIADI_MEDIA_DOOR_INTERNAL_URL: `http://127.0.0.1:${door.address().port}`,
     MIADI_MEDIA_DOOR_URL: "https://media.example.test/",
   })
-  for (const k of ["MIADI_API_TOKEN_READER", "MIADI_TRUST_TAILNET_SERVICE", "MIADI_TAILNET_LOGINS", "MIADI_GATE_TRUST_LOOPBACK_HOST", "MIADI_DELIVERY_MAX_BYTES"]) delete process.env[k]
+  for (const k of ["MIADI_API_TOKEN_READER", "MIADI_TRUST_TAILNET_SERVICE", "MIADI_TAILNET_LOGINS", "MIADI_GATE_TRUST_LOOPBACK_HOST", "MIADI_DELIVERY_MAX_BYTES", "MIADI_PRIVATE_MEDIA_DIRS"]) delete process.env[k]
   const store = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
   tokens = Object.fromEntries(await Promise.all([ADMIN, KEEPER, GUEST].map(async (id) => [id, (await store.issue(id, "test")).token])))
   const dir = join(repos.chronicleRoot, EP)
@@ -138,6 +139,98 @@ test("what is private, too large or of another kind is refused at the first ques
   assert.equal((await post({ ...piece(), dry_run: true }, tokens[ADMIN], "999")).status, 404)
 })
 
+test("a private recording is refused by its bytes, under its own name, at the question, at the approval and when it comes", async (t) => {
+  t.mock.method(console, "error", () => {})
+  const captures = join(repos.chronicleRoot, EP, "Captures")
+  const phone = mkdtempSync(join(temp, "phone-page-"))
+  t.after(() => { delete process.env.MIADI_PRIVATE_MEDIA_DIRS; rmSync(captures, { recursive: true, force: true }) })
+  await mkdir(captures)
+  const names = ["mia-reply-20261223T142537.mp3", "take-7.m4a", "phone-261223142537.m4a"]
+  for (const name of names) {
+    const voice = Buffer.from(`what was said in ${name}`)
+    await writeFile(join(captures, name), voice)
+    for (const over of [{ dry_run: true }, {}]) {
+      const r = await post({ ...piece(voice, { file_name: name }), ...over }, tokens[ADMIN])
+      assert.deepEqual([r.status, r.body.error, r.body.delivery], [403, "private_media", undefined], name)
+      assert.ok(!r.body.message.includes(repos.chronicleRoot))
+    }
+  }
+
+  // Kept where the setting says, outside the Chronicle.
+  const reply = Buffer.from("a companion's voice on the phone page")
+  writeFileSync(join(phone, "r.mp3"), reply)
+  assert.equal((await post({ ...piece(reply), dry_run: true }, tokens[ADMIN])).status, 200)
+  process.env.MIADI_PRIVATE_MEDIA_DIRS = phone
+  assert.equal((await post({ ...piece(reply), dry_run: true }, tokens[ADMIN])).body.error, "private_media")
+
+  // Approved, then recorded as private before its bytes came.
+  const late = Buffer.from("approved first")
+  const { delivery: grant } = (await post(piece(late, { target: { kind: "piece", name: "late" } }), tokens[ADMIN])).body
+  await writeFile(join(captures, "late.m4a"), late)
+  assert.equal((await put(late, grant)).body.error, "private_media")
+
+  // A folder that cannot be read: nothing was compared, so nothing passes.
+  chmodSync(captures, 0)
+  const unread = await post({ ...piece(), dry_run: true }, tokens[ADMIN])
+  chmodSync(captures, 0o700)
+  assert.deepEqual([unread.status, unread.body.error], [503, "not_compared"])
+  assert.match(unread.body.message, /could not be compared with the private recordings/)
+  assert.ok(!unread.body.message.includes(temp) && !unread.body.message.includes(repos.chronicleRoot))
+  assert.equal(stored.length, 0)
+})
+
+test("the media door's own refusal of a private recording reaches whoever sends it", async () => {
+  const { delivery: grant } = (await post(piece(), tokens[ADMIN])).body
+  doorSays = [403, { error: "private_media", message: "This file is a private recording." }]
+  const r = await put(SONG, grant)
+  assert.deepEqual([r.status, r.body.error, r.body.message], [403, "private_media", "This file is a private recording."])
+})
+
+test("no token signs a delivery, and only what a person approved here is taken", async () => {
+  const [n, before_] = [commits(), await manifest()]
+  const grant = { episode: EP, media: { target: { kind: "piece", name: "song" }, title: "La chanson finie", sha256: sha(SONG), bytes: SONG.length, mime_type: "audio/mpeg", approved_by: "Admin" }, approver: { id: ADMIN, name: "Admin" }, exp: Date.now() + 60_000 }
+  const payload = Buffer.from(JSON.stringify(grant)).toString("base64url")
+  const signedWith = (key) => `${payload}.${createHmac("sha256", key).update(payload).digest("base64url")}`
+  // What a session that carries the shared writer token can make by itself.
+  const byWriter = signedWith(createHmac("sha256", WRITER).update("miadi/media-delivery/v1").digest())
+  assert.equal((await put(SONG, byWriter)).status, 401)
+  assert.deepEqual([stored.length, commits(), await manifest()], [0, n, before_])
+
+  // The secret is the app's own, made at the first approval, and no other account reads it.
+  const dir = process.env.MIADI_MEDIA_DELIVERY_DIR
+  await rm(dir, { recursive: true, force: true })
+  assert.equal((await post(piece(), tokens[ADMIN])).status, 201)
+  assert.equal(statSync(dir).mode & 0o777, 0o700)
+  for (const f of readdirSync(dir)) assert.equal(statSync(join(dir, f)).mode & 0o777, 0o600, f)
+  const secret = readFileSync(join(dir, "secret"), "utf8").trim()
+  assert.ok(secret.length >= 43 && !secret.includes(WRITER))
+  assert.ok(!readFileSync(join(dir, "approved.jsonl"), "utf8").includes(secret))
+
+  // Signed with that very secret, and approved by nobody.
+  assert.equal((await put(SONG, delivery.signDelivery(grant))).status, 401)
+  assert.equal(stored.length, 0)
+})
+
+test("a secret that another account could read is replaced, and what it signed ends", async (t) => {
+  const said = []
+  t.mock.method(console, "error", (...a) => said.push(a.join(" ")))
+  const { delivery: grant } = (await post(piece(), tokens[ADMIN])).body
+  const file = join(process.env.MIADI_MEDIA_DELIVERY_DIR, "secret")
+  const was = readFileSync(file, "utf8")
+  chmodSync(file, 0o640)
+  assert.equal((await put(SONG, grant)).status, 401)
+  assert.notEqual(readFileSync(file, "utf8"), was)
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.match(said.join("\n"), /secret/)
+  assert.ok(!said.join("\n").includes(was.trim()))
+  // A list whose last line was cut still holds the others, and takes the next.
+  const { delivery: next } = (await post(piece(), tokens[ADMIN])).body
+  writeFileSync(join(process.env.MIADI_MEDIA_DELIVERY_DIR, "approved.jsonl"), '{"at":"cut', { flag: "a" })
+  await post(piece(), tokens[ADMIN])
+  doorSays = [500, { error: "down" }]
+  assert.equal((await put(SONG, next)).body.error, "storage_unavailable", "it is taken, and the storage is asked")
+})
+
 test("bytes that are not the approved ones reach neither the storage nor the episode, and leave no file", async () => {
   const [n, before_] = [commits(), await manifest()]
   const { delivery: grant } = (await post(piece(), tokens[ADMIN])).body
@@ -160,10 +253,10 @@ test("an approval that is absent, changed, of another secret, ended or of anothe
   const [payload, mac] = grant.split(".")
   const said = JSON.parse(Buffer.from(payload, "base64url"))
   const larger = Buffer.from(JSON.stringify({ ...said, media: { ...said.media, sha256: sha(Buffer.from("x")), bytes: 1 } })).toString("base64url")
-  const foreign = delivery.signDelivery(said, { MIADI_API_TOKEN_WRITER: "another" })
+  const foreign = delivery.signDelivery(said, { MIADI_MEDIA_DELIVERY_DIR: join(temp, "another-host") })
   for (const g of [null, "x", `${payload}.`, `${larger}.${mac}`, foreign, `${grant}.x`]) assert.equal((await put(SONG, g)).status, 401, String(g).slice(0, 12))
-  assert.equal((await put(SONG, delivery.signDelivery({ ...said, exp: Date.now() - 1 }))).body.error, "delivery_expired")
-  assert.equal((await put(SONG, delivery.signDelivery({ ...said, episode: "2026-01-01-episode-001-other" }))).status, 403)
+  assert.equal((await put(SONG, delivery.approveDelivery({ ...said, exp: Date.now() - 1 }))).body.error, "delivery_expired")
+  assert.equal((await put(SONG, delivery.approveDelivery({ ...said, episode: "2026-01-01-episode-001-other" }))).status, 403)
   globalThis.__testWheelNodes[ADMIN] = person(ADMIN, "Admin", "participant")
   assert.equal((await put(SONG, grant)).body.error, "approver_lost_access")
   assert.equal(stored.length, 0)
