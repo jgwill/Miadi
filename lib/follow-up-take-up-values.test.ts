@@ -11,7 +11,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { runDecision, sha256Hex, validateDecisionModel } from "@miadi/stateloom-protocol"
-import { TAKE_UP_STANDING, nearestRecords, recordRefs, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpWalk } from "./follow-up-take-up-values.ts"
+import { TAKE_UP_STANDING, nearestRecords, recordLines, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpWalk } from "./follow-up-take-up-values.ts"
 import { TAKE_UP_OUTCOMES } from "../packages/episodic-memory-schema/src/screenwalk-portal.ts"
 
 const walk = (screenwalk: string, segments: { id: string; label: string; owner?: { name: string } }[], extra: Partial<TakeUpWalk> = {}): TakeUpWalk => ({
@@ -34,8 +34,8 @@ test("a walk's items are its follow-up and unfinished lists, with who the walk n
 test("the records are the issues nearest in words, a named issue first, and the later walks' follow-ups, never the earlier ones", () => {
   const near = nearestRecords({ walk: "2612221344", label: "Record the outcome of the threshold question" }, issues, [])
   assert.deepEqual(near.split("\n"), ["jgwill/Miadi#1185 · open · Record the outcome of the threshold question", "jgwill/Miadi#12 · closed 2026-10-02 · Threshold ceremony page"])
-  assert.deepEqual(recordRefs(near), ["jgwill/Miadi#1185", "jgwill/Miadi#12"])
-  assert.deepEqual(recordRefs("No record shares its words."), [])
+  assert.deepEqual(recordLines(near), near.split("\n"))
+  assert.deepEqual(recordLines("No record shares its words."), [])
   assert.match(nearestRecords({ walk: "2612221344", label: "Finish #12 before the threshold outcome question" }, issues, []), /^jgwill\/Miadi#12 /)
   assert.equal(nearestRecords({ walk: "2612221344", label: "Zzz" }, issues, []), "No record shares its words.")
   const label = "Write the interlocutrice definition document covering listening consent translation ceremony roles thoroughly"

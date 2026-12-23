@@ -422,7 +422,7 @@ export interface TakeUpReading {
   /** The model's rule that gave it, from 1, and its words. */
   rule: number | null
   because?: string
-  /** The records nearest in words that the model was given: `owner/repo#n`, or `walk <stamp>/<id>` for a later follow-up. */
+  /** The records nearest in words that the model was given, a line each: `owner/repo#n · state · title`, or `walk <stamp>/<id> · later follow-up · words`. */
   records?: string[]
   decision_id: string
   model: { name: string; version: string; sha256: string }
@@ -980,7 +980,7 @@ export function takeUpRead(events: FollowUpEvent[], id: string, answer: Omit<Tak
     outcome: oneOf(answer.outcome, TAKE_UP_OUTCOMES, "outcome"),
     rule: answer.rule,
     ...(answer.because ? { because: answer.because } : {}),
-    ...(answer.records?.length ? { records: answer.records.slice(0, 12).map((r) => String(r).slice(0, 120)) } : {}),
+    ...(answer.records?.length ? { records: answer.records.slice(0, 12).map((r) => String(r).slice(0, 300)) } : {}),
     decision_id: run,
     model: { name: required(answer.model?.name, "model.name", 80), version: required(answer.model?.version, "model.version", 40), sha256: required(answer.model?.sha256, "model.sha256", 64) },
   }

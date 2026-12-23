@@ -21,7 +21,7 @@ import os from "node:os"
 import path from "node:path"
 import { after } from "next/server"
 import { decisionId, runDecision, type DecisionModelDefinition, type DecisionTransport } from "@miadi/stateloom-protocol"
-import { TAKE_UP_REPOSITORIES, recordRefs, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpItem, type TakeUpWalk } from "@/lib/follow-up-take-up-values"
+import { TAKE_UP_REPOSITORIES, recordLines, takeUpItemsOf, takeUpValues, type TakeUpIssue, type TakeUpItem, type TakeUpWalk } from "@/lib/follow-up-take-up-values"
 import { appendLog, landPortal, portalFile, readLog } from "@/lib/screenwalk-portal"
 import { listRegistrations, type Landing } from "@/lib/screenwalk-registry"
 import {
@@ -227,7 +227,7 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
         const event = takeUpRead(
           readLog<FollowUpEvent>(log),
           f.id,
-          { outcome: outcome as TakeUpOutcome, rule, ...(because ? { because } : {}), records: recordRefs(values.records), decision_id: line.id, model: { name: line.definition.name, version: line.definition.version ?? "unstated", sha256: line.definition.sha256 } },
+          { outcome: outcome as TakeUpOutcome, rule, ...(because ? { because } : {}), records: recordLines(values.records), decision_id: line.id, model: { name: line.definition.name, version: line.definition.version ?? "unstated", sha256: line.definition.sha256 } },
           { at: new Date().toISOString(), by: ctx.by, capacity: ctx.capacity },
         )
         appendLog(log, [event])

@@ -8,7 +8,7 @@
 // `TakeUpWatch` reads the page again while answers are on their way.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { Bot, FileSymlink, Hourglass, Info, LoaderCircle, PenLine, ScanText, SearchCheck, SquareSlash, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Bot, CircleCheck, FileSymlink, Files, Hourglass, Info, LoaderCircle, PenLine, ScanText, SearchCheck, SquareSlash, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { TAKE_UP_OUTCOMES, TAKE_UP_WORDS, type TakeUp, type TakeUpOutcome } from "@/packages/episodic-memory-schema/src/screenwalk-portal"
 
@@ -48,14 +48,17 @@ export function TakeUpCounts({ counts, quiet = false }: { counts: { read: { outc
   )
 }
 
-/** A record the model was given, as a link: an issue on GitHub, or a later walk's page. */
+/** A record the model was given (`address · state · title`): what it is, and the way to it. */
 function RecordLink({ record }: { record: string }) {
-  const issue = record.match(/^([\w.-]+\/[\w.-]+)#(\d+)$/), later = record.match(/^walk (\S+)\/\S+$/)
-  const href = issue ? `https://github.com/${issue[1]}/issues/${issue[2]}` : later ? `/screenwalks/${encodeURIComponent(later[1])}#follow-ups` : null
-  if (!href) return <span>{record}</span>
+  const [ref, state, ...title] = record.split(" · ")
+  const issue = ref.match(/^([\w.-]+\/[\w.-]+)#(\d+)$/), later = ref.match(/^walk (\S+)\/\S+$/)
+  const href = issue ? `https://github.com/${issue[1]}/issues/${issue[2]}` : later ? `/screenwalks/${encodeURIComponent(later[1])}#follow-ups` : undefined
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontFamily: FONT_MONO, fontSize: 12, minHeight: 34, outlineColor: PALETTE.accent, overflowWrap: "anywhere", padding: "0 4px" }}>
-      {record}
+    <a href={href} target="_blank" rel="noreferrer" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, lineHeight: 1.45, minHeight: 34, minWidth: 0, outlineColor: PALETTE.accent, textDecoration: "none" }}>
+      <span style={{ ...TEXT, flex: "1 1 auto" }}>
+        <span style={{ color: PALETTE.accent, fontFamily: FONT_MONO, fontSize: 12 }}>{ref}</span> {state}: {title.join(" · ")}
+      </span>
+      <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
     </a>
   )
 }
@@ -159,11 +162,14 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
               </li>
             ))}
             {(latest.outcome === "done_already" || latest.outcome === "carried_elsewhere") && !!latest.records?.length && (
-              <li style={{ ...LINE, alignItems: "center", flexWrap: "wrap" }}>
-                <span>The records it compared, nearest first:</span>
-                {latest.records.slice(0, 4).map((r) => (
-                  <RecordLink key={r} record={r} />
-                ))}
+              <li style={LINE}>
+                <Files aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+                <span style={{ display: "grid", flex: "1 1 auto", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
+                  The records it compared, nearest first:
+                  {latest.records.slice(0, 4).map((r) => (
+                    <RecordLink key={r} record={r} />
+                  ))}
+                </span>
               </li>
             )}
             {takeUp.rulings.map((r) => (
@@ -230,9 +236,11 @@ export function AskTakeUp({ walk, unread, reading }: { walk: string; unread: str
   const [asking, setAsking] = useState(false)
   const [refreshing, startRefresh] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [answered, setAnswered] = useState(0)
+  // A second failure: the section says why, this says that it was asked and when.
+  const [again, setAgain] = useState<string | null>(null)
+  const [answered, setAnswered] = useState<string[]>([])
   const said = useRef<HTMLParagraphElement>(null)
-  const done = answered > 0 && !refreshing && unread.length === 0
+  const done = answered.length > 0 && !refreshing && unread.length === 0
 
   // The button leaves the page with the last one read: the focus goes to what was said in its place.
   useEffect(() => {
@@ -242,26 +250,27 @@ export function AskTakeUp({ walk, unread, reading }: { walk: string; unread: str
   async function ask() {
     setAsking(true)
     setError(null)
-    setAnswered(0)
+    setAgain(null)
+    setAnswered([])
     const asked = fetch(`/api/screenwalks/registrations/${encodeURIComponent(walk)}/followups`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ take_up: "unread" }) }).catch(() => null)
     // The server knows by now which ones it reads: the rows say it too.
     const rows = setTimeout(() => router.refresh(), 600)
     const res = await asked
     clearTimeout(rows)
-    const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string; read?: unknown[]; unread?: { id: string; why: string }[] }
+    const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string; read?: { id: string }[]; unread?: { id: string; why: string }[] }
     setAsking(false)
-    const at = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    if (answer.unread?.length) setError(`Asked at ${at}. No answer yet on ${answer.unread.map((u) => u.id).join(", ")}: ${answer.unread[0].why}.`)
+    const at = `${new Date().toISOString().slice(11, 16)} UTC`
+    if (answer.unread?.length) setAgain(`Asked at ${at}: still no answer on ${answer.unread.map((u) => u.id).join(", ")}.`)
     else if (!res?.ok) setError(answer.message ?? `Asked at ${at}: ${res ? `the server answered with an error (${res.status})` : "the server did not answer"}. Try again.`)
-    setAnswered(answer.read?.length ?? 0)
+    setAnswered((answer.read ?? []).map((r) => r.id))
     startRefresh(() => router.refresh())
   }
 
   if (done) {
     return (
       <p ref={said} tabIndex={-1} role="status" style={{ ...LINE, margin: "0 0 10px", outline: "none" }}>
-        <ScanText aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
-        <span style={TEXT}>The take-up model read {answered === 1 ? "it" : `the ${answered}`}. Its answers are on the rows.</span>
+        <CircleCheck aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+        <span style={TEXT}>The take-up model read {answered.join(", ")}: {answered.length === 1 ? "its answer is on the row" : "each answer is on its row"}.</span>
       </p>
     )
   }
@@ -281,6 +290,12 @@ export function AskTakeUp({ walk, unread, reading }: { walk: string; unread: str
         {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <ScanText aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
         {busy ? "The take-up model is reading" : `Ask the take-up model about ${unread.length === 1 ? unread[0] : `the ${unread.length} not read`}`}
       </button>
+      {again && !busy && (
+        <p role="alert" style={LINE}>
+          <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+          <span style={TEXT}>{again}</span>
+        </p>
+      )}
       {error && (
         <p role="alert" style={{ ...LINE, color: PALETTE.text }}>
           <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
