@@ -507,8 +507,8 @@ export function EpisodeRoomView({
                 {room.audioTracks.map((t) => {
                   // Each entry says which corpus it came from (spec § The
                   // two-corpus resolution); ledger entries show their message
-                  // id — the ledger key — rather than a raw filename.
-                  const provenance = `${t.corpus} · ${t.corpus === "ledger" ? t.id : t.file}`
+                  // id — the ledger key — and media entries their miadi-media address, rather than a raw filename.
+                  const provenance = `${t.corpus} · ${t.corpus === "folder" ? t.file : t.id}`
                   if (t.unplayableReason) {
                     // Found but not servable: rendered with its reason, never
                     // dropped (spec:315-341).
