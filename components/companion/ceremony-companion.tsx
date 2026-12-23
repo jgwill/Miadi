@@ -133,9 +133,11 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
                   <span className="min-w-0 flex-1" title={p.id}>
                     <span className="font-medium">{name}</span>
                     <span className="text-muted-foreground"> takes part as {p.role ?? "a participant"}{p.joined_at ? <>, since <WhenLabel iso={p.joined_at} /></> : null}{p.left_at ? <>, until <WhenLabel iso={p.left_at} /></> : null}</span>
+                    {/* Several sessions speak as one agent: the session's own name tells the rows apart. */}
+                    {tmux && <span className="block break-words font-mono text-xs text-muted-foreground" title={tmux}>{tmux.replace(/-\d{10}$/, "")}</span>}
                   </span>
                   {tmux && (
-                    <Link href={companionPaneHref({ session: tmux })!} className="miadi-press inline-flex h-[34px] w-[34px] items-center justify-center rounded-md text-amber-700 dark:text-[#d4a843]" title={`${tmux} in the cockpit`} aria-label={`Go to ${name}'s session in the cockpit`}>
+                    <Link href={companionPaneHref({ session: tmux })!} className="miadi-press inline-flex h-[34px] w-[34px] items-center justify-center rounded-md text-amber-700 dark:text-[#d4a843]" title={`${tmux} in the cockpit`} aria-label={`Go to ${tmux} in the cockpit`}>
                       <SquareTerminal aria-hidden size={16} strokeWidth={1.9} style={ICON} />
                     </Link>
                   )}

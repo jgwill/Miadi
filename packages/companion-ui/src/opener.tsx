@@ -98,12 +98,19 @@ function Icon({ d, size = 15, fill }: { d: string; size?: number; fill?: boolean
     </svg>
   )
 }
+/** The live dot, in the 15 px box the icons beside it have. */
+function Dot({ color }: { color: string }) {
+  return <span aria-hidden="true" style={{ width: 15, height: 15, display: "inline-grid", placeItems: "center" }}><span style={{ width: 9, height: 9, borderRadius: 9, background: color }} /></span>
+}
+const LIVE = "#6cc28a"
+
 const PLAY = "M7 5v14l11-7z"
 const RETURN = "M20 5v6a4 4 0 0 1-4 4H5M9 11l-4 4 4 4"
 const OUT = "M7 17 17 7M8 7h9v9"
 const DOWN = "M12 4v11M7 10.5l5 5 5-5M5 20h14"
 const TERMINAL = "M4 5h16v14H4zM8 10l2.5 2L8 14M13 14h3.5"
 const WARN = "M12 4 2.8 19.5h18.4zM12 10v4.2M12 17v.2"
+const INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.8v.2"
 const PLACE = "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"
 
 /** The word for the way into the episode's root ceremony, when no ceremony is chosen. */
@@ -208,7 +215,8 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
 
   const box: CSSProperties = {
     padding: "12px 14px", border: `1px solid ${t.accent}55`, borderRadius: 8,
-    background: t.background, fontFamily: t.mono, fontSize: 13, color: t.textDim, ...style,
+    // The browser paints its own parts of a select or a checkbox: dark ones, as the panel is, on a light page too.
+    background: t.background, fontFamily: t.mono, fontSize: 13, color: t.textDim, colorScheme: "dark", ...style,
   }
   const primary: CSSProperties = {
     background: t.accent, color: t.background, border: `1px solid ${t.accent}`, borderRadius: 6,
@@ -264,6 +272,8 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
     : ""
   const line: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, marginTop: 2 }
   const mark: CSSProperties = { display: "inline-flex", flex: "0 0 auto", marginTop: 2 }
+  // A seat that listens carries the live dot; the terminal icon is left to the way into its pane.
+  const live = openNow || shownPlan?.state === LISTENING
 
   return (
     <div style={box} data-companion-opener={fixedEpisode ? "episode" : "any"}>
@@ -386,7 +396,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
                 </div>
               )}
               <div role={refusedForRoot ? "alert" : undefined} data-companion-refusal={refusedForRoot ? "" : undefined} style={{ ...line, color: openNow ? t.success : refusedForRoot ? t.warning : t.text }}>
-                <span style={mark}><Icon d={refusedForRoot ? WARN : TERMINAL} /></span>
+                <span style={mark}>{live ? <Dot color={LIVE} /> : <Icon d={refusedForRoot ? WARN : INFO} />}</span>
                 <span>{openNow ? `${who} is listening in ${shownPlan.session}.` : sayPlan(shownPlan, seat)}</span>
               </div>
               {refusedForRoot && here?.roomHref && (
@@ -402,7 +412,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
                 <div data-companion-participation="none" style={{ ...line, color: t.warning }}><span style={mark}><Icon d={WARN} /></span><span>{shownPlan.participation.why}</span></div>
               )}
               {idle && (
-                <div data-companion-launch="unchanged" style={{ ...line, color: t.text }}><span style={mark}><Icon d={WARN} /></span><span>The {model && codeMode ? "model and Code Mode apply" : model ? "model applies" : "Code Mode applies"} when a session starts. This one keeps what it runs on.</span></div>
+                <div data-companion-launch="unchanged" style={{ ...line, color: t.text }}><span style={mark}><Icon d={INFO} /></span><span>The {model && codeMode ? "model and Code Mode apply" : model ? "model applies" : "Code Mode applies"} when a session starts. This one keeps what it runs on.</span></div>
               )}
               {!openNow && sayLaunch(shownPlan, models) && (
                 <div style={{ color: t.accent, marginTop: 2 }}>{who} starts {sayLaunch(shownPlan, models)}.</div>
