@@ -14,15 +14,13 @@ alias cdeury="cd $MIADI_INFRA_EURY_DIR||cd /src/eury||cd /workspace/repos/jgwill
 
 alias amentimiaditunnel=". $binroot/scripts/tunnel_ssh_tunel.sh ubuntu@amenti.guillaumeisabelle.com 3333 3334"
 
-# @miadi/plan-insight `register` bin — consumed by plan-insight/hermes_plan_perspective_claude.sh:88
-# (`node "${MIADI_PLAN_INSIGHT_BIN:-/src/Miadi/packages/plan-insight/dist/bin.js}" register`).
-# That baked default points at a checkout path that does not exist on every host, so define it here.
-# Prefer the PATH-installed global npm bin: @miadi/plan-insight ships dist/ inside its published
-# tarball, so it survives monorepo `git clean`/rebuilds (workspace dist/ is gitignored). `command -v`
-# also tracks the active node, so a node upgrade re-resolves it. Fall back to the monorepo build only
-# when the package is not globally installed. Longer term this per-binary var folds into a single
-# platform-binary distribution — see jgwill/Miadi#392.
-export MIADI_PLAN_INSIGHT_BIN="$(command -v plan-insight-register 2>/dev/null || echo "$MIADI_SRC/packages/plan-insight/dist/bin.js")"
+# @miadi/plan-insight `register` bin, read by binscripts' plan-insight/*_plan_perspective_claude.sh
+# (`node "${MIADI_PLAN_INSIGHT_BIN:-...}" register`). They run it with node, so it names a JavaScript
+# file: first the one miadi-chronicle-server installs, since its /usr/bin/plan-insight-register is a
+# shell wrapper that node cannot run (jgwill/miadi-orchestration-kit#284), then an npm copy on PATH,
+# whose command is a link to the file, then this checkout's build. See jgwill/Miadi#392.
+export MIADI_PLAN_INSIGHT_BIN=/usr/lib/miadi-chronicle-server/node_modules/@miadi/plan-insight/dist/bin.js
+[ -f "$MIADI_PLAN_INSIGHT_BIN" ] || MIADI_PLAN_INSIGHT_BIN="$(command -v plan-insight-register 2>/dev/null || echo "$MIADI_SRC/packages/plan-insight/dist/bin.js")"
 
 alias cdmiadi="cd $MIADI_SRC"
 alias cdmiadireview="cdmiadi && cd packages/review-service"
