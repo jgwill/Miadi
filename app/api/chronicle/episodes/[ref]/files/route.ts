@@ -7,8 +7,10 @@
 
 import { listEpisodeFiles, readEpisodeSummary } from "@miadi/episode-vessel";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { requestReadsExchange } from "@/lib/private-exchange";
 import {
   callerCapabilities,
+  isExchangeFile,
   isOutsideTheRoom,
   noStore,
   resolveEpisodeName,
@@ -36,9 +38,10 @@ export async function GET(request: Request, context: FilesRouteContext) {
     const summary = readEpisodeSummary(episode, options);
     // Capture bundles have their own surface and their own package; they must
     // not consume the listing cap here.
+    const exchange = await requestReadsExchange(request);
     const files = listEpisodeFiles(episode, {
       ...options,
-      include: (relativePath) => !isOutsideTheRoom(relativePath),
+      include: (relativePath) => !isOutsideTheRoom(relativePath) && (exchange || !isExchangeFile(relativePath)),
     });
 
     return noStore({
