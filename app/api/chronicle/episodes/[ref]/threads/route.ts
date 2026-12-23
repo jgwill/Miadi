@@ -13,8 +13,9 @@
 
 import { NextResponse } from "next/server"
 import { requireMiadiAuth } from "@/lib/api-gate"
-import { personAccess } from "@/lib/api-access"
-import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
+import { personAccess, requireApiAccess } from "@/lib/api-access"
+import { episodeHiddenFromRequest, requestIsSignedIn } from "@/lib/chronicle-audience"
+import { forReader } from "@/lib/host-text"
 import { readThreads } from "@/app/chronicle/lib/threads"
 import { threadDoor, ThreadDoorError, type ThreadAct } from "@/app/chronicle/lib/threads-door"
 import type { ThreadDomain, ThreadState } from "@/app/chronicle/lib/threads-text"
@@ -30,7 +31,10 @@ export async function GET(request: Request, context: RefRouteContext) {
     if (await episodeHiddenFromRequest(request, episode.name)) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404)
     }
-    const record = readThreads(episode.name)
+    // A visitor reads the threads without the host's paths. A person signed in, an accepted token and a
+    // caller on the host read them whole, as the episode's proof (jgwill/Miadi#1361).
+    const whole = (await requestIsSignedIn(request)) || (await requireApiAccess(request)) === null
+    const record = forReader(readThreads(episode.name), whole)
     return noStore({ episode: { path: episode.name, number: episode.number, address: episode.address }, keeper: record?.keeper ?? null, threads: record?.threads ?? [] })
   } catch (error) {
     return noStore({ error: "not_found", message: (error as Error).message }, 404)

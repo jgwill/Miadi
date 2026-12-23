@@ -8,6 +8,7 @@ import path from "node:path"
 import { JSON_SCHEMA, load } from "js-yaml"
 import { listEpisodes, resolveEpisodeDir } from "@miadi/episode-vessel"
 import type { BeltData } from "@miadi/wampum-ui"
+import { withoutHostPaths } from "@/lib/host-text"
 import { chronicleRoot } from "./getManifest"
 import { crossingBeltsOf } from "./belts"
 import { refHref } from "./takes"
@@ -221,7 +222,7 @@ export function roomThreads(folder: string): RoomThreads | null {
   if (!record || record.threads.length === 0) return null
   const threads = record.threads.map((t) => ({
     code: t.code,
-    name: t.name,
+    name: withoutHostPaths(t.name),
     state: t.state,
     beats: t.beats.length,
     lastAt: t.beats.map((b) => b.at).filter((a): a is string => !!a).sort().at(-1) ?? null,

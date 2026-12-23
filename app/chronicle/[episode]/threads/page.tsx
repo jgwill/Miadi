@@ -3,7 +3,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { accessDoor } from "@/components/community/access-door"
-import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
+import { episodeHiddenFromReader, readerIsSignedIn } from "@/lib/chronicle-audience"
+import { forReader } from "@/lib/host-text"
 import { pageTitle } from "@/lib/page-title"
 import { readThreads } from "../../lib/threads"
 import { FONT_MONO, FONT_SANS, PALETTE } from "../../lib/theme"
@@ -22,7 +23,7 @@ export default async function PlotThreadsPage({ params }: Params) {
     const gate = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
     if (gate) return gate
   }
-  const record = readThreads(folder)
+  const record = forReader(readThreads(folder), await readerIsSignedIn())
   if (!record) notFound()
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh", padding: "24px 16px 64px" }}>
