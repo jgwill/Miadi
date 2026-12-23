@@ -501,7 +501,7 @@ export function EpisodeRoomView({
 
           {/* films the episode holds under media:, played through the media door (jgwill/Miadi#1218) */}
           {room.videos && room.videos.length > 0 && (
-            <Card title="Film">
+            <Card title="Film" id="film">
               {room.videos.map((v) => (
                 <figure key={v.id} style={{ margin: "0 0 12px" }}>
                   <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />
