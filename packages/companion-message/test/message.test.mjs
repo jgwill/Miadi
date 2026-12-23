@@ -114,6 +114,7 @@ test("what went with a recording is said in words", () => {
 test("the control's module loads on a server, where it defines nothing", async () => {
   const module = await import("../dist/extras.js")
   assert.equal(typeof module.defineCompanionExtras, "function")
+  assert.equal(typeof (await import("../dist/menu.js")).defineCompanionMenu, "function")
 })
 
 // 0.2.0: which room, which companion, which session, and what the recording is for (W5).

@@ -5,6 +5,7 @@ A message a person sends to a companion: their recorded voice, the words they ty
 - `@miadi/companion-message`: the event, its reader and its limits. Browser-safe.
 - `@miadi/companion-message/node`: a store that holds the typed words and the pictures until the recording is sent, and a request handler for it.
 - `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box and a picture picker. A custom element, for a plain page or a React one.
+- `@miadi/companion-message/menu`: `<companion-menu>`, one line at the top of a companion's page, with a button that opens the rest over the page. A custom element too.
 
 No dependencies. Node 20 or later.
 
@@ -100,3 +101,28 @@ extras.forget(id)                 // the host stored the recording
 What the person adds is kept in their browser (IndexedDB) and sent to the host as they add it, so a reload, a lost network or a closed page loses nothing. `extras.restored` settles once an earlier visit's message is back. The element fires `extras-change` with `{ message, empty, said }`.
 
 With a bundler, `import "@miadi/companion-message/extras"` defines the element. On a server the import does nothing.
+
+## The menu
+
+```html
+<script type="module" src="/lib/companion-message/menu.js"></script>
+<companion-menu label="Episode and conversations" signal="on">
+  <h1 slot="title">Episode 587</h1>
+  <span slot="state">Mia is listening</span>
+  <span slot="note">Where a conversation is kept</span>
+  <!-- anything: pickers, links, settings. It stays your markup, with your style. -->
+</companion-menu>
+```
+
+The menu opens over the page, so nothing under it moves, and it scrolls by itself when it is taller than the screen.
+
+| attribute | what it does |
+|---|---|
+| `open` | The menu is open. Set it or take it off to open or close it. |
+| `pinned` | Nothing is chosen yet: what the menu holds stands in the page, and there is no button. |
+| `signal` | `on`, `busy` or `off`: the colour of the mark beside the state. Without it there is no mark. |
+| `label` | The name of the button and of the menu, for a screen reader. |
+
+It closes on Escape, on a tap beside it and when a link in it is followed. It fires `menu-change` with `{ open }`. Close it yourself when the person has chosen: `menu.removeAttribute("open")`.
+
+Colours: `--companion-menu-background`, `--companion-menu-line`, `--companion-menu-shade`, `--companion-menu-on`, `--companion-menu-busy`, `--companion-menu-off`. Parts: `bar`, `button`, `panel`, `shade`.

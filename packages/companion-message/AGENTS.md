@@ -7,6 +7,7 @@
 - First consumer: `claude/mia-episode-companion/phone-capture` in jgwill/miadi-orchestration-kit. Its page loads `dist/extras.js` as it is, with no bundler.
 - Next consumer named by Guillaume: the Orpheus companion in jgwill/eury (`apps/studio`, branch `orpheus/one-app-261214`), whose picture upload is the app's own today (`apps/studio/components/Images.tsx`).
 - 0.2.0 (room, companion, session, purpose, transcript) is W5 of `rispecs/orpheus-episode-companion/05-where-the-companion-runs.spec.md` in jgwill/miadi-orchestration-kit, asked in take 261216065021 of Episode 587. Its test fixture `test/fixtures/261216063338.message.json` is the real 0.1.0 message of take 261216063338 with the typed words and the person's address replaced.
+- 0.3.0 (`<companion-menu>`) is jgwill/miadi-orchestration-kit#282, asked in take 261223095248 of Episode 587: one line on top of the phone page, with a menu Orpheus and later companions can use. The page test is `phone-capture/test/menu.test.mjs` in the kit.
 - The envelope follows `MiadiEventEnvelope`, as the tide draft events of `packages/tide-contract` do.
 
 ## Why a custom element
