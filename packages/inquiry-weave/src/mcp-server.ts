@@ -26,6 +26,10 @@
  *                            file-first and reports pending.
  *   MIADI_API_TOKEN_WRITER   optional — presented to the app when the episode
  *                            tools forward over HTTP (see below).
+ *   MIADI_ACCOUNT_TOKEN      optional — the account's own token, for the three tools
+ *                            that act on a person, a circle and a screenwalk
+ *                            (factory-acts.ts). MIADI_PERSON_TOKEN is read when
+ *                            it is absent. The writer token is not used there.
  *   MIADI_EPISODE_DOOR       optional — `http` sends the episode tools through
  *                            the app's door even when MIADI_CHRONICLE_ROOT is on
  *                            this host, so every write takes the app's one path;
@@ -85,6 +89,7 @@ import {
   type LineageEdgeRequest,
 } from "./mint.js";
 import { episodeAudience } from "./audience.js";
+import { CIRCLE_ACTS, SCREENWALK_ACTS, SCREENWALK_READS, circleAct, factoryCaller, personAct, screenwalkAct } from "./factory-acts.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
 const ISSUES_BASE = (
@@ -623,6 +628,87 @@ const TOOLS = [
       required: ["episode"],
     },
   },
+  {
+    name: "chronicle_person",
+    description:
+      "Who a person or an agent of the factory is. Without find: who this account's token answers for (the name your changes are recorded under), its permissions and its circles. With find: the people whose name or email holds those words, or one by id, with their circles when you may read them.",
+    inputSchema: {
+      type: "object",
+      properties: { find: { type: "string", description: "A name, part of one, an email, or a person's id (node:human:…, node:agent:…, miadi-person://…)." } },
+    },
+  },
+  {
+    name: "chronicle_circle",
+    description:
+      "A circle, its members and its ceremonies (talking circles). Without act it reads: with ceremony, that ceremony whole (turns, diary, who takes part); with circle, its members and ceremonies; with neither, the circles, narrowed by find or episode. With act: open_circle (name, intention, episode), open_ceremony (circle, intention, episode), seat or unseat (circle, person), speak (ceremony, said), diary (ceremony, content), close (ceremony, learnings). An act takes two calls: the first writes nothing and answers with what will change, under whose name, and a confirm code. An agent with its own token speaks and writes its diary in one call.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        circle: { type: "string", description: "The circle's id (circle:…) or miadi-circle:// address." },
+        ceremony: { type: "string", description: "The ceremony's UUID or miadi-ceremony:// address." },
+        find: { type: "string", description: "Words of a circle's name, intention, episode or facilitator." },
+        episode: { type: "string", description: "Episode number or folder name: filters the list, or binds what is opened." },
+        act: { type: "string", enum: [...CIRCLE_ACTS], description: "Absent: only read." },
+        person: { type: "string", description: "seat, unseat: a name or an id." },
+        role: { type: "string", enum: ["member", "facilitator"], description: "seat: member unless said." },
+        said: { type: "string", description: "speak: the words." },
+        title: { type: "string", description: "speak: the turn's title." },
+        content: { type: "string", description: "diary: the entry." },
+        phase: { type: "string", enum: ["miigwechiwendam", "nindokendaan", "ningwaab", "nindoodam", "migwech"] },
+        entryType: { type: "string", enum: ["intention", "observation", "hypothesis", "data", "synthesis", "action", "reflection", "learning"] },
+        learnings: { type: "array", items: { type: "string" }, description: "speak, close: what was learned." },
+        name: { type: "string", description: "open_circle: its name." },
+        intention: { type: "string", description: "open_circle, open_ceremony: what it is for, in the person's words." },
+        type: { type: "string", description: "open_ceremony: talking_circle unless said." },
+        direction: { type: "string", enum: ["east", "south", "west", "north"] },
+        circle_type: { type: "string", enum: ["ongoing", "seasonal", "one_time"] },
+        capacity: { type: "number" },
+        is_public: { type: "boolean" },
+        subject_id: { type: "string", description: "open_ceremony: the wheel record it is held about, as in review:<uuid>." },
+        work_kind: { type: "string" },
+        confirm: { type: "string", description: "The code the first call gave." },
+      },
+    },
+  },
+  {
+    name: "chronicle_screenwalk",
+    description:
+      "A registered screenwalk, its follow-ups and its review. Without act it reads: with screenwalk, its summary, or what read names (brief, record, followups, review, review_page); with followup too, that follow-up and its history; with no screenwalk, the list, narrowed by name, status or coverage. With act and followup it moves a follow-up (claim, start, evidence, contribute, verify, done, …). add bears a new follow-up, take_up asks the model which ones an agent can take, publish_review writes the walk's review page and takes two calls: the first writes nothing and gives a confirm code. When the account's token answers for a human, agent says who you are.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        screenwalk: { type: "string", description: "The walk's id, as in 2612021410, or its miadi-screenwalk:// address." },
+        read: { type: "string", enum: [...SCREENWALK_READS] },
+        followup: { type: "string", description: "A follow-up's id." },
+        act: { type: "string", enum: [...SCREENWALK_ACTS], description: "Absent: only read." },
+        agent: {
+          type: "object",
+          properties: { name: { type: "string" }, session: { type: "string" }, seat: { type: "string" } },
+          required: ["name"],
+          description: "Who does the act, when the account's token answers for a human.",
+        },
+        capacity: { description: "In what capacity you act: words, or { capacity, mandate_source, on_behalf_of }." },
+        text: { type: "string", description: "note, add: the words." },
+        note: { type: "string" },
+        reason: { type: "string", description: "release, unblock, decline, reopen." },
+        evidence: { type: "array", items: { type: "object" }, description: "evidence, contribute, done: [{ kind, ref, note?, read_back? }]." },
+        method: { type: "string", enum: ["registry-read-back", "watch-page", "listening", "file-check"], description: "verify." },
+        same_as_contributor: { type: "boolean", description: "verify: you also contributed it." },
+        route: { type: "object", description: "route: { kind, ref, note? }." },
+        discoveries: { type: "array", items: { type: "string" }, description: "block: the discoveries that block it." },
+        discovery: { type: "string", description: "unblock." },
+        link: { type: "string", description: "supersede: what replaces it." },
+        source: { type: "object", description: "add: what the follow-up cites. { kind: segment, purpose, segment }, { kind: question, question: <position> }, { kind: validation | discovery, ref } or { kind: addition, said_by, where }." },
+        kind: { type: "string", enum: ["research-question", "starter-prompt", "session-to-trigger", "note", "action"], description: "add." },
+        followups: { type: "array", items: { type: "string" }, description: "take_up: which ones. Absent: every one it has not read." },
+        expected_seq: { type: "number", description: "The last_seq you read. The act is refused when the log moved since." },
+        name: { type: "string", description: "The list: a name held in the walk." },
+        status: { type: "string", description: "The list: a registration's status." },
+        coverage: { type: "string", enum: ["thin", "partial", "complete"] },
+        confirm: { type: "string", description: "The code the first call gave." },
+      },
+    },
+  },
 ];
 
 async function callTool(name: string, args: Json): Promise<unknown> {
@@ -956,6 +1042,12 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/register`, input);
       return redeemEpisodeRegistration(door.context, ref, input);
     }
+    case "chronicle_person":
+      return personAct(factoryCaller(process.env, API_BASE), args);
+    case "chronicle_circle":
+      return circleAct(factoryCaller(process.env, API_BASE), args);
+    case "chronicle_screenwalk":
+      return screenwalkAct(factoryCaller(process.env, API_BASE), args);
     default:
       throw new Error(`unknown tool "${name}"`);
   }
