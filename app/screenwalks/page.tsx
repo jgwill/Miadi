@@ -228,7 +228,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                     {r.take_up && (
                       <span className="miadi-facts" title="What the take-up model answered on the follow-ups that wait for someone" style={FACTS}>
                         <span>follow-ups</span>
-                        <TakeUpCounts counts={r.take_up} />
+                        <TakeUpCounts counts={r.take_up} quiet />
                       </span>
                     )}
                     <span className="miadi-facts" style={FACTS}>

@@ -48,7 +48,7 @@ const ISSUES_FRESH_MS = 60 * 60_000
 interface State {
   /** `<walk>/<id>` of what is being read now. */
   reading: Set<string>
-  /** Why the last run of a walk left something unread. */
+  /** Why the last run left a follow-up unread, by `<walk>/<id>`. */
   owed: Map<string, string>
   issues: { at: number; list: Promise<TakeUpIssue[]> } | null
   /** The last run's time: a run's id is made from its time to the millisecond, and four runs start together. */
@@ -78,14 +78,15 @@ export function takeUpCovers(record: Pick<ScreenwalkRegistration, "registered">)
   return bornAtRegistration(record as unknown as CitableRegistration)
 }
 
-/** Whether the model is reading a follow-up now. */
-export function takeUpReading(walk: string, id: string): boolean {
-  return state.reading.has(`${walk}/${id}`)
-}
-
-/** Why some of a walk's follow-ups have no answer, as far as this server knows: a restart forgets it. */
-export function takeUpOwed(walk: string): string | null {
-  return takeUpUnavailable() ?? state.owed.get(walk) ?? null
+/**
+ * What is being read now, and why the last run left some unread, as far as this server knows: a restart forgets it. Taken
+ * once for a whole page, in the same turn as the log: a row that asked later could miss the answer and its end.
+ */
+export function takeUpNow(walk: string, ids: string[]): { reading: Set<string>; failed: Map<string, string> } {
+  return {
+    reading: new Set(ids.filter((id) => state.reading.has(`${walk}/${id}`))),
+    failed: new Map(ids.flatMap((id) => { const why = state.owed.get(`${walk}/${id}`); return why ? [[id, why] as [string, string]] : [] })),
+  }
 }
 
 /** What the model answered on a walk's follow-ups that wait for someone; null for a walk it does not read. */
@@ -244,10 +245,11 @@ export async function readTakeUp({ file, record }: Subject, ids: string[], ctx: 
   } finally {
     for (const id of ids) state.reading.delete(`${walk}/${id}`)
   }
+  for (const { id } of run.read) state.owed.delete(`${walk}/${id}`)
   if (run.unread.length) {
-    state.owed.set(walk, run.unread[0].why)
+    for (const { id, why } of run.unread) state.owed.set(`${walk}/${id}`, why)
     console.error("take-up model: not every follow-up was read", { screenwalk: walk, unread: run.unread })
-  } else state.owed.delete(walk)
+  }
   if (run.read.length) run.landing = await landPortal([log], `screenwalk ${walk}: the take-up model read ${run.read.map((r) => r.id).join(", ")}`, 1323)
   return run
 }

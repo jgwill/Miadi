@@ -407,10 +407,10 @@ export type TakeUpOutcome = (typeof TAKE_UP_OUTCOMES)[number]
 
 /** Each answer in plain words, as a row says it, and as a count says it. */
 export const TAKE_UP_WORDS: Record<TakeUpOutcome, { row: string; count: string }> = {
-  agent_now: { row: "An agent can take this", count: "an agent can take" },
-  person_first: { row: "A person comes first", count: "a person first" },
-  done_already: { row: "May be finished: its proof is looked for first", count: "may be finished" },
-  carried_elsewhere: { row: "Another record may carry this", count: "may be carried elsewhere" },
+  agent_now: { row: "An agent can take this", count: "for an agent" },
+  person_first: { row: "A person comes first", count: "for a person" },
+  done_already: { row: "May be finished: its proof is looked for first", count: "maybe finished" },
+  carried_elsewhere: { row: "Another record may carry this", count: "maybe elsewhere" },
   not_a_task: { row: "Not a task", count: "not a task" },
 }
 

@@ -8,13 +8,14 @@
 // `TakeUpWatch` reads the page again while answers are on their way.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
-import { Bot, Check, ChevronDown, ChevronUp, EyeOff, FileSymlink, Info, LoaderCircle, PenLine, ScanText, SearchCheck, SquareSlash, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react"
+import { Bot, FileSymlink, Hourglass, Info, LoaderCircle, PenLine, ScanText, SearchCheck, SquareSlash, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { TAKE_UP_OUTCOMES, TAKE_UP_WORDS, type TakeUp, type TakeUpOutcome } from "@/packages/episodic-memory-schema/src/screenwalk-portal"
 
 const ICON = { flex: "0 0 auto" } as const
 const SOUTH_INK = "var(--mw-south-ink, #ff7b72)"
 const LINE = { alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, lineHeight: 1.45, margin: 0, minWidth: 0 } as const
+const NOWRAP = { whiteSpace: "nowrap" } as const
 const TEXT = { minWidth: 0, overflowWrap: "anywhere" } as const
 const FIELD = { backgroundColor: "transparent", border: `1px solid ${PALETTE.muted2}`, borderRadius: 8, boxSizing: "border-box", color: PALETTE.text, fontFamily: "inherit", fontSize: 14, fontWeight: 400, letterSpacing: "normal", padding: "8px 10px", textTransform: "none", width: "100%" } as const
 const LABEL = { color: PALETTE.faint, display: "grid", fontSize: 12, fontWeight: 700, gap: 4, letterSpacing: "0.04em", textTransform: "uppercase" } as const
@@ -22,24 +23,25 @@ const LABEL = { color: PALETTE.faint, display: "grid", fontSize: 12, fontWeight:
 const GLYPH: Record<TakeUpOutcome, LucideIcon> = { agent_now: Bot, person_first: UserRound, done_already: SearchCheck, carried_elsewhere: FileSymlink, not_a_task: SquareSlash }
 
 export function TakeUpGlyph({ outcome, size = 15 }: { outcome: TakeUpOutcome | null; size?: number }) {
-  const Icon = outcome ? GLYPH[outcome] : EyeOff
+  const Icon = outcome ? GLYPH[outcome] : Hourglass
   return <Icon aria-hidden size={size} strokeWidth={1.9} color={outcome && outcome !== "not_a_task" ? PALETTE.textDim : PALETTE.faint} style={ICON} />
 }
 
-/** How many of each answer, and how many have none. */
-export function TakeUpCounts({ counts }: { counts: { read: { outcome: TakeUpOutcome; n: number }[]; unread: number } }) {
+/** How many of each answer, and how many have none. `quiet` on a row where another fact is read first. */
+export function TakeUpCounts({ counts, quiet = false }: { counts: { read: { outcome: TakeUpOutcome; n: number }[]; unread: number }; quiet?: boolean }) {
+  const number = { color: quiet ? PALETTE.textDim : PALETTE.text }
   return (
     <>
       {counts.read.map(({ outcome, n }) => (
         <span key={outcome} title={TAKE_UP_WORDS[outcome].row} style={{ alignItems: "center", display: "inline-flex", gap: 4 }}>
           <TakeUpGlyph outcome={outcome} size={14} />
-          <span style={{ color: PALETTE.text }}>{n}</span> {TAKE_UP_WORDS[outcome].count}
+          {TAKE_UP_WORDS[outcome].count} <span style={number}>{n}</span>
         </span>
       ))}
       {counts.unread > 0 && (
         <span title="The take-up model has not read these" style={{ alignItems: "center", display: "inline-flex", gap: 4 }}>
           <TakeUpGlyph outcome={null} size={14} />
-          <span style={{ color: PALETTE.text }}>{counts.unread}</span> not read yet
+          not read yet <span style={number}>{counts.unread}</span>
         </span>
       )}
     </>
@@ -48,7 +50,7 @@ export function TakeUpCounts({ counts }: { counts: { read: { outcome: TakeUpOutc
 
 const when = (at: string) => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`
 
-export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { walk: string; id: string; takeUp: TakeUp; reading: boolean; ruler: string | null; capacity: { capacity: string; mandate_source: string } }) {
+export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity }: { walk: string; id: string; takeUp: TakeUp; reading: boolean; failed: boolean; ruler: string | null; capacity: { capacity: string; mandate_source: string } }) {
   const router = useRouter()
   const standing = takeUp.standing?.outcome ?? null
   const latest = takeUp.readings.at(-1)
@@ -60,7 +62,18 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
   const [refreshing, startRefresh] = useTransition()
   const busy = sending || refreshing
   const [error, setError] = useState<string | null>(null)
+  const [recorded, setRecorded] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
+
+  // The form stays, busy, until the row says the correction: no row shows the old answer over a form already gone.
+  useEffect(() => {
+    if (!recorded || refreshing) return
+    setRecorded(false)
+    setOpen(false)
+    setOutcome("")
+    setWords("")
+    toggle.current?.focus()
+  }, [recorded, refreshing])
 
   async function rule() {
     setSending(true)
@@ -74,23 +87,21 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
     const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string }
     setSending(false)
     if (!res?.ok) return setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The registry did not answer. Try again."))
-    setOpen(false)
-    setOutcome("")
-    setWords("")
+    setRecorded(true)
     startRefresh(() => router.refresh())
-    toggle.current?.focus()
   }
 
   if (!latest) {
     return (
-      <p style={LINE}>
-        {reading ? <LoaderCircle aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} className="motion-safe:animate-spin" /> : <EyeOff aria-hidden size={15} strokeWidth={1.9} color={PALETTE.faint} style={{ ...ICON, marginTop: 2 }} />}
-        <span style={TEXT}>{reading ? "The take-up model is reading it now." : "Not read yet by the take-up model."}</span>
+      <p style={{ ...LINE, alignItems: "center", minHeight: 34 }}>
+        {reading ? <LoaderCircle aria-hidden size={15} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : failed ? <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK }} /> : <TakeUpGlyph outcome={null} />}
+        <span style={TEXT}>{reading ? "The take-up model is reading it now" : failed ? "Not read: the take-up model gave no answer" : "Not read yet by the take-up model"}</span>
       </p>
     )
   }
   const ready = outcome !== "" && words.trim() !== "" && !busy
   const does = ruler ? "What the model answered, and correcting it" : "What the model answered"
+  const Opens = ruler ? PenLine : Info
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
@@ -98,7 +109,6 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
           <span style={{ display: "inline-flex", marginTop: 2 }}><TakeUpGlyph outcome={standing} /></span>
           <span style={TEXT}>
             <span style={{ color: PALETTE.text }}>{standing ? TAKE_UP_WORDS[standing].row : ""}</span>
-            {ruling && <>, by {ruling.by.name}&apos;s correction: “{ruling.words}”</>}
           </span>
         </p>
         <button
@@ -111,9 +121,17 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
           onClick={() => setOpen(!open)}
           style={{ alignItems: "center", borderRadius: 8, color: PALETTE.accent, display: "inline-flex", flex: "0 0 auto", height: 34, justifyContent: "center", outlineColor: PALETTE.accent, width: 34 }}
         >
-          {open ? <ChevronUp aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <ChevronDown aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+          {open ? <X aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <Opens aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
         </button>
       </div>
+      {ruling && !open && (
+        <p title={ruling.words} style={{ ...LINE, marginBottom: 4 }}>
+          <PenLine aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+          <span style={{ ...TEXT, display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>
+            Corrected by {ruling.by.name}: “{ruling.words}”
+          </span>
+        </p>
+      )}
       {open && (
         <div style={{ border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, gridTemplateColumns: "minmax(0, 1fr)", marginTop: 4, padding: "10px 12px" }}>
           <ul style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 }}>
@@ -121,9 +139,9 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
               <li key={r.decision_id} style={LINE}>
                 <span style={{ display: "inline-flex", marginTop: 2 }}><TakeUpGlyph outcome={r.outcome} /></span>
                 <span style={TEXT}>
-                  The model answered “{TAKE_UP_WORDS[r.outcome].row}”{r.rule ? <>, by its rule {r.rule}: {!r.because || r.because === "otherwise" ? "none of the rules before it held" : r.because}</> : null}.{" "}
+                  The model answered “{TAKE_UP_WORDS[r.outcome].row}”{r.rule ? <>, by its rule {r.rule}: {!r.because || r.because === "otherwise" ? "it was not clear enough that an agent can take it" : r.because}</> : null}.{" "}
                   <span title={`${r.decision_id}, document sha256 ${r.model.sha256}`} style={{ color: PALETTE.faint, fontFamily: FONT_MONO, fontSize: 12 }}>
-                    {r.model.name} {r.model.version}, {when(r.at)}
+                    <span style={NOWRAP}>{r.model.name} {r.model.version}</span>, <span style={NOWRAP}>{when(r.at)}</span>
                   </span>
                 </span>
               </li>
@@ -132,7 +150,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
               <li key={`${r.at}-${r.decision_id}`} style={LINE}>
                 <PenLine aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
                 <span style={TEXT}>
-                  {r.by.name} corrected it to “{TAKE_UP_WORDS[r.outcome].row}”: “{r.words}” <span style={{ color: PALETTE.faint, fontFamily: FONT_MONO, fontSize: 12 }}>{when(r.at)}</span>
+                  {r.by.name} corrected it to “{TAKE_UP_WORDS[r.outcome].row}”: “{r.words}” <span style={{ ...NOWRAP, color: PALETTE.faint, fontFamily: FONT_MONO, fontSize: 12 }}>{when(r.at)}</span>
                 </span>
               </li>
             ))}
@@ -143,7 +161,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
                 What it should have answered
                 <select value={outcome} onChange={(e) => setOutcome(e.target.value as TakeUpOutcome | "")} style={{ ...FIELD, minHeight: 40 }}>
                   <option value="" style={{ background: PALETTE.panel }}>Choose</option>
-                  {TAKE_UP_OUTCOMES.map((o) => (
+                  {TAKE_UP_OUTCOMES.filter((o) => o !== standing).map((o) => (
                     <option key={o} value={o} style={{ background: PALETTE.panel }}>{TAKE_UP_WORDS[o].row}</option>
                   ))}
                 </select>
@@ -169,20 +187,10 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
                   disabled={!ready}
                   aria-busy={busy}
                   onClick={rule}
-                  style={{ alignItems: "center", background: ready ? PALETTE.accent : "transparent", border: `1px solid ${ready ? PALETTE.accent : PALETTE.muted2}`, borderRadius: 8, color: ready ? "#151515" : PALETTE.faint, cursor: ready ? "pointer" : "default", display: "inline-flex", fontSize: 14, fontWeight: 650, gap: 6, minHeight: 40, outlineColor: PALETTE.accent, padding: "6px 12px" }}
+                  style={{ alignItems: "center", background: ready ? PALETTE.accent : "transparent", border: `1px solid ${ready ? PALETTE.accent : PALETTE.muted2}`, borderRadius: 8, color: ready ? "#151515" : PALETTE.textDim, cursor: ready ? "pointer" : "default", display: "inline-flex", fontSize: 14, fontWeight: 650, gap: 6, minHeight: 40, outlineColor: PALETTE.accent, padding: "6px 12px" }}
                 >
-                  {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <Check aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-                  Correct
-                </button>
-                <button
-                  type="button"
-                  className="miadi-press"
-                  aria-label="Close without correcting"
-                  title="Close without correcting"
-                  onClick={() => { setOpen(false); toggle.current?.focus() }}
-                  style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: PALETTE.textDim, display: "inline-flex", height: 40, justifyContent: "center", outlineColor: PALETTE.accent, width: 40 }}
-                >
-                  <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+                  {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <PenLine aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+                  Correct it
                 </button>
               </span>
             </>
@@ -193,26 +201,50 @@ export function TakeUpLine({ walk, id, takeUp, reading, ruler, capacity }: { wal
   )
 }
 
-/** Ask the model about the follow-ups it has not read. Its answers come back with the page. */
-export function AskTakeUp({ walk, unread }: { walk: string; unread: string[] }) {
+/**
+ * Ask the model about the follow-ups it has not read. The rows say that it reads them, and its answers come back with the
+ * page. It stays when none is left, to say so where the button was.
+ */
+export function AskTakeUp({ walk, unread, reading }: { walk: string; unread: string[]; reading: boolean }) {
   const router = useRouter()
   const [asking, setAsking] = useState(false)
   const [refreshing, startRefresh] = useTransition()
-  const busy = asking || refreshing
   const [error, setError] = useState<string | null>(null)
+  const [answered, setAnswered] = useState(0)
+  const said = useRef<HTMLParagraphElement>(null)
+  const done = answered > 0 && !refreshing && unread.length === 0
+
+  // The button leaves the page with the last one read: the focus goes to what was said in its place.
+  useEffect(() => {
+    if (done) said.current?.focus()
+  }, [done])
 
   async function ask() {
     setAsking(true)
     setError(null)
-    const res = await fetch(`/api/screenwalks/registrations/${encodeURIComponent(walk)}/followups`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ take_up: "unread" }) }).catch(() => null)
-    const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string; unread?: { id: string; why: string }[] }
+    setAnswered(0)
+    const asked = fetch(`/api/screenwalks/registrations/${encodeURIComponent(walk)}/followups`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ take_up: "unread" }) }).catch(() => null)
+    // The server knows by now which ones it reads: the rows say it too.
+    const rows = setTimeout(() => router.refresh(), 600)
+    const res = await asked
+    clearTimeout(rows)
+    const answer = ((await res?.json().catch(() => null)) ?? {}) as { message?: string; read?: unknown[]; unread?: { id: string; why: string }[] }
     setAsking(false)
-    const left = answer.unread ?? []
-    if (left.length) setError(`${left.map((u) => u.id).join(", ")} ${left.length === 1 ? "was" : "were"} not read: ${left[0].why}.`)
-    else if (!res?.ok) setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The server did not answer. Try again."))
+    if (!res?.ok && !answer.unread?.length) setError(answer.message ?? (res ? `Refused (HTTP ${res.status}).` : "The server did not answer. Try again."))
+    setAnswered(answer.read?.length ?? 0)
     startRefresh(() => router.refresh())
   }
 
+  if (done) {
+    return (
+      <p ref={said} tabIndex={-1} role="status" style={{ ...LINE, margin: "0 0 10px", outline: "none" }}>
+        <ScanText aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+        <span style={TEXT}>The take-up model read {answered === 1 ? "it" : `the ${answered}`}. Its answers are on the rows.</span>
+      </p>
+    )
+  }
+  if (!unread.length) return null
+  const busy = asking || refreshing || reading
   return (
     <div style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", margin: "0 0 10px" }}>
       <button
@@ -225,7 +257,7 @@ export function AskTakeUp({ walk, unread }: { walk: string; unread: string[] }) 
         style={{ alignItems: "center", border: `1px solid ${busy ? PALETTE.muted2 : PALETTE.borderMid}`, borderRadius: 8, color: busy ? PALETTE.textDim : PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, outlineColor: PALETTE.accent, padding: "4px 10px" }}
       >
         {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <ScanText aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-        {busy ? "Asking the take-up model" : `Ask the take-up model about ${unread.length === 1 ? unread[0] : `the ${unread.length} not read yet`}`}
+        {busy ? "The take-up model is reading" : `Ask the take-up model about ${unread.length === 1 ? unread[0] : `the ${unread.length} not read`}`}
       </button>
       {error && (
         <p role="alert" style={{ ...LINE, color: PALETTE.text }}>
