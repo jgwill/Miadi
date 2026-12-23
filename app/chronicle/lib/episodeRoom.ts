@@ -90,6 +90,16 @@ export interface RoomDocView {
   label: string
 }
 
+/** A film an episode holds under `media:`, played through the media door (jgwill/Miadi#1218). */
+export interface MediaVideoView {
+  /** Its address, `miadi-media:<digest>`. */
+  id: string
+  label: string
+  mime: string
+  /** `/media/o/<digest>` on the app's own host. */
+  src: string
+}
+
 export interface EpisodeRoom {
   name: string
   title?: string
@@ -108,6 +118,8 @@ export interface EpisodeRoom {
   segments: RoomSegmentView[]
   docs: RoomDocView[]
   audioTracks: AudioTrackView[]
+  /** Films the episode holds under `media:`, played through the media door. */
+  videos?: MediaVideoView[]
   /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`.
    *  Server-side only: it carries session names, so the page leaves it out of what it sends. */
   companionVoices: CompanionVoice[]
@@ -168,9 +180,22 @@ const MEDIA_ADDRESS = /^miadi-media:(?:\/\/)?([0-9a-f]{64})$/
  * Audio an episode's `episode.yaml` holds under `media:` ({address, title, mime, segment?}), kept by the factory's
  * media door (packages/media-door) and played through it at `/media/o/<digest>` on the app's own host, where the
  * door reads the visitor's sign-in cookie (jgwill/Miadi#1218). A visitor who is not signed in is refused there.
- * A `segment` naming a chapter's stem puts the track in that chapter. Video is not played here yet.
+ * A `segment` naming a chapter's stem puts the track in that chapter. Films (`video/*`) are read by mediaVideos.
  */
 export function mediaTracks(raw: string | undefined): AudioTrackView[] {
+  return heldMedia(raw)
+    .filter((e) => e.mime.startsWith("audio/"))
+    .map((e) => ({ id: e.id, file: "", label: e.label, sub: e.segment, primary: false, corpus: "media" as const, src: e.src }))
+}
+
+/** The films (`video/*`) an episode holds under `media:`, in the order written. */
+export function mediaVideos(raw: string | undefined): MediaVideoView[] {
+  return heldMedia(raw)
+    .filter((e) => e.mime.startsWith("video/"))
+    .map(({ id, label, mime, src }) => ({ id, label, mime, src }))
+}
+
+function heldMedia(raw: string | undefined): { id: string; label: string; mime: string; segment: string; src: string }[] {
   if (!raw?.includes("media:")) return []
   let entries: unknown
   try {
@@ -179,19 +204,16 @@ export function mediaTracks(raw: string | undefined): AudioTrackView[] {
     return []
   }
   if (!Array.isArray(entries)) return []
-  return entries.flatMap((entry): AudioTrackView[] => {
+  return entries.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return []
     const { address, title, mime, segment } = entry as Record<string, unknown>
     const m = typeof address === "string" ? MEDIA_ADDRESS.exec(address.trim()) : null
-    if (!m || typeof mime !== "string" || !mime.startsWith("audio/")) return []
-    const id = `miadi-media:${m[1]}`
+    if (!m || typeof mime !== "string") return []
     return [{
-      id,
-      file: "",
+      id: `miadi-media:${m[1]}`,
       label: typeof title === "string" && title.trim() ? title.trim() : `miadi-media:${m[1].slice(0, 12)}`,
-      sub: typeof segment === "string" ? segment : "",
-      primary: false,
-      corpus: "media",
+      mime,
+      segment: typeof segment === "string" ? segment : "",
       src: `/media/o/${m[1]}`,
     }]
   })
@@ -385,6 +407,7 @@ export async function getEpisodeRoom(
   electPrimary(room.audioTracks)
   // Media the factory keeps for this episode (`media:` in episode.yaml), before the segments read their tracks.
   room.audioTracks.push(...mediaTracks(rawYaml))
+  room.videos = mediaVideos(rawYaml)
 
   room.segments = await Promise.all(
     observed.segments.map(async (segment): Promise<RoomSegmentView> => {

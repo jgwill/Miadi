@@ -69,7 +69,7 @@ writeFileSync(
     .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
 )
 
-const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf, mediaTracks } = await import(
+const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf, mediaTracks, mediaVideos } = await import(
   pathToFileURL(emittedRoom).href
 )
 
@@ -337,6 +337,8 @@ await test("media the factory keeps for an episode plays through the media door,
   )
   const chapter = room.segments.find((s) => s.id === "chapter-03-strands")
   assert.ok(chapter?.audio.some((t) => t.id === media[0].id), "the track sits in the chapter it names")
+  assert.deepEqual(room.videos, [{ id: `miadi-media:${"b".repeat(64)}`, label: `miadi-media:${"b".repeat(12)}`, mime: "video/mp4", src: `/media/o/${"b".repeat(64)}` }], "a film is read for the Film card")
+  assert.deepEqual(mediaVideos("episode: 1\n"), [])
   assert.deepEqual(mediaTracks("episode: 1\nmedia: nope\n"), [])
   assert.deepEqual(mediaTracks(undefined), [])
 })

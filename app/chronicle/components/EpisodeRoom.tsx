@@ -499,6 +499,19 @@ export function EpisodeRoomView({
             />
           )}
 
+          {/* films the episode holds under media:, played through the media door (jgwill/Miadi#1218) */}
+          {room.videos && room.videos.length > 0 && (
+            <Card title="Film">
+              {room.videos.map((v) => (
+                <figure key={v.id} style={{ margin: "0 0 12px" }}>
+                  <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />
+                  <figcaption style={{ fontSize: 13, marginTop: 6 }}>{v.label}</figcaption>
+                  <div style={{ fontSize: 11, opacity: 0.6, fontFamily: "monospace", wordBreak: "break-all" }}>media · {v.id}</div>
+                </figure>
+              ))}
+            </Card>
+          )}
+
           {/* voice */}
           {room.audioTracks.length > 0 && (
             <Card title="Voice">
