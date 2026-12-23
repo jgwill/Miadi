@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyDrawings",
+    "name": "CeremonyDrawingsSystem",
+    "description": "The system of rispecs/ceremony-drawings. Its specification is SPEC.md beside it."
+  },
+  "members": [
+    {
+      "path": "ceremony-drawings.erdf.json",
+      "notes": "role: data. The place, the origin, the marks and the seat that answers each."
+    },
+    {
+      "path": "a-mark-in-the-ceremony.sqdf.json",
+      "notes": "role: a-mark-in-the-ceremony. A drawing is brought in, marked, developed and answered."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Guillaume",
+      "kind": "person",
+      "description": "Works on the drawing in the ceremony; decides whether it goes up to the episode"
+    },
+    {
+      "name": "Mia",
+      "kind": "agent",
+      "description": "A seat per conversation, and the episode's own"
+    }
+  ]
+}

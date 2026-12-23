@@ -25,6 +25,7 @@ import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { ReactionLegend, TurnAnswers, type TurnAnswer, type TurnReactionHeld } from "@/components/ceremony/turn-answers";
 import { HelpTip } from "@/components/ceremony/help-tip";
 import { RoomContext } from "@/components/ceremony/room-context";
+import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
 import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Users } from "lucide-react";
@@ -208,6 +209,7 @@ export default function CeremonyPage() {
       </section>
 
       {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} />}
+      {episode && <CeremonyDrawingsLink ceremonyId={ceremony.id} />}
 
       {episode && <div id="reviews" className="scroll-mt-12"><EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} /></div>}
 

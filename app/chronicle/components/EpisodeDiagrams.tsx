@@ -32,6 +32,10 @@
  * a tap on empty board while marking does nothing (a drag still frames an area), and the
  * composer does not raise the keyboard until its box is touched.
  *
+ * A ceremony's own drawings are drawn on the same board (`home`, rispecs/ceremony-drawings): their marks
+ * go to the ceremony's route, the companion that answers is that ceremony's, and the stage and the loom,
+ * which ask nobody who they are, are not told. The page around it hands in what changed.
+ *
  * Data in, intent out: the server reads the drawings (lib/drawings.ts) and the hub's and the
  * loom's addresses; the board holds no root and no token.
  */
@@ -48,7 +52,9 @@ import {
   StageCaption,
   StageOverlay,
   StateMachineCanvas,
+  DecisionCanvas,
   childStatesAt,
+  decisionPositions,
   drawableSequence,
   erdAutoLayout,
   fitToBoxes,
@@ -64,6 +70,7 @@ import {
 import { autoLayout, browserDictation, browserVoice, findMarkedReply, replyTour as companionTour, takeContext, useMarkedReplies, useStage, type StageShown } from "@miadi/stateloom-react"
 import {
   boxesOf,
+  decisionElementBoxes,
   erdElementBoxes,
   machineElementBoxes,
   marksWaitingOn,
@@ -72,6 +79,7 @@ import {
   unionBox,
   worldToScreen,
   type Box,
+  type DecisionModelDefinition,
   type ElementBox,
   type EntityRelationshipDefinition,
   type Mark,
@@ -81,7 +89,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
-import { CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
+import { Armchair, CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
@@ -127,6 +135,19 @@ export interface StateloomPlaces {
   stage: string
 }
 
+/** The ceremony these drawings belong to, when they are not the episode's (rispecs/ceremony-drawings/SPEC.md). */
+export interface DiagramsHome {
+  ceremony: string
+  /** The companion that answers here, and whether its seat listens. Null: none is open in the ceremony. */
+  companion: { name: string; state: CompanionPresence } | null
+  /** Where a companion is opened in this ceremony, and where the open one is. */
+  door: string
+  /** The ceremony is closed: its drawings take no new mark. */
+  closed?: boolean
+  /** A drawing to turn to, as when one was just brought in. */
+  turnTo?: { file: string; nonce: number }
+}
+
 export interface EpisodeDiagramsProps {
   episode: string
   drawings: EpisodeDrawing[]
@@ -147,6 +168,8 @@ export interface EpisodeDiagramsProps {
   ceremony?: string
   /** The companion card's opener for this episode, given to a reader who may write. */
   opener?: (onOpened: () => void) => ReactNode
+  /** The ceremony whose own drawings these are. Absent: the episode's. */
+  home?: DiagramsHome
 }
 
 /** The loom's dark surface in the Chronicle's palette: gold where the loom is blue. */
@@ -170,7 +193,7 @@ const THEME: Partial<CanvasTheme> = {
   panelHover: PALETTE.cardAlt,
 }
 
-const KIND_LABEL: Record<DrawingKind, string> = { machine: "state machine", erd: "data", sequence: "scenario" }
+const KIND_LABEL: Record<DrawingKind, string> = { machine: "state machine", erd: "data", sequence: "scenario", decision: "decision model" }
 
 const PRESENCE_STATES: readonly CompanionPresence[] = ["listening", "answering", "answered", "away"]
 const PRESENCE_POLL_MS = 20_000
@@ -190,6 +213,22 @@ function presenceLine(state: CompanionPresence, mayWrite: boolean): string {
       return "Mia has just answered: she listens again in a moment"
     default:
       return mayWrite ? "No seat listens in this episode: your mark waits until one does" : "No seat listens in this episode: a mark waits until one does"
+  }
+}
+
+/** The same, for the companion of a ceremony. */
+function seatLine({ companion, closed }: DiagramsHome): string {
+  if (closed) return "This ceremony is closed: its drawings stay as they are"
+  if (!companion) return "No companion is open in this ceremony: a mark waits until one is"
+  switch (companion.state) {
+    case "listening":
+      return `${companion.name} is listening in this ceremony, and answers here`
+    case "answering":
+      return `${companion.name} is answering`
+    case "answered":
+      return `${companion.name} has just answered, and listens again in a moment`
+    default:
+      return `${companion.name} is not listening now: a mark waits`
   }
 }
 
@@ -232,8 +271,8 @@ function forYouLabel(t: { answers: number; questions: number }): string {
   return [t.answers ? plural(t.answers, "answer") : "", t.questions ? plural(t.questions, "question") : ""].filter(Boolean).join(" · ")
 }
 
-function tallyTitle(t: { answers: number; questions: number; forMia: number }, total: number): string {
-  const parts = [forYouLabel(t) ? `${forYouLabel(t)} for you` : "", t.forMia ? `${t.forMia} waiting on Mia` : ""].filter(Boolean)
+function tallyTitle(t: { answers: number; questions: number; forMia: number }, total: number, partner: string): string {
+  const parts = [forYouLabel(t) ? `${forYouLabel(t)} for you` : "", t.forMia ? `${t.forMia} waiting on ${partner}` : ""].filter(Boolean)
   return `${plural(total, "mark")}${parts.length ? `: ${parts.join(", ")}` : ""}`
 }
 
@@ -408,11 +447,11 @@ function levelOf(root: StateDef | undefined, name: string): string[] | null {
   return walk(root, [])
 }
 
-/** A step's drawing is one of this episode's: same path, or the same file in this episode's folder. */
-function drawingOf(drawings: EpisodeDrawing[], episode: string, doc: string | undefined): EpisodeDrawing | null {
+/** A step's drawing is one of these: same path, or the same file in their folder (`<episode>/diagrams`, or a ceremony's). */
+function drawingOf(drawings: EpisodeDrawing[], folder: string, doc: string | undefined): EpisodeDrawing | null {
   if (!doc) return null
   return drawings.find((d) => {
-    const relative = `${episode}/diagrams/${d.file}`
+    const relative = `${folder}/${d.file}`
     return d.path === doc || doc === relative || doc.endsWith(`/${relative}`)
   }) ?? null
 }
@@ -426,22 +465,28 @@ interface Lit {
 }
 
 /** A reply's steps as a tour, each step heard in the voice the phone page rendered for it. */
-function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition {
+function replyTour(episode: string, reply: WalkDetail["reply"], partner: string, ceremony?: string): TourDefinition {
   const when = new Date(reply.at)
   return {
     settings: {
       namespace: "companion",
-      name: Number.isNaN(when.getTime()) ? "Mia's reply" : `Reply at ${when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-      author: "Mia",
+      name: Number.isNaN(when.getTime()) ? `${partner}'s reply` : `Reply at ${when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+      author: partner,
     },
     steps: reply.steps.map((s, i) => ({
       ...s,
-      audio: `/api/chronicle/companion/replies/${encodeURIComponent(reply.id)}/steps/${i}/audio?episode=${encodeURIComponent(episode)}`,
+      audio: withEpisode(`${COMPANION_BASE}replies/${encodeURIComponent(reply.id)}/steps/${i}/audio`, episode, ceremony),
     })),
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, ceremony, opener, full: fullAtLoad, missing }: EpisodeDiagramsProps) {
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, ceremony: rootCeremony, opener, full: fullAtLoad, missing, home }: EpisodeDiagramsProps) {
+  const ceremony = home?.ceremony ?? rootCeremony
+  // The ceremony a reply was said in: the episode's own replies are the episode's, its root ceremony included.
+  const saidIn = home?.ceremony
+  const partner = home ? (home.companion?.name ?? "a companion") : "Mia"
+  const folder = home ? `${episode}/ceremonies/${home.ceremony}/diagrams` : `${episode}/diagrams`
+  const readAs = home ? home.ceremony : episode
   const episodeNumber = /-episode-(\d+)-/.exec(episode)?.[1]
   const fullFile = fullAtLoad && drawings.some((d) => d.file === fullAtLoad) ? fullAtLoad : null
   const [active, setActive] = useState(
@@ -464,7 +509,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const [writer, setWriter] = useState<{ mayWrite: boolean; author: { id: string; name: string } | null }>({ mayWrite: false, author: null })
   const [typedName, setTypedName] = useState("")
   const [voiceOn, setVoiceOn] = useState(false)
-  const [presence, setPresence] = useState<CompanionPresence | null>(presenceAtLoad ?? null)
+  const [seat, setPresence] = useState<CompanionPresence | null>(presenceAtLoad ?? null)
+  const presence = home ? (home.companion?.state ?? "away") : seat
   const [asking, setAsking] = useState(false)
   const [dockOpen, setDockOpen] = useState(false)
   const [notice, setNotice] = useState<{ file: string; id: string; text: string; nonce: number } | null>(null)
@@ -474,7 +520,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const board = useRef<HTMLDivElement>(null)
   const boardControls = useRef<HTMLDivElement>(null)
   const selectedMark = marks.find((m) => m.id === selected) ?? null
-  const markedReplies = useMarkedReplies(COMPANION_BASE, writer.mayWrite ? episode : null, selectedMark?.id ?? null, selectedMark?.replies?.length ?? 0)
+  const markedReplies = useMarkedReplies(COMPANION_BASE, writer.mayWrite && !home ? episode : null, selectedMark?.id ?? null, selectedMark?.replies?.length ?? 0)
   const marksRef = useRef(marksByFile)
   marksRef.current = marksByFile
   /** The thread open now: an answer arriving in it needs no notice. */
@@ -508,16 +554,16 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   // ── Which answers this browser has opened ────────────────────────────
   // The first visit to an episode takes what is already there as read: what arrives after is new.
   useEffect(() => {
-    const kept = loadRead(episode)
+    const kept = loadRead(readAs)
     if (kept) {
       setRead(kept)
       return
     }
     const seeded: ReadState = {}
     for (const [file, list] of Object.entries(marksRef.current)) for (const m of list) if (lastWordByAgent(m)) seeded[`${file}|${m.id}`] = m.replies?.length ?? 0
-    saveRead(episode, seeded)
+    saveRead(readAs, seeded)
     setRead(seeded)
-  }, [episode])
+  }, [readAs])
   const isNewIn = useCallback((file: string, m: Mark) => lastWordByAgent(m) && (read[`${file}|${m.id}`] ?? -1) < (m.replies?.length ?? 0), [read])
   const markRead = useCallback(
     (file: string, m: Mark) => {
@@ -526,11 +572,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         const count = m.replies?.length ?? 0
         if (r[key] === count) return r
         const next = { ...r, [key]: count }
-        saveRead(episode, next)
+        saveRead(readAs, next)
         return next
       })
     },
-    [episode],
+    [readAs],
   )
 
   // ── An agent's word arriving: one line on the board, never a card over it ──
@@ -558,6 +604,18 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     },
     [],
   )
+  // The page of a ceremony reads its drawings again when one changed: what they hold now is shown.
+  const inCeremony = !!home
+  const shownDrawings = useRef(drawings)
+  useEffect(() => {
+    if (!inCeremony || shownDrawings.current === drawings) return
+    shownDrawings.current = drawings
+    for (const d of drawings) takeMarks(d.file, d.marks)
+  }, [inCeremony, drawings, takeMarks])
+  const turnTo = home?.turnTo
+  useEffect(() => {
+    if (turnTo) setActive(turnTo.file)
+  }, [turnTo])
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice((n) => (n?.nonce === notice.nonce ? null : n)), NOTICE_MS)
@@ -570,6 +628,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const erd = kind === "erd" ? (drawing!.definition as EntityRelationshipDefinition) : null
   const sequence = useMemo(() => (kind === "sequence" ? drawableSequence(drawing!.definition as SequenceDefinition) : null), [kind, drawing])
 
+  const decision = kind === "decision" ? (drawing!.definition as DecisionModelDefinition) : null
+  const decisionBoxes = useMemo(() => (decision ? safely(() => decisionPositions(decision), {}) : {}), [decision])
   const machinePositions = useMemo(() => (machine ? safely(() => autoLayout(machine), {}) : {}), [machine])
   const erdPositions = useMemo(() => (erd ? safely(() => erdAutoLayout(erd), {}) : {}), [erd])
   const layout = useMemo(() => (sequence ? safely(() => sequenceLayout(sequence), null) : null), [sequence])
@@ -578,8 +638,9 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     if (machine?.state) return safely(() => machineElementBoxes(childStatesAt(machine.state, path), machinePositions), [])
     if (erd) return safely(() => erdElementBoxes(erd, erdPositions, { rows: true }), [])
     if (sequence && layout) return safely(() => sequenceElementBoxes(sequence, layout), [])
+    if (decision) return safely(() => decisionElementBoxes(decision, decisionBoxes), [])
     return []
-  }, [machine, erd, sequence, layout, path, machinePositions, erdPositions])
+  }, [machine, erd, sequence, layout, decision, path, machinePositions, erdPositions, decisionBoxes])
 
   // A new drawing opens at its top level.
   const openOn = useRef<string | null>(markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.id : null)
@@ -642,9 +703,10 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   }, [boxes, shownAt, lit, drawing, full])
 
   // ── Who may mark, and as whom ────────────────────────────────────────
+  const marksAt = home ? `/api/ceremony/${encodeURIComponent(home.ceremony)}/drawings/marks?file=` : `/api/chronicle/diagrams/marks?episode=${encodeURIComponent(episode)}&file=`
   const loadMarks = useCallback(
     (file: string) => {
-      fetch(`/api/chronicle/diagrams/marks?episode=${encodeURIComponent(episode)}&file=${encodeURIComponent(file)}`, { cache: "no-store" })
+      fetch(`${marksAt}${encodeURIComponent(file)}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data) return
@@ -653,7 +715,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         })
         .catch(() => {})
     },
-    [episode, takeMarks],
+    [marksAt, takeMarks],
   )
   useEffect(() => {
     if (!drawing) return
@@ -666,15 +728,17 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   // ── Whether a Mia seat listens here ──────────────────────────────────
   // Asked every twenty seconds while the page is in view, and on focus: one small file read.
   const loadPresence = useCallback(() => {
+    if (inCeremony) return
     fetch(`/api/chronicle/companion/presence?episode=${encodeURIComponent(episode)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && PRESENCE_STATES.includes(data.state)) setPresence(data.state)
       })
       .catch(() => {})
-  }, [episode])
+  }, [episode, inCeremony])
   const askedAtLoad = presenceAtLoad !== undefined
   useEffect(() => {
+    if (inCeremony) return
     if (!askedAtLoad) loadPresence()
     const inView = () => {
       if (document.visibilityState === "visible") loadPresence()
@@ -687,7 +751,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       window.removeEventListener("focus", loadPresence)
       document.removeEventListener("visibilitychange", inView)
     }
-  }, [loadPresence, askedAtLoad])
+  }, [loadPresence, askedAtLoad, inCeremony])
 
   // ── The stage: what an agent shows, and Mia's walks ──────────────────
   const voice = useMemo(() => (voiceOn ? browserVoice() : null), [voiceOn])
@@ -701,7 +765,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         return
       }
       const { step } = shown
-      const target = drawingOf(drawings, episode, step.doc) ?? (step.doc ? null : drawings.find((d) => d.file === activeRef.current) ?? null)
+      const target = drawingOf(drawings, folder, step.doc) ?? (step.doc ? null : drawings.find((d) => d.file === activeRef.current) ?? null)
       if (!target) {
         // A drawing of another episode: the caption still says it; the board stays.
         setLit(null)
@@ -717,7 +781,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       }
       setLit({ file: target.file, spotlight: step.spotlight ?? (step.focus ? [step.focus] : undefined), region: step.region ?? null, focus: step.focus, nonce: shown.nonce })
     },
-    [drawings, episode],
+    [drawings, folder],
   )
   const activeRef = useRef(active)
   useEffect(() => {
@@ -732,7 +796,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     enabled: !!places.bridgeUrl,
     onShow: show,
     onMarks: (e) => {
-      const d = drawings.find((x) => x.path === e.docId || e.docId.endsWith(`/${episode}/diagrams/${x.file}`))
+      const d = drawings.find((x) => x.path === e.docId || e.docId.endsWith(`/${folder}/${x.file}`))
       if (d && Array.isArray(e.marks)) takeMarks(d.file, e.marks, e.change?.id)
     },
   })
@@ -746,11 +810,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       setSelected(null)
       setPanel(false)
       document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" })
-      void present(replyTour(episode, detail.reply), { voice: herVoice, origin: "Mia" })
+      void present(replyTour(episode, detail.reply, partner, saidIn), { voice: herVoice, origin: partner })
     }
     window.addEventListener(WALK_EVENT, onWalk)
     return () => window.removeEventListener(WALK_EVENT, onWalk)
-  }, [episode, present, herVoice])
+  }, [episode, present, herVoice, partner, saidIn])
 
   // A mark opened from the companion card: that drawing, that thread. One the board does not
   // draw (a drawing in a subfolder, another episode's) leaves the board as it is.
@@ -874,8 +938,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   // step 1 and the caption says "Press Play to hear this step."; one tap on ▶ walks it (jgwill/Miadi#1224).
   useEffect(() => {
     if (!walk?.steps?.length) return
-    void present(replyTour(episode, walk), { voice: herVoice, origin: "Mia" })
-  }, [walk, episode, present, herVoice])
+    void present(replyTour(episode, walk, partner, saidIn), { voice: herVoice, origin: partner })
+  }, [walk, episode, present, herVoice, partner, saidIn])
 
   // Fit what the step lights above the caption and, on narrow boards, below the controls.
   const litHere = lit && lit.file === drawing?.file ? lit : null
@@ -936,7 +1000,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     setBusy(true)
     setError(null)
     try {
-      const r = await fetch(`/api/chronicle/diagrams/marks?episode=${encodeURIComponent(episode)}&file=${encodeURIComponent(drawing.file)}`, {
+      const r = await fetch(`${marksAt}${encodeURIComponent(drawing.file)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         // A signed or tailnet-named person is known to the route; anyone else says who they are.
@@ -1026,7 +1090,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   }
 
   openMarkRef.current = (detail: MarkDetail) => {
-    const target = drawingOf(drawings, episode, detail.doc)
+    const target = drawingOf(drawings, folder, detail.doc)
     if (!target) return
     document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" })
     setNotice(null)
@@ -1052,7 +1116,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       : undefined
     const system = systems.find((x) => x.members.includes(drawing.file))?.path
     const on = stage.shown
-    const here = on && (on.step.doc ? !!drawingOf(drawings, episode, on.step.doc) : !on.caught) ? on : null
+    const here = on && (on.step.doc ? !!drawingOf(drawings, folder, on.step.doc) : !on.caught) ? on : null
     const step = here
       ? {
           ...(here.title || here.step.title ? { title: [here.title, here.step.title].filter(Boolean).join(" · ") } : {}),
@@ -1091,14 +1155,20 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
 
   // The caption speaks in this room only for this episode's drawings: a step another episode's
   // seat shows (or one the hub kept from earlier) stays on the loom.
-  const shownHere = stage.shown && (stage.shown.step.doc ? !!drawingOf(drawings, episode, stage.shown.step.doc) : !stage.shown.caught)
+  const shownHere = stage.shown && (stage.shown.step.doc ? !!drawingOf(drawings, folder, stage.shown.step.doc) : !stage.shown.caught)
 
   const counts = tally(marks)
   const forYou = forYouLabel(counts)
   const newHere = marks.filter((m) => isNewIn(drawing.file, m))
   const loomHref = places.canvasUrl ? `${places.canvasUrl.replace(/\/$/, "")}/?doc=${encodeURIComponent(drawing.path)}` : null
   const systemOf = systems.find((s) => s.members.includes(drawing.file))
-  const askButton = (presence === "away" && opener) || asking ? (
+  const seatDoor = home && !home.closed && writer.mayWrite && presence === "away" ? (
+    <a href={home.door} className="miadi-ask miadi-press" style={{ ...askStyle, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
+      <Armchair size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      {home.companion ? `Go to ${home.companion.name}` : "Open a companion"}
+    </a>
+  ) : null
+  const askButton = seatDoor ?? ((presence === "away" && opener) || asking ? (
     <button
       type="button"
       className="miadi-ask"
@@ -1116,7 +1186,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     >
       {asking ? "close" : "Ask Mia to listen"}
     </button>
-  ) : null
+  ) : null)
 
   // On a phone-sized board one sheet holds what is open, in place of the caption.
   const sheetOpen = narrow && (!!draft || !!selectedMark || panel || (asking && !!opener))
@@ -1182,11 +1252,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         playReply={(answer) => {
           const live = findMarkedReply(markedReplies, drawing.path, selectedMark.id, answer)
           const saved = findMarkedReply(markedWalks, drawing.path, selectedMark.id, answer)
-          const tour = live ? companionTour(live, COMPANION_BASE, answer.author.name) : saved ? replyTour(episode, saved) : null
+          const tour = live ? companionTour(live, COMPANION_BASE, answer.author.name) : saved ? replyTour(episode, saved, partner, saidIn) : null
           if (!tour) return
           return () => {
             setSelected(null)
-            tour.steps = tour.steps.map((s) => s.audio ? { ...s, audio: withEpisode(s.audio, episode) } : s)
+            tour.steps = tour.steps.map((s) => s.audio ? { ...s, audio: withEpisode(s.audio, episode, saidIn) } : s)
             void present(tour, { voice: herVoice, origin: answer.author.name })
           }
         }}
@@ -1212,7 +1282,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         <div role="status" style={threadNote}>
           <span style={presencePair}>
             <PresenceDot state={presence} />
-            <span style={{ minWidth: 0 }}>{presenceLine(presence, writer.mayWrite || !!opener)}</span>
+            <span style={{ minWidth: 0 }}>{home ? seatLine(home) : presenceLine(presence, writer.mayWrite || !!opener)}</span>
           </span>
           {presence === "away" && opener && !asking && (
             <button
@@ -1267,17 +1337,19 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     <section
       id="diagrams"
       ref={sectionRef}
-      aria-label={full ? `Diagrams of ${episodeNumber ? `Episode ${episodeNumber}` : episode}, full screen` : "Diagrams"}
+      aria-label={full ? `${home ? "Drawings of this ceremony" : `Diagrams of ${episodeNumber ? `Episode ${episodeNumber}` : episode}`}, full screen` : home ? "Drawings of this ceremony" : "Diagrams"}
       {...(full ? { role: "dialog", "aria-modal": true, tabIndex: -1 } : {})}
       className="miadi-diagrams"
       style={full ? { ...section, ...fullSection } : section}
     >
       <style>{ROOM_CSS}</style>
+      {home?.companion && home.companion.name !== "Mia" && <style>{`.miadi-diagrams .miadi-dock .slc-talk-fab:not(.slc-talk-fab--live):not(.slc-talk-fab--speaking)::after { content: "Talk with ${home.companion.name.replace(/[^\p{L}\p{N} -]/gu, "")}"; }`}</style>}
       <header style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px", marginBottom: 10 }}>
         {full && (
           <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim2 }}>{episodeNumber ? `Episode ${episodeNumber}` : episode}</span>
         )}
-        <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>Diagrams</span>
+        {/* The ceremony's page says it above the board; full screen covers that page. */}
+        {(!home || full) && <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>{home ? "Drawings of this ceremony" : "Diagrams"}</span>}
         <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
           {drawings.length} drawing{drawings.length === 1 ? "" : "s"}
           {systemOf ? ` · ${systemOf.name}` : ""}
@@ -1295,7 +1367,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           <div role="status" style={presenceRow}>
             <span style={{ ...presencePair, color: presence === "away" ? PALETTE.muted : PALETTE.textDim2 }}>
               <PresenceDot state={presence} />
-              <span style={{ minWidth: 0 }}>{presenceLine(presence, writer.mayWrite || !!opener)}</span>
+              <span style={{ minWidth: 0 }}>{home ? seatLine(home) : presenceLine(presence, writer.mayWrite || !!opener)}</span>
             </span>
             {askButton}
           </div>
@@ -1304,7 +1376,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           <div role="status" style={{ flexBasis: "100%", display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, lineHeight: 1.4, color: PALETTE.textDim2 }}>
             <CircleSlash size={15} strokeWidth={1.9} aria-hidden color={PALETTE.muted} style={{ flex: "0 0 auto", marginTop: 1 }} />
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              This episode holds no drawing named <span style={{ fontFamily: FONT_MONO }}>{missing}</span>. Its drawings are below.
+              {home ? "This ceremony" : "This episode"} holds no drawing named <span style={{ fontFamily: FONT_MONO }}>{missing}</span>. Its drawings are below.
             </span>
           </div>
         )}
@@ -1328,7 +1400,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               className="miadi-chip"
               onClick={() => setActive(d.file)}
               aria-pressed={on}
-              title={`${d.file}${list.length ? ` · ${tallyTitle(t, list.length)}` : ""}`}
+              title={`${d.file}${list.length ? ` · ${tallyTitle(t, list.length, partner)}` : ""}`}
               style={{
                 display: "inline-flex", flex: "none", whiteSpace: "nowrap", alignItems: "center", gap: 6, padding: "5px 10px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit",
                 border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}`, background: on ? "#3a302033" : "transparent",
@@ -1338,7 +1410,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               {d.name}
               <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.muted }}>{KIND_LABEL[d.kind]}</span>
               {label && <span style={{ fontSize: 11.5, fontWeight: 700, color: PALETTE.text }}>· {label}</span>}
-              {t.forMia > 0 && <span style={{ fontSize: 11, color: PALETTE.muted }}>· {t.forMia} for Mia</span>}
+              {t.forMia > 0 && <span style={{ fontSize: 11, color: PALETTE.muted }}>· {t.forMia} for {partner}</span>}
               {fresh && <span className="miadi-new-dot miadi-new-dot--inline" aria-label="new answer" />}
             </button>
           )
@@ -1366,6 +1438,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           />
         )}
         {erd && <EntityRelationshipCanvas definition={erd} positions={erdPositions} viewport={viewport} onViewportChange={setViewport} readOnly theme={THEME} />}
+        {decision && <DecisionCanvas definition={decision} positions={decisionBoxes} viewport={viewport} onViewportChange={setViewport} readOnly theme={THEME} />}
         {sequence && layout && <SequenceCanvas definition={sequence} layout={layout} viewport={viewport} onViewportChange={setViewport} theme={THEME} />}
 
         {/* Which press made a draft: on a touch screen a tap on empty board makes none. */}
@@ -1443,8 +1516,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
               }
               setPanel((p) => !p)
             }}
-            title={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
-            aria-label={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length)}`}
+            title={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length, partner)}`}
+            aria-label={panel ? "Close the marks on this drawing" : `Marks on this drawing: ${tallyTitle(counts, marks.length, partner)}`}
             style={{ ...chrome, position: "relative" }}
           >
             <MapPin size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
@@ -1452,7 +1525,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             {counts.forMia > 0 && (
               <span style={{ fontSize: 11, color: PALETTE.muted }}>
                 {forYou ? "· " : ""}
-                {counts.forMia} for Mia
+                {counts.forMia} for {partner}
               </span>
             )}
             {newHere.length > 0 && <span className="miadi-new-dot" aria-hidden />}
@@ -1521,10 +1594,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         {/* Talking with Mia, for a reader who may write: a button in the bottom-right corner (the
             canvas keeps its zoom at the bottom-left), lifted above the caption; open, a sheet on a
             phone and a panel beside the drawing elsewhere. */}
-        {writer.mayWrite && (
+        {writer.mayWrite && (!home || home.companion) && (
           <RoomCompanion
             episode={episode}
             ceremony={ceremony}
+            who={partner}
             stage={stage}
             context={takeContextNow}
             open={dockOpen}
