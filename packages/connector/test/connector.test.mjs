@@ -410,6 +410,8 @@ async function fakeFetch(url, init = {}) {
           { stage: "created", state: "proven", probe: `ls "${at}/episode.yaml"`, observed: `${at}/episode.yaml` },
           { stage: "committed", state: "proven", probe: `git -C /srv/miadi/episodes log -1 -- "miadi-chronicle/${EP_FOLDER}"`, observed: "250b95f1 ep548: the question" },
           { stage: "pushed", state: "unproven", probe: "git -C /srv/miadi/episodes rev-list --count origin/main..main", observed: "2" },
+          { stage: "registered", state: "proven", probe: "curl …", observed: `HTTP 200 from http://100.64.0.9:8040/api/nodes/chronicle:${EP_FOLDER}` },
+          { stage: "receipt-verified", state: "proven", probe: "cat …", observed: "receipt state=registered url=http://127.0.0.1:8040" },
         ],
       });
     }
@@ -2378,8 +2380,10 @@ test("get_evidence answers the episode's stages as Miadi proves them, without th
     { stage: "created", state: "proven", observed: `${EP_FOLDER}/episode.yaml` },
     { stage: "committed", state: "proven", observed: "250b95f1 ep548: the question" },
     { stage: "pushed", state: "unproven", observed: "2" },
+    { stage: "registered", state: "proven", observed: "HTTP 200 from the chronicle wheel" },
+    { stage: "receipt-verified", state: "proven", observed: "receipt state=registered url=the chronicle wheel" },
   ]);
-  assert.doesNotMatch(JSON.stringify(stages), /\/srv\//);
+  assert.doesNotMatch(JSON.stringify(stages), /\/srv\/|https?:|\d+\.\d+\.\d+\.\d+/);
 });
 
 test("get_evidence keeps its listing and gives each readable text file the ref that reads it", async () => {
