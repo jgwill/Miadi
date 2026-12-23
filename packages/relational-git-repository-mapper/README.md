@@ -14,7 +14,7 @@ package). The CLI keeps its name, `miadi-repomap`.
 
 - **The rows** come from a repository mapping hub, read with
   [`@medicine-wheel/developer-repository-mapping`](https://www.npmjs.com/package/@medicine-wheel/developer-repository-mapping):
-  `<owner>/<owner>/.miadi/repository-mapping/`, and for a meta hub (`jgwill/jgwill`) every hub
+  `<owner>/<owner>/.miadi/repository-mapping/`, and for a meta hub (for example, `jgwill/jgwill`) every hub
   it registers. Lifecycle, purpose, git drift, features, relations.
 - **The sessions** come from the witness team's session inventory, read with
   `@miadi/hooks-interpreter` (`readInventoryRecords`): one record per Claude session.
@@ -33,9 +33,8 @@ reads "no mapping yet" and still lists its sessions.
 
 ## The address of a capability
 
-Each capability has an address that an episode, an issue, an inquiry, a ceremony
-diary entry or a circle turn cites it by (Episode 568, decided by William on
-2026-11-01): `miadi-capability://<owner>/<repo>/<kind>/<name>`, for example
+Each capability has an address of the form `miadi-capability://<owner>/<repo>/<kind>/<name>`
+that episodes, issues, inquiries, ceremony diary entries and circle turns can cite, for example
 `miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check`. `capabilities`
 prints it under each row, `capabilityAddress()` makes it, and `findCapability()`
 reads the row an address names. In the app it opens
@@ -45,7 +44,7 @@ reads the row an address names. In the app it opens
 ## The address of a feature
 
 A feature is one thing a repository has that serves one platform capability, and an
-episode is meant to develop one (jgwill/medicine-wheel#195). Its address is
+episode is meant to develop one. Its address is
 `miadi-feature://<owner>/<repo>/<slug>`, for example
 `miadi-feature://jgwill/dotagents/musical-composition-review`, and it names the row
 `feature:<owner>/<repo>#<slug>` of the owner hub's `features.jsonl`.
@@ -59,9 +58,10 @@ makes the address from a row's node id. In the app it opens
 ## Capabilities defined in code
 
 A repository that defines capabilities in code, not in files of their own, is read
-by a reader written for that file (`CODE_READERS`), never guessed. The first is the
-medicine wheel's `cli/skills.ts`, whose 13 skills `mw skill install` writes out as
-SKILL.md files.
+by a reader written for that file (`CODE_READERS`), never guessed. For example,
+the reader for `jgwill/medicine-wheel` reads skills from `cli/skills.ts`, whose
+13 skills `mw skill install` writes out as `SKILL.md` files. The mapper also
+reads registered decisions defined in code (kind `decision`).
 
 ## Lineage: which git repository learned from which
 
@@ -74,10 +74,10 @@ miadi-repomap lineage jgwill/medicine-wheel   # what did the medicine wheel lear
 miadi-repomap lineage                          # every lineage, the whole forest
 ```
 
-The rows this package ships come from William's word in Episode 297
-(screenwalk 2610221013, 10:03–11:21): `jgwill/coaiajs` learned from
-`avadisabelle/coaia-narrative`, and `jgwill/medicine-wheel` learned from both. None
-depends on another. Every row is `pending` until William reads it. A host adds or corrects
+The package ships three `learned-from` rows: `jgwill/coaiajs` learned from
+`avadisabelle/coaia-narrative`, and `jgwill/medicine-wheel` learned from both. The
+three repositories are independent. Every row is `pending` until reviewed by
+the person who stated it. A host adds or corrects
 rows with a JSONL file (`--lineage <file>` or `MIADI_REPOSITORY_LINEAGE`), read first: the
 first file to name a pair speaks for it. Each row carries the attribution of
 `@medicine-wheel/capabilities`, a `description` of at most 55 words, and
@@ -100,19 +100,19 @@ miadi-repomap capabilities --stage specified        # what is written down and n
 miadi-repomap scan <clone>... --by "<who>"          # read a clone's default branch, print JSONL rows
 ```
 
-**A repository is read from its clone on this host when there is one** (0.9.0,
-jgwill/Miadi#1148). A repository that committed its own `.miadi/capabilities.jsonl` is
+**A repository is read from its clone on this host when there is one** (since 0.9.0).
+A repository that committed its own `.miadi/capabilities.jsonl` is
 shown as that file says, with no intermediate file: `capabilities <owner/name>` and
 `show <owner/name>` read the clone named with `--clone`, else the one found under
-`MIADI_REPOSITORY_CLONES`, else beside the hub clone (`…/repos/jgwill/jgwill` sits beside
-`…/repos/jgwill/<name>`). A folder is the repository's clone only when its `origin`
+`MIADI_REPOSITORY_CLONES`, else beside the hub clone (for example, `…/repos/jgwill/jgwill`
+sits beside `…/repos/jgwill/<name>`). A folder is the repository's clone only when its `origin`
 names it. The clone is read at its default branch as last fetched (`git fetch` first for
 today's), its own file first, merged with what the commit's files say, and its rows
 replace the shipped rows of that repository. The first line on stderr says which clone,
 which commit and whether it holds a file. With no clone the answer is the map's.
 
-Since `@medicine-wheel/developer-repository-mapping` 0.27.20 (format version 5,
-jgwill/medicine-wheel#188) a row also says which commands a CLI carries (`carries`),
+Since `@medicine-wheel/developer-repository-mapping` 0.27.20 (format version 5),
+a row also says which commands a CLI carries (`carries`),
 which CLI a command belongs to, and what reads a capability where no `package.json`
 says so (`read by`). A capability still being built is read at `prototype` or
 `implementation` when its stage names an issue, a pull request or a branch.
@@ -128,16 +128,16 @@ the scan carries them, `capabilities` and `show` print them, and `--stage <stage
 `unstated`) lists the capabilities at one stage. A capability at stage `specified` is read
 even before any code provides it.
 
-Since `@medicine-wheel/developer-repository-mapping` 0.27.16 (format version 3,
-jgwill/medicine-wheel#177) a repository also provides applications (kind `app`), and a
+Since `@medicine-wheel/developer-repository-mapping` 0.27.16 (format version 3),
+a repository also provides applications (kind `app`), and a
 capability says where it is hosted (`hosting`: where it runs, who deploys it, where its code
 is written when not in this repository, how a change reaches it) and which episodes hold it
 (`episodes`). An app is never guessed: a person names its folder with
 `mw-repomap capabilities state app/<name> --path <folder> …`, and the scan reads the
-`package.json` there. The first is Miadi's review service,
-`miadi-capability://jgwill/Miadi/app/miadi-review-service`, a v0 prototype: an agent
-reads in its row that the copy in `packages/review-service/app` is replaced at the next
-import and that a change is a v0 prompt (jgwill/Miadi#1059).
+`package.json` there. For example, the shipped row for Miadi's review service,
+`miadi-capability://jgwill/Miadi/app/miadi-review-service`, describes a v0 prototype.
+Its hosting details say that `packages/review-service/app` is replaced at the next
+import and that a change is a v0 prompt.
 
 ```bash
 miadi-repomap capabilities jgwill/Miadi --stage prototype   # the prototypes, where each runs and how a change reaches it
@@ -151,17 +151,16 @@ scan now lives, so it runs without the Factory. `scan` reads a repository's defa
 working tree, so a clone on another branch or with edits of its own reads the same. It reads
 the packages the repository declares (`workspaces`, or `pnpm-workspace.yaml`), each
 package's `bin`, every `SKILL.md` outside `node_modules` and archives, and what a file is
-read for by a reader written for it: the medicine wheel's skills in `cli/skills.ts`, and the
-decision of which model a mission runs on in Miadi's `packages/connector/src/claude-models.ts`
-(`miadi-capability://jgwill/Miadi/decision/miadi.claude_model_routing`, kind `decision`,
-jgwill/Miadi#1030). A statement is the
+read for by a reader written for it, including the medicine wheel's skills in
+`cli/skills.ts` and Miadi's choice of model for a mission in `packages/connector/src/claude-models.ts`
+(`miadi-capability://jgwill/Miadi/decision/miadi.claude_model_routing`, kind `decision`). A statement is the
 file's own description, kept only within 55 words; longer, the row is `needs-resolution`
 without one. Every row names the commit it was read at and stays `pending` until a person
 reads it.
 
-The package ships a scan of `jgwill/Miadi` and the three lineages (`avadisabelle/coaia-narrative`,
-`jgwill/coaiajs`, `jgwill/medicine-wheel`), regenerated with
-`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log> <packages.jsonl>` (and the host readings with `node scripts/ship-hosts.mjs <hosts.jsonl>`). A host's capability map
+The package ships capability and package readings from `jgwill/Miadi`,
+`avadisabelle/coaia-narrative`, `jgwill/coaiajs` and `jgwill/medicine-wheel`.
+A host's capability map
 (`--capabilities` or `MIADI_REPOSITORY_CAPABILITIES`) is read first; the first source to name
 a capability speaks for it.
 
@@ -241,7 +240,7 @@ name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 
 | variable | default | |
 |---|---|---|
-| `MIADI_REPOSITORY_MAPPING_HUB` | none | a hub clone (`…/jgwill/jgwill`) or its mapping folder |
+| `MIADI_REPOSITORY_MAPPING_HUB` | none | a hub clone (for example, `…/jgwill/jgwill`) or its mapping folder |
 | `MIADI_SESSION_INVENTORY_DIR` | `~/workspace/.mino/session-inventory` | the inventory records |
 | `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
 | `MIADI_REPOSITORY_CAPABILITIES` | none | a capability map (`mw-repomap capabilities map --out`) read before the shipped rows |

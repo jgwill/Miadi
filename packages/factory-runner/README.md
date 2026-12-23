@@ -78,14 +78,13 @@ For each queue file, each block whose status is `send`:
   leave no record of taking a prompt: the runner waits up to `settleSec` for the session's
   steering adapter to announce itself in the pane, sends the line once, and records
   `submitted: "unverified"`. The receipt's `session_id` and `steering` say which session the
-  adapter named, or that none did, which is what the connector binds a mission to
-  (`@miadi/connector` `STEERING.md`).
+  adapter named, or that none did, which is what `@miadi/connector` uses to bind a mission.
 
-  Until 0.1.1 the runner typed `/remote-control <name>` into the input box. On 2026-11-04 its
-  Enter was lost, the brief line was typed after it, and Claude Code ran `/remote-control` with
-  the brief as its arguments, while the ledger recorded the brief as sent.
+  Until 0.1.1 the runner typed `/remote-control <name>` into the input box. Passing
+  `--remote-control <name>` at launch avoids a lost Enter causing the brief to be taken as
+  arguments to the slash command.
 
-- **`to="new:<name>"` with another `account`** (0.1.8, jgwill/Miadi#1301): the same, in that account's
+- **`to="new:<name>"` with another `account`** (since 0.1.8): the same, in that account's
   own tmux server, through the host's door (`/usr/local/sbin/miadi-local-account`). The runner opens
   the session, goes to `cwd` and checks the pane is there before it starts the agent, so a folder that
   account cannot enter opens no agent. It reads the Remote Control address from the session's screen;
@@ -166,7 +165,7 @@ The connector and the runner must name the same factory folder: the connector wr
 ```ini
 [Unit]
 Description=Miadi factory runner: deliver the factory queue to agent sessions
-Documentation=https://github.com/jgwill/Miadi/tree/main/packages/factory-runner
+Documentation=https://www.npmjs.com/package/@miadi/factory-runner
 
 [Service]
 Type=oneshot
@@ -226,7 +225,3 @@ npm test
 ```
 
 They run with a fake tmux and a fake Claude Code session record, so they need neither.
-
-## Related
-
-`jgwill/Miadi` is a private repository. jgwill/Miadi#911 made the runner one installed package with no host path in it. jgwill/Miadi#926 is why a connector brief starts Codex only on its requester's own choice. jgwill/Miadi#685 is what a published README holds.
