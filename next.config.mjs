@@ -39,6 +39,10 @@ const nextConfig = {
     // reached for three days (the default rootTtlMs) is removed from the cache.
     // Experimental in Next 16.4 (jgwill/Miadi#1178).
     turbopackGc: true,
+    // At a start, Next loads the code of all 511 pages and routes before it answers
+    // anyone: 7 to 18 s of silence on a busy gaia, after every refresh and every
+    // restart (jgwill/Miadi#1021). Each page is loaded at its first visit instead.
+    preloadEntriesOnStart: false,
   },
   images: {
     unoptimized: true,
