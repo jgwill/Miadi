@@ -71,11 +71,17 @@ class Schedule:
                 db.execute("BEGIN IMMEDIATE")
                 yield db
 
-    def add(self, kind, payload, due):
+    def add(self, kind, payload, due, *, job_id=None):
         if kind not in ACTIONS:
             raise ValueError("Unknown schedule action")
-        job = uuid.uuid4().hex
+        job = job_id or uuid.uuid4().hex
         with self.transaction() as db:
+            if job_id:
+                existing = db.execute("SELECT kind,payload FROM jobs WHERE id=?", (job,)).fetchone()
+                if existing:
+                    if existing["kind"] != kind or json.loads(existing["payload"]) != payload:
+                        raise ValueError("Schedule ID already belongs to another instruction")
+                    return job
             db.execute("INSERT INTO jobs(id,kind,payload,due,history) VALUES(?,?,?,?,?)",
                        (job, kind, json.dumps(payload), due, json.dumps([[time.time(), "scheduled"]])))
         return job

@@ -51,8 +51,9 @@ def schedule():
                    "close the dialog (Esc), then deliver.")
 @click.option("--from", "sent_by", hidden=True, help="The sending session, as JSON. Set by `tide message`.")
 @click.option("--quiet", is_flag=True, hidden=True, help="A message that wakes no idle seat.")
+@click.option("--job-id", type=click.UUID, hidden=True, help="Idempotent job ID for Tide notices.")
 @checked
-def add(session, pane, at, file, after_limit, sent_by, quiet):
+def add(session, pane, at, file, after_limit, sent_by, quiet, job_id):
     """Authorize the saved prompt for unattended delivery.
 
     It is typed as saved, and the agent reads it as a prompt. To write to another agent's session as this
@@ -61,9 +62,15 @@ def add(session, pane, at, file, after_limit, sent_by, quiet):
     target = bind(session, pane)
     queue = Schedule()
     if sent_by:
-        payload = session_message.new_payload(target, file.read(), session_message.check_sender(json.loads(sent_by)), quiet)
-        click.echo(f"{queue.add(session_message.KIND, payload, due)}  {session}  {local_time(due)}  worker: {worker_status(queue)}")
+        who = session_message.check_sender(json.loads(sent_by))
+        if job_id and who["kind"] != "tide":
+            raise ValueError("Only Tide can name a notice job")
+        payload = session_message.new_payload(target, file.read(), who, quiet)
+        job = queue.add(session_message.KIND, payload, due, job_id=job_id.hex if job_id else None)
+        click.echo(f"{job}  {session}  {local_time(due)}  worker: {worker_status(queue)}")
         return
+    if job_id:
+        raise ValueError("Only Tide can name a notice job")
     payload = {"target": target, "text": prompt_text(file.read())}
     if after_limit:
         payload["after_limit"] = True

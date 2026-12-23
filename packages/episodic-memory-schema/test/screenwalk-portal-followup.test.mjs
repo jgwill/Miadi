@@ -2,12 +2,16 @@
 // candidate until a named confirmation; claiming is a timestamped, releasable act distinct from the name in the walk;
 // contributed is not completion; verified names a verifier distinct from the contributor (or says it is the same) and a
 // method; done rests on an evidence link; a block links a Discovery and resolving it unblocks, on both histories;
-// declined needs a reason, superseded a link, reopened keeps the history; the stale flag is held until its interval is
-// confirmed.
+// declined needs a reason, superseded a link, reopened keeps the history; the stale flag reads its interval from the
+// server's setting. From Guillaume's decision of 2026-12-21 on (jgwill/Miadi#1323), a walk's follow-ups are born with
+// its registration, all candidates, and a person promotes one with `confirm`.
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
+  FOLLOWUPS_BORN_AT_REGISTRATION,
   FOLLOWUP_STALE,
+  bearAtRegistration,
+  bornAtRegistration,
   bornFollowUp,
   capacityOf,
   captureDiscovery,
@@ -18,6 +22,7 @@ import {
   groupFollowUps,
   seedFollowUps,
   unblockOnResolve,
+  unbornSegments,
 } from "../dist/index.js"
 
 const mia = { kind: "agent", name: "Mia", id: "node:human:mia" }
@@ -167,20 +172,71 @@ test("declined needs a reason and a decider, superseded a link, reopened keeps t
   assert.equal(followUpsOf(log)[0].state, "claimed")
 })
 
-test("grouped as the Portal presents them; the stale flag is held until its interval is confirmed", () => {
+test("grouped as the Portal presents them; the stale flag reads the server's interval, 14 days as confirmed", () => {
   let log = seedFollowUps([], registration, "follow-ups", ctx(mia, "2026-11-01T00:00:00Z"))
   log = apply(log, followUpAct(log, "fu-2", { act: "claim" }, ctx(mia, "2026-11-01T00:01:00Z")))
   const list = followUpsOf(log)
-  const held = groupFollowUps(list, { now: "2026-12-08T00:00:00Z", staleDays: null })
-  assert.deepEqual(held.stale, { ...FOLLOWUP_STALE })
-  assert.equal(held.stale.state, "held")
-  assert.equal(held.stale.proposed_days, 14)
-  assert.deepEqual(held.groups.map((g) => [g.key, g.items.map((f) => f.id)]), [["needs-attention", ["fu-1"]], ["in-hand", ["fu-2"]], ["blocked", []], ["done", []], ["closed", []]])
-  assert.equal("stale" in held.groups[0].items[0], false, "no flag shown while held")
+  const unset = groupFollowUps(list, { now: "2026-12-08T00:00:00Z", staleDays: null })
+  assert.deepEqual(unset.stale, { ...FOLLOWUP_STALE })
+  assert.equal(unset.stale.state, "unset")
+  assert.equal(unset.stale.confirmed_days, 14)
+  assert.deepEqual(unset.groups.map((g) => [g.key, g.items.map((f) => f.id)]), [["needs-attention", ["fu-1"]], ["in-hand", ["fu-2"]], ["blocked", []], ["done", []], ["closed", []]])
+  assert.equal("stale" in unset.groups[0].items[0], false, "no flag shown where the setting is absent")
   const confirmed = groupFollowUps(list, { now: "2026-12-08T00:00:00Z", staleDays: 14 })
   assert.equal(confirmed.stale.state, "in-effect")
   assert.equal(confirmed.groups[0].items[0].stale, true)
   assert.equal(confirmed.groups[1].items[0].stale, false, "a claimed follow-up is never stale")
+  const at = (now) => groupFollowUps(list, { now, staleDays: 14 }).groups[0].items[0].stale
+  assert.equal(at("2026-11-15T00:00:00Z"), false, "fourteen days to the minute is not past the interval")
+  assert.equal(at("2026-11-15T00:00:01Z"), true)
+})
+
+const since = { ...registration, registered: { at: "2026-12-22T03:00:00.000Z" } }
+
+test("a walk registered from the decision on: every follow-up and unfinished segment is born with it, all candidates, nobody claimed", () => {
+  const born = bearAtRegistration([], since, ctx(iggy, "2026-12-22T03:00:00Z"), "registration")
+  assert.deepEqual(born.map((e) => [e.seq, e.followup, e.data.state, e.data.brought_by]), [[1, "fu-1", "candidate", "registration"], [2, "fu-2", "candidate", "registration"], [3, "un-1", "candidate", "registration"]])
+  const [f1] = followUpsOf(born)
+  assert.deepEqual(f1.named_in_walk, { name: "Mia" })
+  assert.equal(f1.claimed_by, null)
+  assert.equal(f1.source.cited, "Write the document defining the interlocutrice")
+  assert.deepEqual(unbornSegments(born, since), [], "nothing waits for a birth by an act")
+  assert.equal(bearAtRegistration(born, since, ctx(iggy, "2026-12-22T03:01:00Z"), "amendment").length, 0, "a second pass adds nothing")
+  assert.throws(() => followUpAct(born, "fu-1", { act: "claim" }, ctx(mia, "2026-12-22T03:02:00Z")), (e) => e.code === "conflict", "a candidate is not claimed")
+})
+
+test("one act promotes a candidate to an open follow-up, and names who promoted it", () => {
+  let log = bearAtRegistration([], since, ctx(iggy, "2026-12-22T03:00:00Z"), "registration")
+  log = apply(log, followUpAct(log, "fu-1", { act: "confirm" }, ctx(guillaume, "2026-12-22T09:00:00Z")))
+  const f = followUpsOf(log)
+  assert.deepEqual(f.map((x) => [x.id, x.state]), [["fu-1", "open"], ["fu-2", "candidate"], ["un-1", "candidate"]])
+  assert.equal(f[0].confirmed.by.name, "Guillaume")
+  assert.throws(() => followUpAct(log, "fu-1", { act: "confirm" }, ctx(iggy, "2026-12-22T09:01:00Z")), (e) => e.code === "conflict")
+})
+
+test("a segment an amendment adds is born a candidate too; one born already, or taken by another list, keeps nothing out", () => {
+  const born = bearAtRegistration([], since, ctx(iggy, "2026-12-22T03:00:00Z"), "registration")
+  const amended = { ...since, revision: 2, purposes: [{ ...since.purposes[0], segments: [...since.purposes[0].segments, { id: "fu-3", label: "Added later" }] }, since.purposes[1], { id: "unfinished-2", purpose: "unfinished", segments: [{ id: "un-1", label: "The same id in another list" }] }] }
+  const more = bearAtRegistration(born, amended, ctx(iggy, "2026-12-23T03:00:00Z"), "amendment")
+  assert.deepEqual(more.map((e) => [e.seq, e.followup, e.data.state, e.data.source.revision, e.data.brought_by]), [[4, "fu-3", "candidate", 2, "amendment"], [5, "f-1", "candidate", 2, "amendment"]])
+  assert.equal(more[1].data.source.segment, "un-1", "the citation stays the segment's own")
+})
+
+test("a list that repeats another whole bears nothing of its own; an owed birth by an act is a candidate too", () => {
+  const repeated = { ...since, purposes: [...since.purposes, { id: "again", purpose: "follow-up", duplicate_of: { of: "follow-ups", extent: "identical" }, segments: [{ id: "a-1", label: "Repeated" }] }] }
+  assert.deepEqual(bearAtRegistration([], repeated, ctx(iggy, "2026-12-22T03:00:00Z"), "registration").map((e) => e.followup), ["fu-1", "fu-2", "un-1"])
+  assert.deepEqual(seedFollowUps([], since, "follow-ups", ctx(iggy, "2026-12-22T03:00:00Z")).map((e) => e.data.state), ["candidate", "candidate"])
+})
+
+test("a walk registered before the decision is left as it is: nothing is born by itself, and its stated follow-ups are born open by an act", () => {
+  for (const at of ["2026-12-17T19:39:00.000Z", "2026-12-21T19:32:58.842Z", undefined]) {
+    const before = { ...registration, ...(at ? { registered: { at } } : {}) }
+    assert.equal(bornAtRegistration(before), false)
+    assert.deepEqual(bearAtRegistration([], before, ctx(iggy, "2026-12-23T03:00:00Z"), "amendment"), [])
+    assert.equal(unbornSegments([], before).length, 2, "they are still offered to a birth by an act")
+    assert.deepEqual(seedFollowUps([], before, "follow-ups", ctx(iggy, "2026-12-23T03:00:00Z")).map((e) => e.data.state), ["open", "open"])
+  }
+  assert.equal(bornAtRegistration({ registered: { at: FOLLOWUPS_BORN_AT_REGISTRATION.since } }), true)
 })
 
 test("an act on a log that moved since it was read is a conflict", () => {

@@ -28,7 +28,19 @@ import {
   type FoundRegistration,
   type Landing,
 } from "@/lib/screenwalk-registry"
-import { PortalError, capacityOf, parseEventLog, type ActContext, type PortalActor } from "@/packages/episodic-memory-schema/src/screenwalk-portal"
+import type { ScreenwalkRegistration } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
+import {
+  PortalError,
+  SCREENWALK_FOLLOWUP_FILE,
+  bearAtRegistration,
+  bornAtRegistration,
+  capacityOf,
+  parseEventLog,
+  type ActContext,
+  type CitableRegistration,
+  type FollowUpEvent,
+  type PortalActor,
+} from "@/packages/episodic-memory-schema/src/screenwalk-portal"
 
 const NO_STORE = { "cache-control": "no-store" }
 
@@ -138,9 +150,53 @@ export function landPortal(files: string[], subject: string, issue: number): Pro
   return landRegistration(files, subject, `Iggy's Portal over the screenwalk registry: an act on a walk's portal records, appended to its event log (jgwill/Miadi#${issue}).`)
 }
 
+/** What a registration or an amendment brought by itself: the ids born, the file to land with it, or why none could be. */
+export interface BroughtFollowUps {
+  born: string[]
+  /** The follow-up log, when something was appended to it: landed in the registration's own commit. */
+  files: string[]
+  /** The births did not happen and are owed: the record page offers them. */
+  owed?: string
+}
+
+/** The words the entry door's answer carries for the births, or none when there is nothing to say. */
+export function broughtWords(brought: BroughtFollowUps, written = true): string[] {
+  if (brought.owed) return [`The follow-ups of this walk are not born yet: ${brought.owed}. Its page offers them.`]
+  const n = brought.born.length
+  if (!n) return []
+  const were = !written ? "would be" : n === 1 ? "was" : "were"
+  return [`${n} follow-up${n === 1 ? "" : "s"} ${were} born as ${n === 1 ? "a candidate" : "candidates"} (${brought.born.join(", ")}). Each is promoted from the walk's page, or by the confirm act.`]
+}
+
 /**
- * The confirmed stale interval for follow-ups, in days, from `MIADI_FOLLOWUP_STALE_DAYS`; null while it is held
- * (jgwill/Miadi#1241: 14 days proposed, Guillaume's to confirm, his answer recorded in Episode 592's circle).
+ * Bear a walk's follow-ups as candidates, by Guillaume's hybrid (jgwill/Miadi#1323): called once the registration, or
+ * the amendment, is written. `file` is the registration's own file. The act is the caller's, in the capacity of the
+ * registry's rule. Nothing is born for a walk registered before the decision. Never throws: a registration stands
+ * whatever becomes of its births, and the answer says what is owed. `dryRun` writes nothing and names what would be born.
+ */
+export function bringFollowUps(input: { file: string; record: ScreenwalkRegistration; identity: Identity; agent?: unknown; by: "registration" | "amendment"; at?: Date; dryRun?: boolean }): BroughtFollowUps {
+  const registration = input.record as unknown as CitableRegistration
+  if (!bornAtRegistration(registration)) return { born: [], files: [] }
+  const log = portalFile({ file: input.file }, SCREENWALK_FOLLOWUP_FILE)
+  try {
+    // Read, check and append with no await between them.
+    const events = readLog<FollowUpEvent>(log)
+    const ctx: ActContext = {
+      at: (input.at ?? new Date()).toISOString(),
+      by: portalActor(input.identity, input.agent),
+      capacity: { capacity: `The registry's rule: follow-ups are born as candidates at ${input.by === "registration" ? "registration" : "an amendment"}`, mandate_source: "jgwill/Miadi#1323" },
+    }
+    const born = bearAtRegistration(events, registration, ctx, input.by)
+    if (!input.dryRun) appendLog(log, born)
+    return { born: born.map((e) => e.followup), files: born.length && !input.dryRun ? [log] : [] }
+  } catch (error) {
+    return { born: [], files: [], owed: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/**
+ * The stale interval for follow-ups, in days, from `MIADI_FOLLOWUP_STALE_DAYS`: 14, confirmed by Guillaume on
+ * 2026-12-21 (jgwill/Miadi#1323). Null where the setting is absent: that server flags nothing.
  */
 export function staleDays(): number | null {
   const n = Number(process.env.MIADI_FOLLOWUP_STALE_DAYS)
