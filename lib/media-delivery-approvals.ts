@@ -3,7 +3,7 @@
  * (jgwill/Miadi#1390, rispecs/media-provider/connector-delivery.spec.md).
  *
  * Both are files of the account the app runs as, in MIADI_MEDIA_DELIVERY_DIR or `miadi-media-delivery` of its state
- * folder, which no backup copies. No other account reads them. The secret is made at the first approval and comes
+ * folder, outside what the daily data backup copies. No other account reads them. The secret is made at the first approval and comes
  * from no token, because agents carry tokens. An agent of the app's own account can read it all the same, so a
  * signature is not enough: only what is in the list is taken, and only an approval writes there.
  *
