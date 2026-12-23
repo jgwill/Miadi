@@ -27,7 +27,7 @@ the operations (deployment, fine-tuning, serving).
 ## Addresses
 
 ```text
-miadi-tracing:<domain>/<resource>/<id>[@<v>]   canonical, every resource (trace, prompt, session, dataset, score-config)
+miadi-tracing:<domain>/<resource>/<id>[@<v>]   canonical, every resource (trace, prompt, session, dataset, score-config, decision)
 miadi-trace:<domain>/<id>                      tracing     → miadi-tracing:<domain>/trace/<id>
 miadi-prompt:<domain>/<name>[@<v>]             prompts     → miadi-tracing:<domain>/prompt/<name>[@<v>]
 miadi-score:<domain>/<id>                      evaluation  → miadi-tracing:<domain>/score-config/<id>
@@ -35,8 +35,8 @@ miadi-score:<domain>/<id>                      evaluation  → miadi-tracing:<do
 
 An address names the domain, the resource, the id and the version, and never the provider. A form
 without a domain names nothing. Every `miadi-tracing:` address already written keeps resolving: the
-canonical form is read by `parseTracingRef` of `@miadi/tracing`. Sessions and datasets have no short
-form, so they are addressed in the canonical form. `@miadi/inquiry-weave` does not read
+canonical form is read by `parseTracingRef` of `@miadi/tracing`. Sessions, datasets and decisions have
+no short form, so they are addressed in the canonical form. `@miadi/inquiry-weave` does not read
 `miadi-score:`.
 
 ```js
@@ -135,6 +135,100 @@ From a terminal, with the Ceremonial keys (see below):
 npx @miadi/llmops episode-video                          # the template, and which version answered
 npx @miadi/llmops episode-video --render values.json     # the prompt, filled
 npx @miadi/llmops episode-video --save --by <who> --from template.md --note "why"   # a new version, labelled production
+```
+
+## Screenwalk questions
+
+`@miadi/llmops/screenwalk-questions` holds the prompts a model that watches video is asked about a
+screenwalk, a screen recording a person made while working with agent sessions. There is one prompt
+per question, and each asks for the timeframes where what it found happens, so that part can be found
+again and cut. The thirteen types are `segments`, `indigenous-values`, `sources`, `questions`,
+`self-evolution`, `follow-ups`, `unfinished`, `circle-topics`, `review-references`, `edit-cuts`,
+`contributors`, `concepts` and `factory-sessions`.
+
+Each is a versioned prompt in the Ceremonial project, `miadi/screenwalk/question/<type>`, label
+`production`. The built-in text answers when the provider has none, has no keys or cannot be reached.
+A template may name `{{video}}`, `{{title}}`, `{{duration}}`, `{{person}}` and `{{language}}`.
+`SCREENWALK_QUESTIONS` also says which part of a screenwalk's registration
+(`@miadi/episodic-memory-schema`) holds each answer: `registry`, and `purpose` for a list of
+timeframes. What a model says about a video it watched without a transcript is unverified until a
+person checks it.
+
+```js
+import { currentScreenwalkQuestions, renderScreenwalkQuestion, screenwalkQuestionAddress } from "@miadi/llmops/screenwalk-questions"
+import { loadTracingEnv } from "@miadi/llmops/keys"
+
+const questions = await currentScreenwalkQuestions({ env: loadTracingEnv() })
+const segments = questions.find((q) => q.type === "segments")
+segments.source   // "provider", or "built-in" with a `note` saying why
+
+const prompt = renderScreenwalkQuestion(segments.text, {
+  video: "https://youtu.be/VIDEO_ID", title: "Tuesday walk", duration: "12:30", person: "Ada", language: "English",
+})
+
+screenwalkQuestionAddress("segments", segments.version ?? undefined)
+// "miadi-prompt:ceremony/miadi/screenwalk/question/segments", with "@<version>" when the provider answered
+```
+
+```bash
+npx @miadi/llmops screenwalk-questions --type segments                        # one question, and which version answered
+npx @miadi/llmops screenwalk-questions --type segments --render values.json   # the same, filled
+npx @miadi/llmops screenwalk-questions --type segments --save --by <who>      # the built-in text as a new version
+```
+
+Without `--type` the command takes all thirteen, so `--save` then writes thirteen versions. A saved
+version is labelled `production`. `saveScreenwalkQuestion(type, by, { text })` saves another text, and
+refuses one that is empty, longer than 8000 characters, names an unknown variable or does not ask for
+timeframes (`m:ss`).
+
+## Prompts and traces for an agent
+
+`@miadi/llmops/agent-service` (Node only) is for a server that holds the provider keys and lets an
+agent read and write its own prompts and write its own traces. The keys and the provider's types stay
+on the server.
+
+- **Scope.** A person works under `<person>/`, an agent under `<person>/<agent>/`, where the person is
+  the one in its `comesFrom`. `promptScopeOf(caller)` refuses an agent that comes from no one (403) or
+  from several people (409). A scope reaches the prompts under its own prefix and no other.
+- **Domain.** It is where prompts under the prefix already live, or under the person's prefix for an
+  agent with none of its own. No domain is picked by default. A scope with no prompt anywhere is
+  refused, and so is one that lives in several domains until `domain` names one.
+- **Prompts.** `readPrompt` gives a prompt's text by `label` (`production` unless named) or `version`,
+  with its labels, tags and sha256 digest. `writePrompt(scope, name, { text, labels, tags }, by)` adds
+  a version, `by` naming the writer in its commit message. `labelPrompt(scope, name, { version,
+  labels })` moves labels onto a version. No caller sets `latest`.
+- **Traces.** `writeTrace` writes under an id the caller chooses: the same id writes the caller's own
+  trace again, and another caller's trace is refused. Each text is at most 1500 characters and holds no
+  host path, key prefix or media file name. A prompt is linked by name and version, from the caller's
+  own scope.
+- **Answers.** Each method answers `{ ok: true, ... }`, or `{ ok: false, status, reason }` with an HTTP
+  status. When the provider fails, `readPrompt` gives the last copy this service read, with
+  `stale: true`, and refuses when it has none.
+
+The service trusts the caller it is given, so the server authenticates it first. The scope check is
+the only authorisation here.
+
+```js
+import { createAgentService, defaultAgentServiceDeps, promptScopeOf } from "@miadi/llmops/agent-service"
+import { loadTracingEnv } from "@miadi/llmops/keys"
+
+const service = createAgentService(defaultAgentServiceDeps(loadTracingEnv()))
+const caller = { id: "node:agent:example", name: "Scribe", being: "agent", comesFrom: ["Ada"] }
+
+const who = promptScopeOf(caller)
+// { ok: true, scope: { prefix: "ada/scribe/", userPrefix: "ada/" } }
+
+const read = await service.readPrompt(who.scope, "ada/scribe/summary")
+if (!read.ok) console.log(read.status, read.reason)
+
+const written = await service.writeTrace(who.scope, caller, {
+  traceId: "0123456789abcdef0123456789abcdef",   // 32 lower-case hex characters
+  name: "weekly summary",
+  input: "Summarise the notes of the week",       // the mission
+  output: "A summary of five notes",              // the outcome
+  observations: [{ name: "summarise", input: "Five notes", output: "One paragraph", prompt: { name: "ada/scribe/summary", version: 1 } }],
+})
+if (!written.ok) console.log(written.status, written.reason)
 ```
 
 ## Access to the tracing domains on a host (0.4.0)

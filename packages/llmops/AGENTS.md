@@ -38,6 +38,17 @@ prompt `circle-memory-ask` (jgwill/Miadi#884).
 - `$MIADI_SRC/.env` is where the keys lived before 2026-11-12.
 - `scripts/tracing-domain.sh`, at the repository root, reads the same file in the same order.
 
+**Screenwalk questions** (0.5.1, jgwill/Miadi#1016, jgwill/Miadi#1072). The first nine types are the
+questions of the first two runs (review 6 on 2026-11-19, screenwalk-2611200743-001 on 2026-11-20),
+written from what each asked because those runs' own words were not kept. The app imports the module
+in `app/screenwalks/[id]/page.tsx`.
+
+**Prompts and traces for an agent** (0.9.0, jgwill/Miadi#1336; the `/u/` spelling of a prompt name in
+0.9.1, jgwill/Miadi#1350, jgwill/Miadi#1206). Scope A, Guillaume, 2026-12-22. jgwill/Miadi#1206 holds
+what is not decided (Q1, Q4, Q5): no permission family, no commons, no graduation. The app serves it at
+`app/api/llmops/prompts/[...name]/route.ts` and `app/api/llmops/traces/route.ts` through
+`lib/llmops-doors.ts`.
+
 **Decision instances** (0.6.0, jgwill/Miadi#1147): its own section below.
 
 **A session's trace** (0.8.0, jgwill/Miadi#1291).
