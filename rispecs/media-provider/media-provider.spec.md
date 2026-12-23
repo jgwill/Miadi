@@ -256,6 +256,7 @@ interface MediaProvider {
 
 ## Relationship to other specifications
 
+- [`connector-delivery.spec.md`](./connector-delivery.spec.md) (jgwill/Miadi#1390) says how a person's client, through the factory connector, finds an episode's media and delivers a finished piece to it after a person's decision.
 - `rispecs/composition-recorder/composition-media-custody.spec.md` (miadisabelle/gmtermux) gives content identity, custodians and the present, retrievable and lost states. This specification names the custodians.
 - `rispecs/factory-skill-management/` (jgwill/Miadi#1206): a `MEDIA_ASSET`'s `storage_ref` is a media address. That is this specification's answer to its open question 9.
 - `rispecs/capture/`: a capture record gains a digest once its take is in custody.
