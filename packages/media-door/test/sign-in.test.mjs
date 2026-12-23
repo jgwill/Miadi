@@ -194,7 +194,9 @@ test("invented credentials are neither asked about nor kept", async (t) => {
   const app = await miadiApp()
   t.after(() => { app.server.closeAllConnections(); app.server.close() })
   const shape = mediaDoor.miadiTokenShape?.("a-shared-reader-token")
-  const minute = 5000
+  const minute = 60_000
+  // The minute passes when the test says so, however busy the host is.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() })
   const identify = miadiIdentify(app.url, minute, { mayAsk: shape })
   const bearer = (token) => ({ headers: { authorization: `Bearer ${token}` } })
   for (let i = 0; i < 200; i++) assert.equal(await identify(bearer(`invented-${i}`)), null)
@@ -204,7 +206,7 @@ test("invented credentials are neither asked about nor kept", async (t) => {
   assert.equal(app.calls, 2, "the shared token this host knows is asked about")
   await Promise.all(Array.from({ length: 200 }, (_, i) => identify(bearer(`mwt_${String(i).padStart(43, "x")}`))))
   assert.ok(identify.kept() > 200)
-  await wait(minute + 20)
+  t.mock.timers.tick(minute + 20)
   await identify(bearer(GUEST))
   assert.ok(identify.kept() <= 1, `${identify.kept()} answers kept`)
 })

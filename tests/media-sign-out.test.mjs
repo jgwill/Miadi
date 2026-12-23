@@ -9,7 +9,8 @@
 
 import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore } from "@medicine-wheel/community-identity"
@@ -62,6 +63,38 @@ test("signing in over another person's sign-in ends the media sign-in made from 
   assert.equal(await open(), 200)
   assert.equal((await enter(token, `miadi_identity=${GUEST}`)).status, 200)
   assert.equal(await open(), 401)
+
+  // A cookie nobody can read signs nobody in, and the new sign-in replaces it.
+  const damaged = await enter(token, "miadi_identity=%E0%A4%A")
+  assert.equal(damaged.status, 200)
+  assert.ok(damaged.headers.get("set-cookie").includes(token))
+})
+
+test("registering over another person's sign-in ends the media sign-in made from it", async (t) => {
+  const config = join(process.env.MIADI_IDENTITY_DIR, "config.json")
+  writeFileSync(config, JSON.stringify({ registration: "open" }))
+  t.after(() => { rmSync(config); globalThis.__testWheelNodes = {} })
+  const register = await importRoute("app/api/identity/register/route.ts")
+  const media = await signIn()
+  const r = await register.POST(new Request("https://miadi.example.test/api/identity/register", { method: "POST", headers: { "content-type": "application/json", host: "miadi.example.test", cookie: `miadi_identity=${GUEST}` }, body: JSON.stringify({ name: "Newcomer" }) }))
+  assert.equal(r.status, 201)
+  assert.equal((await s.get(`/o/${piece.digest}?raw=1`, media)).status, 401)
+})
+
+test("the media door is told last, so no slow step stands between it and the browser that forgets its cookie", async (t) => {
+  const { token } = await new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl")).issue("node:human:1:next", "test")
+  globalThis.__testWheelNodes = { "node:human:1:next": { id: "node:human:1:next", name: "Next", type: "human", metadata: { kind: "person", role: "participant", api_access: true }, created_at: "2026-10-20T00:00:00.000Z", updated_at: "2026-10-20T00:00:00.000Z" } }
+  const audit = join(process.env.MIADI_IDENTITY_DIR, "audit.jsonl")
+  const outs = () => (existsSync(audit) ? readFileSync(audit, "utf8").split("session.signed_out").length - 1 : 0)
+  const before = outs()
+  let written
+  const door = createServer((req, res) => { written = outs(); res.writeHead(204).end() })
+  await new Promise((r) => door.listen(0, "127.0.0.1", r))
+  const was = process.env.MIADI_MEDIA_DOOR_INTERNAL_URL
+  process.env.MIADI_MEDIA_DOOR_INTERNAL_URL = `http://127.0.0.1:${door.address().port}`
+  t.after(() => { process.env.MIADI_MEDIA_DOOR_INTERNAL_URL = was; globalThis.__testWheelNodes = {}; door.close() })
+  assert.equal((await signOut(`miadi_identity=${token}`)).status, 200)
+  assert.equal(written, before + 1)
 })
 
 test("a media door that does not answer never holds a person in", async (t) => {

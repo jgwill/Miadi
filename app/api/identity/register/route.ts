@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
 import { localAccountHelper, localAccountHolder, proposalByActivationCode, thisHost } from "@/lib/account-proposals";
 import { audit, communityConfig, credentials, invitations, personByEmail, personByGithubHandle, withIdentityCookie, wheelFailure } from "@/lib/identity";
+import { endMediaSignIn } from "@/lib/media-sign-in";
 import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
 import { wheel } from "@/lib/wheel";
 
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
         { person: prepared, circle: circles[0], circles, role_in_circle: accepted.record.role, token: issued.token, credential: publicCredential(issued.record), activated: true, note: "Your place is activated. Your token is shown once; keep it, and issue more on /me." },
         { status: 201, headers: { "cache-control": "no-store" } },
       );
+      await endMediaSignIn(request, issued.token);
       return withIdentityCookie(res, request, issued.token);
     }
 
@@ -130,6 +132,7 @@ export async function POST(request: Request) {
       },
       { status: 201, headers: { "cache-control": "no-store" } },
     );
+    await endMediaSignIn(request, issued.token);
     return withIdentityCookie(res, request, issued.token);
   } catch (err) {
     return wheelFailure(err, "identity/register");
