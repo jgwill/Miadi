@@ -18,13 +18,14 @@ export function isRootCeremony(ceremony: { source?: string }, episodePath: strin
  * "the ceremony of 8 Dec": what tells one ceremony of an episode from another in a list. A talking circle's
  * is not called by its type, because the opener's "a new talking circle" beside it opens a circle; another
  * type is named, "the opening ceremony of 8 Dec". With `hour`, for two of one day; the root is told by its mark.
+ * The day and the hour are the reader's own, as the page's header writes them.
  */
 export function placeName(ceremony: CeremonyRecord, hour = false): string {
   const at = new Date(ceremony.timestamp)
   const kind = ceremony.type === "talking_circle" ? "ceremony" : `${ceremonyTypeLabel(ceremony.type).toLowerCase().replace(/ ceremony$/, "")} ceremony`
   if (Number.isNaN(at.getTime())) return `the ${kind}`
-  const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
-  return `the ${kind} of ${day}${hour ? `, ${at.toISOString().slice(11, 16)} UTC` : ""}`
+  const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+  return `the ${kind} of ${day}${hour ? `, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}`
 }
 
 /** The open ceremonies held for an episode, the root ceremony first, then the newest. */
