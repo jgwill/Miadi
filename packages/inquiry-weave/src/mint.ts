@@ -627,7 +627,7 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
   }
   // A ceremony bound to the episode writes `ceremonies/<id>/notes.md` into the
   // vessel (Miadi's lib/chronicle-vessel.ts, gmtermux's episodes/store.js) and
-  // leaves it for this door to land. Other files there stay hand-landed. #678
+  // is also included in a vessel recovery. Other files there stay hand-landed. #678
   try {
     for (const entry of await readdir(join(episode.dir, "ceremonies"), { withFileTypes: true })) {
       if (entry.isDirectory()) paths.push(`${rel}/ceremonies/${entry.name}/notes.md`)
@@ -818,6 +818,30 @@ export async function landEpisode(
       body: commitBody("Vessel landed through POST /api/chronicle/episodes/{ref}/land.", manifest.references ?? []),
     }),
   )
+}
+
+/** Land exactly one ceremony note after an authorized ceremony creation. */
+export async function landCeremonyNote(
+  context: EpisodeDoorContext,
+  ref: string,
+  ceremonyId: string,
+  subject: string,
+): Promise<LandPathsResult> {
+  if (!/^[a-z0-9:._-]+$/i.test(ceremonyId) || ceremonyId === "." || ceremonyId === "..") {
+    throw new EpisodeServiceError("invalid_ref", "ceremony id is not a safe path segment")
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    await requirePreflight(gitRoot)
+    const manifest = await readManifestSummary(identity)
+    return landPaths({
+      gitRoot,
+      paths: [relative(gitRoot, join(identity.dir, "ceremonies", ceremonyId, "notes.md"))],
+      subject,
+      body: commitBody("Miadi Factory shares the ceremony note with other Chronicle hosts.", [...(manifest.references ?? []), "jgwill/Miadi#1229"]),
+    })
+  })
 }
 
 // ── Lineage ─────────────────────────────────────────────────────────────────

@@ -2,10 +2,9 @@
  * The ceremony door lands the note it writes (jgwill/Miadi#1229).
  *
  * POST /api/circles/<id>/ceremonies with an episode_path writes
- * ceremonies/<id>/notes.md into the episode's vessel. For a writer it commits
- * and pushes that note, as the episode circle door does, so the other host
- * receives it with a pull. Otherwise the note waits in the vessel and
- * owedActions names the land door.
+ * ceremonies/<id>/notes.md into the episode's vessel. The Factory commits
+ * and pushes that note for every authorized opener, so the other host
+ * receives it with a pull. Explicit land: false leaves the note owed.
  *
  * Run:
  *   node --experimental-transform-types --test tests/ceremony-door-lands-note.test.mjs
@@ -19,7 +18,7 @@ import { after, before, beforeEach, test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { existsSync, mkdtempSync } from "node:fs"
-import { readFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore, circleNode, membershipEdge } from "@medicine-wheel/community-identity"
@@ -41,6 +40,7 @@ let repos
 let server
 let store
 let route
+let listRoute
 let minted = 0
 const tokens = {}
 
@@ -97,6 +97,7 @@ before(async () => {
   const credentials = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
   tokens.mia = (await credentials.issue(MIA, "test")).token
   route = await importRoute("app/api/circles/[id]/ceremonies/route.ts")
+  listRoute = await importRoute("app/api/ceremony/list/route.ts")
 })
 
 beforeEach(reset)
@@ -145,13 +146,43 @@ test("land: false keeps the note in the vessel and names the land door", async (
   assert.match(git(repos.gitRoot, "status", "--porcelain", "--", `miadi-chronicle/${EPISODE}`), /^\?\? /)
 })
 
-test("a facilitator who is not a writer opens the ceremony; the note waits and the land door is owed with the writer token", async () => {
+test("a facilitator's note lands by the Factory without sweeping up other work", async () => {
+  const episode = join("miadi-chronicle", EPISODE)
+  const draft = join(episode, "episode.yaml")
+  const companion = join(episode, "ceremonies", "earlier", "companion", "p1.jsonl")
+  await writeFile(join(repos.gitRoot, draft), "episode: 592\ntitle: Someone's manifest draft\n")
+  git(repos.gitRoot, "add", "--", draft)
+  await mkdir(join(repos.gitRoot, episode, "ceremonies", "earlier", "companion"), { recursive: true })
+  await writeFile(join(repos.gitRoot, companion), "{}\n")
   const res = await open(tokens.mia, { intention: "a person opens it", episode_path: EPISODE })
   assert.equal(res.status, 201)
   const body = await res.json()
   assert.equal(body.note.written, true)
-  assert.equal(body.landing, null)
-  assert.deepEqual(body.owedActions, [`POST /api/chronicle/episodes/${EPISODE}/land (the ceremony's note, with the writer token)`])
+  assert.equal(body.landing.commit.state, "committed")
+  assert.equal(body.landing.push.state, "pushed")
+  assert.deepEqual(body.owedActions, [])
+  assert.equal(git(repos.gitRoot, "show", "--format=", "--name-only", "HEAD"), join(episode, body.note.relative_path))
+  assert.equal(git(repos.gitRoot, "diff", "--cached", "--name-only"), draft)
+  git(repos.otherRoot, "pull", "-q", "--ff-only", "origin", "main")
+  assert.ok(existsSync(notePath(repos.otherRoot, body.ceremony.id)))
+  assert.equal(existsSync(join(repos.otherRoot, companion)), false)
+  assert.match(git(repos.gitRoot, "status", "--porcelain", "--", companion), /^\?\? /)
+})
+
+test("the general ceremony creation door also lands the new note", async () => {
+  const res = await listRoute.POST(new Request("http://localhost:3335/api/ceremony/list", {
+    method: "POST",
+    headers: { authorization: `Bearer ${WRITER}`, "content-type": "application/json" },
+    body: JSON.stringify({ type: "talking_circle", direction: "east", intentions: ["share the note"], episode_path: EPISODE }),
+  }))
+  assert.equal(res.status, 201)
+  const body = await res.json()
+  assert.equal(body.note.written, true)
+  assert.equal(body.landing.commit.state, "committed")
+  assert.equal(body.landing.push.state, "pushed")
+  assert.deepEqual(body.owedActions, [])
+  git(repos.otherRoot, "pull", "-q", "--ff-only", "origin", "main")
+  assert.ok(existsSync(notePath(repos.otherRoot, body.created.id)))
 })
 
 test("without an episode there is no note, nothing to land and nothing owed", async () => {

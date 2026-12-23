@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import type { CeremonyType, DirectionName } from "@medicine-wheel/ontology-core";
 import { WORK_KIND_NAMES, isWorkKindName } from "@medicine-wheel/ontology-core";
-import { landEpisode } from "@miadi/inquiry-weave";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
-import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+import { landWrittenCeremonyNote, writeCeremonyNote } from "@/lib/chronicle-vessel";
 import { withoutFactory } from "@/lib/miadi-factory";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
-import { mayWrite } from "@/lib/api-access";
-import { doorContext } from "@/app/api/chronicle/episodes/shared";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -23,10 +20,9 @@ const TYPES: CeremonyType[] = ["talking_circle", "smudging", "spirit_feeding", "
  * named, or not: a ceremony exists with or without a chronicle.
  *
  * With an episode, the ceremony's note is written into the vessel and landed
- * (committed and pushed) for a writer, as the episode circle door lands its
- * own, so the other factory host receives it with a pull. `land: false`
- * keeps it in the vessel; a caller who is not a writer leaves it there too.
- * Either way `owedActions` names the land door (jgwill/Miadi#1229).
+ * by the Factory (committed and pushed) so other hosts receive it with a pull.
+ * `land: false` keeps it in the vessel; `owedActions` names the land door
+ * when the note still needs to be landed (jgwill/Miadi#1229).
  */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request);
@@ -88,26 +84,8 @@ export async function POST(request: Request, context: RouteContext) {
     });
     const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me.name, circle: circle.name }) : null;
     await audit(gate.identity, "ceremony.opened", { type: "ceremony", id: created.id }, { type: created.type, direction: created.direction, circle_id: id, ...(episodePath ? { episode_path: episodePath } : {}), ...(subjectId ? { subject_id: subjectId } : {}) }, request);
-    const owedActions: string[] = [];
-    let landing: unknown = null;
-    if (episodePath && note?.written) {
-      const landDoor = `POST /api/chronicle/episodes/${episodePath}/land`;
-      if (!land) {
-        owedActions.push(`${landDoor} (the ceremony's note, kept in the vessel by land: false)`);
-      } else if (!(await mayWrite(request))) {
-        owedActions.push(`${landDoor} (the ceremony's note, with the writer token)`);
-      } else {
-        // The ceremony exists on the wheel already: a landing that fails is owed, never a failed open.
-        try {
-          const number = /-episode-(\d+)-/.exec(episodePath)?.[1] ?? "";
-          const landed = await landEpisode(doorContext(), episodePath, { subject: `ep${number}: ceremony ${created.id} opens (${created.type.replace("_", " ")}, ${circle.name})` });
-          landing = landed.landing;
-          if (!landed.ok) owedActions.push(...landed.owedActions);
-        } catch (err) {
-          owedActions.push(`${landDoor} (landing the ceremony's note failed: ${err instanceof Error ? err.message : String(err)})`);
-        }
-      }
-    }
+    const number = /-episode-(\d+)-/.exec(episodePath ?? "")?.[1] ?? "";
+    const { landing, owedActions } = await landWrittenCeremonyNote(episodePath, created.id, note, `ep${number}: ceremony ${created.id} opens (${created.type.replace("_", " ")}, ${circle.name})`, land);
     return NextResponse.json({ ceremony: created, ...(note ? { note } : {}), landing, owedActions }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle ceremony");

@@ -15,7 +15,7 @@ import { episodeOf, closingOf } from '@medicine-wheel/client';
 import { wheel } from '@/lib/wheel';
 import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
 import { canReadCeremony, ceremonyReader } from '@/lib/ceremony-access';
-import { writeCeremonyNote } from '@/lib/chronicle-vessel';
+import { landWrittenCeremonyNote, writeCeremonyNote } from '@/lib/chronicle-vessel';
 import { EPISODE_PATH } from '@/lib/episode-wheel';
 import { ceremonyContext } from '@/lib/ceremony-context';
 
@@ -125,6 +125,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Invalid "work_kind". Must be one of: ${WORK_KIND_NAMES.join(', ')}` }, { status: 400 });
     }
 
+    if (body.land !== undefined && typeof body.land !== 'boolean') {
+      return NextResponse.json({ error: 'land must be true or false' }, { status: 400 });
+    }
+
     const who = await identityOf(request).catch(() => null);
     const me = who && !who.system ? who.person : null;
     const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
@@ -147,6 +151,8 @@ export async function POST(request: NextRequest) {
     });
 
     const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me?.name }) : null;
+    const number = /-episode-(\d+)-/.exec(episodePath ?? '')?.[1] ?? '';
+    const { landing, owedActions } = await landWrittenCeremonyNote(episodePath, created.id, note, `ep${number}: ceremony ${created.id} opens (${created.type.replace('_', ' ')})`, body.land !== false);
 
     return NextResponse.json(
       {
@@ -154,6 +160,8 @@ export async function POST(request: NextRequest) {
         episode: episodeOf(created),
         store: 'chronicle-wheel',
         ...(note ? { note } : {}),
+        landing,
+        owedActions,
         ...(ignoredId ? { id_ignored: ignoredId, note_id: 'the chronicle wheel mints the id' } : {}),
       },
       { status: 201 },

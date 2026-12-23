@@ -13,13 +13,13 @@
  * episode's author (`author`, else MIADI_EPISODE_AUTHOR; K12). The circle is
  * held by the Factory (`lib/miadi-factory.ts`); `handToFactory: true` hands it
  * one a person held before 2026-10-28. The ceremony's
- * note is landed for a writer; otherwise it waits in the vessel and
- * `owedActions` names the land door.
+ * note is landed by the Factory unless explicitly deferred;
+ * `owedActions` names the land door when landing is owed.
  */
 
 import { circleFromNode, mainCeremonyOf, mainCircleOf, membersOf } from "@medicine-wheel/community-identity";
-import { landEpisode, resolveEpisode } from "@miadi/inquiry-weave";
-import { mayWrite } from "@/lib/api-access";
+import { resolveEpisode } from "@miadi/inquiry-weave";
+import { landWrittenCeremonyNote } from "@/lib/chronicle-vessel";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { titleOf } from "@/lib/episode-title";
@@ -29,7 +29,6 @@ import { actsAsFactory } from "@/lib/miadi-factory";
 import { PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
 import { wheel } from "@/lib/wheel";
 import {
-  doorContext,
   errorResponse,
   noStore,
   optionalBoolean,
@@ -121,17 +120,9 @@ export async function POST(request: Request, context: RefRouteContext) {
       handToFactory: optionalBoolean(body.handToFactory, false),
       request,
     });
-    const owedActions: string[] = [];
-    let landing = null;
-    if (main.state !== "owed" && main.note?.written && optionalBoolean(body.land, true)) {
-      if (await mayWrite(request)) {
-        const landed = await landEpisode(doorContext(), episode.path, { subject: `ep${episode.number ?? ""}: the main circle opens (${main.circle.name})` });
-        landing = landed.landing;
-        if (!landed.ok) owedActions.push(...landed.owedActions);
-      } else {
-        owedActions.push(`POST /api/chronicle/episodes/${episode.path}/land (the main ceremony's note, with the writer token)`);
-      }
-    }
+    const { landing, owedActions } = main.state !== "owed"
+      ? await landWrittenCeremonyNote(episode.path, main.ceremony.id, main.note, `ep${episode.number ?? ""}: the main circle opens (${main.circle.name})`, optionalBoolean(body.land, true))
+      : { landing: null, owedActions: [] };
     return noStore({ episode, mainCircle: main, landing, owedActions }, main.state === "opened" ? 201 : 200);
   } catch (err) {
     return wheelFailure(err, "episode main circle open");
