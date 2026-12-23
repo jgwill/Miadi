@@ -252,6 +252,19 @@ test("a short address names the piece its episode shows", async (t) => {
   assert.equal(await (await fetch(`${s.base}/583/une-session-prend-sa-place/v3?raw=1`, { headers: reader })).text(), "version 3")
   assert.equal(await (await fetch(`${s.base}/583/une-session/v3?raw=1`, { headers: reader })).text(), "version 3", "the short name opens the same film")
   assert.equal((await fetch(`${s.base}/583/une-session-prend-sa-place/v5`, { headers: reader })).status, 404, "a version not stored does not open")
+  const v5 = await fetch(`${s.base}/583/une-session-prend-sa-place/v5`, { headers: { accept: "text/html", ...reader } })
+  assert.equal(v5.status, 404)
+  const v5html = await v5.text()
+  assert.match(v5html, /Episode 583 has no stored file for version v5 of une-session-prend-sa-place/)
+  assert.match(v5html, /\/chronicle\/[^"]*episode-583[^"]*#film/, "a version not stored links to the episode")
+
+  // A player whose read URL expired asks the door again; the page's one script is allowed by its hash alone.
+  const filmPage = await fetch(`${s.base}/583/une-session-prend-sa-place`, { headers: { accept: "text/html", ...reader } })
+  const csp = filmPage.headers.get("content-security-policy")
+  const script = /<script>([\s\S]*?)<\/script>/.exec(await filmPage.text())[1]
+  const { createHash } = await import("node:crypto")
+  assert.ok(csp.includes(`script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`), "the script's hash is in the policy")
+  assert.match(script, /addEventListener\("error"/)
   const toV3 = await fetch(`${s.base}/583/une-session-prend-sa-place/v3`, { headers: { accept: "text/html" }, redirect: "manual" })
   assert.equal(new URL(toV3.headers.get("location")).searchParams.get("to"), "/583/une-session-prend-sa-place/v3")
 })

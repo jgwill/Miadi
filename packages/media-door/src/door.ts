@@ -15,7 +15,7 @@ import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { MediaError, isMediaError, fileSource, type ByteRange, type MediaService, type Stage, STAGES } from "@miadi/media-provider"
 import { digestOf, privateMediaReason, type MediaState, type Purpose, type StoredRecord } from "./state.js"
-import { PAGE_CSP, PIECE_NAME, VERSION, piecePage, resolveNamedPiece, signInPage, type NamedPiece } from "./pages.js"
+import { PAGE_CSP, PIECE_NAME, VERSION, episodeDirOf, notStoredPage, piecePage, resolveNamedPiece, signInPage, type NamedPiece } from "./pages.js"
 
 export interface Identity {
   name: string
@@ -430,6 +430,12 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         if (named) {
           piece = options.chronicleRoot ? resolveNamedPiece(options.chronicleRoot, Number(parts[0]), parts[1], parts[2]) : null
           if (!piece) {
+            if (nav) {
+              const dir = options.chronicleRoot ? episodeDirOf(options.chronicleRoot, Number(parts[0])) : null
+              const what = parts[2] ? `Episode ${parts[0]} has no stored file for version ${parts[2]} of ${parts[1]}.` : `Episode ${parts[0]} stores nothing named ${parts[1]}.`
+              send(res, 404, notStoredPage(what, dir ? `${appUrl}/chronicle/${encodeURIComponent(dir)}#film` : undefined), "text/html; charset=utf-8", { "Content-Security-Policy": PAGE_CSP })
+              return
+            }
             send(res, 404, "No episode names a piece here.\n")
             return
           }
