@@ -355,6 +355,15 @@ def test_the_words_of_an_agent_that_returns_after_the_restore_are_given_back_onc
     assert give_back(store, 20.0, looked, now=200.0, **kw) == [] and typed == ["words that wait"]
 
 
+def test_words_the_person_sent_again_are_not_given_back(tmp_path: Path) -> None:
+    store = _parked(tmp_path)
+    pane = _codex_pane()
+    assert give_back(store, 20.0, {}, now=100.0, over=lambda root, started: True, panes=lambda: {("s", 1, 0): pane},
+                     agents=lambda started: [(pane, "sid")], read_box=lambda pane: "", pressed=lambda pane, since: False,
+                     sent=lambda draft: True) == []
+    assert store.read()[0].state == "dismissed"
+
+
 def test_words_do_not_expire_while_their_session_can_be_opened(tmp_path: Path) -> None:
     week = 8 * 24 * 3600.0
     store = _parked(tmp_path / "a")

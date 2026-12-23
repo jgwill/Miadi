@@ -101,7 +101,7 @@ from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION, SHELL_WAITS, shell_waiting  # noqa: F401
 from tide_runtime.pane_drafts import (AGENT_BOXES, IMAGE, LOST, RETYPE_AFTER_SECONDS, Draft, DraftStore,
                                       claim as claim_draft, dismiss as dismiss_draft, kept_images, key_pressed, mark_restored,
-                                      put_back_session_id, read_agent_box, release, wait_for_prompt, waiting)
+                                      put_back_session_id, read_agent_box, release, wait_for_prompt, waiting, was_sent)
 from tide_runtime.pane_drafts import _same as same_words
 from tide_runtime.duties import Duty, DutyStore, briefing_for, enabled_here
 from tide_runtime.steering import Steer, last_steers, record_briefing
@@ -2293,14 +2293,16 @@ def give_back(store: DraftStore, started: float, looked: dict, *, now: float | N
               over: Callable[[Path, float], bool] | None = None, panes: Callable[[], dict] = current_panes,
               agents: Callable[[float], list[tuple[PaneNow, str]]] = agents_now,
               read_box: Callable[[str], str | None] | None = None,
-              pressed: Callable[[str, float], bool] = key_pressed, **kw: object) -> list[RestoreStep]:
+              pressed: Callable[[str, float], bool] = key_pressed,
+              sent: Callable[[Draft], bool] = was_sent, **kw: object) -> list[RestoreStep]:
     """Type back the unsent words of an agent that returned after the restore: one kept down because nobody
     had written to it for a week, one slower than the restore waited, one resumed by hand. The restore typed
     into the agents it found, and nothing looked again: words waited in the store beside the running agent, and
     expired after a week (draft:a9ea038c927a at the restart of 2026-12-22 05:19, jgwill/Miadi#1300).
 
-    Once for each draft, into an empty box, with nobody at its keys. ``looked`` remembers between two calls
-    which session runs where, so a look costs one list of panes."""
+    Once for each draft, into an empty box, with nobody at its keys. Words the person wrote again and sent
+    meanwhile are not typed: the draft is dismissed. ``looked`` remembers between two calls which session runs
+    where, so a look costs one list of panes."""
     now = time.time() if now is None else now
     held = {draft.agent_session_id: draft for draft in sorted(waiting(store, started), key=lambda d: d.changed_at)
             if draft.box and draft.agent_session_id and draft.server_started < started}
@@ -2316,6 +2318,9 @@ def give_back(store: DraftStore, started: float, looked: dict, *, now: float | N
     ready = []
     for pane, sid in looked["agents"]:
         if sid not in held or held[sid] in ready:
+            continue
+        if sent(held[sid]):
+            dismiss_draft(store, held[sid].id, "the same words were sent in its session since the restart")
             continue
         box = read_box(pane.pane_id) if read_box else box_words(pane.pane_id, pane.command)
         if box is not None and (not box or same_words(box, held[sid].text)) and not pressed(pane.pane_id, now - GIVE_BACK_QUIET_SECONDS):

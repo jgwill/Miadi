@@ -1221,11 +1221,13 @@ def _codex_text(view: PaneView, draft: "Draft | None", read: Callable[[str], cod
     return box.words, ""
 
 
-def _was_sent(draft: "Draft", view: PaneView, agent_session_of: Callable[[PaneView], str]) -> bool:
+def was_sent(draft: "Draft", session_id: str = "") -> bool:
+    """Whether the last prompt sent in its agent's session holds these words."""
+    session_id = draft.agent_session_id or session_id
     if draft.box == codex_box.COMMAND:
-        prompt = codex_box.last_prompt(draft.agent_session_id or agent_session_of(view))
+        prompt = codex_box.last_prompt(session_id)
         return prompt is not None and _same(prompt[0], draft.text)
-    return bool(draft.agent_session_id) and _same(last_user_prompt(draft.agent_session_id), draft.text)
+    return bool(session_id) and _same(last_user_prompt(session_id), draft.text)
 
 
 def _lacks(text: str, kept: str) -> bool:
@@ -1255,7 +1257,8 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
     if not text.strip():
         if draft is None:
             return []
-        sent = _was_sent(draft, view, agent_session_of)
+        sent = was_sent(draft, _codex_session(view, agent_session_of)
+                        if draft.box == codex_box.COMMAND and not draft.agent_session_id else "")
         if not sent and draft.restores and not key_pressed(view.pane_id, draft.changed_at):
             if draft.reason == LOST:
                 return []  # said already: retype_lost types it once more
