@@ -402,6 +402,17 @@ async function fakeFetch(url, init = {}) {
     }
     const sharesRoute = /^\/api\/research\/reports\/([^/]+)\/shares$/.exec(u.pathname);
     if (sharesRoute) return shareDoor(decodeURIComponent(sharesRoute[1]), init, u);
+    if (/^\/api\/chronicle\/episodes\/548$/.test(u.pathname) && (init.method ?? "GET") === "GET") {
+      const at = `/srv/miadi/episodes/miadi-chronicle/${EP_FOLDER}`;
+      return json(200, {
+        ok: false,
+        closing: [
+          { stage: "created", state: "proven", probe: `ls "${at}/episode.yaml"`, observed: `${at}/episode.yaml` },
+          { stage: "committed", state: "proven", probe: `git -C /srv/miadi/episodes log -1 -- "miadi-chronicle/${EP_FOLDER}"`, observed: "250b95f1 ep548: the question" },
+          { stage: "pushed", state: "unproven", probe: "git -C /srv/miadi/episodes rev-list --count origin/main..main", observed: "2" },
+        ],
+      });
+    }
     const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
     if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
@@ -2331,6 +2342,17 @@ test("read_episode_file returns a listed file whole, with its size and a sha256 
   }
   // Read only: no call but GET reached Miadi's file door.
   assert.ok(miadiCalls.filter((c) => c.path.includes("/files")).every((c) => c.method === "GET"));
+});
+
+test("get_evidence answers the episode's stages as Miadi proves them, without the host's paths (jgwill/Miadi#1267)", async () => {
+  const { stages } = (await call(READER, "get_evidence", { episode: "548" })).data;
+  assert.equal(stages.all_proven, false);
+  assert.deepEqual(stages.proofs, [
+    { stage: "created", state: "proven", observed: `${EP_FOLDER}/episode.yaml` },
+    { stage: "committed", state: "proven", observed: "250b95f1 ep548: the question" },
+    { stage: "pushed", state: "unproven", observed: "2" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(stages), /\/srv\//);
 });
 
 test("get_evidence keeps its listing and gives each readable text file the ref that reads it", async () => {

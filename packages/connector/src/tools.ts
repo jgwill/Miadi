@@ -1204,25 +1204,40 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     }),
   );
 
+  /**
+   * The five stages as Miadi's episode door proves them (GET /api/chronicle/episodes/<ref>), without the
+   * host's paths and commands, which a client agent cannot use (jgwill/Miadi#1267). Miadi's refusal is kept as it answers.
+   */
+  const episodeStages = (status: any) => {
+    if (!Array.isArray(status?.closing)) return status;
+    const inside = (text: unknown) => String(text ?? "").replace(/\/\S*\/(\d{4}-\d{2}-\d{2}-episode-)/g, "$1");
+    return {
+      all_proven: status.ok === true,
+      proofs: status.closing.map((s: any) => ({ stage: s.stage, state: s.state, observed: inside(s.observed) })),
+    };
+  };
+
   server.registerTool(
     "get_evidence",
     {
       title: "What an episode holds as evidence",
       description:
-        "For one Chronicle episode: its files by name, its screenwalks, the reviews it holds with their versions, and the connector records that cite it. Captures other than screenwalks are not listed by Miadi yet.",
+        "For one Chronicle episode: its five stages (created, committed, pushed, registered, receipt verified), each proven or not with what was observed, its files by name, its screenwalks, the reviews it holds with their versions, and the connector records that cite it. Captures other than screenwalks are not listed by Miadi yet.",
       inputSchema: { episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder.") },
       annotations: READ,
     },
     wrap(async ({ episode }: { episode: string }, extra) => {
       const { person } = who(extra);
       const ref = episodeRef(episode);
-      const [files, screenwalks, epReviews] = await Promise.all([
+      const [status, files, screenwalks, epReviews] = await Promise.all([
+        miadi.get(person.token, `/api/chronicle/episodes/${ref}`).catch(asState),
         miadi.get(person.token, `/api/chronicle/episodes/${ref}/files`).catch(asState),
         miadi.get(person.token, `/api/chronicle/episodes/${ref}/screenwalks`).catch(asState),
         miadi.get(person.token, `/api/chronicle/episodes/${ref}/reviews`).catch(asState),
       ]);
       return {
         episode: decodeURIComponent(ref),
+        stages: episodeStages(status),
         files: withReadRefs(files),
         screenwalks,
         reviews: epReviews,
