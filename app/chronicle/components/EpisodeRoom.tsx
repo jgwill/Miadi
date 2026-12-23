@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { BookOpenText, FileStack, Layers, Mic, Milestone, PenLine, ScrollText, Signpost, type LucideIcon } from "lucide-react"
+import { ArrowDownToLine, BookOpenText, FileStack, Info, Layers, Mic, Milestone, PenLine, ScrollText, type LucideIcon } from "lucide-react"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { BeltData } from "@miadi/wampum-ui"
 import type { RoomThreads } from "../lib/threads"
@@ -10,6 +10,7 @@ import { EpisodeBelts } from "./EpisodeBelts"
 import type { AudioTrackView, EpisodeRoom, RoomSegmentView } from "../lib/episodeRoom"
 import { segmentAddress, segmentName, segmentTab } from "../lib/segments"
 import { SegmentFacts, SegmentKept } from "./EpisodeSegment"
+import { EpisodeTexts } from "./EpisodeTexts"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, PROSE_VARS } from "../lib/theme"
@@ -81,6 +82,7 @@ export function EpisodeRoomView({
   focusAttentionId,
   focusSegment,
   segmentNotice,
+  segmentOthers = [],
   linkReview,
   compositions,
   documents = {},
@@ -103,6 +105,8 @@ export function EpisodeRoomView({
   focusSegment?: string
   /** What the page says when that link names none, or more than one. */
   segmentNotice?: string
+  /** The other segments that address names; the notice offers them. */
+  segmentOthers?: string[]
   /** The review a `?review=` link brings: the Reviews card opens its form with it filled in. */
   linkReview?: string
   compositions?: EpisodeCompositions | null
@@ -151,6 +155,8 @@ export function EpisodeRoomView({
   }, [room])
 
   const [tab, setTab] = useState(focusSegment ?? panels[0]?.id ?? "")
+  // Opened by a chapter's address, the room starts with that text and keeps the list folded.
+  const [textsOpen, setTextsOpen] = useState(!focusSegment)
   const readingColumn = useRef<HTMLDivElement>(null)
   // A companion's door sends a person to the Medicine Wheel card, the last one of the room.
   useEffect(() => {
@@ -318,58 +324,35 @@ export function EpisodeRoomView({
             minHeight: 400,
           }}
         >
-          {tabs.length > 1 && (
-            <div style={{ display: "flex", gap: 4, padding: "10px 16px 0", borderBottom: `1px solid ${PALETTE.borderSubtle}`, flexWrap: "wrap" }}>
-              {tabs.map((p) => {
-                const on = readingInquiry ? p.id === INQUIRY_TAB : p.id === active?.id
-                const Icon = p.icon ?? FileStack
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setTab(p.id)}
-                    className="miadi-press"
-                    aria-pressed={on}
-                    title={p.name ?? p.label}
-                    aria-label={p.name ?? p.label}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 7,
-                      maxWidth: "100%",
-                      minHeight: 36,
-                      padding: "8px 13px",
-                      border: "none",
-                      borderBottom: `2px solid ${on ? PALETTE.accent : "transparent"}`,
-                      ...(on ? { background: PALETTE.card } : {}),
-                      color: on ? PALETTE.text : PALETTE.muted,
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                      borderRadius: "6px 6px 0 0",
-                    }}
-                  >
-                    <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-                    <span style={{ minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
+          <EpisodeTexts
+            texts={tabs.map((p) => ({ id: p.id, label: p.label, name: p.name, icon: p.icon ?? FileStack }))}
+            reading={readingInquiry ? INQUIRY_TAB : active?.id}
+            open={textsOpen}
+            onOpen={setTextsOpen}
+            onRead={(id) => { setTab(id); setTextsOpen(false) }}
+          />
 
           <div style={{ padding: "24px 32px", overflow: "auto" }}>
             {readingInquiry && inquiry && <InquiryReader episode={room.name} inquiry={inquiry} onClose={closeInquiry} />}
             {segmentNotice && !readingInquiry && (tab === focusSegment || !focusSegment) && (
-              <p role="status" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.5, color: PALETTE.textDim }}>
-                <Signpost size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
-                {segmentNotice}
-              </p>
+              <div role="status" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.5, color: PALETTE.textDim }}>
+                <Info size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
+                <div style={{ minWidth: 0 }}>
+                  {segmentNotice}
+                  {panels.filter((p) => segmentOthers.includes(p.id)).map((p) => (
+                    <button key={p.id} type="button" onClick={() => setTab(p.id)} className="miadi-press" title={`Read ${p.name ?? p.label}`}
+                      style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 34, marginTop: 4, padding: "4px 8px 4px 0", border: "none", borderRadius: 8, color: PALETTE.accent, font: "inherit", fontWeight: 700, textAlign: "left", cursor: "pointer" }}>
+                      <ArrowDownToLine size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                      {p.segment?.title ?? p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {active?.segment && <SegmentFacts segment={active.segment} />}
             {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
-              <Section label={active.segment ? "Script" : "Episode script"}>
+              <Section label={!active.segment ? "Episode script" : active.narrationText || active.revisionMd ? "Script" : undefined}>
                 {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={active.segment?.title ?? entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
@@ -750,10 +733,10 @@ function Chip({ children, bg, border }: { children: React.ReactNode; bg: string;
   )
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 22 }}>
-      <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 12 }}>{label}</div>
+      {label && <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 12 }}>{label}</div>}
       {children}
     </div>
   )

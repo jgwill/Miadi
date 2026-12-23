@@ -300,6 +300,7 @@ export default async function EpisodeRoomPage({
         focusAttentionId={focusAttentionId}
         focusSegment={segment.id}
         segmentNotice={segment.notice}
+        segmentOthers={segment.others}
         linkReview={linkReview}
         compositions={compositions}
         documents={documents}

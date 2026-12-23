@@ -41,6 +41,15 @@ export function relationHref(reference: string): string | null {
 }
 
 const NAMES_A_SESSION = /^miadi-tmux:/i
+/** What a visitor reads where a record names a session. */
+export const A_SESSION = "an agent's session"
+
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+
+/** Whether a chapter's text opens with these words already, as one born with `mkchapter` does. */
+export function alreadySays(text: string | undefined, words: string): boolean {
+  return plain((text ?? "").slice(0, words.length + 400)).includes(plain(words))
+}
 
 /** A segment as a visitor meets it: a session's address names an operator's terminal, so it stays with people who may write. */
 export function segmentForVisitor(segment: RoomSegmentView): RoomSegmentView {
@@ -51,7 +60,7 @@ export function segmentForVisitor(segment: RoomSegmentView): RoomSegmentView {
     ...segment,
     record: {
       ...rest,
-      ...(opened_by && !NAMES_A_SESSION.test(opened_by) ? { opened_by } : {}),
+      ...(opened_by ? { opened_by: NAMES_A_SESSION.test(opened_by) ? A_SESSION : opened_by } : {}),
       ...(relations?.length ? { relates_to: relations } : {}),
     },
   }

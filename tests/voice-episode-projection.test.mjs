@@ -284,7 +284,7 @@ chapters:
       - ref: miadi-tmux://mia@gaia:other
 `)
 
-const { segmentName, segmentTab, segmentAddress, relationHref, segmentForVisitor } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
+const { segmentName, segmentTab, segmentAddress, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
 const focusFile = join(roomDir, "segmentFocus.js")
 writeFileSync(focusFile, readFileSync(focusFile, "utf8").replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`))
 const { segmentFocus } = await import(pathToFileURL(focusFile).href)
@@ -325,7 +325,8 @@ await test("a chapter's link opens on it, and says so when it names none or two"
   assert.deepEqual(focus("chapter-08-the-companion-decides"), { id: "chapter-08-the-companion-decides" })
   assert.deepEqual(focus("chapter-08"), {
     id: "chapter-08-simple-take-iris",
-    notice: "Chapter 8 is also the number of “The companion decides on every wake”. Its tab is above.",
+    others: ["chapter-08-the-companion-decides"],
+    notice: "Two chapters carry the number 8. This is the first. The other:",
   })
   assert.deepEqual(focus("chapter-12"), { notice: "This episode has no chapter-12." })
   assert.deepEqual(focus("<b>x"), { notice: "This address names no chapter of this episode." })
@@ -338,7 +339,10 @@ await test("what a chapter relates to opens where it lives, and a session's addr
   assert.equal(relationHref("javascript:alert(1)"), null)
   assert.equal(relationHref("a take of the evening"), null)
   const seen = segmentForVisitor(threshold.segments[5]).record
-  assert.equal(seen.opened_by, undefined)
+  assert.equal(seen.opened_by, "an agent's session")
+  assert.ok(alreadySays("# Chapter 1\n\nWhat an episode is, and why.\n", "What an episode is, and why"))
+  assert.ok(!alreadySays("# Chapter 1\n\nAnother opening.\n", "What an episode is, and why"))
+  assert.ok(!alreadySays(undefined, "What an episode is"))
   assert.deepEqual(seen.relates_to, [{ ref: "miadi-screenwalk:2612211301", relation: "opened from" }])
   assert.equal(seen.answers, "who decides")
 })
