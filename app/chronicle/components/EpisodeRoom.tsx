@@ -167,6 +167,7 @@ export function EpisodeRoomView({
   }, [])
   /** The heading of the chapter that the address names, as an address writes it. */
   const [passage, setPassage] = useState<string | null>(null)
+  const [passageWords, setPassageWords] = useState("")
   /** A fragment that names no heading of the chapter it came with. */
   const [unknownPassage, setUnknownPassage] = useState<string | null>(null)
   /** Each time an address brings the reader here, and whether it named a chapter this episode has. */
@@ -259,14 +260,15 @@ export function EpisodeRoomView({
   const episodeName = episodeInAddress(room, catalog)
   const stem = active?.segment ? segmentStem(active.segment, room.segments) : null
   const places = stem
-    ? { web: (heading?: string) => segmentWebAddress(window.location.href, episodeName, stem, heading), miadi: (heading?: string) => segmentAddress(episodeName, stem, heading), passage }
+    ? { web: (heading?: string) => segmentWebAddress(window.location.href, episodeName, stem, heading), miadi: (heading?: string) => segmentAddress(episodeName, stem, heading), passage: passage && { heading: passage, words: passageWords } }
     : null
   const [said, setSaid] = useState("")
-  // The heading of that passage is marked in the text.
+  // The heading of that passage is marked in the text, and its words name it.
   useEffect(() => {
     if (!passage) return
     const heading = headingIds(tab, passage).map((id) => document.getElementById(id)).find((element) => element !== null)
     heading?.setAttribute("data-passage", "")
+    setPassageWords(heading?.textContent?.trim() || passage)
     return () => heading?.removeAttribute("data-passage")
   }, [passage, tab])
   // The mark beside a heading of a chapter puts the passage's address in the bar and on the clipboard.

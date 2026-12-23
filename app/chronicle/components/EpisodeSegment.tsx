@@ -48,7 +48,7 @@ export interface SegmentPlaces {
   web: (heading?: string) => string
   miadi: (heading?: string) => string
   /** The heading an address opened, or the one just copied. */
-  passage: string | null
+  passage: { heading: string; words: string } | null
 }
 
 function PlaceRows({ places, heading }: { places: SegmentPlaces; heading?: string }) {
@@ -88,8 +88,8 @@ export function SegmentFacts({ segment, places }: { segment: RoomSegmentView; pl
           {placesOpen && <PlaceRows places={places} />}
           {placesOpen && places.passage && (
             <>
-              <span style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>The passage “{places.passage}”</span>
-              <PlaceRows places={places} heading={places.passage} />
+              <span style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>The passage “{places.passage.words}”</span>
+              <PlaceRows places={places} heading={places.passage.heading} />
             </>
           )}
         </div>
