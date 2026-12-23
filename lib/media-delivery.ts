@@ -16,7 +16,7 @@ import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { MEDIA_TYPES, privateMediaPlaces, refusePrivateMedia, type EpisodeMediaInput, type PrivateMediaInput } from "@miadi/inquiry-weave";
+import { MEDIA_TYPES, mediaRefusal, privateMediaPlaces, refusePrivateMedia, type EpisodeMediaInput, type PrivateMediaInput } from "@miadi/inquiry-weave";
 import { deliverySecret, rememberApproval, wasApproved } from "@/lib/media-delivery-approvals";
 
 export interface DeliveryGrant {
@@ -101,7 +101,13 @@ export function readDelivery(token: string | null | undefined, now = Date.now(),
   return grant;
 }
 
-/** Throws when a piece is a private recording, by what it is said to be, by its names or by its bytes, or when that could not be told. */
+/** Throws when a piece is said or named to be a private recording. It reads no file. */
+export function refuseByName(piece: PrivateMediaInput): void {
+  const reason = mediaRefusal(piece);
+  if (reason) throw new DeliveryError(403, "private_media", reason);
+}
+
+/** The same, and by its bytes, or when that could not be told. */
 export async function refusePrivateDelivery(piece: PrivateMediaInput, chronicleRoot: string): Promise<void> {
   const refused = await refusePrivateMedia(piece, { ...privateMediaPlaces(process.env), chronicleRoot });
   if (!refused) return;

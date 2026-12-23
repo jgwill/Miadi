@@ -11,11 +11,11 @@
  * changes who reads an episode. A private recording is refused by its bytes at each of the three, whatever its name.
  */
 
-import { attachEpisodeMedia, resolveDoorEpisode, type EpisodeMediaInput, type EpisodeMediaResult, type MediaTarget } from "@miadi/inquiry-weave";
+import { attachEpisodeMedia, checkEpisodeMedia, resolveDoorEpisode, type EpisodeMediaInput, type EpisodeMediaResult, type MediaTarget, type PrivateMediaInput } from "@miadi/inquiry-weave";
 import { forbidden, personAccess, tierOfIdentity } from "@/lib/api-access";
 import { episodeHiddenFromRequest, hiddenFrom, requestIsSignedIn } from "@/lib/chronicle-audience";
 import { identityOfPerson } from "@/lib/identity";
-import { DELIVERY_GRANT_MS, DeliveryError, approveDelivery, maxDeliveryBytes, readDelivery, receiveApproved, refusePrivateDelivery, storeInMediaDoor } from "@/lib/media-delivery";
+import { DELIVERY_GRANT_MS, DeliveryError, approveDelivery, maxDeliveryBytes, readDelivery, receiveApproved, refuseByName, refusePrivateDelivery, storeInMediaDoor } from "@/lib/media-delivery";
 import { doorContext, errorResponse, noStore, optionalString, readJsonBody, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -35,15 +35,19 @@ function targetOf(value: unknown): MediaTarget {
   throw new DeliveryError(422, "invalid_media", 'target is { kind: "piece", name? } or { kind: "film_version", film, version }.');
 }
 
-async function pieceOf(body: Record<string, unknown>, chronicleRoot: string): Promise<EpisodeMediaInput> {
+/** The piece, once nothing in the question refuses it, and what its bytes are compared by. It reads no file: that comes after the asker's right. */
+function pieceOf(body: Record<string, unknown>): { media: EpisodeMediaInput; asked: PrivateMediaInput } {
   const target = targetOf(body.target);
   const title = optionalString(body.title) ?? "";
   const names = [body.file_name, title, target.kind === "piece" ? target.name : undefined].map((n) => optionalString(n));
   const bytes = Number(body.bytes);
   const sha256 = optionalString(body.sha256) ?? "";
-  await refusePrivateDelivery({ nature: body.nature, names, sha256, bytes }, chronicleRoot);
+  const asked = { nature: body.nature, names, sha256, bytes };
+  refuseByName(asked);
   if (bytes > maxDeliveryBytes()) throw new DeliveryError(413, "too_large", `The piece is ${bytes} bytes, and at most ${maxDeliveryBytes()} are delivered this way. An agent on the factory's host stores a larger one.`, { max_bytes: maxDeliveryBytes() });
-  return { target, title, sha256, bytes, mime_type: (optionalString(body.mime_type) ?? "").split(";")[0]!.trim().toLowerCase() };
+  const media = { target, title, sha256, bytes, mime_type: (optionalString(body.mime_type) ?? "").split(";")[0]!.trim().toLowerCase() };
+  checkEpisodeMedia(media);
+  return { media, asked };
 }
 
 const doorBase = () => (process.env.MIADI_MEDIA_DOOR_URL ?? "https://media.sanctuaireagentique.com").replace(/\/+$/, "");
@@ -65,9 +69,10 @@ export async function POST(request: Request, context: RefRouteContext) {
     const door = doorContext();
     const identity = await resolveDoorEpisode(door, await refOf(context));
     if (await episodeHiddenFromRequest(request, identity.name)) return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
-    const media = await pieceOf(body, door.chronicleRoot);
+    const { media, asked } = pieceOf(body);
 
     if (body.dry_run === true) {
+      await refusePrivateDelivery(asked, door.chronicleRoot);
       const plan = await attachEpisodeMedia(door, identity.name, media, { dryRun: true });
       // Whether the episode's page, which will name the piece, is read without a sign-in.
       return noStore({ ...answerOf(plan), dry_run: true, visitors: !hiddenFrom(false, identity.name), max_bytes: maxDeliveryBytes() });
@@ -80,6 +85,7 @@ export async function POST(request: Request, context: RefRouteContext) {
     if (access.tier !== "write") return forbidden(access, true);
     const approver = { id: access.identity.person.id, name: access.identity.person.name };
     const approved: EpisodeMediaInput = { ...media, approved_by: approver.name, ...(text(body.requested_by, 200) ? { requested_by: text(body.requested_by, 200)! } : {}), ...(text(body.request, 200) ? { request: text(body.request, 200)! } : {}) };
+    await refusePrivateDelivery(asked, door.chronicleRoot);
     const plan = await attachEpisodeMedia(door, identity.name, approved, { dryRun: true });
     const exp = Date.now() + DELIVERY_GRANT_MS;
     return noStore({ ...answerOf(plan), delivery: approveDelivery({ episode: identity.name, media: approved, approver, exp }), expires_at: new Date(exp).toISOString() }, 201);

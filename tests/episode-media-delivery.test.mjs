@@ -179,6 +179,21 @@ test("a private recording is refused by its bytes, under its own name, at the qu
   assert.equal(stored.length, 0)
 })
 
+test("the recordings are read for a piece that can be delivered, asked by someone who may: nothing else costs a reading", async (t) => {
+  t.mock.method(console, "error", () => {})
+  const captures = join(repos.chronicleRoot, EP, "captures")
+  await mkdir(captures)
+  // Closed, so a question that reads the recordings says it could not.
+  chmodSync(captures, 0)
+  t.after(() => { chmodSync(captures, 0o700); rmSync(captures, { recursive: true, force: true }) })
+  assert.equal((await post({ ...piece(), dry_run: true }, tokens[GUEST])).body.error, "not_compared")
+  const typed = await post({ ...piece(SONG, { mime_type: "text/html" }), dry_run: true }, tokens[GUEST])
+  assert.deepEqual([typed.status, typed.body.error], [422, "invalid_media"])
+  assert.equal((await post(piece(), tokens[GUEST])).status, 403)
+  assert.equal((await post(piece(), WRITER)).body.error, "person_required")
+  assert.equal((await post(piece(), tokens[ADMIN])).body.error, "not_compared")
+})
+
 test("the media door's own refusal of a private recording reaches whoever sends it", async () => {
   const { delivery: grant } = (await post(piece(), tokens[ADMIN])).body
   doorSays = [403, { error: "private_media", message: "This file is a private recording." }]
