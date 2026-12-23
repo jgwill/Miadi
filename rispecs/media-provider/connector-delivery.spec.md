@@ -97,7 +97,8 @@ The first version of this specification gave the connector a service token that 
 One function decides it for Miadi's episode door, the media door's `PUT /o` and the `miadi-media` command: `refusePrivateMedia` in `@miadi/inquiry-weave` (`src/private-media.ts`).
 
 - The nature is `rendering`, and no name or title says a take, `captures/`, `ceremonies/` or `companion/`. Case does not matter.
-- The bytes are not those of a private recording: no file of the same size and the same SHA-256 is under a `captures/`, `ceremonies/` or `companion/` folder of the whole Chronicle, or under a folder the host names in `MIADI_PRIVATE_MEDIA_DIRS` (paths separated by a colon). Links are followed.
+- The bytes are not those of a private recording: no file of the same size and the same SHA-256 is under a `captures/`, `ceremonies/` or `companion/` folder of the whole Chronicle, or under a folder the host names in `MIADI_PRIVATE_MEDIA_DIRS` (paths separated by a colon). A folder whose name holds the word captures counts as one (`04-captures/`, `captures-261012/`), and a file named as a take is compared wherever it lies in the Chronicle. Links are followed.
+- The question's shape and the asker's right are read first, so nothing that is refused for another reason reads those folders. Questions that come together share one reading, and one that comes during a reading waits for the next.
 - When one of those folders cannot be read, nothing was compared. The piece is refused (`not_compared`, 503) and the answer says why. The host's own log names the folder, and the answer does not.
 - A recording that was cut or converted has other bytes and passes. That is why the card says the file's name, and why a person decides.
 
