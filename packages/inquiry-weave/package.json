@@ -41,6 +41,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
+    "@medicine-wheel/episode-vessel": "^0.25.0",
     "@miadi/episodic-memory-schema": "workspace:^",
     "@miadi/research-report": "workspace:*",
     "yaml": "^2.5.0"

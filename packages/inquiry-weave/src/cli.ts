@@ -62,7 +62,8 @@ import { commentOnArtefactIssue, openArtefactIssue, viewArtefactIssue } from "./
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 import { openInquiry, type OpenedIssue, type OpenInquiryResult } from "./open.js"
-import { EpisodeServiceError } from "./mint.js"
+import { EpisodeServiceError, resolveDoorContext } from "./mint.js"
+import { episodeAudience, type VisitorFiles } from "./audience.js"
 import { resumeSavedResearch } from "./research.js"
 import type { LandPathsResult } from "./git-landing.js"
 
@@ -136,6 +137,13 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
+  audience --episode <ref[,ref...]> [--set community|public --because <why>]
+           [--confirm <code>] [--no-land] [--dry-run] [--json]
+           Who can read each episode: community (people signed in to Miadi) or
+           public (everyone), and how many files a visitor sees. --set changes
+           it, commits and pushes. Opening one to the public first shows the
+           files a visitor would see and writes nothing; repeat the command with
+           the code it gives.
   resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>|miadi-foundation:<slug>|miadi-capability:<owner>/<repo>/<kind>/<name>|miadi-tmux:<account>@<host>:<session>|miadi-person:<node id>>
            [--base local|internal|public] [--local]
            [--verify] [--web-url <url>] [--raw] [--json]
@@ -197,6 +205,9 @@ const VALUE_FLAGS = new Set([
   "actions-title",
   "actions-label",
   "actions-relation",
+  "set",
+  "because",
+  "confirm",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -698,6 +709,44 @@ function lineageLines(pair: LineagePair): string[] {
     if (wheel.error) lines.push(`    reason: ${wheel.error}`)
   }
   return lines
+}
+
+function visitorFilesText(files: VisitorFiles): string {
+  const kinds = Object.entries(files.kinds).map(([kind, count]) => `${count} ${kind}`).join(", ")
+  const unlisted = files.unlisted ? `, and ${files.unlisted} more by address` : ""
+  return `${files.count} files${kinds ? ` (${kinds})` : ""}${unlisted}`
+}
+
+async function commandAudience(context: CommandContext): Promise<number> {
+  const refs = listFlag(context.flags, "episode")
+  if (refs.length === 0) throw new UsageError("--episode is required (several are separated by commas)")
+  const set = stringFlag(context.flags, "set")
+  if (set === undefined && (context.flags.has("because") || context.flags.has("confirm"))) {
+    throw new UsageError("--because and --confirm go with --set")
+  }
+  const result = await episodeAudience(resolveDoorContext({ chronicleRoot: context.env.chronicleRoot }, context.processEnv), refs, {
+    set,
+    because: stringFlag(context.flags, "because"),
+    confirm: stringFlag(context.flags, "confirm"),
+    dryRun: context.flags.get("dry-run") === true,
+    land: context.flags.get("no-land") !== true,
+  })
+  const lines = result.episodes.map((one) => {
+    const state = "state" in one && one.state !== "confirm" ? `${one.state}: ` : ""
+    const sees = one.audience === "public" ? "a visitor sees" : "open to the public, a visitor would see"
+    return `${state}${one.episode}\n  ${one.audience}, read by ${one.readBy}; ${sees} ${visitorFilesText(one.visitorFiles)}`
+  })
+  if (result.opening) {
+    lines.push(
+      "nothing is written. A visitor would see:",
+      ...result.opening.files.map((file) => `  ${file}`),
+      ...(result.opening.unlisted.length ? ["and could open by address:", ...result.opening.unlisted.map((file) => `  ${file}`)] : []),
+      `to open it, repeat the command with --confirm ${result.opening.confirm}`,
+    )
+  }
+  if (result.landing) lines.push(`commit: ${result.landing.commit.state}`, `push: ${result.landing.push.state}`)
+  emit(context, result, lines)
+  return 0
 }
 
 async function commandLineage(context: CommandContext): Promise<number> {
@@ -1441,6 +1490,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   status: commandStatus,
   register: commandRegister,
   lineage: commandLineage,
+  audience: commandAudience,
   catalog: commandCatalog,
   resolve: commandResolve,
   terminal: commandTerminal,

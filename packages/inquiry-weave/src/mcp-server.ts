@@ -84,6 +84,7 @@ import {
   type EpisodeDoorContext,
   type LineageEdgeRequest,
 } from "./mint.js";
+import { episodeAudience } from "./audience.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
 const ISSUES_BASE = (
@@ -545,6 +546,22 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_audience",
+    description:
+      "Who can read an episode, and changing it. Without set it reads: community (people signed in to Miadi) or public (everyone), with how many files a visitor sees or would see, by kind. With set and because it writes episode.yaml, commits and pushes. Several episodes go in one call. Opening to public takes one episode at a time and two calls: the first writes nothing and answers with the files a visitor would see and a confirm code. Show that list to the person who asks, then send the code back.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episodes: { type: "array", items: { type: "string" }, minItems: 1, description: "Episode numbers, epNNN, or folder names." },
+        set: { type: "string", enum: Object.keys(EPISODE_AUDIENCE_READERS), description: "Absent: only read." },
+        because: { type: "string", minLength: 1, description: "Why, kept in the commit. Required with set." },
+        confirm: { type: "string", description: "The code the first call gave, to open an episode to the public." },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episodes"],
+    },
+  },
+  {
     name: "chronicle_episode_land",
     description:
       "Commit (path-limited to the vessel files) and push an episode that exists on disk — the recovery verb for a vessel some tool left uncommitted or unpushed.",
@@ -893,6 +910,18 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       const ref = episodeRefArg(args);
       if (door.mode === "http") return apiCall("GET", `/api/chronicle/episodes/${encodeURIComponent(ref)}`);
       return episodeDoorStatus(door.context, ref);
+    }
+    case "chronicle_episode_audience": {
+      const door = episodeDoor();
+      const refs = (Array.isArray(args.episodes) ? args.episodes : [args.episodes ?? args.episode]).map((ref) => String(ref ?? "").trim()).filter(Boolean);
+      const input = {
+        set: typeof args.set === "string" ? args.set : undefined,
+        because: typeof args.because === "string" ? args.because : undefined,
+        confirm: typeof args.confirm === "string" ? args.confirm : undefined,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", "/api/chronicle/episodes/audience", { episodes: refs, ...input });
+      return episodeAudience(door.context, refs, input);
     }
     case "chronicle_episode_land": {
       const door = episodeDoor();

@@ -223,6 +223,23 @@ mkepisode \
   -r "owner/repo#133"
 ```
 
+## Who can read an episode
+
+A new episode is read by people signed in to Miadi (`audience: community`).
+
+```bash
+inquiry-weave audience --episode 596,598
+inquiry-weave audience --episode 596,598 --set community --because "asked by the author"
+inquiry-weave audience --episode 548 --set public --because "its page post invites everyone"
+```
+
+The first command only reads: who can read each episode, and how many files a
+visitor sees. `--set` writes `episode.yaml`, commits it with the reason, and
+pushes. Opening an episode to the public takes two calls. The first writes
+nothing and lists the files a visitor would see, with a code. The second carries
+that code in `--confirm`. When the files changed in between, the code no longer
+holds and the list is shown again. The MCP tool is `chronicle_episode_audience`.
+
 ## Weave an issue that already exists
 
 ```bash
