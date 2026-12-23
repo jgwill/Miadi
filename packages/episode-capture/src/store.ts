@@ -40,6 +40,7 @@ import {
 } from "@miadi/episodic-memory-schema"
 import type {
   ArtifactReference,
+  EpisodeCaptureCeremonyRef,
   EpisodeCaptureDescriptor,
   EpisodeCaptureOutput,
   EpisodeCaptureRecord,
@@ -75,6 +76,11 @@ export interface StoreBundleOptions {
   transcribedAt?: string
   /** Where the take was drawn from, for the record. */
   inbox?: string
+  /**
+   * The ceremony the take was recorded for (jgwill/Miadi#1197). Omitted, a
+   * re-stored take keeps the one its descriptor already names.
+   */
+  ceremony?: EpisodeCaptureCeremonyRef
   /** The digest the caller expects the audio to have; mismatch aborts. */
   expectedSha256?: string
   /**
@@ -191,9 +197,11 @@ export async function storeCaptureBundle(
     : previous?.audio?.sha256 === audio.sha256 && isDuration(previous?.audio?.durationSeconds)
       ? previous.audio.durationSeconds
       : undefined
+  const ceremony = options.ceremony ?? previous?.ceremony
   const descriptor: EpisodeCaptureDescriptor = {
     schema: EPISODE_CAPTURE_SCHEMA,
     episode: pruned({ path: episode.path, number: episode.number, title: episode.title }),
+    ...(ceremony?.id ? { ceremony: pruned({ id: ceremony.id, participation_id: ceremony.participation_id }) } : {}),
     source: pruned({ filename, inbox: options.inbox }),
     audio: {
       filename,

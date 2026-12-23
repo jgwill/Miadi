@@ -143,6 +143,8 @@ export interface EpisodeDiagramsProps {
   missing?: string
   /** Whether a Mia seat listens in this episode, as the server read it; the board asks again. */
   presence?: CompanionPresence
+  /** The ceremony the Talk dock shows: the episode's root ceremony, once its companion keeps the exchange there. */
+  ceremony?: string
   /** The companion card's opener for this episode, given to a reader who may write. */
   opener?: (onOpened: () => void) => ReactNode
 }
@@ -439,7 +441,7 @@ function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition 
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, opener, full: fullAtLoad, missing }: EpisodeDiagramsProps) {
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, ceremony, opener, full: fullAtLoad, missing }: EpisodeDiagramsProps) {
   const episodeNumber = /-episode-(\d+)-/.exec(episode)?.[1]
   const fullFile = fullAtLoad && drawings.some((d) => d.file === fullAtLoad) ? fullAtLoad : null
   const [active, setActive] = useState(
@@ -1522,6 +1524,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         {writer.mayWrite && (
           <RoomCompanion
             episode={episode}
+            ceremony={ceremony}
             stage={stage}
             context={takeContextNow}
             open={dockOpen}

@@ -25,7 +25,7 @@ import { readEpisodeMedia } from "../lib/episodeMedia"
 import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
 import { companionHandoff } from "../lib/handoff"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
-import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
+import { companionRepliesDir, readCompanionReplies, readRootCeremony } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
 import { teachingsOf } from "@/packages/teachings/src/index"
 import { companionStateDir, readCompanionPresence } from "../lib/companionPresence"
@@ -223,6 +223,8 @@ export default async function EpisodeRoomPage({
   // A drawing's path, a mark's and a walk step's stay readable as `<episode>/diagrams/<file>`.
   const forThisReader = <T,>(value: T): T =>
     mayReachLoom || value === undefined ? value : (JSON.parse(JSON.stringify(value).split(`${chronicleRoot()}/`).join("")) as T)
+  const rootDir = resolveWithinRoot(episode, ".")
+  const root = admin && rootDir ? readRootCeremony(rootDir) : null
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
   const replies = readCompanionReplies(companionRepliesDir(), episode)
@@ -254,6 +256,8 @@ export default async function EpisodeRoomPage({
         // Whether a Mia seat listens here, so a mark says whether it will be heard; the
         // board asks again while it is open (/api/chronicle/companion/presence).
         presence,
+        // The Talk dock reads and records in the root ceremony once its companion keeps the exchange there (jgwill/Miadi#1197).
+        ...(admin && root?.exchange ? { ceremony: root.id } : {}),
         ...(walk?.steps ? { walk: { id: walk.id, at: walk.at, steps: walk.steps } } : {}),
         markedWalks,
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),

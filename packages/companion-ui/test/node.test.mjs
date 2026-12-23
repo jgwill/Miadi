@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { companionRepliesDir, readCompanionForks, readCompanionMarks, readCompanionReplies, readCompanionTakes } from "../dist/node.js"
+import { companionRepliesDir, readCeremonyExchange, readCompanionForks, readCompanionMarks, readCompanionReplies, readCompanionTakes, readRootCeremony } from "../dist/node.js"
+import { buildCompanionThread, exchangeForReaders } from "../dist/thread.js"
 
 const EP = "2026-07-10-episode-120-relational-film-production-media-editor"
 
@@ -206,4 +207,80 @@ test("an episode with many marks gives its latest forty", () => {
   assert.equal(read.length, 40)
   assert.equal(read[0].id, "m-0005")
   assert.equal(read.at(-1).id, "m-0044")
+})
+
+const ROOT = "3ebb0000-60a7-482f-9a24-a75b3831ccb3"
+const line = (ceremony, kind, item, at, rest = {}) => JSON.stringify({
+  schema: "miadi.companion-exchange.v1", id: `${ceremony}/${kind}:${item}`, ceremony_id: ceremony, participation_id: `${ceremony}/p1`, kind, at, item_id: item, ...rest,
+})
+
+test("a ceremony's exchange is its own file and its further conversations, in order, with the takes' words read from their captures", () => {
+  const { dir } = fixture()
+  const held = join(dir, "ceremonies", ROOT, "companion")
+  const talk = join(held, "2612161015-orpheus")
+  mkdirSync(join(talk, "captures", "261216101522"), { recursive: true })
+  writeFileSync(join(talk, "captures", "261216101522", "capture.json"), JSON.stringify({ audio: { filename: "261216101522.m4a" } }))
+  writeFileSync(join(talk, "captures", "261216101522", "transcription_261216101522_EN.txt"), "a tune")
+  writeFileSync(join(talk, "conversation.json"), JSON.stringify({ companion: "orpheus", people: [{ name: "Ana" }], closed_at: "2026-12-16T15:31:31Z" }))
+  const origin = { user: "mia", host: "gaia", cwd: dir, session: "episode-120-mia-companion", pane: "%16" }
+  writeFileSync(join(held, "p1.jsonl"), [
+    line(ROOT, "take", "261012150643", "2026-10-12T19:06:43Z", { capture: "captures/261012150643/capture.json" }),
+    line(ROOT, "reply", "r1", "2026-10-12T19:08:00Z", { answers: "261012150643", text: "Yes.", origin, related: [{ label: "Room", href: "https://gaia/chronicle/120" }] }),
+    line(ROOT, "reply", "r1", "2026-10-12T19:09:00Z", { text: "written twice" }),
+    line(ROOT, "reply", "r2", "2026-10-12T19:10:00Z", { text: "Withdrawn.", origin }),
+    line(ROOT, "retract", "x1", "2026-10-12T19:11:00Z", { target: `${ROOT}/reply:r2`, asked_by: "Ana" }),
+    line(ROOT, "mark", "m-abc1", "2026-10-12T19:12:00Z", { drawing: "diagrams/wave.smdf.json", words: "why here?", author: { name: "Ana", role: "person" }, answered_by: "w1" }),
+    line(ROOT, "walk", "w1", "2026-10-12T19:13:00Z", { text: "Here.", origin, mark: { id: "m-abc1", doc: "diagrams/wave.smdf.json" }, steps: [{ say: "Here.", doc: "diagrams/wave.smdf.json", focus: "state:Reading" }, { say: "Away.", doc: "../../etc/x.json" }] }),
+    "\u0000\u0000{torn",
+  ].join("\n"))
+  writeFileSync(join(talk, "p1.jsonl"), [
+    line(ROOT, "take", "261216101522", "2026-12-16T15:15:23Z"),
+    line(ROOT, "reply", "o1", "2026-12-16T15:26:07Z", { answers: "261216101522", text: "Heard." }),
+  ].join("\n"))
+
+  const exchange = readCeremonyExchange(dir, ROOT)
+  assert.deepEqual(exchange.seats, [
+    { id: `${ROOT}/p1`, takes: 1, replies: 2, marks: 1 },
+    { id: `${ROOT}/p1`, conversation: "2612161015-orpheus", companion: "orpheus", people: ["Ana"], closedAt: "2026-12-16T15:31:31Z", takes: 1, replies: 1, marks: 0 },
+  ])
+  assert.deepEqual(exchange.takes.map((t) => [t.id, t.text, t.audioPath]), [
+    ["261012150643", "can you hear me", "captures/261012150643/261012150643.m4a"],
+    ["261216101522", "a tune", `ceremonies/${ROOT}/companion/2612161015-orpheus/captures/261216101522/261216101522.m4a`],
+  ])
+  assert.deepEqual(exchange.replies.map((r) => r.id), ["r1", "w1", "o1"], "a line once, a withdrawn line left out")
+  assert.deepEqual(exchange.replies[1].steps, [{ say: "Here.", doc: join(dir, "diagrams/wave.smdf.json"), focus: "state:Reading" }, { say: "Away." }])
+  assert.equal(exchange.marks[0].drawing, "wave.smdf.json")
+  assert.equal(exchange.marks[0].replies[0].text, "Here.")
+
+  const thread = buildCompanionThread({ ...exchange, voices: [{ id: "v", at: "2026-10-12T19:20:00Z", text: "from another ceremony", persona: "mia", source: "phone-capture", src: "/v.mp3" }], recordedOnly: true })
+  assert.deepEqual(thread.turns.map((t) => t.id), ["261012150643", "r1", "m-abc1", "w1", "261216101522", "o1"])
+  assert.equal(thread.turns.at(-1).persona, "orpheus", "the conversation says who answers where no session does")
+
+  const read = exchangeForReaders(exchange)
+  assert.deepEqual(read.takes, [])
+  assert.doesNotMatch(JSON.stringify(read), /episode-120-mia-companion|gaia|\/srv|companion-ui-|Ana"\]/, "no session, host, path or conversation partner")
+  assert.equal(read.replies[0].persona, "mia")
+})
+
+test("the root ceremony is the latest one the episode's circle door opened, and says whether the seat writes there", () => {
+  const { dir } = fixture()
+  assert.equal(readRootCeremony(dir), null)
+  const note = (id, at, through) => {
+    mkdirSync(join(dir, "ceremonies", id), { recursive: true })
+    writeFileSync(join(dir, "ceremonies", id, "notes.md"), `# Ceremony\n\n**Opened:** ${at} by Ana${through ? ` through ${through}` : ""}\n**Circle:** Root (<miadi-circle:circle:1:a>)\n`)
+  }
+  note("11110000-aaaa", "2026-10-01T00:00:00Z", `https://miadi/api/chronicle/episodes/${EP}/circle`)
+  note("22220000-bbbb", "2026-10-09T00:00:00Z", "/api/circles/circle:1:a/ceremonies")
+  assert.deepEqual(readRootCeremony(dir), { id: "11110000-aaaa", openedAt: "2026-10-01T00:00:00Z", exchange: false })
+  note("33330000-cccc", "2026-10-05T00:00:00Z", `https://miadi/api/chronicle/episodes/${EP}/circle`)
+  mkdirSync(join(dir, "ceremonies", "33330000-cccc", "companion", "2612161015-mia"), { recursive: true })
+  assert.deepEqual(readRootCeremony(dir), { id: "33330000-cccc", openedAt: "2026-10-05T00:00:00Z", exchange: false }, "another person's conversation is not the seat's own exchange")
+  writeFileSync(join(dir, "ceremonies", "33330000-cccc", "companion", "p1.jsonl"), "")
+  assert.equal(readRootCeremony(dir).exchange, true)
+})
+
+test("a ceremony with no exchange here answers null, and an id that is a path is refused", () => {
+  const { dir } = fixture()
+  assert.equal(readCeremonyExchange(dir, ROOT), null)
+  assert.equal(readCeremonyExchange(dir, "../captures"), null)
 })

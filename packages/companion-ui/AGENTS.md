@@ -12,6 +12,16 @@ here (convention: jgwill/Miadi#685).
   step; the room is the third caller of the opener, after `/tide` and `@miadi/chronicle-tui`.
   The opener moved here from Miadi `components/tide/companion-opener.tsx`.
 - jgwill/Miadi#714: the seat (`tide companion open`).
+- jgwill/Miadi#1197 and jgwill/miadi-orchestration-kit#54: the companion in a ceremony. The spec is the
+  kit's `claude/mia-episode-companion/rispecs/companion-in-circle/`. The exchange's writer is that
+  plugin's `scripts/companion-exchange.mjs`; `readCeremonyExchange` reads what it writes and never
+  writes. `readRootCeremony` keeps the rule of `root_ceremony` in
+  `runtime/tide-runtime/tide_runtime/companion.py`: change the two together. Hosts of the opener:
+  Miadi's `components/companion/` (the ceremony and circle pages), `EpisodeCompanion.tsx` and
+  `components/tide/companion-opener.tsx`; `lib/companion-places.ts` builds their places.
+- A seat is added to `COMPANION_SEATS` when `tide companion open --seat` accepts it
+  (`COMPANION_SEATS` in `companion.py`). `/api/factory/agents` lists the registered agents among them:
+  a seat with no agent there, Orpheus today, has no glyph in the cockpit's bar and is chosen in the opener.
 - The reply records and `speakable` belong to jgwill/miadi-orchestration-kit
   `claude/mia-episode-companion/phone-capture/server.mjs`. `speakable` here must stay equal to
   that one, or voices stop matching their replies.

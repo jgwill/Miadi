@@ -44,6 +44,8 @@ export interface CompanionTake {
   audioPath?: string
   /** What the take was for, when it said (`labelling` takes are not part of the conversation). */
   purpose?: string
+  /** The participation it was heard under, `<ceremony>/p<n>`, when it is read from a ceremony's exchange. */
+  participation?: string
 }
 
 /** One reply from the seat, as the companion's phone page keeps it. */
@@ -56,6 +58,8 @@ export interface CompanionReply {
   seat: string
   /** The tmux session the seat ran in, from the reply's origin. */
   session?: string
+  /** The companion who wrote it, by key, where no session names one. */
+  persona?: string
   at: string
   related?: CompanionRelated[]
   /** The person's ruling on the reply, when given. */
@@ -67,6 +71,8 @@ export interface CompanionReply {
   steps?: CompanionStep[]
   /** The mark this reply answers, when the seat answered a mark by voice (kit 0.5.4). */
   mark?: CompanionMarkRef
+  /** The participation it was said under, `<ceremony>/p<n>`, when it is read from a ceremony's exchange. */
+  participation?: string
 }
 
 /** A mark named from elsewhere: its id and its drawing, by absolute path. */
@@ -115,6 +121,73 @@ export interface CompanionMark {
   /** `open` waits on the side that did not write last; `answered` was answered; `resolved` is closed. */
   status: "open" | "answered" | "resolved"
   replies: CompanionMarkReply[]
+}
+
+/** One file of a ceremony's exchange: the companion's seat in it, and the conversation it was held in. */
+export interface CompanionExchangeSeat {
+  /** `<ceremony>/p<n>`, or `<conversation>/p<n>` for a companion with no node on the wheel. */
+  id: string
+  /** The conversation's folder, for a conversation of its own beside the root ceremony's: `2612161015-mia`. */
+  conversation?: string
+  /** The companion's key, when the conversation's record or its session says it. */
+  companion?: string
+  /** Who talks in the conversation, by name. */
+  people?: string[]
+  /** When the conversation was closed. */
+  closedAt?: string
+  takes: number
+  replies: number
+  marks: number
+}
+
+/**
+ * What was said with a companion in one ceremony, read from `ceremonies/<id>/companion/` in the episode
+ * (`readCeremonyExchange` in `./node`). The same shapes the conversation is built from, so
+ * `buildCompanionThread({ ...exchange, recordedOnly: true })` is the ceremony's conversation.
+ */
+export interface CompanionExchange {
+  ceremony: string
+  seats: CompanionExchangeSeat[]
+  takes: CompanionTake[]
+  replies: CompanionReply[]
+  marks: CompanionMark[]
+}
+
+/**
+ * An exchange as a reader of the ceremony who may not write receives it: the replies' words, their marks and their
+ * public cards. The takes are recordings, which stay with a writer as in the episode's room, and a session's name, a
+ * walk's paths on the host and a person's thumb are the operator's.
+ */
+export function exchangeForReaders(exchange: CompanionExchange): CompanionExchange {
+  return {
+    ...exchange,
+    seats: exchange.seats.map(({ people: _people, ...seat }) => seat),
+    takes: [],
+    replies: exchange.replies.map((r) => {
+      const cards = r.related?.filter((card) => card.href.startsWith("/"))
+      return {
+        id: r.id,
+        take: null,
+        text: r.text,
+        seat: "",
+        at: r.at,
+        ...(seatOfSession(r.session) ? { persona: seatOfSession(r.session)! } : r.persona ? { persona: r.persona } : {}),
+        ...(cards?.length ? { related: cards } : {}),
+        ...(r.participation ? { participation: r.participation } : {}),
+      }
+    }),
+    marks: exchange.marks.map((m) => ({ ...m, doc: m.drawing })),
+  }
+}
+
+/** The latest `limit` things said in an exchange, and how many there are; everything when `limit` is absent or 0. */
+export function latestExchange(exchange: CompanionExchange, limit?: number): { exchange: CompanionExchange; total: number; shown: number } {
+  const all = [...exchange.takes, ...exchange.replies, ...exchange.marks].map((x) => x.at).sort()
+  if (!limit || limit >= all.length) return { exchange, total: all.length, shown: all.length }
+  const from = all[all.length - limit]!
+  const since = <T extends { at: string }>(items: T[]) => items.filter((x) => x.at >= from)
+  const kept = { ...exchange, takes: since(exchange.takes), replies: since(exchange.replies), marks: since(exchange.marks) }
+  return { exchange: kept, total: all.length, shown: kept.takes.length + kept.replies.length + kept.marks.length }
 }
 
 /** One step of a reply that walks a diagram. Element names are the loom's (`state:Published`). */
@@ -251,6 +324,8 @@ export function buildCompanionThread(input: {
   voices?: readonly CompanionVoice[]
   /** The marks on the episode's drawings, with their threads (`readCompanionMarks`). */
   marks?: readonly CompanionMark[]
+  /** Leave out a voice that no reply here holds: the replies are a part of the episode's, as in one ceremony. */
+  recordedOnly?: boolean
 }): CompanionThread {
   const takes = (input.takes ?? []).filter((take) => !take.purpose || !NOT_CONVERSATION.has(take.purpose))
   const replies = [...(input.replies ?? [])].sort((a, b) => time(a.at) - time(b.at))
@@ -287,11 +362,11 @@ export function buildCompanionThread(input: {
     turns.push({
       kind: "reply",
       ...reply,
-      persona: kept[0]?.persona || seatOfSession(reply.session) || "companion",
+      persona: kept[0]?.persona || seatOfSession(reply.session) || reply.persona || "companion",
       audio: kept,
     })
   }
-  for (const group of groupVoices(loose)) {
+  for (const group of input.recordedOnly ? [] : groupVoices(loose)) {
     const first = group[0]!
     turns.push({
       kind: "reply",

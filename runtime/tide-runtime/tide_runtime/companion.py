@@ -18,6 +18,12 @@ A seat is an entry in ``SEATS``. Mia is the default; another seat is a new entry
 (William, 2026-10-03). Orpheus, the companion for music, answers only in a further conversation
 (``--conversation``): an episode's own conversation is Mia's. A conversation can also be about a composition of the
 studio, the folder beside the chronicle: it is in no episode and no ceremony.
+
+A seat opened on an episode takes its place in a ceremony (``--ceremony``, jgwill/Miadi#1197): the one named, else
+the episode's root ceremony, the one its circle door opened. The root ceremony's companion is the episode's own seat,
+in the vessel. In any other ceremony, and for a companion that has no seat of an episode's own, the seat is that of a
+conversation in the ceremony's folder: the open one with that companion, or a new one. An episode with no root
+ceremony opens no seat: the plan says so and nothing is done.
 """
 
 from __future__ import annotations
@@ -29,10 +35,12 @@ import os
 from pathlib import Path
 import re
 import shlex
+import socket
 import subprocess
 import time
 from typing import Any, Callable
 import urllib.error
+from urllib.parse import quote
 import urllib.request
 
 import yaml
@@ -89,6 +97,9 @@ class CompanionSeat:
     session_pattern: str  # formatted with number= and seat=
     presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
     conversation_only: bool = False  # never the seat of an episode's own conversation
+    # Whether the companion has a node of its own on the medicine wheel. Without one it takes no participation in a
+    # ceremony, and is never written there as another agent (the kit's scripts/companions.mjs, ``node``).
+    on_the_wheel: bool = True
 
     def session_name(self, number: int | None, conversation: str = "", composition: str = "") -> str:
         """The episode's seat, or the seat of a further conversation in it or about a composition, named with its stamp."""
@@ -101,13 +112,14 @@ class CompanionSeat:
         validate_session_name(name)
         return name
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "key": self.key,
             "launcher": self.launcher,
             "plugin": self.plugin,
             "listener": self.listener,
             "session_pattern": self.session_pattern,
+            "on_the_wheel": self.on_the_wheel,
         }
 
 
@@ -129,6 +141,7 @@ SEATS: dict[str, CompanionSeat] = {
         session_pattern="episode-{number}-{seat}-companion",
         presence_dir=_mia_presence_dir,
         conversation_only=True,
+        on_the_wheel=False,
     ),
 }
 DEFAULT_SEAT = "mia"
@@ -153,6 +166,8 @@ class Episode:
     person: str = ""
     # ``<shelf>/<slug>`` when the conversation is about a composition; ``folder`` is then its path from the studio.
     composition: str = ""
+    # The conversation is not written yet: opening its seat writes its conversation.json first.
+    starts: bool = False
 
     @property
     def presence_key(self) -> str:
@@ -256,6 +271,166 @@ def resolve_conversation(ref: str, seat: CompanionSeat, root: Path | None = None
                    ceremony=match["ceremony"], person=", ".join(names))
 
 
+# ---------------------------------------------------------------------------
+# the ceremony a seat takes its place in (jgwill/Miadi#1197)
+# ---------------------------------------------------------------------------
+
+_CEREMONY_ID = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+_CIRCLE_DOOR = re.compile(r"/api/chronicle/episodes/[^/\s]+/circle$")
+_OPENED = re.compile(r"^\*\*Opened:\*\*\s+(?P<at>\S+)(?:.*?\sthrough\s+(?P<through>\S+))?\s*$", re.MULTILINE)
+_NOTE_CIRCLE = re.compile(r"^\*\*Circle:\*\*.*?(circle:\d+:[A-Za-z0-9]+)", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Ceremony:
+    """The ceremony a seat takes its place in."""
+
+    id: str
+    root: bool = False  # the episode's root ceremony
+    named: bool = False  # named by whoever opens the seat; else the seat is routed to the root ceremony
+    circle: str = ""
+
+
+class NoRootCeremony(ValueError):
+    """The episode has no root ceremony, so a seat opened on it has no place to take."""
+
+
+def _wheel_ceremonies(folder: str) -> list[dict[str, Any]] | None:
+    """The wheel's ceremonies of an episode, or None when the wheel does not answer."""
+    base = (os.environ.get("MIADI_CHRONICLE_MW_URL") or DEFAULT_WHEEL_URL).rstrip("/")
+    try:
+        with urllib.request.urlopen(f"{base}/api/ceremonies?episode_path={quote(folder)}", timeout=8) as response:
+            answer = json.loads(response.read())
+    except (OSError, ValueError):
+        return None
+    found = answer.get("ceremonies") if isinstance(answer, dict) else answer
+    return [one for one in found if isinstance(one, dict)] if isinstance(found, list) else None
+
+
+def _ceremony_notes(episode: Episode) -> list[dict[str, str]]:
+    """What each ceremony's notes.md in the vessel says of its opening: id, at, through, circle."""
+    try:
+        folders = [entry for entry in (Path(episode.path) / "ceremonies").iterdir() if _CEREMONY_ID.match(entry.name)]
+    except OSError:
+        return []
+    notes = []
+    for entry in folders:
+        try:
+            text = (entry / "notes.md").read_text(errors="replace")
+        except OSError:
+            text = ""
+        opened, circle = _OPENED.search(text), _NOTE_CIRCLE.search(text)
+        notes.append({"id": entry.name, "at": opened["at"] if opened else "",
+                      "through": (opened["through"] or "") if opened else "", "circle": circle[1] if circle else ""})
+    return notes
+
+
+def root_ceremony(episode: Episode, *,
+                  wheel_ceremonies: Callable[[str], list[dict[str, Any]] | None] | None = None) -> Ceremony:
+    """The episode's root ceremony: the one its circle door opened, as its notes.md in the vessel says, else as the
+    wheel says. Raises ``NoRootCeremony`` with the reason when there is none."""
+    opened = sorted((note for note in _ceremony_notes(episode) if _CIRCLE_DOOR.search(note["through"])),
+                    key=lambda note: note["at"])
+    if opened:  # the circle door opens another only once the one before is closed, so the latest is the root
+        return Ceremony(id=opened[-1]["id"], root=True, circle=opened[-1]["circle"])
+    listed = (wheel_ceremonies or _wheel_ceremonies)(episode.folder)
+    if listed is None:
+        raise NoRootCeremony(f"no ceremony in Episode {episode.number}'s folder is its root ceremony, "
+                             "and the medicine wheel did not answer")
+    door = f"/api/chronicle/episodes/{episode.folder}/circle"
+    found = sorted((one for one in listed if str(one.get("source") or "").endswith(door) and one.get("id")),
+                   key=lambda one: str(one.get("timestamp") or ""))
+    if not found:
+        raise NoRootCeremony(f"Episode {episode.number} has no root ceremony. It gets one when its Root Circle is "
+                             "opened, in the episode's room")
+    return Ceremony(id=str(found[-1]["id"]), root=True, circle=str(found[-1].get("circle_id") or ""))
+
+
+def resolve_ceremony(episode: Episode, ref: str | None, *,
+                     wheel_ceremonies: Callable[[str], list[dict[str, Any]] | None] | None = None) -> Ceremony:
+    """The ceremony ``ref`` names in this episode, else its root ceremony."""
+    if not ref:
+        return root_ceremony(episode, wheel_ceremonies=wheel_ceremonies)
+    given = re.sub(r"^miadi-ceremony:(?://)?", "", ref.strip())
+    if not _CEREMONY_ID.match(given):
+        raise ValueError(f"not a ceremony's id: {ref!r}")
+    note = next((one for one in _ceremony_notes(episode) if one["id"] == given), None)
+    if note is None:
+        listed = (wheel_ceremonies or _wheel_ceremonies)(episode.folder)
+        held = next((one for one in listed or [] if one.get("id") == given), None)
+        if held is None:
+            why = "and the medicine wheel did not answer" if listed is None else "in its folder or on the medicine wheel"
+            raise ValueError(f"no ceremony {given} in Episode {episode.number}, {why}")
+        note = {"id": given, "circle": str(held.get("circle_id") or "")}
+    try:
+        root = root_ceremony(episode, wheel_ceremonies=wheel_ceremonies).id == given
+    except NoRootCeremony:
+        root = False
+    return Ceremony(id=given, root=root, named=True, circle=note["circle"])
+
+
+def _open_conversations(episode: Episode, ceremony: str, seat: CompanionSeat) -> list[tuple[str, list[str]]]:
+    """The folders of the ceremony's open conversations with this companion, oldest first, and who talks in each."""
+    held = Path(episode.path) / "ceremonies" / ceremony / "companion"
+    found = []
+    for record_path in sorted(held.glob(f"*-{seat.key}/conversation.json")):
+        try:
+            record = json.loads(record_path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(record, dict) or record.get("closed_at") or not _CONVERSATION.search(str(record_path.parent)):
+            continue
+        names = [str(one["name"]) for one in record.get("people") or [] if isinstance(one, dict) and one.get("name")]
+        found.append((str(record_path.parent), names))
+    return found
+
+
+def _person_name(person: str | None) -> str:
+    return " ".join((person or "").split())[:60]
+
+
+def place_in_ceremony(episode: Episode, seat: CompanionSeat, ceremony: Ceremony, *, person: str | None = None,
+                      now: datetime | None = None) -> Episode:
+    """Where a seat that takes its place in this ceremony runs.
+
+    The root ceremony's companion is the episode's own seat. Any other ceremony holds conversations, each in a folder
+    of its own: the person's open one with this companion, the latest one when no person is named, or a new one."""
+    who = _person_name(person)
+    if ceremony.root and not seat.conversation_only:
+        return replace(episode, ceremony=ceremony.id, person=who)
+    held = [folder for folder, names in _open_conversations(episode, ceremony.id, seat)
+            if not who or who.casefold() in (name.casefold() for name in names)]
+    if held:
+        return resolve_conversation(held[-1], seat)
+    if not who:
+        raise ValueError(f"no conversation with {seat.key} is open in ceremony {ceremony.id}: "
+                         "name who talks in a new one with --person")
+    conversation = f"{(now or datetime.now()).strftime('%y%m%d%H%M')}-{seat.key}"
+    path = Path(episode.path) / "ceremonies" / ceremony.id / "companion" / conversation
+    return replace(episode, path=str(path), conversation=conversation, ceremony=ceremony.id, person=who, starts=True)
+
+
+def write_conversation(episode: Episode, seat: CompanionSeat, *, now: datetime | None = None) -> Path:
+    """Write the ``conversation.json`` of a conversation this seat starts, as the phone page writes it
+    (jgwill/miadi-orchestration-kit, scripts/companion-place.mjs ``createConversation``)."""
+    folder = Path(episode.path)
+    record = folder / "conversation.json"
+    folder.mkdir(parents=True, exist_ok=True)
+    at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="milliseconds")
+    with record.open("x") as handle:  # never over a conversation that is there
+        json.dump({
+            "schema": "miadi.companion-conversation.v1",
+            "id": episode.conversation,
+            "companion": seat.key,
+            "room": {"kind": "episode", "episode": episode.folder, "ceremony": episode.ceremony},
+            "people": [{"name": episode.person}],
+            "at": at.replace("+00:00", "Z"),
+            "host": socket.gethostname(),
+        }, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+    return record
+
+
 def _last_commit(path: str) -> str:
     try:
         result = subprocess.run(
@@ -310,6 +485,8 @@ def build_starter_prompt(
                      "The episode's other conversations are their people's own: do not repeat them here.")
     else:
         parts.append(f"Vessel: {episode.path}.")
+        if episode.ceremony:
+            parts.append(f"You take part in its root ceremony, {episode.ceremony}.")
     if episode.goal:
         parts.append(f"Goal: {episode.goal.strip().rstrip('.')}.")
     if episode.references:
@@ -318,7 +495,7 @@ def build_starter_prompt(
     parts.append(f"Wheel: {wheel}.")
     if brief is not None:
         parts.append(f"Read {brief} whole first; it says why you are opened.")
-    listener = (episode.person or "the person") if episode.conversation else "William"
+    listener = episode.person or ("the person" if episode.conversation else "William")
     parts.append(f"Read where the episode stands, then tell {listener} in two lines what you see and that you are listening.")
     # Last and bare, so a terminal that opens miadi-chronicle: addresses sees no trailing period.
     parts.append(f"Address: miadi-chronicle://{episode.number}")
@@ -495,7 +672,8 @@ REARM_RELAUNCH = "re-arm: relaunch with --resume"
 REARM_LAUNCH = "re-arm: launch in the existing shell"
 REARM_BUSY = "re-arm: pane runs something else"
 ARCHIVE_REFUSED = "archive refused: the seat still listens"
-REFUSALS = (REARM_ELSEWHERE, REARM_BUSY, ARCHIVE_REFUSED)
+NO_ROOT_CEREMONY = "refused: the episode has no root ceremony"
+REFUSALS = (REARM_ELSEWHERE, REARM_BUSY, ARCHIVE_REFUSED, NO_ROOT_CEREMONY)
 
 
 @dataclass
@@ -513,6 +691,8 @@ class CompanionPlan:
     commands: list[str] = field(default_factory=list)
     source_command: str = ""
     boundary: str = COMPANION_BOUNDARY
+    ceremony: Ceremony | None = None  # the ceremony the seat takes its place in
+    refusal: str = ""  # why the plan does nothing, where its state alone does not say it
 
     @property
     def acts(self) -> bool:
@@ -521,6 +701,18 @@ class CompanionPlan:
     @property
     def refused(self) -> bool:
         return self.state in REFUSALS
+
+    @property
+    def participation(self) -> dict[str, Any] | None:
+        """Whether the seat is written among the ceremony's participants, as companion and in its own name."""
+        if self.ceremony is None:
+            return None
+        if self.seat.on_the_wheel:
+            return {"held": True}
+        name = self.seat.key.capitalize()
+        return {"held": False, "why": f"{name} has no node on the medicine wheel, so it takes no participation in the "
+                                      f"ceremony. It is never written there as another agent. What is said is kept in "
+                                      f"the ceremony's folder, under {name}'s own name."}
 
     def to_dict(self) -> dict[str, Any]:
         agent = None
@@ -541,6 +733,9 @@ class CompanionPlan:
             "starter_prompt": self.starter_prompt,
             "source_command": self.source_command,
             "boundary": self.boundary,
+            "ceremony": asdict(self.ceremony) if self.ceremony else None,
+            "participation": self.participation,
+            "refusal": self.refusal,
         }
 
 
@@ -565,8 +760,15 @@ def validate_model(model: str | None) -> str | None:
     return model
 
 
+# The ceremony a launch names, read by the companion plugin's SessionStart hook (the kit's
+# scripts/companion-participation.mjs). A seat with none named finds its place itself: its conversation's
+# ceremony, else the episode's root ceremony.
+CEREMONY_ENV = "MIADI_MIA_COMPANION_CEREMONY"
+
+
 def launch_line(seat: CompanionSeat, session: str, add_dirs: list[Path] | None = None,
-                resume: str | None = None, *, model: str | None = None, code_mode: bool = False) -> str:
+                resume: str | None = None, *, model: str | None = None, code_mode: bool = False,
+                ceremony: str = "") -> str:
     words = [seat.launcher]
     if resume:
         words += ["--resume", resume]
@@ -576,9 +778,12 @@ def launch_line(seat: CompanionSeat, session: str, add_dirs: list[Path] | None =
     for directory in add_dirs or []:
         words += ["--add-dir", str(directory)]
     line = shlex.join(words)
-    if code_mode:
-        # The alias stays the command's first word, so bash expands it; the variable goes with the agent alone.
-        line = f"export {CODE_MODE_ENV}=1; {line}; unset {CODE_MODE_ENV}"
+    if ceremony and not _CEREMONY_ID.match(ceremony):
+        raise ValueError(f"not a ceremony's id: {ceremony!r}")
+    # The alias stays the command's first word, so bash expands it; the variables go with the agent alone.
+    for name, value in ((CODE_MODE_ENV, "1" if code_mode else ""), (CEREMONY_ENV, ceremony)):
+        if value:
+            line = f"export {name}={value}; {line}; unset {name}"
     return line
 
 
@@ -597,6 +802,7 @@ def build_companion_plan(
     source_command: str = "",
     model: str | None = None,
     code_mode: bool = False,
+    ceremony: Ceremony | None = None,
     tmux: Tmux | None = None,
     agent_of: Callable[[int], dict | None] | None = None,
     last_agent: Callable[[str, int, int], dict | None] | None = None,
@@ -612,7 +818,9 @@ def build_companion_plan(
     last_agent = last_agent or last_agent_in_pane
     presence = presence or listener_presence
     session = seat.session_name(episode.number, episode.conversation, episode.composition)
-    launch = launch_line(seat, session, add_dirs, model=model, code_mode=code_mode)
+    # A conversation's folder names its ceremony already; the episode's own seat is told the one named for it.
+    named = ceremony.id if ceremony and ceremony.named and not episode.conversation else ""
+    launch = launch_line(seat, session, add_dirs, model=model, code_mode=code_mode, ceremony=named)
     starter = build_starter_prompt(
         episode, seat, brief=brief,
         last_commit=(last_commit or _last_commit)(episode.path),
@@ -620,8 +828,9 @@ def build_companion_plan(
         wheel="" if episode.composition else (wheel or _wheel_state)(episode.folder),
     )
     plan = CompanionPlan(seat=seat, episode=episode, session=session, state=CREATE,
-                         launch=launch, starter_prompt=starter, source_command=source_command)
+                         launch=launch, starter_prompt=starter, source_command=source_command, ceremony=ceremony)
     create = [
+        *([f"write {episode.path}/conversation.json: {episode.person} talks with {seat.key}"] if episode.starts else []),
         f"tmux new-session -d -s {session} -c {shlex.quote(episode.path)} {shlex.quote(pane_command(launch))}",
         f"wait until {seat.key}'s agent in {session} is idle",
         f"type {seat.listener} + Enter, wait until idle",
@@ -639,7 +848,7 @@ def build_companion_plan(
         argv = previous.get("argv") or []
         dirs = add_dirs or [Path(path) for path in claude_add_dirs(argv) if Path(path).is_dir()]
         return launch_line(seat, session, dirs, resume=previous["session_id"], model=model or _model_of(argv),
-                           code_mode=code_mode or claude_in_code_mode(previous))
+                           code_mode=code_mode or claude_in_code_mode(previous), ceremony=named)
 
     if not tmux.exists(session):
         previous = known()
@@ -720,6 +929,14 @@ def build_companion_plan(
     return plan
 
 
+def refuse_without_ceremony(plan: CompanionPlan, why: str) -> CompanionPlan:
+    """An episode with no root ceremony opens no seat. A plan that would do nothing stays as it is: a companion
+    that already listens there is said to be there."""
+    if plan.acts:
+        plan.state, plan.refusal, plan.commands = NO_ROOT_CEREMONY, why, []
+    return plan
+
+
 def format_companion_plan(plan: CompanionPlan) -> str:
     lines = [
         "Tide Companion Seat Plan",
@@ -729,6 +946,10 @@ def format_companion_plan(plan: CompanionPlan) -> str:
         *([f"conversation: {plan.episode.conversation} with {plan.episode.person}"
            + (f", ceremony {plan.episode.ceremony}" if plan.episode.ceremony else "")]
           if plan.episode.conversation else []),
+        *([f"ceremony: {plan.ceremony.id}" + (", the episode's root ceremony" if plan.ceremony.root else "")]
+          if plan.ceremony else []),
+        *([f"participation: none. {plan.participation['why']}"]
+          if plan.participation and not plan.participation["held"] else []),
         f"session: {plan.session}",
         f"state: {plan.state}",
         f"boundary: {plan.boundary}",
@@ -743,6 +964,8 @@ def format_companion_plan(plan: CompanionPlan) -> str:
     if plan.commands:
         lines += ["", "Steps with --run"]
         lines += [f"  {index}. {command}" for index, command in enumerate(plan.commands, 1)]
+    elif plan.refusal:
+        lines += ["", f"Nothing to do with --run: {plan.refusal}."]
     elif plan.state == ARCHIVE_REFUSED:
         lines += ["", f"Nothing to do with --run: /exit the seat in {plan.session} first, then archive."]
     else:
@@ -754,8 +977,13 @@ def format_companion_plan(plan: CompanionPlan) -> str:
 
 def source_command_for_companion(episode: str, seat: str, *, add_dirs: list[Path], brief: Path | None,
                                  archive: bool, fmt: str, run: bool, model: str | None = None,
-                                 code_mode: bool = False, conversation: bool = False) -> str:
+                                 code_mode: bool = False, conversation: bool = False,
+                                 ceremony: str | None = None, person: str | None = None) -> str:
     parts = ["tide", "companion", "open", "--conversation" if conversation else "--episode", shlex.quote(episode)]
+    if ceremony:
+        parts += ["--ceremony", shlex.quote(ceremony)]
+    if person:
+        parts += ["--person", shlex.quote(person)]
     if seat != DEFAULT_SEAT:
         parts += ["--seat", seat]
     if model:
@@ -849,6 +1077,12 @@ def execute_companion_plan(
     if not plan.acts:
         run.note("nothing to do", state=plan.state)
         return run
+
+    if plan.episode.starts and plan.state in (CREATE, ARCHIVE_CREATE):
+        try:
+            run.note("conversation written", path=str(write_conversation(plan.episode, plan.seat)))
+        except OSError as exc:
+            raise RuntimeError(f"the conversation was not written: {exc}") from exc
 
     if plan.state == ARCHIVE_CREATE:
         tmux.check("rename-session", "-t", f"={plan.session}", plan.archive_name)

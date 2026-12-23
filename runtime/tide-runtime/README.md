@@ -328,7 +328,17 @@ opened with `tide companion open --conversation <folder> --run`, where the folde
 `<episode>/ceremonies/<ceremony>/companion/<yyMMddHHmm>-mia` and holds the `conversation.json` the phone
 page wrote. It runs in that folder as `episode-<N>-<yyMMddHHmm>-mia-companion`, beside the episode's own
 seat, with a listener of its own (Episode 587). A conversation with Orpheus, the companion for music, ends in
-`-orpheus` and is opened with `--seat orpheus`. Orpheus has no seat for an episode's own conversation.
+`-orpheus` and is opened with `--seat orpheus`.
+
+A companion is opened in a ceremony, never on an episode alone (jgwill/Miadi#1197). `tide companion open
+--episode <N>` finds the episode's root ceremony, the one its circle door opened, from the notes in the
+episode's `ceremonies/` and then from the wheel. An episode that has none is refused with exit 4, and the plan's
+`refusal` says why and where its Root Circle is opened. `--ceremony <id>` names another ceremony of the
+episode. There, and for Orpheus in every ceremony, the seat is that of a conversation: the one open there with
+that companion (with `--person`, that person's), or a new one, which `--person <name>` starts: `--run` writes
+its `conversation.json` as the phone page does. The plan names the ceremony, the conversation, and whether the
+seat takes a participation there: Orpheus has no node on the medicine wheel, so it takes none, and the plan
+says so.
 
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session

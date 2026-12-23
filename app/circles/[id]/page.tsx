@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowDownToLine, ArrowUpRight, Bot, CalendarRange, FileText, LogIn, Power, Settings2, Ticket, Trash2, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, Bot, CalendarRange, Eye, FileText, LogIn, Power, Settings2, Ticket, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { CeremonyList } from "@/components/ceremony/ceremony-list";
 import { CeremonyOpenForm } from "@/components/ceremony/ceremony-open-form";
+import { CircleCompanion } from "@/components/companion/circle-companion";
 import { episodeNumber } from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
@@ -46,6 +47,7 @@ export default function CirclePage() {
   const [shared, setShared] = useState<CircleShare[] | null>(null);
   // Which agents read the circle through a member, and the circle's answer: read for its members and whoever manages it.
   const [agentReaders, setAgentReaders] = useState<CircleAgentReadersView | null>(null);
+  const [companion, setCompanion] = useState(false);
 
   const load = useCallback(async () => {
     const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), whoAmI()]);
@@ -108,7 +110,8 @@ export default function CirclePage() {
     ...(mine && shared !== null && shared.length > 0 ? [{ href: "#shared", label: "Shared", icon: FileText }] : []),
     { href: "#members", label: "Members", icon: Users, hint: `Members (${members.length})` },
     { href: "#ceremonies", label: "Ceremonies", icon: CalendarRange, hint: `Ceremonies (${ceremonies.length})` },
-    ...(agentReaders ? [{ href: "#agent-readers", label: "Agents", icon: Bot, hint: `Agents that read this circle (${agentReaders.readers.filter((a) => a.sees).length})` }] : []),
+    ...(companion ? [{ href: "#companion", label: "Companion", icon: Bot }] : []),
+    ...(agentReaders ? [{ href: "#agent-readers", label: "Agents", icon: Eye, hint: `Agents that read this circle (${agentReaders.readers.filter((a) => a.sees).length})` }] : []),
     ...(can.invite || can.manage ? [{ href: "#invitations", label: "Invitations", icon: Ticket }] : []),
     ...(can.manage ? [{ href: "#manage", label: "Manage", icon: Settings2 }] : []),
     ...(mine && can.open_ceremony ? [{ href: "#open-ceremony", label: "Open a ceremony", icon: ArrowDownToLine, hint: "Go to the form that opens a ceremony" }] : []),
@@ -191,6 +194,8 @@ export default function CirclePage() {
           </CardContent>
         </Card>
       </div>
+
+      <CircleCompanion circleId={id} ceremonies={ceremonies} mayOpenCeremony={can.open_ceremony} about={about} onShown={setCompanion} />
 
       {agentReaders && (
         <Card id="agent-readers" className="scroll-mt-12">

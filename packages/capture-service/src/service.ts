@@ -340,6 +340,7 @@ export class CaptureService {
     if (typeof episodePath !== "string" || episodePath.length === 0) {
       throw new HttpRefusal(400, "assign needs an episode_path")
     }
+    const ceremony = ceremonyOf(body.ceremony)
     if (this.config.chronicleRoot === undefined) {
       throw new HttpRefusal(
         501,
@@ -392,6 +393,7 @@ export class CaptureService {
         ...(sidecar?.timestamp === undefined ? {} : { transcribedAt: sidecar.timestamp }),
         ...(record?.sha256 === undefined ? {} : { expectedSha256: record.sha256 }),
         ...(durationSeconds === undefined ? {} : { durationSeconds }),
+        ...(ceremony === undefined ? {} : { ceremony }),
         now: this.now,
       },
     )
@@ -629,6 +631,22 @@ export class CaptureService {
 
     throw new HttpRefusal(404, `no such route: ${method} ${pathname}`)
   }
+}
+
+/** The ceremony a take was recorded for, as `assign` takes it: `{ id, participation_id? }`, ids whole (jgwill/Miadi#1197). */
+function ceremonyOf(value: unknown): { id: string; participation_id?: string } | undefined {
+  if (value === undefined || value === null) return undefined
+  const given = value as { id?: unknown; participation_id?: unknown }
+  const id = given.id
+  if (typeof id !== "string" || !/^[0-9A-Za-z][0-9A-Za-z-]{7,99}$/.test(id)) {
+    throw new HttpRefusal(400, "ceremony names its id")
+  }
+  const participation = given.participation_id
+  if (participation === undefined || participation === null) return { id }
+  if (typeof participation !== "string" || !participation.startsWith(`${id}/p`) || !/\/p[1-9]\d*$/.test(participation)) {
+    throw new HttpRefusal(400, "ceremony.participation_id is <ceremony id>/p<n>")
+  }
+  return { id, participation_id: participation }
 }
 
 /** Map a refusal to its HTTP status; the message stays the error's own words. */

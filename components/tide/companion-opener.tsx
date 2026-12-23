@@ -7,26 +7,15 @@
 // header; pressing it again hides it, so the opener takes no room until wanted
 // (review a425d070). The opener is `@miadi/companion-ui`'s, shared with the episode
 // room (jgwill/Miadi#737, jgwill/Miadi#781). Here no host knows the episode, so it
-// asks for the number.
+// asks for the number, and with its plan come the episode's ceremonies to choose from
+// (jgwill/Miadi#1197). Every seat tide opens is offered, the pressed agent's first.
 
 import { useEffect, useState } from "react"
-import {
-  CompanionGlyphBar,
-  CompanionOpener as Opener,
-  httpCompanionTransport,
-  type CompanionAgent,
-  type CompanionPlan,
-} from "@miadi/companion-ui"
+import { COMPANION_SEATS, CompanionGlyphBar, CompanionOpener as Opener, httpCompanionTransport, type CompanionAgent } from "@miadi/companion-ui"
+import { companionPaneHref, placesOfEpisode } from "@/lib/companion-places"
 import { useSessionModels } from "./use-session-models"
 
 const transport = httpCompanionTransport("/api/tide/companion")
-
-function paneHref(p: CompanionPlan): string {
-  const q = new URLSearchParams({ mux: "tmux", session: p.session ?? "" })
-  const pane = p.run?.pane_id ?? p.pane?.pane_id
-  if (pane) q.set("pane", pane)
-  return `/tide?${q.toString()}`
-}
 
 /** The factory's agents, once per page. A failed read leaves Mia, the seat tide has always opened. */
 export function useFactoryAgents(): CompanionAgent[] {
@@ -53,5 +42,5 @@ export function CompanionGlyphs({ agents, open, onToggle }: { agents: CompanionA
 export function CompanionOpener({ seat }: { seat: string }) {
   const models = useSessionModels()
   // The models a session starts on, and with them Code Mode (jgwill/Miadi#1082).
-  return <Opener key={seat} transport={transport} seats={[seat]} paneHref={paneHref} models={models} style={{ margin: "10px 16px" }} />
+  return <Opener key={seat} transport={transport} places={placesOfEpisode} seats={[seat, ...COMPANION_SEATS.filter((s) => s !== seat)]} paneHref={companionPaneHref} models={models} style={{ margin: "10px 16px" }} />
 }

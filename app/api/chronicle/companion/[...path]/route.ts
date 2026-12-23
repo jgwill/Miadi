@@ -1,3 +1,4 @@
+import { statSync } from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
@@ -28,6 +29,8 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  * - every request names its episode (`?episode=<folder>`), an episode of this chronicle the
  *   caller may read; a JSON body that names an episode must name the same one, and a reply
  *   named by id must be one the companion keeps for that episode;
+ * - `ceremony=<id>` on the thread, a take or its parts names a ceremony of that episode, whose
+ *   conversation is read and written instead of the episode's whole one (jgwill/Miadi#1197);
  * - a reply's voice is heard as the room reads the episode;
  * - everything else needs a writer, as marks do (`app/api/chronicle/diagrams/marks`): the
  *   writes, and the thread, since it carries the person's takes (lib/episodeCompanion.ts
@@ -82,6 +85,16 @@ function roomEpisode(asked: string): string | null {
   }
 }
 
+/** The ceremony the request names is one the episode's folder holds. */
+function inEpisode(ceremony: string, episode: string): boolean {
+  if (!new RegExp(`^${ID}$`).test(ceremony)) return false
+  try {
+    return statSync(path.join(resolveEpisodeDir(episode, { root: chronicleRoot() }).dir, "ceremonies", ceremony)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 function matchOf(list: RegExp[], p: string): RegExpExecArray | null {
   for (const re of list) {
     const m = re.exec(p)
@@ -131,6 +144,9 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     const denied = await requireApiAccess(req, { write: true })
     if (denied) return denied
   }
+
+  const ceremony = req.nextUrl.searchParams.get("ceremony")
+  if (ceremony !== null && !(episode && inEpisode(ceremony, episode))) return refuse(404, "no such ceremony in this episode")
 
   // Never empty: an empty or absent header is what the service reads as its own host.
   const client = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "miadi-episode-room"
