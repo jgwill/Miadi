@@ -9,6 +9,7 @@
  *   miadi-media unshare <share id> --by <who>
  *   miadi-media ls [--episode <dir>] [--json]
  *   miadi-media show <address>
+ *   miadi-media backup                    (a copy of records.jsonl and shares.jsonl with the providers)
  *   miadi-media door                      (the same as miadi-media-door)
  */
 
@@ -16,7 +17,8 @@ import { hostname, userInfo } from "node:os"
 import path from "node:path"
 import { STAGES, fileSource, isMediaError, type Stage } from "@miadi/media-provider"
 import { mimeOf } from "./mime.js"
-import { MediaState, digestOf, doorUrl, loadService, type StoredRecord } from "./state.js"
+import { backupState } from "./backup.js"
+import { MediaState, digestOf, doorUrl, loadService, privateMediaReason, type StoredRecord } from "./state.js"
 
 type Flags = Record<string, string | boolean>
 
@@ -72,6 +74,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       const stage = (str(flags, "stage") ?? "working") as Stage
       if (!STAGES.includes(stage)) throw new Error(`--stage is one of ${STAGES.join(", ")}`)
       const file = path.resolve(arg)
+      const refused = privateMediaReason({ file, nature: str(flags, "nature") })
+      if (refused) throw new Error(refused)
       const mimeType = str(flags, "mime") ?? mimeOf(file)
       const service = await loadService()
       const name = path.basename(file)
@@ -158,13 +162,22 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       console.log(JSON.stringify(record, null, 2))
       return 0
     }
+    case "backup": {
+      const lines = await backupState(await loadService(), state)
+      if (!lines.length) console.log("unchanged since the last copy")
+      for (const l of lines) {
+        for (const c of l.custodies) console.log(`${l.file}\t${l.bytes} B\tkept by ${c.providerId} at ${c.key}`)
+        for (const f of l.failures) console.log(`${l.file}\tnot kept by ${f.providerId}: ${f.code} ${f.message}`)
+      }
+      return lines.some((l) => l.failures.length && !l.custodies.length) ? 1 : 0
+    }
     case "door": {
       const { startDoor } = await import("./server.js")
       await startDoor()
       return -1
     }
     default:
-      console.log("miadi-media put|url|share|unshare|ls|show|door — see the package README")
+      console.log("miadi-media put|url|share|unshare|ls|show|backup|door — see the package README")
       return command ? 2 : 0
   }
 }

@@ -20,6 +20,9 @@ export async function startDoor(env: Readonly<Record<string, string | undefined>
     publicUrl: doorUrl(env),
     readSeconds: Number(env.MIADI_MEDIA_READ_SECONDS || 300),
     maxUploadBytes: env.MIADI_MEDIA_DOOR_MAX_BYTES ? Number(env.MIADI_MEDIA_DOOR_MAX_BYTES) : undefined,
+    prefixes: (env.MIADI_MEDIA_DOOR_PREFIXES ?? "/media").split(",").map((p) => p.trim()).filter(Boolean),
+    signedInUrl: env.MIADI_MEDIA_SIGNED_IN_URL ?? "https://miadi.sanctuaireagentique.com/media",
+    signInPage: env.MIADI_MEDIA_SIGN_IN_PAGE ?? "/me",
   })
   const port = Number(env.MIADI_MEDIA_DOOR_PORT || 3371)
   const host = env.MIADI_MEDIA_DOOR_HOST || "127.0.0.1"

@@ -6,11 +6,12 @@ import { createServer } from "node:http"
 import path from "node:path"
 import { createHash } from "node:crypto"
 import { MediaService, hostProviderFromConfig, bytesSource } from "@miadi/media-provider"
-import { MediaState, createDoor, writerIdentify, parseExpiry, digestOf } from "../dist/index.js"
+import { MediaState, createDoor, writerIdentify, parseExpiry, digestOf, cookieValue, privateMediaReason, backupState } from "../dist/index.js"
+import { readFileSync, existsSync } from "node:fs"
 
 const sha = (b) => createHash("sha256").update(b).digest("hex")
 
-async function setup({ signer = false } = {}) {
+async function setup({ signer = false, door = {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "media-door-"))
   const factories = {
     host: hostProviderFromConfig,
@@ -31,8 +32,13 @@ async function setup({ signer = false } = {}) {
   }
   const service = await MediaService.fromConfig(config, factories, {})
   const state = new MediaState(path.join(dir, "state"))
-  const identify = writerIdentify("writer-secret", async (req) => (req.headers.authorization === "Bearer reader" ? { name: "Reader", write: false } : null))
-  const handler = createDoor({ service, state, identify, publicUrl: "https://media.example", readSeconds: 120 })
+  const identify = writerIdentify("writer-secret", async (req) => {
+    if (req.headers.authorization === "Bearer reader") return { name: "Reader", write: false, via: "bearer" }
+    const c = cookieValue(req.headers.cookie, "miadi_identity")
+    if (c === "admin-cookie") return { name: "Guillaume", write: true, via: "cookie" }
+    return null
+  })
+  const handler = createDoor({ service, state, identify, publicUrl: "https://media.example", readSeconds: 120, ...door })
   const server = createServer((req, res) => void handler(req, res))
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   const base = `http://127.0.0.1:${server.address().port}`
@@ -42,7 +48,7 @@ async function setup({ signer = false } = {}) {
     state.addRecord(stored)
     return stored
   }
-  return { dir, service, state, base, put, close: () => { server.close(); rmSync(dir, { recursive: true, force: true }) } }
+  return { dir, config, service, state, base, put, close: () => { server.close(); rmSync(dir, { recursive: true, force: true }) } }
 }
 
 test("a share streams its bytes, with ranges, when the provider gives no read URL", async (t) => {
@@ -139,4 +145,55 @@ test("records of one object gather their custodies; expiry and addresses parse",
   assert.equal(parseExpiry("never", now), undefined)
   assert.throws(() => parseExpiry("soon", now))
   assert.equal(digestOf("miadi-media://" + "c".repeat(64)), "c".repeat(64))
+})
+
+test("a browser with no credential is sent to the door under the app's host, where its sign-in cookie opens the object", async (t) => {
+  const s = await setup({ door: { prefixes: ["/media"], signedInUrl: "https://app.example/media", signInPage: "/me" } }); t.after(s.close)
+  const r = await s.put(Buffer.from("film for a person"), "text/plain", "film.txt")
+  const html = { accept: "text/html,application/xhtml+xml" }
+  const sent = await fetch(`${s.base}/o/${r.digest}?download=1`, { headers: html, redirect: "manual" })
+  assert.equal(sent.status, 302)
+  assert.equal(sent.headers.get("location"), `https://app.example/media/o/${r.digest}?download=1`)
+  assert.equal((await fetch(`${s.base}/o/${r.digest}`)).status, 401, "an agent without a credential is answered 401")
+  const unsigned = await fetch(`${s.base}/media/o/${r.digest}`, { headers: html })
+  assert.equal(unsigned.status, 401)
+  assert.match(await unsigned.text(), /href="\/me"/)
+  const opened = await fetch(`${s.base}/media/o/${r.digest}`, { headers: { ...html, cookie: "other=1; miadi_identity=admin-cookie" } })
+  assert.equal(opened.status, 200)
+  assert.equal(await opened.text(), "film for a person")
+  const share = s.state.addShare({ digest: r.digest, purpose: "stream", by: "Guillaume" })
+  assert.match(await (await fetch(`${s.base}/media/m/${share.id}/embed`)).text(), new RegExp(`href="/media/m/${share.id}"`))
+})
+
+test("a browser signed in by cookie stores only with PUT, and takes stay out", async (t) => {
+  const s = await setup(); t.after(s.close)
+  const body = Buffer.from("rendering")
+  const post = await fetch(`${s.base}/o`, { method: "POST", body, headers: { cookie: "miadi_identity=admin-cookie" } })
+  assert.equal(post.status, 403)
+  assert.equal((await post.json()).error, "put_only")
+  const put = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { cookie: "miadi_identity=admin-cookie", "content-type": "text/plain" } })
+  assert.equal(put.status, 201)
+  assert.equal((await put.json()).by, "Guillaume")
+  const take = await fetch(`${s.base}/o`, { method: "PUT", body, headers: { authorization: "Bearer writer-secret", "x-miadi-nature": "take" } })
+  assert.equal(take.status, 403)
+  assert.equal((await take.json()).error, "private_media")
+  assert.match(privateMediaReason({ file: "/srv/ep/captures/260101/take.m4a" }), /captures/)
+  assert.match(privateMediaReason({ file: "/srv/ep/ceremonies/x/companion/p1.jsonl" }), /ceremonies/)
+  assert.equal(privateMediaReason({ file: "/srv/ep/chapter-03.mp3", nature: "rendering" }), undefined)
+})
+
+test("the records are kept with the providers when they change, and only then", async (t) => {
+  const s = await setup(); t.after(s.close)
+  await s.put(Buffer.from("one"))
+  s.state.addShare({ digest: s.state.listRecords()[0].digest, purpose: "stream", by: "G" })
+  const first = await backupState(s.service, s.state, new Date("2026-12-23T18:00:00Z"))
+  assert.deepEqual(first.map((l) => l.file), ["records.jsonl", "shares.jsonl"])
+  assert.equal(first[0].custodies[0].key, "miadi-media-state/20261223T180000Z-records.jsonl")
+  const kept = readFileSync(path.join(s.dir, "bytes", first[0].custodies[0].key), "utf8")
+  assert.equal(kept, readFileSync(s.state.records, "utf8"))
+  assert.deepEqual(await backupState(s.service, s.state, new Date("2026-12-23T18:15:00Z")), [])
+  await s.put(Buffer.from("two"))
+  const third = await backupState(s.service, s.state, new Date("2026-12-23T18:30:00Z"))
+  assert.deepEqual(third.map((l) => l.file), ["records.jsonl"])
+  assert.ok(existsSync(path.join(s.state.dir, "backups.jsonl")))
 })
