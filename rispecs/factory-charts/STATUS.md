@@ -2,7 +2,7 @@
 
 **Specification**: `factory-charts.spec.md` · **Kin**: `factory-charts.kin.md`
 **Intention**: `intention:71d4f20b-7c50-4eba-bcd3-5eb50c1cc1c3` · **Episode**: miadi-chronicle://595
-**As of**: 2026-12-22
+**As of**: 2026-12-22 (22:05 EST)
 
 Each step is stated separately. A step is done when its proof can be read back, not when its code
 is merged. The Mission carrying a step writes its proof here, and the steward marks the intention's
@@ -20,7 +20,7 @@ step done with `revise_intention` `completed_steps`.
 
 | Mission | steps | state |
 |---|---|---|
-| `run_request:5f38308f-2472-4cd6-bbc9-94610e3ed2bc` (requested 2026-12-14) | none left. The session that drafted it did step 2 on 2026-12-19 and step 3 on 2026-12-22, each at Guillaume's request, before its approval | still awaiting a decision on 2026-12-22, with nothing left to run: https://mcp.sanctuaireagentique.com/approve/run_request%3A5f38308f-2472-4cd6-bbc9-94610e3ed2bc. Version 5 held step 3 only, which is now done, so approving it would run nothing new. `get_request_history` holds every version |
+| `run_request:5f38308f-2472-4cd6-bbc9-94610e3ed2bc` (requested 2026-12-14) | none left. The session that drafted it did step 2 on 2026-12-19 and step 3 on 2026-12-22, each at Guillaume's request, before its approval | still awaiting a decision on 2026-12-22, with nothing left to run: https://mcp.sanctuaireagentique.com/approve/run_request%3A5f38308f-2472-4cd6-bbc9-94610e3ed2bc. Version 5 held step 3 only, which is now done, so approving it would run nothing new. Since connector 0.1.65 (jgwill/Miadi#1344) its page and card offer *Done outside this request*: nothing runs, `mission_status` reports it closed, and the intention's chart moves it to its history with `ending: closed`. `get_request_history` holds every version |
 
 ## Step 3, as built
 
