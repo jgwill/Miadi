@@ -17,6 +17,7 @@ import {
   LineageError,
   WeaveError,
   resolveDoorContext,
+  withoutHost,
   type EpisodeDoorContext,
 } from "@miadi/inquiry-weave";
 import { mayWrite } from "@/lib/api-access";
@@ -100,7 +101,8 @@ export function errorResponse(error: unknown) {
   }
   const message = error instanceof Error ? error.message : String(error);
   console.error("[chronicle/episodes]", error);
-  return noStore({ error: "episode_failed", message }, 500);
+  // A file error names the host's folders, and these doors answer visitors. The log keeps it whole (jgwill/Miadi#1361).
+  return noStore({ error: "episode_failed", message: withoutHost(message) }, 500);
 }
 
 /** Parse a JSON object body, or answer the 400 the attention door answers. */

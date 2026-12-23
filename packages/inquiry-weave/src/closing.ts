@@ -254,3 +254,39 @@ export async function proveEpisodeClosing(config: ClosingConfig, folder: string)
 export function closingIsProven(report: Pick<ClosingReport, "closing">): boolean {
   return report.closing.every((stage) => stage.state === "proven")
 }
+
+// ── The proof, without the host ─────────────────────────────────────────────
+
+/** One stage for a reader who is not on the host: no probe, and what was observed without the host. */
+export type StageWithoutHost = Pick<ClosingStageProof, "stage" | "state" | "observed">
+
+const EPISODE_IN_PATH = /\/(\d{4}-\d{2}-\d{2}-episode-.*)$/
+
+/**
+ * A text without the host's inside: its URLs, network addresses and absolute paths. A path into an
+ * episode keeps its part from the episode's folder on. A route (`/api/…`) is not a path of the host.
+ */
+export function withoutHost(text: unknown, link = "a link"): string {
+  return String(text ?? "")
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>]+/gi, link)
+    .replace(/\[[0-9a-f:.]*:[0-9a-f:.]*\](?::\d+)?|(?<![\w:])(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*)?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*)?(?![\w:])/gi, "the host")
+    .replace(/\b(?:localhost|(?:[\w-]+\.)+ts\.net|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?\b/gi, "the host")
+    .replace(/(?<![\w.:/-])~?(?:\/[\w.@+:-]+){2,}\/?/g, (path) =>
+      path.startsWith("/api/") ? path : (EPISODE_IN_PATH.exec(path)?.[1] ?? "a folder of the host"),
+    )
+}
+
+/**
+ * The five stages for a visitor and for a client agent: each stage, its state, and what was observed
+ * without the host (jgwill/Miadi#1361). The probe is a command for someone on the host, so it is left
+ * out. The episode door and the connector both read this, so the two cannot drift apart.
+ */
+export function proofWithoutHost(closing: readonly ClosingStageProof[]): StageWithoutHost[] {
+  return closing.map(({ stage, state, observed }) => ({
+    stage,
+    state,
+    observed: /^wheel unreachable at /.test(observed)
+      ? "the chronicle wheel did not answer"
+      : withoutHost(observed, stage === "registered" || stage === "receipt-verified" ? "the chronicle wheel" : undefined),
+  }))
+}

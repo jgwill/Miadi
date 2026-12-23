@@ -187,10 +187,13 @@ import {
 import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
+  proofWithoutHost,
   proveEpisodeClosing,
   refusePoisonedWheel,
   WHEEL_PROBE_TIMEOUT_MS,
+  withoutHost,
   type ClosingReport,
+  type StageWithoutHost,
 } from "./closing.js"
 
 // ── Errors ──────────────────────────────────────────────────────────────────
@@ -709,6 +712,26 @@ export async function episodeDoorStatus(context: EpisodeDoorContext, ref: string
   const identity = await resolveDoorEpisode(context, ref)
   const report = await closingFor(context, identity.name)
   return { ...report, identity, manifest: await readManifestSummary(identity), ok: closingIsProven(report) }
+}
+
+export interface VisitorEpisodeStatus extends Omit<EpisodeStatus, "closing" | "identity"> {
+  identity: Omit<EpisodeIdentity, "dir">
+  closing: StageWithoutHost[]
+}
+
+/** The same answer for a visitor: every stage and its state, nothing about the host (jgwill/Miadi#1361). */
+export function statusForVisitor(status: EpisodeStatus): VisitorEpisodeStatus {
+  const { number, slug, date, name, path } = status.identity
+  return {
+    episode: status.episode,
+    ok: status.ok,
+    identity: { number, slug, date, name, path: withoutHost(path) },
+    manifest: status.manifest,
+    closing: proofWithoutHost(status.closing),
+    drift: status.drift,
+    // The git commands are for someone on the host, and they name its folders. The door's own calls stay.
+    owedActions: status.owedActions.filter((action) => action.startsWith("POST /api/")),
+  }
 }
 
 // ── Land ────────────────────────────────────────────────────────────────────

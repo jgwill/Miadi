@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { citationStyleSchema, DEFAULT_CITATION_STYLE, researchBibliographySchema, researchReportTemplate } from "@miadi/research-report";
+import { proofWithoutHost } from "@miadi/inquiry-weave";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { ConnectorConfig } from "./config.js";
@@ -1206,18 +1207,12 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
 
   /**
    * The five stages as Miadi's episode door proves them (GET /api/chronicle/episodes/<ref>), without the
-   * host's paths, commands and private network addresses, which a client agent cannot use (jgwill/Miadi#1267). Miadi's refusal is kept as it answers.
+   * host's paths, commands and private network addresses, which a client agent cannot use (jgwill/Miadi#1267). The cleaning is the
+   * one Miadi's own door uses for a visitor (jgwill/Miadi#1361). Miadi's refusal is kept as it answers.
    */
   const episodeStages = (status: any) => {
     if (!Array.isArray(status?.closing)) return status;
-    const inside = (text: unknown) =>
-      String(text ?? "")
-        .replace(/https?:\/\/\S+/g, "the chronicle wheel")
-        .replace(/\/\S*\/(\d{4}-\d{2}-\d{2}-episode-)/g, "$1");
-    return {
-      all_proven: status.ok === true,
-      proofs: status.closing.map((s: any) => ({ stage: s.stage, state: s.state, observed: inside(s.observed) })),
-    };
+    return { all_proven: status.ok === true, proofs: proofWithoutHost(status.closing) };
   };
 
   server.registerTool(
