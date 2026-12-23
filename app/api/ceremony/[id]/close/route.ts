@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
-import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+import { landWrittenCeremonyNote, writeCeremonyNote } from "@/lib/chronicle-vessel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -17,12 +17,13 @@ export async function POST(request: Request, context: RouteContext) {
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const me = gate.identity.person;
-  let body: { learnings?: unknown; intentions?: unknown } = {};
+  let body: { learnings?: unknown; intentions?: unknown; land?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
     /* an empty close is a close */
   }
+  if (body.land !== undefined && typeof body.land !== "boolean") return NextResponse.json({ error: "land must be true or false" }, { status: 400 });
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
@@ -52,7 +53,9 @@ export async function POST(request: Request, context: RouteContext) {
     });
     const note = ceremony.episode_path ? await writeCeremonyNote(ceremony.episode_path, closing, { openedBy: me.name }) : null;
     await audit(gate.identity, "ceremony.closed", { type: "ceremony", id }, { closing_id: closing.id, learnings: learnings.length, ...(ceremony.circle_id ? { circle_id: ceremony.circle_id } : {}) }, request);
-    return NextResponse.json({ closing, ...(note ? { note } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
+    const number = /-episode-(\d+)-/.exec(ceremony.episode_path ?? "")?.[1] ?? "";
+    const { landing, owedActions } = await landWrittenCeremonyNote(ceremony.episode_path, closing.id, note, `ep${number}: ceremony ${closing.id} closes ${id}`, body.land !== false);
+    return NextResponse.json({ closing, ...(note ? { note } : {}), landing, owedActions }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony close");
   }

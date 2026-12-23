@@ -5,12 +5,13 @@
  * (`web/pixel/episodes/store.js`); Guillaume chose that shape on episode 349
  * (`episode-binding-shape`, 2026-09-18). This writes the same file from Miadi
  * when a ceremony is opened with an `episode_path`. The wheel side of the
- * binding is the record's typed `episode_path` (0.14.0). The file is written,
- * not committed: landing the vessel is the episode door's verb.
+ * binding is the record's typed `episode_path` (0.14.0). Creation doors land
+ * the new note through the Factory; mint and review land their own transaction.
  */
 
 import { mkdir, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
+import { landCeremonyNote, resolveDoorContext, type LandPathsResult } from "@miadi/inquiry-weave";
 import type { CeremonyLog } from "@medicine-wheel/ontology-core";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 
@@ -68,7 +69,7 @@ export async function writeCeremonyNote(
   const root = chronicleRoot();
   if (!root) return { relative_path, written: false, reason: "MIADI_CHRONICLE_ROOT is not set" };
   if (!EPISODE_PATH.test(episodePath)) return { relative_path, written: false, reason: "not an episode directory name" };
-  if (!CEREMONY_ID.test(ceremony.id)) return { relative_path, written: false, reason: "ceremony id is not a safe path segment" };
+  if (!CEREMONY_ID.test(ceremony.id) || ceremony.id === "." || ceremony.id === "..") return { relative_path, written: false, reason: "ceremony id is not a safe path segment" };
   const vessel = join(root, episodePath);
   try {
     await access(vessel);
@@ -83,7 +84,36 @@ export async function writeCeremonyNote(
   } catch {
     /* absent: write it */
   }
-  await mkdir(dir, { recursive: true });
-  await writeFile(file, ceremonyNoteMarkdown(ceremony, extra), "utf8");
-  return { relative_path, written: true };
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(file, ceremonyNoteMarkdown(ceremony, extra), { encoding: "utf8", flag: "wx" });
+    return { relative_path, written: true };
+  } catch (error) {
+    return { relative_path, written: false, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** The Factory owns landing after creation. Report a debt without failing the already-open ceremony. */
+export async function landWrittenCeremonyNote(
+  episodePath: string | undefined,
+  ceremonyId: string,
+  note: CeremonyNoteResult | null | undefined,
+  subject: string,
+  land = true,
+): Promise<{ landing: LandPathsResult | null; owedActions: string[] }> {
+  if (!episodePath || !note) return { landing: null, owedActions: [] };
+  const landDoor = `POST /api/chronicle/episodes/${episodePath}/land`;
+  if (!note.written) return { landing: null, owedActions: [`${landDoor} (${note.reason ?? "ceremony note could not be written"})`] };
+  if (!land) return { landing: null, owedActions: [`${landDoor} (the ceremony's note, kept in the vessel by land: false)`] };
+  try {
+    const root = chronicleRoot();
+    if (!root) throw new Error("MIADI_CHRONICLE_ROOT is not set");
+    const landing = await landCeremonyNote(resolveDoorContext({ chronicleRoot: root }), episodePath, ceremonyId, subject);
+    return {
+      landing,
+      owedActions: landing.push.state === "pushed" ? [] : [`${landDoor} (${landing.commit.observed}; ${landing.push.observed})`],
+    };
+  } catch (error) {
+    return { landing: null, owedActions: [`${landDoor} (landing the ceremony's note failed: ${error instanceof Error ? error.message : String(error)})`] };
+  }
 }

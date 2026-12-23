@@ -12,11 +12,11 @@
 
 import {
   checkEpisodeNumber,
-  landEpisode,
   mintEpisode,
   previewAllocation,
   type LineageEdgeRequest,
 } from "@miadi/inquiry-weave";
+import { landWrittenCeremonyNote } from "@/lib/chronicle-vessel";
 import { requireApiAccess } from "@/lib/api-access";
 import { openReviewCeremony, PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
 import { episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
@@ -254,14 +254,12 @@ export async function POST(request: Request) {
     if (!main) {
       main = { state: "owed", reason: "the episode is not on the wheel yet; POST …/register, then POST …/circle", names: mainCircleNames({ path: result.identity.name, number: result.identity.number, title }) };
     }
-    // The main ceremony's note is not one of the vessel files the mint lands, whether it was written
-    // inside a review's hold or after the mint, so it is landed now.
-    let mainLanding: Awaited<ReturnType<typeof landEpisode>> | null = null;
-    if (main.state !== "owed" && main.note?.written && optionalBoolean(body.land, true)) {
-      mainLanding = await landEpisode(doorContext(), result.identity.name, { subject: `ep${result.identity.number ?? ""}: the main circle opens (${main.circle.name})` }).catch(() => null);
-      if (!mainLanding?.ok) result.owedActions.push(`POST /api/chronicle/episodes/${result.identity.name}/land (the main ceremony's note)`);
-    }
-    return noStore({ ...result, mainCircle: main, ...(mainLanding ? { mainCircleLanding: mainLanding.landing } : {}) }, 201);
+    // The main circle may open after minting; land just its note in that case.
+    const mainLanding = main.state !== "owed"
+      ? await landWrittenCeremonyNote(result.identity.name, main.ceremony.id, main.note, `ep${result.identity.number ?? ""}: the main circle opens (${main.circle.name})`, optionalBoolean(body.land, true))
+      : { landing: null, owedActions: [] };
+    result.owedActions.push(...mainLanding.owedActions);
+    return noStore({ ...result, mainCircle: main, ...(mainLanding.landing ? { mainCircleLanding: mainLanding.landing } : {}) }, 201);
   } catch (error) {
     return errorResponse(error);
   }
