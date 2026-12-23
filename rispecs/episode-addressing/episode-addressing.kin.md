@@ -34,6 +34,11 @@ That repetition is the most honest artifact in the whole corpus. With no notatio
 for *"the same work, made again"*, the way to say it was to **say the title
 twice**. Anyone would understand that. No tool can.
 
+*Read again on 2026-12-22 (jgwill/Miadi#1347): this repetition was a renumbering.
+Two folders carried 294, and one of them was moved to 301 on 2026-07-28 with the
+same files. The need for a word stands on the six slugs above, and 131, a second
+making of 128, is where the chronicle says it with `branch_of`.*
+
 This is what a missing word costs. Not confusion — the work is coherent
 throughout — but **illegibility to the system that holds it**. The person always
 knew which ep294 he meant. The catalog never did.
@@ -143,7 +148,7 @@ from the person whose record it is. The spec says so; this file says why. The
 address grammar is designed so that adoption requires **no** rename — that is a
 consent property before it is a technical one.
 
-**The address serves the person, not the tooling.** `ep294.2` earns its place
+**The address serves the person, not the tooling.** `ep128.2` earns its place
 only if a human can say it in a room and be understood. If it ever becomes a
 thing only the catalog uses, it has failed, whatever it does for the parser.
 

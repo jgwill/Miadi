@@ -7,6 +7,7 @@
 > v1.6 (2026-10-15): compaction checkpoints and their layers, §12
 > v1.7 (2026-11-01): capabilities, §13 (Episode 568, the scheme decided by William)
 > v1.8 (2026-11-07): tmux sessions, §14 (jgwill/Miadi#968)
+> v1.9 (2026-12-22): a chapter, an interlude or a part of an episode, §15 (jgwill/Miadi#1347)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -750,3 +751,46 @@ reads the same grammar.
 A click starts no ssh and types into no pane. The name reaches tmux as one argument
 in an exact-match target (`=<session>:`), so a name that prefixes another session
 does not reach it.
+
+---
+
+## 15. A chapter of an episode (v1.9)
+
+`miadi-chronicle://596/chapter-03` names chapter 3 of Episode 596. What a chapter
+is, and when work is one, is in `../episode-addressing/episode-addressing.spec.md`.
+
+### 15.1 Form
+
+```text
+miadi-chronicle:<episode-path>/<segment>
+segment = ("chapter" / "interlude" / "part") "-" 1*4DIGIT [ "-" words ]
+```
+
+- The segment is the last of two or more path segments. A lone `chapter-03` names
+  no episode, so it is no chapter.
+- `chapter-3` and `chapter-03` are one address. When two segments of an episode
+  carry the number, the whole stem names one of them:
+  `587/chapter-08-simple-take-iris`.
+- A name with a dot is a file, as everywhere (§7): `596/chapter-03-asgo-script.md`
+  opens that file.
+- A name after `foundations/`, `prototypes/`, `compaction/` or `diagrams/` keeps
+  the meaning those sections give it.
+
+The parser answers `episodeSegment: "chapter-03"`, and `episodeSegments` without
+it. It is not an artifact: `artifact` stays null, and no wheel node stands for it.
+
+### 15.2 Where it opens
+
+The route is the episode's room with `?segment=<segment>`, on every door: the
+resolver, the open door, a chip, the terminal. The fragment follows it.
+
+- The room opens its reading column on the segment and brings it into view. When
+  the number names two, it opens the first and says which others there are. When it
+  names none, the room opens and says so.
+- `/chronicle/596/chapter-03` is the same address typed in a browser. It redirects
+  to the room. Any other second name there is not a page.
+- A resolver answers for the episode, and does not look inside its folder. An
+  address whose chapter does not exist resolves, and the room says what is missing.
+- `inquiry-weave resolve` gives the chapter's text as `path` when the folder holds
+  it.
+- A chip says the chapter beside the episode: `ep 596 · chapter 3`.

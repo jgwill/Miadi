@@ -26,7 +26,7 @@ export interface LineageCatalogEntry {
   date?: string
 }
 
-type Field = "relates_to" | "continues_from"
+type Field = "relates_to" | "continues_from" | "branch_of"
 
 interface EdgeReport {
   from: string
@@ -37,7 +37,8 @@ interface EdgeReport {
 
 const FIELDS: Array<{ value: Field; label: string; hint: string }> = [
   { value: "relates_to", label: "relates to", hint: "The two episodes speak to each other." },
-  { value: "continues_from", label: "continues from", hint: "This episode picks up where the other left off." },
+  { value: "continues_from", label: "continues from", hint: "This episode starts from what the other made, asked or left open." },
+  { value: "branch_of", label: "branch of", hint: "This episode makes the other's goal another way, and both stay." },
 ]
 
 const input: React.CSSProperties = {

@@ -41,6 +41,7 @@ import {
   type WheelRefKind,
   EPISODE_FOUNDATION_SEGMENT,
 } from "./chronicle-dsl.js"
+import { observeEpisodeSegments, segmentsNamed } from "@miadi/episodic-memory-schema"
 import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
 import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "./capability-dsl.js"
 import { featureCitation, featurePageRoute, parseFeatureUri } from "./feature-dsl.js"
@@ -530,6 +531,21 @@ export async function verifyOnWheel(
   }
 }
 
+/** The text of the chapter, interlude or part an address names, or null when the episode has none by that name. */
+async function episodeSegmentFile(episodeDir: string, reference: string): Promise<string | null> {
+  try {
+    const { segments } = observeEpisodeSegments(
+      (await readdir(episodeDir, { withFileTypes: true })).map((entry) => ({ relativePath: entry.name, directory: entry.isDirectory() })),
+    )
+    const [id] = segmentsNamed(reference, segments.map((segment) => segment.id))
+    const roles = segments.find((segment) => segment.id === id)?.roles
+    const file = roles?.script ?? roles?.narration
+    return file ? join(episodeDir, file) : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Enumerate every door this reference opens.
  *
@@ -563,8 +579,12 @@ export async function buildDestinations(
   // The local answer — always, whatever any web surface is doing.
   let path: string | null = null
   let fileKind: Destination["kind"] = "vessel"
+  const segmentFile = parsed.episodeSegment ? await episodeSegmentFile(episodeDir, parsed.episodeSegment) : null
   if (artifact) {
     path = artifact.path
+    fileKind = "artifact-file"
+  } else if (segmentFile) {
+    path = segmentFile
     fileKind = "artifact-file"
   } else if (await exists(join(episodeDir, "README.md"))) {
     path = join(episodeDir, "README.md")
@@ -640,7 +660,7 @@ export async function buildDestinations(
   if (path) {
     doors.push({
       kind: fileKind,
-      label: artifact ? `file·${parsed.artifact}` : fileKind === "readme" ? "file·readme" : "file·vessel",
+      label: artifact ? `file·${parsed.artifact}` : segmentFile ? "file·chapter" : fileKind === "readme" ? "file·readme" : "file·vessel",
       url: fileUrl(path),
     })
   }
@@ -699,6 +719,8 @@ export interface ChronicleResolveResult {
     segments: string[]
     episodeSegments: string[]
     artifact: ArtifactKind | null
+    /** The chapter, interlude or part the address names, when it names one. */
+    episodeSegment?: string
     query: Record<string, string>
     options: Record<string, string>
     fragment?: string
@@ -755,6 +777,7 @@ export async function resolveForTerminal(
       segments: parsed.segments,
       episodeSegments: parsed.episodeSegments,
       artifact: parsed.artifact,
+      ...(parsed.episodeSegment ? { episodeSegment: parsed.episodeSegment } : {}),
       query: parsed.query,
       options: parsed.options,
       fragment: parsed.fragment,
