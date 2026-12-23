@@ -380,6 +380,7 @@ class NavigatorDaemon:
         wake = store.root / "wake"
         hooked = pruned = 0.0
         opened: dict[str, float] = {}  # panes a person opened whose noted agent was handled, and when
+        looked_at: dict = {}  # which session runs where, for the drafts that wait for an agent
         while True:
             looked = time.time()
             try:
@@ -395,6 +396,9 @@ class NavigatorDaemon:
                     self._context_wake.set()
                 await asyncio.to_thread(pane_drafts.due, store, server_started=started)
                 await asyncio.to_thread(agent_restore.retype_lost, store, started)
+                for step in await asyncio.to_thread(agent_restore.give_back, store, started, looked_at):
+                    self._audit.log_daemon_event("drafts.given_back", draft=step.session_id, outcome=step.done,
+                                                 pane=f"{step.session}:{step.window}.{step.pane}")
                 for item, outcome in await asyncio.to_thread(recovery.open_viewed, store, started, opened):
                     self._audit.log_daemon_event("recovery.viewed", pane=item.address, session_id=item.session_id,
                                                  state=item.state, outcome=outcome)

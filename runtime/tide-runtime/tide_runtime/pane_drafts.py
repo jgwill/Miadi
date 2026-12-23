@@ -122,6 +122,7 @@ import time
 import unicodedata
 from typing import Callable, Iterator
 
+from tide_runtime import codex_box
 from tide_runtime.shell_line import Shells
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
@@ -558,11 +559,12 @@ class Draft:
     pressed_at: float = 0.0
     ready_by: str = ""  # the person whose flag it is, when a door such as /tide names them
     sent_at: float = 0.0  # when its line ran: the start window counts from here (D11)
-    box: str = ""  # the agent whose input box holds it ("claude"), "" for a shell prompt
+    box: str = ""  # the agent whose input box holds it ("claude", "codex"), "" for a shell prompt
     agent_session_id: str = ""  # that agent's session: a restore types the words back into it
     declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
     box_shown: str = ""  # what the screen showed of a folded box when its whole text was read, "" for one read whole
     lost_at: float = 0.0  # when words tide typed back left the box with nobody at its keys, on this tmux server
+    start: str = ""  # the command that starts its agent again when it has no session to resume: a Codex with no prompt yet
     images: dict[str, str] = field(default_factory=dict)  # "[Image #1]" in its words: 1 -> the copy kept in drafts/images/<id>/
     exact: bool = False  # its words came from the shell itself, not from its screen
     doubt: str = ""  # why the last reading of the screen was not taken for its words, "" when it was
@@ -922,7 +924,7 @@ def put_back_session_id(pane_id: str, session_id: str) -> None:
         _tmux("set-environment", "-t", pane_id, DRAFT_ID_ENV, session_id)
 
 
-AGENT_BOXES = {"claude"}  # foreground commands whose input box tide reads
+AGENT_BOXES = {"claude", codex_box.COMMAND}  # foreground commands whose input box tide reads
 _RULE = re.compile(r"[─━]{10,}")
 _SGR = re.compile(r"\x1b\[([0-9;:]*)m")
 _PASTED = re.compile(r"\[Pasted text #\d+")
@@ -1126,13 +1128,31 @@ def kept_images(store: "DraftStore", draft: "Draft") -> dict[str, Path]:
     return {number: folder / name for number, name in draft.images.items() if (folder / name).is_file()}
 
 
-def _keep_images(store: "DraftStore", draft: "Draft") -> None:
+def _codex_images(draft: "Draft", pane_pid: int, numbers: list[str]) -> dict[str, Path] | None:
+    """The files of the pictures in a Codex box, ``{}`` when nothing new is known, None when unsure which is which."""
+    pid = codex_box.pid_in(pane_pid) if pane_pid else None
+    if pid is None:
+        return {}
+    sent = codex_box.last_prompt(draft.agent_session_id)
+    return codex_box.pictures(pid, numbers, max(sent[1] if sent else 0.0, draft.opened_at - PICTURE_BEFORE_SECONDS))
+
+
+PICTURE_BEFORE_SECONDS = 30.0  # a picture can be the first thing in a box, before the look that opened its draft
+
+
+def _keep_images(store: "DraftStore", draft: "Draft", pane_pid: int = 0) -> None:
     """Copy the pictures a draft's words name, each once, and drop the copies they no longer name."""
     numbers = dict.fromkeys(IMAGE.findall(draft.text))
     if not numbers and not draft.images:
         return
-    pasted = agent_images(draft.agent_session_id) if numbers else {}
     held = kept_images(store, draft)
+    if not numbers:
+        pasted: dict[str, Path] = {}
+    elif draft.box == codex_box.COMMAND:
+        known = _codex_images(draft, pane_pid, list(numbers))
+        pasted, held = known or {}, {} if known is None else held  # never a picture that may be another one
+    else:
+        pasted = agent_images(draft.agent_session_id)
     folder = store.root / "images" / draft.id
     kept: dict[str, str] = {}
     for number in numbers:
@@ -1164,32 +1184,78 @@ def _drop_images(store: "DraftStore", drafts: list["Draft"]) -> None:
             shutil.rmtree(folder, ignore_errors=True)
 
 
+def _claude_text(view: PaneView, draft: "Draft | None", read_box: Callable[[str], str | None],
+                 read_folded: Callable[[str], tuple[str, str] | None],
+                 read_whole: Callable[[PaneView, str, str], str | None]) -> tuple[str, str] | None:
+    """The whole text of a Claude Code box, and what the screen shows when that is only part of it. None when
+    it cannot be read now."""
+    text = read_box(view.pane_id)
+    if text is not None:
+        return text, ""
+    folded = read_folded(view.pane_id)
+    if folded is None:
+        return None  # no box to read now: a menu, a dialog
+    if draft is not None and draft.box_shown == folded[0]:
+        return draft.text, folded[0]  # its whole text was read while it looked the same
+    text = read_whole(view, *folded)
+    return (text, folded[0]) if text else None  # not yet, or an agent tide's editor is not in: what is known stays
+
+
+def _codex_text(view: PaneView, draft: "Draft | None", read: Callable[[str], codex_box.Box | None],
+                ask: Callable[..., tuple[str, str] | None]) -> tuple[str, str] | None:
+    """The same for Codex. A row as long as Codex makes them can end with a line end of the person's or with a
+    break of Codex's own: such a text is kept as it reads, and made exact when Codex can be asked for it."""
+    box = read(view.pane_id)
+    if box is None:
+        return None
+    if draft is not None and draft.box_shown and draft.box_shown == box.shown:
+        return draft.text, box.shown
+    if box.partial or box.guessed:
+        whole = ask(view.pane_id, box, pane_pid=view.pane_pid, in_view=view.in_view)
+        if whole is not None:
+            return whole
+        if box.partial:
+            return None  # a part is never stored as the whole
+        if draft is not None and codex_box.shows(box, draft.text):
+            return draft.text, ""  # the same words: what tide typed back, or read exactly before
+    return box.words, ""
+
+
+def _was_sent(draft: "Draft", view: PaneView, agent_session_of: Callable[[PaneView], str]) -> bool:
+    if draft.box == codex_box.COMMAND:
+        prompt = codex_box.last_prompt(draft.agent_session_id or agent_session_of(view))
+        return prompt is not None and _same(prompt[0], draft.text)
+    return bool(draft.agent_session_id) and _same(last_user_prompt(draft.agent_session_id), draft.text)
+
+
+def _lacks(text: str, kept: str) -> bool:
+    """Whether a word or a picture of ``kept`` is missing from ``text``."""
+    from tide_runtime.box_editor import holds
+
+    return not holds(text, kept) or len(IMAGE.findall(text)) < len(IMAGE.findall(kept))
+
+
 def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, draft: "Draft | None",
                  started: float, now: float, idle: float, read_box: Callable[[str], str | None],
                  agent_session_of: Callable[[PaneView], str],
                  read_folded: Callable[[str], tuple[str, str] | None] = lambda pane_id: None,
                  read_whole: Callable[[PaneView, str, str], str | None] = lambda view, shown, words: None,
+                 read_codex: Callable[[str], codex_box.Box | None] = codex_box.read,
+                 ask_codex: Callable[..., tuple[str, str] | None] = codex_box.ask,
                  ) -> list[dict]:
     """One look at an agent's input box: open, change, park or close its draft. Never a version."""
-    folded = None
     try:
-        text = read_box(view.pane_id)
-        if text is None:
-            folded = read_folded(view.pane_id)
-            if folded is None:
-                return []  # no box to read now: a menu, a dialog
-            if draft is not None and draft.box_shown == folded[0]:
-                text = draft.text  # its whole text was read while it looked the same
-            else:
-                text = read_whole(view, *folded)
-                if not text:
-                    return []  # not yet, or an agent tide's editor is not in: what is known stays
-    except (OSError, RuntimeError, subprocess.SubprocessError):
+        found = _codex_text(view, draft, read_codex, ask_codex) if view.command == codex_box.COMMAND \
+            else _claude_text(view, draft, read_box, read_folded, read_whole)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         return []
+    if found is None:
+        return []
+    text, box_shown = found
     if not text.strip():
         if draft is None:
             return []
-        sent = draft.agent_session_id and _same(last_user_prompt(draft.agent_session_id), draft.text)
+        sent = _was_sent(draft, view, agent_session_of)
         if not sent and draft.restores and not key_pressed(view.pane_id, draft.changed_at):
             if draft.reason == LOST:
                 return []  # said already: retype_lost types it once more
@@ -1217,16 +1283,41 @@ def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, dra
         drafts.append(draft)
         events.append(store.emit(draft, "opened", now))
     elif text != draft.text:
+        if draft.restores and _lacks(text, draft.text) and not key_pressed(view.pane_id, draft.changed_at):
+            return events  # not all tide typed back is there, and nobody took it out: what is kept stays whole
         draft.text, draft.changed_at = text, now
-    draft.box_shown = folded[0] if folded else ""
+    if view.command == codex_box.COMMAND and not draft.agent_session_id:
+        draft.agent_session_id = _codex_session(view, agent_session_of)
+        draft.start = "" if draft.agent_session_id else draft.start or codex_box.start_line(codex_box.pid_in(view.pane_pid))
+    draft.box_shown = box_shown
     draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
     draft.in_view, draft.seen_at = view.in_view, now
-    _keep_images(store, draft)
+    _keep_images(store, draft, view.pane_pid)
     state, reason = _state(draft, now, idle)
     if state != draft.state:
         draft.state, draft.reason = state, reason
         events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
     return events
+
+
+def _codex_session(view: PaneView, agent_session_of: Callable[[PaneView], str]) -> str:
+    """The session of a Codex, "" until its first prompt: it writes none before."""
+    try:
+        return agent_session_of(view)
+    except Exception:  # a session that cannot be read never costs the draft
+        return ""
+
+
+def resumable(draft: "Draft", projects: Path | None = None) -> bool:
+    """Whether the session of an agent's draft can still be opened: its conversation is on this disk."""
+    if not draft.agent_session_id:
+        return False
+    if draft.box == codex_box.COMMAND:
+        from tide_runtime.codex_rollout import codex_rollout_path
+
+        return codex_rollout_path(draft.agent_session_id) is not None
+    projects = projects or Path.home() / ".claude" / "projects"
+    return next(projects.glob(f"*/{draft.agent_session_id}.jsonl"), None) is not None
 
 
 LOST = "its box lost the words and nobody pressed a key there: tide types them once more"
@@ -1825,6 +1916,9 @@ def observe(
     read_whole: Callable[[PaneView, str, str], str | None] | None = None,
     shells: Shells | None = None,
     pressed: Callable[[str, float], bool] | None = None,
+    read_codex: Callable[[str], codex_box.Box | None] = codex_box.read,
+    ask_codex: Callable[..., tuple[str, str] | None] = codex_box.ask,
+    can_resume: Callable[[Draft], bool] = resumable,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -1876,7 +1970,7 @@ def observe(
             if view.command in AGENT_BOXES:
                 events += _observe_box(store, drafts, view, boxed, started, now, idle, read_box,
                                        agent_session_of or _agent_session_reader(started),
-                                       read_folded, read_whole or _whole_box)
+                                       read_folded, read_whole or _whole_box, read_codex, ask_codex)
                 continue
             if boxed:  # the agent left the pane, and its input box with it
                 events += _close(store, boxed, "abandoned", now, reason="its agent exited")
@@ -1972,7 +2066,9 @@ def observe(
                     events += _close(store, draft, "abandoned", now, reason="its pane closed")
             for draft in drafts:
                 if draft.server_started < started and draft.state in OPEN_STATES \
-                        and now - draft.seen_at > KEEP_CLOSED_SECONDS:
+                        and now - draft.seen_at > KEEP_CLOSED_SECONDS and not (draft.box and can_resume(draft)):
+                    # A session kept down for a week without a message still comes back when a person opens it,
+                    # and its unsent words with it (agent_restore.give_back, jgwill/Miadi#1300).
                     events += _close(store, draft, "expired", now, reason="never restored")
         _declare_draft_teams(drafts, started, read_team, declare_team)
         events += _started(store, drafts, panes, started, now, agent_for)

@@ -14,6 +14,7 @@ import subprocess
 import time
 from typing import Callable
 
+from tide_runtime import codex_box
 from tide_runtime.shell_line import MISSES
 from tide_runtime.pane_drafts import (OPEN_STATES, SCREEN_LINES, SHELLS, Draft, DraftStore, PaneView, _now_iso, _same,
                                       _tmux, _version, capture, find, last_drawing, list_panes, person, prompt_pattern,
@@ -126,7 +127,8 @@ def mend(store: DraftStore, server_started: float, now: float | None = None) -> 
 
 def check(store: DraftStore, *, server_started: float | None = None, panes: dict[str, PaneView] | None = None,
           read_screen: Callable[[str, int], str] = capture, read_box: Callable[[str], str | None] = read_agent_box,
-          folded: Callable[[str], tuple[str, str] | None] = read_folded_box) -> list[dict]:
+          folded: Callable[[str], tuple[str, str] | None] = read_folded_box,
+          read_codex: Callable[[str], codex_box.Box | None] = codex_box.read) -> list[dict]:
     """Every open draft beside the words its prompt holds now: ``verified``, ``seen`` (the screen of a shell
     that cannot answer), ``differs``, ``waiting`` (for a restore) or ``unknown``, with why."""
     started = tmux_server_started() if server_started is None else server_started
@@ -144,6 +146,15 @@ def check(store: DraftStore, *, server_started: float | None = None, panes: dict
         elif draft.box:
             if view.command != draft.box:
                 why = f"the pane runs {view.command}"
+            elif draft.box == codex_box.COMMAND:
+                box = read_codex(draft.pane_id)
+                held = None if box is None or box.partial else box.words
+                if box is None:
+                    why = "it shows no input box now"
+                elif box.partial and box.shown != draft.box_shown:
+                    why = "its box shows only part of it"
+                else:
+                    verdict = "seen" if box.shown == draft.box_shown or codex_box.shows(box, draft.text) else "differs"
             else:
                 held = read_box(draft.pane_id)
                 if _same(held, draft.text):

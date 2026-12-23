@@ -10,7 +10,10 @@ unchanged when the editor changed nothing: the placeholder stays, and keys typed
 ``tide agents box-editor on`` writes a small editor of tide's and names it in the ``env`` of Claude Code's user
 settings. When tide asked for that pane, the editor copies the file for tide and ends. Otherwise it starts the
 person's own editor, so their Ctrl-G is what it was. Claude Code reads the variable when it starts: tide presses
-Ctrl-G only in an agent started after that, since in an older one it would open the person's editor."""
+Ctrl-G only in an agent started after that, since in an older one it would open the person's editor.
+
+Codex does the same with its own Ctrl-G (``codex_box``). It reads ``VISUAL`` from the ``.env`` file of its home,
+so the same command names the editor there too, and the same rule holds: only a Codex started after it is asked."""
 
 from __future__ import annotations
 
@@ -30,10 +33,11 @@ EDITOR_VARIABLE = "VISUAL"
 BOX_QUIET_SECONDS = 5.0  # the box must not have changed for this long: the person is not writing in it
 ANSWER_SECONDS = 3.0
 ASK_FRESH_SECONDS = 10
-_PLACEHOLDER = re.compile(r"\[(?:Pasted text|Image) #\d+[^\]]*\]")
+_PLACEHOLDER = re.compile(r"\[(?:Pasted text|Image) #\d+[^\]]*\]|\[Pasted Content \d+ chars\](?: #\d+)?")
+_ENV_LINE = re.compile(rf"\s*(?:export\s+)?{EDITOR_VARIABLE}\s*=")
 
 _SCRIPT = r'''#!/bin/sh
-# Written by `tide agents box-editor on`: the editor Claude Code's Ctrl-G starts (tide_runtime/box_editor.py).
+# Written by `tide agents box-editor on`: the editor an agent's Ctrl-G starts (tide_runtime/box_editor.py).
 # tide asked for this pane: copy the box's text for it and end, the box unchanged.
 # Nobody asked: the person pressed Ctrl-G. Their own editor opens.
 dir=@DIR@
@@ -108,7 +112,8 @@ def turn_on(root: Path | None = None, settings: Path | None = None, environ: dic
     named = _named(current)
     if named != script:
         state = {"since": time.time() if now is None else now, "named_before": named,
-                 "person": named or next((value for value in (environ.get(EDITOR_VARIABLE, ""),) if value != script), "")}
+                 "person": named or next((value for value in (environ.get(EDITOR_VARIABLE, ""), codex_named())
+                                          if value and value != script), "")}
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     (root / "editor.sh").write_text(_SCRIPT.replace("@DIR@", shlex.quote(str(root)))
                                     .replace("@PERSON@", shlex.quote(str(state.get("person") or "")))
@@ -148,6 +153,75 @@ def on_since(root: Path | None = None, settings: Path | None = None) -> float | 
     return float(since) if isinstance(since, (int, float)) else None
 
 
+def codex_env() -> Path:
+    from tide_runtime.codex_box import home_of
+
+    return home_of() / ".env"
+
+
+def _env_lines(path: Path) -> list[str]:
+    try:
+        return path.read_text().splitlines()
+    except OSError:
+        return []
+
+
+def codex_named(env: Path | None = None) -> str:
+    """The editor Codex's ``.env`` names, or "". The last line counts, as Codex reads it."""
+    lines = [line for line in _env_lines(env or codex_env()) if _ENV_LINE.match(line)]
+    return lines[-1].partition("=")[2].strip().strip("'\"") if lines else ""
+
+
+def _write_env(path: Path, lines: list[str]) -> None:
+    path = Path(os.path.realpath(path))
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
+    part = path.with_name(path.name + ".tide-part")
+    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        handle.write("".join(f"{line}\n" for line in lines))
+    os.chmod(part, mode)
+    os.replace(part, path)
+
+
+def codex_turn_on(root: Path | None = None, env: Path | None = None, now: float | None = None) -> bool:
+    """Name tide's editor (``turn_on`` wrote it) in Codex's ``.env``, every other line kept. False on an account
+    without a Codex."""
+    root, env = root or editor_dir(), env or codex_env()
+    if not env.parent.is_dir():
+        return False
+    script = str(root / "editor.sh")
+    if codex_named(env) == script:
+        return True
+    lines = _env_lines(env)
+    _write(root / "codex.json", {"since": time.time() if now is None else now,
+                                 "before": [line for line in lines if _ENV_LINE.match(line)]}, 0o600)
+    _write_env(env, [line for line in lines if not _ENV_LINE.match(line)] + [f"{EDITOR_VARIABLE}={shlex.quote(script)}"])
+    return True
+
+
+def codex_turn_off(root: Path | None = None, env: Path | None = None) -> bool:
+    """Take the editor out of Codex's ``.env`` again and put back the line that was there."""
+    root, env = root or editor_dir(), env or codex_env()
+    if codex_named(env) != str(root / "editor.sh"):
+        return False
+    lines = [line for line in _env_lines(env) if not _ENV_LINE.match(line)] + list(_read(root / "codex.json").get("before") or [])
+    if lines:
+        _write_env(env, lines)
+    else:
+        env.unlink()  # tide made it, for this line alone
+    return True
+
+
+def codex_on_since(root: Path | None = None, env: Path | None = None) -> float | None:
+    """When Codex's ``.env`` began to name tide's editor, or None while it does not."""
+    root, env = root or editor_dir(), env or codex_env()
+    script = root / "editor.sh"
+    if codex_named(env) != str(script) or not os.access(script, os.X_OK):
+        return None
+    since = _read(root / "codex.json").get("since")
+    return float(since) if isinstance(since, (int, float)) else None
+
+
 def process_started(pid: int, proc: Path = Path("/proc")) -> float | None:
     """When a process started, in seconds since the epoch, read from /proc."""
     try:
@@ -163,7 +237,7 @@ def _squashed(text: str) -> str:
 
 
 def holds(whole: str, shown: str) -> bool:
-    """Whether the text Claude Code handed over is the box's: every word its rows show is in it."""
+    """Whether the text the agent handed over is the box's: every word its rows show is in it."""
     text, at = _squashed(whole), 0
     for piece in _PLACEHOLDER.split(shown):
         piece = _squashed(piece)

@@ -387,6 +387,13 @@ class ResumeRule:
             return [self.program, self.subcommand, *kept, session_id]
         return [self.program, *kept, self.session_flag, session_id]
 
+    def start(self, argv: list[str]) -> list[str] | None:
+        """The command that starts a new session as ``argv`` did, or None when ``argv`` names a session, holds
+        a prompt or is not a session's command line."""
+        start = self.program_start(argv)
+        parsed = self._parse(argv[start + 1:]) if start is not None else None
+        return [self.program, *parsed[0]] if parsed is not None and not parsed[1] else None
+
     def session_of(self, argv: list[str]) -> str:
         """The session a running command line holds when it names one, such as
         ``hermes --resume <id>`` or ``codex resume <id>``, else ``""``. A resumed hermes writes no
