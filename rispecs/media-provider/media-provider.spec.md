@@ -226,6 +226,7 @@ interface MediaProvider {
 - The door checks sign-in, grants and shares, then streams the bytes or redirects to a provider read URL that lives for minutes, with the disposition the purpose asks (inline for stream and embed, attachment for download).
 - The host is never attached to an R2 bucket as a custom domain. Cloudflare makes a bucket served on a custom domain public, and every read would skip the factory.
 - The host points at the factory's application, or at a Worker in front of it that keeps the same checks. Whether the factory's sign-in reaches this host (the identity cookie's domain) is measured before the door opens.
+- Realized 2026-12-23 as `@miadi/media-door`: a service on gaia, reached through the factory's tunnel, over the private bucket `miadi-media`. It asks the Miadi app `/api/identity/me` with the caller's own credential, so a signed-in agent or person reads by address with a Miadi token. A writer stores through `PUT /o`, and an agent on the host uses `miadi-media put`. A browser's sign-in on `/o` waits for the identity cookie to reach this host. Shares need none.
 
 ## Creative Advancement Scenario: the Eva Eight video reaches its listener
 
