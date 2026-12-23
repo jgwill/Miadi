@@ -40,7 +40,7 @@ import { useSessionModels } from "@/components/tide/use-session-models"
 import { useCompanionPlaces } from "@/components/companion/use-companion-door"
 import { companionPaneHref } from "@/lib/companion-places"
 import { TAKE_SPEAKER } from "../lib/takeSpeaker"
-import { FONT_MONO, PALETTE } from "../lib/theme"
+import { COMPANION_THEME, FONT_MONO, PALETTE } from "../lib/theme"
 import { ArrowRight, ArrowUpRight, ArrowUpToLine, Mic } from "lucide-react"
 import { MARK_EVENT, TALK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 import { ROW, ROW_CLASS } from "./Reference"
@@ -113,8 +113,8 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened, inRoom = true
   // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
   const models = useSessionModels()
   const found = useCompanionPlaces(episode)
-  // The Root Circle is opened in the room's Medicine Wheel card: down this page in the room, elsewhere from the conversation's page.
-  const places: CompanionPlaces | undefined = found && { ...found, roomHref: `${inRoom ? "" : `/chronicle/${encodeURIComponent(episode)}`}#medicine-wheel` }
+  // In the room, the card that opens the Root Circle is down this same page.
+  const places: CompanionPlaces | undefined = found && inRoom ? { ...found, roomHref: "#medicine-wheel" } : found
   return (
     <CompanionOpener
       transport={transport}
@@ -124,7 +124,7 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened, inRoom = true
       paneHref={companionPaneHref}
       onOpened={onOpened}
       models={models}
-      theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
+      theme={COMPANION_THEME}
       style={{ fontSize: 12.5 }}
     />
   )

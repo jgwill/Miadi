@@ -27,6 +27,7 @@ import {
 } from "@miadi/companion-ui"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { episodeFileUrl } from "@/app/chronicle/lib/episodeImage"
+import { COMPANION_THEME } from "@/app/chronicle/lib/theme"
 import { TAKE_SPEAKER } from "@/app/chronicle/lib/takeSpeaker"
 import { useSessionModels } from "@/components/tide/use-session-models"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -145,7 +146,7 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
         )}
 
         {opens && (
-          <CompanionOpener transport={transport} episode={episode} ceremony={ceremonyId} places={places} paneHref={companionPaneHref} models={models} onOpened={() => void load(FIRST)} />
+          <CompanionOpener transport={transport} episode={episode} ceremony={ceremonyId} places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} onOpened={() => void load(FIRST)} />
         )}
 
         {fault && <p role="alert" className="flex items-start gap-2 text-sm text-red-700 dark:text-[#ff7b72]"><TriangleAlert aria-hidden size={16} strokeWidth={1.9} className="mt-0.5" style={ICON} />{fault}</p>}

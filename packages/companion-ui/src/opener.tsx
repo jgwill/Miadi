@@ -218,7 +218,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
     background: "transparent", color: t.accent, border: `1px solid ${t.accent}`, borderRadius: 6,
     padding: "0 14px", minHeight: 40, fontFamily: t.mono, fontSize: 13, cursor: "pointer",
   }
-  const field: CSSProperties = { minHeight: 40, maxWidth: "100%", padding: "0 8px 0 10px", background: t.field, color: t.text, border: `1px solid ${t.accent}88`, borderRadius: 6, fontFamily: t.mono }
+  const field: CSSProperties = { minHeight: 40, maxWidth: "100%", padding: "0 2px 0 8px", background: t.field, color: t.text, border: `1px solid ${t.accent}88`, borderRadius: 6, fontFamily: t.mono }
   const icon: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8 }
   // A link among the options: the press's wash is a shape around the words, not against them.
   const link: CSSProperties = { ...icon, gap: 5, minHeight: 34, padding: "0 8px", margin: "0 -8px", borderRadius: 6, color: t.accent }
@@ -257,10 +257,10 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
   const idle = !!shownPlan?.state && !refusedForRoot && !openNow && !STARTS_AGENT.includes(shownPlan.state) && !!(model || codeMode)
   // One verb on the button; the plan's own line under it names the session.
   const verb = plan?.state?.startsWith("create") || plan?.state === "archive-then-create" ? "open" : "re-arm"
-  // Once the refusal shows, asking again answers the same, so the button stops being the one bright thing.
-  const asksPlan = !!ep && !(refusedForRoot && !stale)
+  // Once the plan says there is nothing to open, asking again answers the same, so the button stops being the one bright thing.
+  const asksPlan = !!ep && !(shownPlan?.state && NOTHING_TO_RUN.includes(shownPlan.state) && !stale)
   const placeSaid = shownPlan && !refusedForRoot
-    ? (standsHere && shownPlan.ceremony?.id === fixedCeremony ? `In this ceremony${shownPlan.ceremony?.root ? ", the episode's root" : ""}.` : sayPlace(shownPlan, here ?? undefined))
+    ? sayPlace(shownPlan, here ?? undefined, standsHere ? fixedCeremony : undefined)
     : ""
   const line: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, marginTop: 2 }
   const mark: CSSProperties = { display: "inline-flex", flex: "0 0 auto", marginTop: 2 }

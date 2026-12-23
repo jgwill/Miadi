@@ -10,6 +10,7 @@
 import { useEffect } from "react"
 import { CompanionOpener, httpCompanionTransport, type CompanionPlaces } from "@miadi/companion-ui"
 import { useSessionModels } from "@/components/tide/use-session-models"
+import { COMPANION_THEME } from "@/app/chronicle/lib/theme"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { HelpTip } from "@/components/ceremony/help-tip"
 import type { CeremonyRecord } from "@/lib/ceremony-view"
@@ -61,7 +62,7 @@ export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, 
         </HelpTip>
       </CardHeader>
       <CardContent>
-        <CompanionOpener transport={transport} episode={first.episode} ceremony={first.id} scope="in this circle" places={places} paneHref={companionPaneHref} models={models} />
+        <CompanionOpener transport={transport} episode={first.episode} ceremony={first.id} scope="in this circle" places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} />
       </CardContent>
     </Card>
   )

@@ -81,7 +81,9 @@ test("an episode with no root ceremony is refused in words, and nothing is offer
   assert.ok(NOTHING_TO_RUN.includes(plan.state))
   assert.equal(sayPlace(plan), "")
   assert.equal(sayPlace({ ceremony: { id: "a", root: true } }), "In the episode's root ceremony.")
-  assert.equal(sayPlace({ ceremony: { id: "b" }, episode: { starts: true } }, { ceremonies: [{ id: "b", name: "the ceremony of 8 Dec" }] }), "In the ceremony of 8 Dec. It starts a conversation of its own there.")
+  assert.equal(sayPlace({ ceremony: { id: "b" }, episode: { starts: true } }, { ceremonies: [{ id: "b", name: "the ceremony of 8 Dec" }] }), "In the ceremony of 8 Dec. A new conversation starts there.")
+  assert.equal(sayPlace({ ceremony: { id: "b", root: true }, episode: { starts: true } }, undefined, "b"), "In this ceremony, the episode's root. A new conversation starts there.")
+  assert.match(sayPlan({ state: "create", session: "s", episode: { conversation: "2612222215-orpheus" } }, "orpheus"), /in its conversation's folder, in the ceremony, starts Orpheus/)
 })
 
 test("the plan is said with the seat tide declares", () => {

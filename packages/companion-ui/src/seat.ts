@@ -147,11 +147,13 @@ export function sayPlan(p: CompanionPlan, seat = p.seat?.key ?? "mia"): string {
   const who = seatLabel(seat)
   const plugin = p.seat?.plugin ?? `${seat} companion`
   const listener = p.seat?.listener ?? "its listener"
+  // A conversation of its own runs in its folder, inside the ceremony's.
+  const folder = p.episode?.conversation ? "its conversation's folder, in the ceremony" : "the episode folder"
   switch (p.state) {
     case "create":
-      return `Creates tmux session ${s} in the episode folder, starts ${who} with the ${plugin} plugin, arms ${listener} and sends the starter prompt.`
+      return `Creates tmux session ${s} in ${folder}, starts ${who} with the ${plugin} plugin, arms ${listener} and sends the starter prompt.`
     case "create: resume the seat's last session":
-      return `Creates tmux session ${s} in the episode folder, resumes ${who}'s last session there and arms ${listener}.`
+      return `Creates tmux session ${s} in ${folder}, resumes ${who}'s last session there and arms ${listener}.`
     case "archive-then-create":
       return `Renames ${s} to ${p.archive_name ?? "an -arch- name"}, then creates a new ${s} with ${who} listening.`
     case LISTENING:
@@ -181,12 +183,15 @@ function sentence(text: string): string {
   return t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""
 }
 
-/** Where the seat takes its place, in words: "" when the plan names no ceremony (an older tide, or a refusal). */
-export function sayPlace(p: CompanionPlan, places: Pick<CompanionPlaces, "ceremonies"> = { ceremonies: [] }): string {
+/**
+ * Where the seat takes its place, in words: "" when the plan names no ceremony (an older tide, or a refusal).
+ * `here`: the ceremony the door stands in, which the words call "this ceremony".
+ */
+export function sayPlace(p: CompanionPlan, places: Pick<CompanionPlaces, "ceremonies"> = { ceremonies: [] }, here?: string): string {
   if (!p.ceremony) return ""
   const known = places.ceremonies.find((c) => c.id === p.ceremony!.id)?.name
-  const which = p.ceremony.root ? "the episode's root ceremony" : (known ?? `ceremony ${p.ceremony.id}`)
-  const talk = p.episode?.starts ? " It starts a conversation of its own there." : ""
+  const which = p.ceremony.id === here ? `this ceremony${p.ceremony.root ? ", the episode's root" : ""}` : p.ceremony.root ? "the episode's root ceremony" : (known ?? `ceremony ${p.ceremony.id}`)
+  const talk = p.episode?.starts ? " A new conversation starts there." : ""
   return `In ${which}.${talk}`
 }
 

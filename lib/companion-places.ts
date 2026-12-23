@@ -51,7 +51,8 @@ export function placesOf(view: EpisodeWheelView, circle?: string): CompanionPlac
     ceremonies: openPlaces(view.ceremonies, episode),
     ...(view.can.create_circle ? { newCircleHref: episodeWheelHref.newCircle(episode) } : {}),
     ...(view.hosts.length > 0 || view.can.freestanding ? { newCeremonyHref: episodeWheelHref.newCeremony(episode, host) } : {}),
-    roomHref: episodeWheelHref.room(episode),
+    // The room's Medicine Wheel card, where the Root Circle is opened.
+    roomHref: `${episodeWheelHref.room(episode)}#medicine-wheel`,
   }
 }
 

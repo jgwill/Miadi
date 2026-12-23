@@ -183,8 +183,9 @@ const TIDE_PAGE_CSS = `
   .tide-head__refresh { order: 4; width: 44px; height: 44px; }
   .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
   /* Last, directly above what they choose. */
-  .tide-tabs { order: 8; flex: 0 0 100%; display: flex; }
-  .tide-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+  .tide-tabs { order: 8; flex: 0 0 100%; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .tide-tabs::-webkit-scrollbar { display: none; }
+  .tide-tab { flex: 1 0 auto; padding: 0 2px; gap: 4px; font-size: 12px; }
   .tide-head__docs { order: 6; }
   .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
   /* Condensed: the reference row folds away once the list is scrolled. It

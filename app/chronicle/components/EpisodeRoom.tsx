@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { BeltData } from "@miadi/wampum-ui"
@@ -122,6 +122,19 @@ export function EpisodeRoomView({
   }, [room])
 
   const [tab, setTab] = useState(panels[0]?.id ?? "")
+  // A companion's door sends a person to the Medicine Wheel card, the last one of the room. The cards above it fill
+  // after the browser has scrolled, so the card is held in view until the page rests or the person moves.
+  useEffect(() => {
+    const card = window.location.hash === "#medicine-wheel" ? document.getElementById("medicine-wheel") : null
+    if (!card) return
+    const watch = new ResizeObserver(() => card.scrollIntoView())
+    const stop = () => watch.disconnect()
+    const moves = ["wheel", "touchmove", "keydown", "pointerdown"] as const
+    watch.observe(document.body)
+    moves.forEach((m) => window.addEventListener(m, stop, { once: true, passive: true }))
+    const rest = setTimeout(stop, 8000)
+    return () => { stop(); clearTimeout(rest); moves.forEach((m) => window.removeEventListener(m, stop)) }
+  }, [])
   // A woven artefact opened from the Inquiries card is read here, as one more
   // tab of the reading column (jgwill/Miadi#722).
   const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
