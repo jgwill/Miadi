@@ -27,11 +27,11 @@ export function CompanionBadge({ session }: { session: string | null }) {
       }
       title={`${says}. Its phone page and QR code`}
       ariaLabel={`${says}. Its phone page and QR code`}
-      buttonClassName="tide-pill tide-inspector__tap"
-      align="start"
+      buttonClassName={`tide-pill tide-inspector__tap${companion.state === "away" ? "" : " is-set"}`}
+      align="end"
     >
       {() => (
-        <div className="dark" data-tide-companion={companion.place} style={{ width: "min(340px, 82vw)", fontFamily: "system-ui, sans-serif" }}>
+        <div className="dark" data-tide-companion={companion.place} style={{ width: 340, maxWidth: "100%", fontFamily: "system-ui, sans-serif" }}>
           <RunningCompanionCard companion={companion} named />
         </div>
       )}

@@ -159,9 +159,9 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
         <div className="min-w-0 flex-1">
           <p role="status" className="font-semibold leading-snug">{sayRunState(companion)}</p>
           <p className="miadi-facts text-[13px] leading-snug text-muted-foreground">
-            {where && <span>{where}</span>}
+            {where && <span className="whitespace-nowrap">{where}</span>}
             {people.length > 0 && <span>with {people.join(" and ")}</span>}
-            {at && <span>since <WhenLabel iso={at} /></span>}
+            {at && <span className="whitespace-nowrap">since <WhenLabel iso={at} /></span>}
           </p>
           {next && <p className="mt-1 leading-snug">{next}</p>}
         </div>
@@ -170,7 +170,7 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
       {target && (
         <>
           <div className="mt-3 flex items-center gap-2">
-            <a href={target.href} target="_blank" rel="noreferrer" className={cn("miadi-press inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-md border px-3 font-semibold sm:flex-none", state !== "away" && ["border-amber-700 dark:border-[#d4a843]", GOLD])}>
+            <a href={target.href} target="_blank" rel="noreferrer" className={cn("miadi-press inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border px-2 font-semibold sm:flex-none sm:px-3", state !== "away" && ["border-amber-700 dark:border-[#d4a843]", GOLD])}>
               <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
               Open on this device
             </a>
@@ -182,24 +182,24 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
             </button>
           </div>
 
+          {codeShown && targets.length > 1 && (
+            <div role="group" aria-label="What opens" className="mt-3 inline-flex max-w-full rounded-md border p-0.5">
+              {targets.map((t) => {
+                const Icon = TARGET[t.key]
+                const on = t.key === target.key
+                return (
+                  <button key={t.key} type="button" aria-pressed={on} onClick={() => { setChoice(t.key); setCopied(false) }} className={cn("miadi-press inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-[13px]", on ? cn("bg-muted font-semibold", GOLD) : "text-muted-foreground")}>
+                    <Icon aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {codeShown && (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
               <img src={target.qr} alt={`QR code that opens the ${target.label.toLowerCase()} of ${name}`} width={164} height={164} className="rounded-lg border bg-white p-2.5" style={{ flex: "0 0 auto", width: 164, height: 164, boxSizing: "border-box" }} />
               <div className="min-w-0 flex-1 basis-44 space-y-2">
-                {targets.length > 1 && (
-                  <div role="group" aria-label="What opens" className="inline-flex rounded-md border p-0.5">
-                    {targets.map((t) => {
-                      const Icon = TARGET[t.key]
-                      const on = t.key === target.key
-                      return (
-                        <button key={t.key} type="button" aria-pressed={on} onClick={() => { setChoice(t.key); setCopied(false) }} className={cn("miadi-press inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded px-2 text-[13px]", on ? cn("bg-muted font-semibold", GOLD) : "text-muted-foreground")}>
-                          <Icon aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-                          {t.label}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
                 <p className="leading-snug">Scan it to open this on another device. {target.hint}</p>
                 {/* Cut at its start, so the end that names the conversation shows; selected, it copies whole. */}
                 <p dir="rtl" title={target.href} className="truncate text-left font-mono text-[11px] leading-normal text-muted-foreground"><bdi dir="ltr">{target.href}</bdi></p>

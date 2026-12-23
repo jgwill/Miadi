@@ -144,12 +144,14 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
   // A person who may write talks with the companion in the board's dock, "Talk with Mia": this card
   // does not repeat the replies for them and points there. A reader, who has no dock, keeps the card
   // as the page's record (jgwill/Miadi#1225, H1 answered 2026-12-08).
-  if (mayWrite && walkable) {
+  // Nor does a writer read "No conversation with a companion yet" over the companions that run in the
+  // episode's ceremonies: with nothing said in the room itself, the card is the ways to them (jgwill/Miadi#1197).
+  if (mayWrite && (walkable || thread.turns.length === 0)) {
     const name = seatLabel(seats[0] ?? "mia")
     return (
       <div id="companion" style={box}>
         <div style={heading}>{`Companion · ${name}`}</div>
-        <button
+        {walkable && <button
           type="button"
           className={`${ROW_CLASS} miadi-press`}
           onClick={() => window.dispatchEvent(new CustomEvent(TALK_EVENT, { detail: { episode } }))}
@@ -164,7 +166,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
           <span style={actionCell}>
             <ArrowUpToLine size={16} strokeWidth={1.9} aria-hidden />
           </span>
-        </button>
+        </button>}
         {/* Where else the conversation and the seat are: the same places the reader's card links. */}
         {[...links, { href: `/chronicle/${encodeURIComponent(episode)}/companion`, label: "The whole conversation and its forks", external: false }].map((link) => {
           const inner = (
