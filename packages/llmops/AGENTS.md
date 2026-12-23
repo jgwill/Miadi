@@ -5,6 +5,68 @@ issues, episodes, host paths and cross-repo pointers (`packages/AGENTS.md`, jgwi
 
 ## Relations
 
+### Where each part comes from
+
+**The package and its name** (jgwill/Miadi#824). Guillaume named it on 2026-10-19: "I did not like
+the word tracing for a package, because it involved like prompt management systems. It involves other
+parts of it." Its vocabulary is `miadi-foundation:tracing-provider-vocabulary/vocabulary.md` in
+jgwill/Miadi.
+
+**What 0.1.0 holds** (jgwill/Miadi#824).
+
+- The status axis (fact, hypothesis, envisioned, fiction) comes from jgwill/Miadi#815.
+- A delayed step's session reference comes from jgwill/Miadi#824 and Episode 297
+  (miadi-chronicle://297).
+
+**Addresses** (jgwill/Miadi#824). The app and the chronicle read the canonical form with the same
+`parseTracingRef`, so an address an episode already holds keeps resolving. The `<prompt-name>.v<N>`
+spelling of a mission is the `miadi-run` skill's (`skills/miadi-run` in
+jgwill/miadi-orchestration-kit).
+
+**Missions** (0.2.0, jgwill/Miadi#868).
+
+**Prompt labels** (0.3.0, jgwill/Miadi#868). `creative-ready` is D4, decided as E2 of the factory's
+next-step plan, 2026-10-26.
+
+**The episode video prompt** (0.5.0, jgwill/Miadi#1016). It follows the pattern of the circles' memory
+prompt `circle-memory-ask` (jgwill/Miadi#884).
+
+**Keys on a host** (0.4.0, jgwill/Miadi#824, decided 2026-11-12).
+
+- The keys are never kept in `/etc/miadi/miadi.env`. That file comes from the `miadi-config` deb,
+  every user can read it, and its own header rules out secrets.
+- `$MIADI_SRC/.env` is where the keys lived before 2026-11-12.
+- `scripts/tracing-domain.sh`, at the repository root, reads the same file in the same order.
+
+**Screenwalk questions** (0.5.1, jgwill/Miadi#1016, jgwill/Miadi#1072). The first nine types are the
+questions of the first two runs (review 6 on 2026-11-19, screenwalk-2611200743-001 on 2026-11-20),
+written from what each asked because those runs' own words were not kept. The app imports the module
+in `app/screenwalks/[id]/page.tsx`.
+
+**Prompts and traces for an agent** (0.9.0, jgwill/Miadi#1336; the `/u/` spelling of a prompt name in
+0.9.1, jgwill/Miadi#1350, jgwill/Miadi#1206). Scope A, Guillaume, 2026-12-22. jgwill/Miadi#1206 holds
+what is not decided (Q1, Q4, Q5): no permission family, no commons, no graduation. The app serves it at
+`app/api/llmops/prompts/[...name]/route.ts` and `app/api/llmops/traces/route.ts` through
+`lib/llmops-doors.ts`.
+
+**Decision instances** (0.6.0, jgwill/Miadi#1147): its own section below.
+
+**A session's trace** (0.8.0, jgwill/Miadi#1291).
+
+### Not in the package yet (jgwill/Miadi#824, jgwill/Miadi#769)
+
+- **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
+  by Guillaume on 2026-10-20). No prompt is moved; since 0.3.0 a Ceremonial prompt the desk may use
+  carries `creative-ready`. The story, writing and creative prompts of the Ceremonial domain surround
+  the desk. The author writes fiction at its center, and that writing makes prompts in the Creative
+  domain. The desk is built in Episode 560 (miadi-chronicle://560); jgwill/Miadi#769 holds the design
+  and what is open.
+- **The wheel direction of each circle and artefact kind** (Q1 of the vocabulary).
+- **The wheel seat for judgments**, jgwill/medicine-wheel#161.
+- **Moving the app's doors** from `@miadi/tracing` to `@miadi/llmops`. Until then the :3335 open
+  and resolve doors read addresses through `@miadi/inquiry-weave`, which does not read `miadi-score:`.
+- **Short forms for sessions and datasets.** Not chosen.
+
 ### Decision instances (0.6.0, jgwill/Miadi#1147)
 
 `src/decisions.ts` and the decision section of `src/vocabulary.ts` serve the first four action steps

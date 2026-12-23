@@ -38,9 +38,9 @@ replacement is attached, and only through the remover the host passes.
 
 The I/O is a `SongbirdTransport` the host passes as `{ transport }`:
 `importFile`, `analyze`, `attachMidi`, `attachVoice`. The default,
-`httpSongbirdTransport()`, speaks gmtermux's routes over `fetch` (`/import`,
-`/api/nyro/analyze`, `/api/compositions/<slug>/midi` and `/clips`); a host with
-other routes or a token names them.
+`httpSongbirdTransport()`, speaks these routes over `fetch`: `/import`,
+`/api/nyro/analyze`, `/api/compositions/<slug>/midi` and
+`/api/compositions/<slug>/clips`. A host with other routes or a token names them.
 
 ## The take, read
 
@@ -67,8 +67,8 @@ function is called.
 ### The live lane
 
 While a phrase is sung, `listenToPitch(stream, onNote)` reads the microphone every
-80 ms and calls `onNote` each time a new note has held for three reads: the numbers
-of gmtermux's live lane (#54), with the same YIN tracker the saved take is read with.
+80 ms and calls `onNote` each time a new note has held for three reads. It uses the
+same YIN tracker the saved take is read with.
 It answers `null` where there is no Web Audio, and `stop()` closes its audio
 context; the stream's tracks stay the caller's. `createNoteSteadier` and
 `readLiveNote` are the same rule without audio, for a test or another source.
@@ -78,8 +78,7 @@ A tuner needs every read, not only the notes that hold. Pass `onRead` and each
 read answers a `LiveRead`: `rms`, the window's level; `voiced`, the pitch heard
 down to `voicedRms` (default 0.002), below the lane's own gate, so a quiet voice
 still shows on the tuner; `note`, the pitch the lane counts; `holding`, the note
-while it has held for three reads (gmtermux's page counted each such read in its
-key histogram); and `joined`, the note `onNote` received. Where a browser's
-`getFloatTimeDomainData` answers only zeros, the reads switch to its byte data
-after 15 reads, as gmtermux's Songbird page did. `rmsOf` and `keyOf` (the key of
-a 12-bin histogram) are exported for the same tuner.
+while it has held for three reads (a key histogram counts each such read); and
+`joined`, the note `onNote` received. Where a browser's `getFloatTimeDomainData`
+answers only zeros, the reads switch to its byte data after 15 reads. `rmsOf` and
+`keyOf` (the key of a 12-bin histogram) are exported for the same tuner.
