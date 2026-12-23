@@ -144,6 +144,8 @@ test("names, slugs and titles", () => {
   assert.equal(chapterTitleFromText("# Chapter 8 — a simple take from Iris"), "a simple take from Iris")
   assert.equal(chapterTitleFromText("# Chapter 7 · When a seat compacts: a proposal"), "When a seat compacts: a proposal")
   assert.equal(chapterTitleFromText("# Interlude 7–8 · What the screenwalk holds"), "What the screenwalk holds")
+  assert.equal(chapterTitleFromText("# Interlude between chapters 7 and 8 · What the screenwalk holds"), "What the screenwalk holds")
+  assert.equal(chapterTitleFromText("# Interlude"), undefined)
   assert.equal(chapterTitleFromText("## Academics"), undefined)
   assert.equal(chapterTitleFromText("# Chapter 4"), undefined)
   assert.equal(toEpisodeChapterEntry({ id: "chapter-1/../x" }), null)

@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { BookOpenText, FileStack, Layers, Mic, Milestone, PenLine, ScrollText, Signpost, type LucideIcon } from "lucide-react"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { BeltData } from "@miadi/wampum-ui"
 import type { RoomThreads } from "../lib/threads"
 import { EpisodeBelts } from "./EpisodeBelts"
-import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
+import type { AudioTrackView, EpisodeRoom, RoomSegmentView } from "../lib/episodeRoom"
+import { segmentAddress, segmentName, segmentTab } from "../lib/segments"
+import { SegmentFacts, SegmentKept } from "./EpisodeSegment"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, PROSE_VARS } from "../lib/theme"
@@ -50,6 +53,23 @@ interface Panel {
   narrationText?: string
   narrationIsMarkdown?: boolean
   revisionMd?: string
+  icon?: LucideIcon
+  /** The whole name, when the label is a short one. */
+  name?: string
+  segment?: RoomSegmentView
+}
+
+const SEGMENT_ICON: Record<RoomSegmentView["kind"], LucideIcon> = { chapter: BookOpenText, interlude: Milestone, part: Layers }
+
+/** Keeps `element` in view while the cards above it fill, until the page rests or the person moves. Returns its undo. */
+function holdInView(element: HTMLElement): () => void {
+  const watch = new ResizeObserver(() => element.scrollIntoView())
+  const stop = () => watch.disconnect()
+  const moves = ["wheel", "touchmove", "keydown", "pointerdown"] as const
+  watch.observe(document.body)
+  moves.forEach((m) => window.addEventListener(m, stop, { once: true, passive: true }))
+  const rest = setTimeout(stop, 8000)
+  return () => { stop(); clearTimeout(rest); moves.forEach((m) => window.removeEventListener(m, stop)) }
 }
 
 export function EpisodeRoomView({
@@ -59,6 +79,8 @@ export function EpisodeRoomView({
   attention = [],
   attentionError,
   focusAttentionId,
+  focusSegment,
+  segmentNotice,
   linkReview,
   compositions,
   documents = {},
@@ -77,6 +99,10 @@ export function EpisodeRoomView({
   attention?: AttentionItem[]
   attentionError?: string
   focusAttentionId?: string
+  /** The chapter, interlude or part a `?segment=` link opens on, by its stem (jgwill/Miadi#1347). */
+  focusSegment?: string
+  /** What the page says when that link names none, or more than one. */
+  segmentNotice?: string
   /** The review a `?review=` link brings: the Reviews card opens its form with it filled in. */
   linkReview?: string
   compositions?: EpisodeCompositions | null
@@ -104,43 +130,48 @@ export function EpisodeRoomView({
 
   const panels = useMemo<Panel[]>(() => {
     const out: Panel[] = []
-    if (room.scriptMd) out.push({ id: "script", label: "Script", scriptMd: room.scriptMd })
+    if (room.scriptMd) out.push({ id: "script", label: "Script", icon: ScrollText, scriptMd: room.scriptMd })
     if (room.narrationText)
-      out.push({ id: "narration", label: "Narration", narrationText: room.narrationText, narrationIsMarkdown: room.narrationIsMarkdown })
+      out.push({ id: "narration", label: "Narration", icon: Mic, narrationText: room.narrationText, narrationIsMarkdown: room.narrationIsMarkdown })
     for (const s of room.segments) {
       out.push({
         id: s.id,
-        label: s.label,
+        label: segmentTab(s, room.segments),
+        name: segmentName(s),
+        icon: SEGMENT_ICON[s.kind],
+        segment: s,
         scriptMd: s.scriptMd,
         narrationText: s.narrationText,
         narrationIsMarkdown: s.narrationIsMarkdown,
         revisionMd: s.revisionMd,
       })
     }
-    if (room.revisionMd) out.push({ id: "revision", label: "Revision notes", revisionMd: room.revisionMd })
+    if (room.revisionMd) out.push({ id: "revision", label: "Revision notes", icon: PenLine, revisionMd: room.revisionMd })
     return out
   }, [room])
 
-  const [tab, setTab] = useState(panels[0]?.id ?? "")
-  // A companion's door sends a person to the Medicine Wheel card, the last one of the room. The cards above it fill
-  // after the browser has scrolled, so the card is held in view until the page rests or the person moves.
+  const [tab, setTab] = useState(focusSegment ?? panels[0]?.id ?? "")
+  const readingColumn = useRef<HTMLDivElement>(null)
+  // A companion's door sends a person to the Medicine Wheel card, the last one of the room.
   useEffect(() => {
     const card = window.location.hash === "#medicine-wheel" ? document.getElementById("medicine-wheel") : null
-    if (!card) return
-    const watch = new ResizeObserver(() => card.scrollIntoView())
-    const stop = () => watch.disconnect()
-    const moves = ["wheel", "touchmove", "keydown", "pointerdown"] as const
-    watch.observe(document.body)
-    moves.forEach((m) => window.addEventListener(m, stop, { once: true, passive: true }))
-    const rest = setTimeout(stop, 8000)
-    return () => { stop(); clearTimeout(rest); moves.forEach((m) => window.removeEventListener(m, stop)) }
+    return card ? holdInView(card) : undefined
   }, [])
+  // A chapter's address opens the reading column on it, or on the heading its fragment names.
+  useEffect(() => {
+    if (focusSegment) setTab(focusSegment)
+    if (!focusSegment && !segmentNotice) return
+    const heading = decodeURIComponent(window.location.hash.slice(1))
+    const named = heading ? document.getElementById(`${focusSegment}-script-${heading}`) : null
+    const target = named ?? readingColumn.current
+    // A file opened from the chapter is what the link is about: the Files card brings itself into view.
+    return target && !new URLSearchParams(window.location.search).has("file") ? holdInView(target) : undefined
+  }, [focusSegment, segmentNotice])
   // A woven artefact opened from the Inquiries card is read here, as one more
   // tab of the reading column (jgwill/Miadi#722).
   const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
   const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
   const active = readingInquiry ? undefined : (panels.find((p) => p.id === tab) ?? panels[0])
-  const readingColumn = useRef<HTMLDivElement>(null)
   const readInquiry = (next: InquiryToRead) => {
     setInquiry(next)
     setTab(INQUIRY_TAB)
@@ -151,7 +182,7 @@ export function EpisodeRoomView({
     setInquiry(null)
     setTab(panels[0]?.id ?? "")
   }
-  const tabs = inquiry ? [...panels.map((p) => ({ id: p.id, label: p.label })), { id: INQUIRY_TAB, label: "Artefact" }] : panels
+  const tabs: Panel[] = inquiry ? [...panels, { id: INQUIRY_TAB, label: "Artefact", icon: FileStack }] : panels
 
   const audioRef = useRef<HTMLAudioElement>(null)
   // Unplayable entries are shown (with their reason) but never auto-selected.
@@ -291,15 +322,26 @@ export function EpisodeRoomView({
             <div style={{ display: "flex", gap: 4, padding: "10px 16px 0", borderBottom: `1px solid ${PALETTE.borderSubtle}`, flexWrap: "wrap" }}>
               {tabs.map((p) => {
                 const on = readingInquiry ? p.id === INQUIRY_TAB : p.id === active?.id
+                const Icon = p.icon ?? FileStack
                 return (
                   <button
                     key={p.id}
+                    type="button"
                     onClick={() => setTab(p.id)}
+                    className="miadi-press"
+                    aria-pressed={on}
+                    title={p.name ?? p.label}
+                    aria-label={p.name ?? p.label}
                     style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 7,
+                      maxWidth: "100%",
+                      minHeight: 36,
                       padding: "8px 13px",
                       border: "none",
                       borderBottom: `2px solid ${on ? PALETTE.accent : "transparent"}`,
-                      background: on ? PALETTE.card : "transparent",
+                      ...(on ? { background: PALETTE.card } : {}),
                       color: on ? PALETTE.text : PALETTE.muted,
                       fontSize: 12.5,
                       fontWeight: 700,
@@ -308,7 +350,8 @@ export function EpisodeRoomView({
                       borderRadius: "6px 6px 0 0",
                     }}
                   >
-                    {p.label}
+                    <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    <span style={{ minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>
                   </button>
                 )
               })}
@@ -317,9 +360,16 @@ export function EpisodeRoomView({
 
           <div style={{ padding: "24px 32px", overflow: "auto" }}>
             {readingInquiry && inquiry && <InquiryReader episode={room.name} inquiry={inquiry} onClose={closeInquiry} />}
+            {segmentNotice && !readingInquiry && (tab === focusSegment || !focusSegment) && (
+              <p role="status" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.5, color: PALETTE.textDim }}>
+                <Signpost size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
+                {segmentNotice}
+              </p>
+            )}
+            {active?.segment && <SegmentFacts segment={active.segment} />}
             {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
-              <Section label="Episode script">
+              <Section label={active.segment?.label ?? "Episode script"}>
                 {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
@@ -337,6 +387,7 @@ export function EpisodeRoomView({
                 {documents[`${active.id}:revision`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
               </Section>
             )}
+            {active?.segment && <SegmentKept episode={room.name} segment={active.segment} address={segmentAddress(room, active.segment, room.segments)} />}
           </div>
         </div>
 

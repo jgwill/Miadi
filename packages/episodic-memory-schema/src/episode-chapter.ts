@@ -119,8 +119,9 @@ export function chapterTitleFromText(text: string | undefined): string | undefin
   if (!text) return undefined
   const heading = /^#\s+(.+?)\s*#*\s*$/m.exec(text)?.[1]
   if (!heading) return undefined
-  const title = heading.replace(/^(?:chapter|chapitre|interlude|part|partie)\s+\d+(?:\s*[–-]\s*\d+)?\s*(?:[.:·—–-]\s*)?/i, "").trim()
-  return title || undefined
+  const title = heading.replace(/^(?:chapter|chapitre|interlude|part|partie)\s+(?:\d+(?:\s*[–-]\s*\d+)?|between chapters \d+ and \d+)\s*(?:[.:·—–-]\s*)?/i, "").trim()
+  // "# Interlude" alone names the kind, which the reader already knows.
+  return title && !/^(?:chapter|chapitre|interlude|part|partie)$/i.test(title) ? title : undefined
 }
 
 function text(value: unknown): string | undefined {

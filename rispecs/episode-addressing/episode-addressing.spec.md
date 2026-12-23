@@ -5,6 +5,9 @@ and re-entered — and the allocation discipline that keeps each address one thi
 
 > RISE specification. Companion: `episode-addressing.kin.md`. Master: `SPEC.md`.
 > Corpus surveyed 2026-08-04 against `/srv/miadi/episodes/miadi-chronicle`.
+> Revised 2026-12-22 (jgwill/Miadi#1347): the chapter is a record, the decision
+> rule is shown before an episode is minted and was tested on the chronicle's own
+> cases, and `ep294` → `ep301` is read again.
 
 ---
 
@@ -76,10 +79,13 @@ Six folder names encode a relationship the schema has a field for:
 | `2026-06-28-episode-103-film-preprod-report-phase-2` | "phase 2" | `lineage.continues_from` |
 | `2026-06-25-episode-095-atlas-coaia-agent-v2` | "version 2 of the agent" | `lineage.branch_of` |
 
-And one slug is repeated verbatim at a new number —
-`plan-f3-to-relational-development-pipeline` appears at **ep294** (2026-07-23)
-and again at **ep301** (2026-07-28). That repetition *is* the "no. 2" notation,
-written the only way available: by saying the title twice.
+One slug is repeated verbatim at a new number:
+`plan-f3-to-relational-development-pipeline` stood at **ep294** (2026-07-23) and
+stands at **ep301** (2026-07-28). It is not a second making. Two folders carried
+the number 294, and commit `bf3c736b` of the episodes repository moved this one to
+301 on 2026-07-28, with the same transcript and images by hash. The first version
+of this specification read it as "made again". A repeated slug says that two
+folders are the same work, and only their files say whether it was made twice.
 
 Two folder names (`ep060`, `ep062`/`ep079`) carry a raw UUID
 (`5de46c12-355c-4b1b-a70f-387136598f43`) — the IAIP inquiry-vessel name
@@ -153,15 +159,21 @@ ep<NNN>[.<II>][/<segment>]
 |---|---|---|
 | `ep062` | Episode 62, as first made | exactly one folder `*-episode-062-*` |
 | `ep062.2` | Episode 62, second making — *"opus 62, no. 2"* | the folder whose `branch_of` chain roots at 62, second by date |
-| `ep062/chapter-03` | Chapter 3 within episode 62 | file stems `chapter-03*` inside that folder |
+| `ep062/chapter-03` | Chapter 3 within episode 62 | the chapter numbered 3 inside that folder |
+| `ep587/chapter-08-simple-take-iris` | one of the two chapters 8 of episode 587 | the chapter of that stem |
 | `ep062.2/interlude-01` | Interlude 1 within the second making | file stems `interlude-01*` inside the branch folder |
 
 - `<NNN>` — the episode number, zero-padded to three on disk, unpadded in prose
   and in `episode.yaml`. `ep62` and `ep062` are the same address.
 - `<II>` — the iteration ordinal, an integer ≥ 2. **`.1` is never written**; a
   bare `ep062` *is* the first making.
-- `<segment>` — a segment stem exactly as `segment-grammar.ts` already parses it:
-  `chapter-NN`, `interlude-NN`, or `part-NN[-title]`. No new vocabulary.
+- `<segment>` — a segment stem exactly as `segment-grammar.ts` parses it:
+  `chapter-NN`, `interlude-NN`, or `part-NN`, alone or with the words that follow
+  it in the file's name. The number alone is enough while one segment carries it.
+  `chapter-3` and `chapter-03` are the same address.
+
+The same address as a Miadi URI is `miadi-chronicle://62/chapter-03`
+(`../miadi-chronicle-dsl/SPEC.md` §15), and on the web `/chronicle/62/chapter-03`.
 
 `/` separates the containing episode from its movement, matching the fact that a
 segment *is* a file stem inside that folder. `#` is deliberately **not** used —
@@ -172,7 +184,7 @@ it collides with `owner/repo#number` issue references.
 | Surface | `ep062` | `ep062.2` | `ep062/chapter-03` |
 |---|---|---|---|
 | **Folder name** | `2026-06-16-episode-062-<slug>` | its **own** folder at its **own** new number, e.g. `2026-06-22-episode-079-<slug>` | files `chapter-03-script.md`, `chapter-03-narration.txt`, `chapter-03.mp3` inside ep062's folder |
-| **`episode.yaml`** | `episode: 62` | `episode: 79` + `lineage.branch_of: [{episode: 62, path: …, relation: …}]` | not represented — segments are file names, per the existing grammar |
+| **`episode.yaml`** | `episode: 62` | `episode: 79` + `lineage.branch_of: [{episode: 62, path: …, relation: …}]` | an entry of `chapters:`, keyed by the chapter's stem (§ *The chapter, a record*) |
 | **Wheel node** | `chronicle:2026-06-16-episode-062-<slug>` | `chronicle:2026-06-22-episode-079-<slug>` — a **new** node | no node; a segment is not a wheel node |
 
 **The folder name never changes, and the wheel node id never changes.** This is
@@ -208,8 +220,7 @@ folder-name key.
 
 Applied to the corpus as it stands: once
 `2026-06-22-episode-079-follow-up-062-…` carries `branch_of: 62`, it renders as
-**`ep062.2`** — and the words `follow-up-062` become redundant in its slug rather
-than load-bearing.
+**`ep062.2`**, and its slug no longer has to say `follow-up-062`.
 
 ---
 
@@ -217,53 +228,167 @@ than load-bearing.
 
 ### Decision rule
 
-Answer in order. The first match governs.
+Answer in order. The first that holds governs. The same words are
+`CHAPTER_OR_EPISODE_RULE` in `@miadi/inquiry-weave`, which every door shows.
 
-1. **Is the division inside one episode's own work — a chapter, an interlude, a
-   part of the same telling?**
-   → **No new number.** Add segment files to the existing folder using
-   `chapter-NN` / `interlude-NN` / `part-NN` stems. Address: `ep<N>/<segment>`.
-   No lineage edge; the grammar carries it.
+1. **`chapter`: its result serves the goal an open episode already states.**
+   → **No new number.** Open a chapter in that episode. Address: `ep<N>/chapter-NN`.
+   **The result is the test.** When the result serves the goal the open episode
+   already states, it is a chapter, even when it is large.
 
-2. **Is this the same desired outcome, made again — another take, another
-   version, a re-entry to produce a second artifact of the same work?**
-   → **New number + `lineage.branch_of`** pointing at the prior making.
-   Address: `ep<root>.<II>`. This is *"opus N, no. II"*.
+2. **`made_again`: it makes the same goal another way, and both makings stay.**
+   → **New number + `lineage.branch_of`** toward the first. Address:
+   `ep<root>.<II>`. This is *"opus N, no. II"*.
 
-3. **Does the work move on from where the prior episode stopped — same thread,
-   next stage, the earlier one closed?**
-   → **New number + `lineage.continues_from`**.
-   Address: `ep<its own number>`. A continuation is its **own opus**, not a
-   numbered sibling — the story advanced rather than being retold.
+3. **`starts_from`: it starts from what an earlier episode made, asked or left
+   open, and has a result of its own.** The earlier episode may still be open.
+   → **New number + `lineage.continues_from`**. Address: `ep<its own number>`.
+   A continuation is its **own opus**, not a numbered sibling.
 
-4. **Otherwise — new tension, new desired outcome.**
+4. **`separate`: none of the above.**
    → **New number**, and `lineage.relates_to` where a real relation exists.
    Address: `ep<its own number>`.
 
 **Never** a sub-number in a folder name. **Never** a reused number. **Never** a
 relation written into a slug when a lineage field exists for it.
 
-### The distinction that carries the weight
+### What changed in the rule, and why
 
-`continues_from` and `branch_of` are both "again", and the corpus has been
-choosing between them by feel. The test:
+Until 2026-12-22 branch 3 asked for the earlier episode to be closed. The
+chronicle refuses that condition: 588, 590 and 591 each continue 587 while it is
+open, and 583, which 587 continues, was never closed. No episode says that it is
+closed, so a door cannot read it. What separates a chapter from a continuation is
+the result, and branches 1 and 3 now say so.
 
-> **Did the story move on, or was it told a second time?**
-> Moving on is `continues_from` — the next work, its own opus.
-> Told again is `branch_of` — the same opus, a new number in it.
+### `branch_of` or `continues_from`
 
-`ep294` → `ep301` repeats the slug `plan-f3-to-relational-development-pipeline`
-verbatim. Same work, made again. That is `branch_of`, and it renders `ep294.2`.
+Both are "again", and the corpus chose between them by feel. The test is whether
+the first making and this one have the same goal.
+
+- 131 makes an interactive projection of 128 without changing 128's evidence.
+  Same goal, another form, both stay: `branch_of`.
+- 587 applies to its own sessions the answer 583 asked for. Its result is a
+  practice that runs, and 583's is a drawing: `continues_from`.
+
+### The rule on the chronicle's own cases
+
+Read on 2026-12-22 against the manifests and files. "Doubtful" marks a case where
+the rule could be wrong.
+
+| Case | What the chronicle holds | The rule's answer | Reading |
+|---|---|---|---|
+| 587, chapters 1, 2, 5, 6 | Ava interviews Mia about what a ceremony is doing; the interpretation layer; Kherix takes the admin role; who speaks for whom | `chapter` | 587's goal is the ceremony model lived by real sessions with a companion. Each of these is one part of that life told or specified. |
+| 587, chapters 3 and 4. **Doubtful** | Reviews of two pull requests of other repositories, on the music and on the Orpheus room | `chapter`, weakly | Their subject is outside the goal. They stand because the companion of 587 made them as its practice, and the review is what they add. Asked for alone, by another seat, each would be `separate`. |
+| 587, chapters 7 and 8 (two chapters 8) | When a seat compacts; the companion decides on every wake; a simple version for Iris | `chapter` | The companion's behaviour is part of the goal. The two 8s are two chapters opened at once by hand: the number is not a key, the stem is. |
+| 587, chapter 9. **Doubtful** | An outline of an agent that holds the structure of the work | `chapter` today | It is an outline written from 587's practice. The agent itself, once built, has a result of its own and will be `starts_from` 587. |
+| "598", the film ASGO and Guillaume's screenwalk of it | Asked for as an episode, opened as chapter 3 of 596 | `chapter` of 596 | 596's goal names the Assembly's fork, one workspace per film, and a film that teaches. This is that film. `nearestEpisodes` shows 592 and 596 first for it. |
+| 294, "made again" as 301 | One folder renumbered because two carried 294 | no answer: nothing was made again | See § *The iteration relation*. Today's 294 is the dance capture, another work. No `branch_of` is written. |
+| 587 after 583 | `continues_from` 583, which is still open | `starts_from` 583 | The old wording asked for 583 to be closed and gave the wrong answer here. |
+| 588, 590, 591 after 587 | Three `continues_from` 587, all while 587 is open | `starts_from` 587 | A cockpit that decides who comes back, skills in dotagents, a media provider: three results outside 587's goal, each asked for in 587. |
+| 131 after 128 | `branch_of` 128 | `made_again` | The clearest case the chronicle holds. |
+| 574 after 570 | `continues_from` 570 | `starts_from` 570 | 570 finds out what Concordia asks. 574 writes the proposal. One prepares the other, and each has its result. |
+| 590, chapter 2. **Doubtful** | The private Studio route between ilex and eury | the rule says `starts_from` or `separate` | 590's goal is the review skills and a review of a composition. A network route is not in it. The work was done where the seat was sitting. |
+| 596, chapter 2. **Doubtful** | The R2 adapter asked for through Jerry's fork | `chapter` of 596, or of 591 | It serves two open goals: 591's media layer and 596's practice of contributing through a fork. What is being taught is the fork, so 596 keeps it and `relates_to` 591 records the other. |
+| 1003 | Six variations of one explainer, in one episode as `part-01` to `part-06` | `separate`, with six parts inside | "Made again" needs both makings to stand as works. Six variations asked for at once are one result, so they take parts and not five new numbers. |
+
+Two limits show in the table. The rule answers from the goal an episode states, so
+an episode whose goal is narrower than its practice (587, 590) receives chapters
+the rule would send away. And work that serves two open goals has two right
+answers: the agent chooses the one whose teaching it is, and relates the other.
+
+### What answers the rule
+
+The agent does, before it mints. The doors show what the answer depends on.
+
+- `mkepisode --nearest -t … -g … -r …` and `chronicle_episode_mint` with `dryRun`
+  show the rule and the episodes to look at: the five nearest by words, shared
+  references and date, then the three most recent. An episode whose number the
+  goal names comes first. The eight held the parent the manifest records in 45 of
+  the chronicle's 54 lineage edges.
+- `--opened-as <branch> --of <episode> --because <why>` (`openedAs` on the tool and
+  the API) records the answer. It writes the lineage edge the branch calls for,
+  and `opened_as: {branch, of, reason}` in `episode.yaml`. `chapter` is refused
+  with the command that opens one.
+- A caller that answers nothing mints as before, and still receives the rule and
+  the nearest episodes.
+
+A decision model does not answer in the agent's place. On sixteen cases of the
+chronicle, the kit's `when-to-open-an-episode` gave the branch written above in
+three with eight yes-or-no questions, and in ten with one forced choice, most of
+them at a confidence under 0.32. The model and the cases are in the kit
+(`decisions/`, jgwill/miadi-orchestration-kit#222), so a later version is measured
+on the same ones.
+
+### The chapter, a record
+
+A chapter is a part of one episode's goal. It has no episode number, no folder at
+the chronicle's root and no wheel node. The contract is `episode-chapter` in
+`@miadi/episodic-memory-schema`.
+
+**Its files make it.** `segment-grammar.ts` in the same package is the one copy of
+the grammar, and the room, `mkchapter` and the terminal read through it. A segment
+opens on a text file with a role (`chapter-03-<slug>-script.md`), on a bare text
+file (`chapter-09-<slug>.md`), or on a folder of that name. A lone recording opens
+none. A file or a folder whose name extends a chapter's stem is kept beside it.
+
+**Its record says what the files cannot**, under `chapters:` in `episode.yaml`:
+
+```yaml
+chapters:
+  - id: chapter-03-asgo-from-code-to-package   # the stem: the key
+    title: ASGO, from code to package
+    state: open                                # open | closed
+    opened_by: miadi-tmux://mia@gaia:episode-587-mia-companion
+    opened_at: 2026-12-22T22:05:48.000Z
+    answers: how the Assembly's launchers became one package
+    relates_to:
+      - ref: miadi-screenwalk:2612211301
+        relation: opened from
+```
+
+- The key is the stem, because two chapters may carry one number.
+- A chapter with no record is a chapter. A record is added to one that exists with
+  `mkchapter --existing`, which leaves its files as they are and writes no opening
+  date it does not know.
+- The next number is one past the highest in the folder and the records. A number
+  left free below it stays free.
+- `opened_by` may name a session. The room shows a session's address only to a
+  person who may write.
+
+**It is born with `mkchapter`** (`passages`), which writes the text file and the
+record and prints the address and the path-limited commit:
+
+```bash
+mkchapter --episode 596 -t "ASGO, from code to package" \
+  --answers "how the Assembly's launchers became one package" \
+  --opened-from miadi-screenwalk:2612211301
+```
+
+### What could be regrouped, and is left where it is
+
+No episode is renumbered and no folder is moved by this specification. These were
+met while the table was read.
+
+| Where | What it is | What it could become |
+|---|---|---|
+| 590, `chapter-choosing-what-to-read.md` | A chapter with no number, which no reader shows as one | the next chapter of 590 |
+| 325, `chapter-transitions.md` | A text about transitions between chapters | nothing: its name only looks like a chapter's |
+| 590, chapter 2 | The Studio route between ilex and eury | an episode that `continues_from` 590 |
+| 596, chapter 2 | The R2 adapter | it stays, with `relates_to` 591 (already written) |
+| 079, `follow-up-062-…` | An empty vessel whose slug says it follows 062 | `branch_of` or `continues_from` 062, once someone says which |
+| 103, `…-phase-2` | A second phase, said in the slug | `continues_from` the first phase |
+| 095, `…-agent-v2` | A second version, said in the slug | `branch_of` the first version |
+| 250, files of the former 294 | Leftovers of the folder that became 301, routed under 250 on 2026-07-31 | beside 301 |
 
 ### What an iteration inherits and what it does not
 
 | Inherits | Does not inherit |
 |---|---|
-| The root's address prefix (`ep294.2` names 294) | The root's number, folder name, or wheel node |
+| The root's address prefix (`ep128.2` names 128) | The root's number, folder name, or wheel node |
 | Its goal lineage, via the `branch_of` edge's `relation:` prose | Its status, artifacts, or segment files |
 | Its position in the opus, computed | Anything editable on the root — a new making writes **nothing** into the folder it branches from |
 
-The last row is the discipline that makes derivation safe: creating `ep294.2`
+The last row is the discipline that makes derivation safe: creating `ep128.2`
 touches only the new episode's manifest.
 
 ---
@@ -363,10 +488,10 @@ inquiry-weave lineage --from <ref> --to <ref> --relation <text> \
   --kind continues-from|relates-to|branch-of [--register [url]] [--no-register]
 ```
 
-- `--kind branch-of` is added to the CLI. The value already exists in
-  `EpisodeRelationKind` and is already read by `observeLineage` — only the
-  authoring surface lacks it, which is why the corpus has four `branch_of` edges
-  and six slugs saying the same thing by hand.
+- `--kind branch-of` is in the CLI, the MCP tools and the API since
+  `@miadi/inquiry-weave` 0.22.0 (jgwill/Miadi#1347). Until then only the authoring
+  surface lacked it, which is why the corpus had four `branch_of` edges and six
+  slugs saying the same thing by hand.
 - Registration is **fail-open** and writes a receipt beside `episode.yaml`
   carrying `state: registered | already-registered | pending`, exactly as
   `.mw-registration.json` does. A YAML edge is never lost because the wheel was
@@ -434,43 +559,40 @@ is the projection that makes the existing model sayable.
 
 ## Creative Advancement Scenarios
 
-**Scenario: Re-entering episode 294 to make it a second time**
+**Scenario: Making an episode a second time**
 
-**User Intent:** Make the F3-to-relational-development-pipeline work again, with
-what was learned, without disturbing what ep294 already holds.
-**Current Reality:** `2026-07-22-episode-294-…` and `2026-07-23-episode-294-…`
-both hold number 294; a third folder at ep301 repeats ep294's slug verbatim with
-no edge between them.
+**User Intent:** Make the interactive projection of episode 128 again, for another
+reader, without disturbing what 128 and 131 hold.
+**Current Reality:** 131 carries `branch_of` 128 and reads as `ep128.2`.
 **Natural Progression Steps:**
-1. Resolve the intended root by folder name, not number — 294 is ambiguous and
-   `resolveEpisode` says so by design.
-2. Allocate the next number over local ∪ `origin/main`; create the vessel; commit
-   and push it. The number is now claimed.
-3. Author `lineage.branch_of` on the new manifest naming the root's number and
-   path, with `relation:` prose saying what is being made again.
-4. Register the edge to the wheel; a receipt records `registered` or `pending`.
-5. The catalog derives the address. The new episode reads as **`ep294.2`**; ep294
-   itself is unchanged, on disk and on the wheel.
-**Achieved Outcome:** A second making that names its parent in a field rather
-than in a slug, addressable as `ep294.2`, with the root untouched.
-**Supporting Features:** `resolveEpisode` ambiguity guard; union allocation;
-`--kind branch-of`; ordinal derivation in `chronicle-manifest.ts`.
+1. `mkepisode --nearest` with the title and the goal: 128 and 131 are shown, and
+   branch 2 holds.
+2. Mint with `--opened-as made_again --of 128 --because "<what this making does
+   differently>"`. The manifest is born with `lineage.branch_of` and `opened_as`.
+3. The vessel is committed and pushed. The number is claimed.
+4. The edge is written on the wheel, or reported `pending`.
+5. The catalog derives the address: `ep128.3`. 128 is unchanged, on disk and on
+   the wheel.
+**Achieved Outcome:** A third making that names its parent in a field and keeps
+the reason it exists.
+**Supporting Features:** `nearestEpisodes`; `opened_as`; `lineage.branch_of`;
+ordinal derivation in `chronicle-manifest.ts`.
 
-**Scenario: Dividing one episode into chapters**
+**Scenario: Work arrives while an episode is open**
 
-**User Intent:** Give one episode's telling three movements.
-**Current Reality:** The folder holds `script.md` and `narration.txt`; the
-segment grammar is implemented and unused for this episode.
+**User Intent:** A film and a screenwalk of it need a place in the chronicle.
+**Current Reality:** An agent about to mint episode 598. Episode 596 is open, and
+its goal names one workspace per film.
 **Natural Progression Steps:**
-1. Write `chapter-01-script.md`, `chapter-01-narration.txt`, and their siblings
-   for 02 and 03, in the same folder.
-2. `observeEpisodeSegments` classifies them into ordered `SegmentDescriptor`s
-   with no manifest edit and no new number.
-3. Per-chapter audio attaches by stem — `chapter-02.mp3` binds to chapter 2, and
-   `episode.mp3` remains the full-episode track.
-**Achieved Outcome:** Three addressable movements — `ep<N>/chapter-01` through
-`/chapter-03` — with one number, one folder, one wheel node.
-**Supporting Features:** `segment-grammar.ts` in full; nothing new is built.
+1. The agent runs `mkepisode --nearest`. 596 is among the nearest, with its goal.
+2. Its result serves 596's goal: branch 1. No number is taken.
+3. `mkchapter --episode 596 -t … --answers … --opened-from …` writes
+   `chapter-03-…-script.md` and its record.
+4. The files are committed. `miadi-chronicle://596/chapter-03` opens the room on
+   the chapter.
+**Achieved Outcome:** One addressable chapter that says who opened it, from what,
+and what it answers, in an episode that keeps one number, one folder, one wheel node.
+**Supporting Features:** `openEpisodeChapter`; `segment-grammar.ts`; the DSL's §15.
 
 ---
 
@@ -479,7 +601,8 @@ segment grammar is implemented and unused for this episode.
 Another LLM can implement from this spec alone: the address grammar and its three
 forms; the rendering of each form on filesystem, `episode.yaml`, and wheel;
 the derivation of the iteration ordinal from `branch_of` chains and why it is not
-stored; the four-branch decision rule for new number vs. sub-address vs. segment;
+stored; the four-branch decision rule for new number vs. sub-address vs. segment,
+with the cases it was read on; the chapter's record, its key and its birth;
 the union-fetch allocation rule with push-as-claim; the spent-number refusal and
 the `status: abandoned` resolution; and the wheel-key immutability contract with
 its dual-record registration and receipt.
