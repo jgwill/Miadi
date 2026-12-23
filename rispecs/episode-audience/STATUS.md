@@ -4,7 +4,7 @@
 
 ## What waits
 
-- Guillaume reads the page and answers Q1 to Q5 of `SPEC.md`.
+- Guillaume reads the page and answers Q1 to Q6 of `SPEC.md`. Q6 is being settled in a ceremony of Episode 587.
 
 ## The order of the build, once the questions are answered
 

@@ -6,7 +6,7 @@ A Chronicle episode is one folder and one record. Three people read it different
 
 | file | what it holds |
 |---|---|
-| [`SPEC.md`](./SPEC.md) | what is true today, the parts of an episode, what each reader sees, where the rule lives, how an author shows a part, how it is checked, and five questions |
+| [`SPEC.md`](./SPEC.md) | what is true today, the parts of an episode, what each reader sees, where the rule lives, how an author shows a part, how it is checked, and six questions |
 | [`asking.spec.md`](./asking.spec.md) | the intention: how a person asks for access or asks to take part, who receives it, what they can answer |
 | [`01-three-readers-mockup.html`](./01-three-readers-mockup.html) | one episode as the three readers would see it. It opens on a phone and needs no script |
 | [`episode-audience.kin.md`](./episode-audience.kin.md) | what this comes from, what it relies on, what relies on it |

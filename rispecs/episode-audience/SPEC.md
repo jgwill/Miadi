@@ -234,6 +234,15 @@ The Factory is named as facilitator of 42 of the 46 Root Circles, so asks sent t
 
 *Recommendation:* no. Reading is given part by part, to that person. A seat is given only to someone who takes part, because a seat also opens what is said in the circle and lets the person speak there.
 
+### Q6. Who else in the factory reads what a companion and a person said to each other?
+
+*Added on 2026-12-23. Two rules are proposed, and neither is built.*
+
+- **The circle's rule,** which is L6 and what the code does today: `lib/ceremony-access.ts` answers. Every participant of the circle that holds the ceremony reads the exchange, and so does every administrator.
+- **The two who spoke,** proposed by the second companion of Episode 587: only the person and the companion read it. Anyone else, an administrator included, reads it when the person names them.
+
+No recommendation is written here: the question is being settled in a ceremony of Episode 587. If the second rule is chosen, L6 and the seat's answer in the `exchange` row change, and 8.1 follows from it.
+
 ## 11. How it is checked
 
 - **C1.** A test reads every part of the table as the three readers, on an episode made for the test that holds one file of each part and one file of no known part.

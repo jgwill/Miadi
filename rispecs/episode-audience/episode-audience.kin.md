@@ -28,7 +28,7 @@ The specification of what each reader sees inside an episode, and of how a perso
 | jgwill/Miadi#1238 | relies on us | GitHub | An agent reads what the person it serves reads |
 | `@miadi/chronicle-tui` and `@miadi/connector` | rely on us | `packages/` | They read through the same rule, and are told before a part stops answering |
 | Agents that work with an ordinary account | rely on us | the wheel | They lose files on the day the rule is turned on, unless they are seated first |
-| Guillaume | holds decisions | | Q1 to Q5 of `SPEC.md` |
+| Guillaume | holds decisions | | Q1 to Q6 of `SPEC.md` |
 
 ## Harmony
 
