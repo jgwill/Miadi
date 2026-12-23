@@ -169,7 +169,8 @@ export function EpisodeRoomView({
   const [passage, setPassage] = useState<string | null>(null)
   /** A fragment that names no heading of the chapter it came with. */
   const [unknownPassage, setUnknownPassage] = useState<string | null>(null)
-  const [arrival, setArrival] = useState(0)
+  /** Each time an address brings the reader here, and whether it named a chapter this episode has. */
+  const [arrival, setArrival] = useState({ count: 0, named: false })
   // The address this room last put in the bar. A refresh answers for that address, and moves nobody.
   const put = useRef<string | null>(null)
   const pathname = usePathname()
@@ -187,20 +188,21 @@ export function EpisodeRoomView({
   useEffect(() => {
     if ((!focusSegment && !segmentNotice) || put.current === asked) return
     if (focusSegment) setTab(focusSegment)
-    setArrival((n) => n + 1)
+    setArrival(({ count }) => ({ count: count + 1, named: Boolean(focusSegment) }))
   }, [asked, focusSegment, segmentNotice])
   // A chapter's address opens the reading column on it, or on the heading its fragment names.
   const holding = useRef<(() => void) | null>(null)
   useEffect(() => () => holding.current?.(), [])
   useEffect(() => {
-    if (arrival === 0) return
+    if (arrival.count === 0) return
     const fragment = fragmentOf(window.location.hash)
     const found = fragment ? headingIds(tab, fragment).map((id) => document.getElementById(id)).find((element) => element !== null) : undefined
     const heading = found ? headingInAddress(tab, found.id) : null
     setPassage(heading)
     // `scene=river` is a hint for another reader (DSL SPEC §1), not a heading that is missing.
     setUnknownPassage(fragment && !found && !fragment.includes("=") ? fragment : null)
-    const stem = stemOf(tab)
+    // An address that names no chapter stays in the bar as it was asked, beside what the room says of it.
+    const stem = arrival.named ? stemOf(tab) : null
     if (stem) nameInBar(stem, heading ?? (fragment || null))
     // A file opened from the chapter is what the link is about: the Files card brings itself into view.
     if (new URLSearchParams(window.location.search).has("file")) return
@@ -214,7 +216,7 @@ export function EpisodeRoomView({
   const readingChapter = room.segments.some((s) => s.id === tab)
   useEffect(() => {
     if (!readingChapter) return
-    const go = () => setArrival((n) => n + 1)
+    const go = () => setArrival(({ count }) => ({ count: count + 1, named: true }))
     window.addEventListener("hashchange", go)
     return () => window.removeEventListener("hashchange", go)
   }, [readingChapter])
