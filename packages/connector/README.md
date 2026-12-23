@@ -236,7 +236,7 @@ The drafter gets two rounds: a report and a revision, twice. The third report's 
 
 ### Deciding inside the conversation
 
-In a client that renders MCP Apps (ChatGPT among them), `show_decisions` draws one card per request awaiting a decision: what is asked, by whom, and what approving does. The person decides on the card with their own click: Approve, Approve with my changes, Send back for revision, or Decline. The card then shows the receipt.
+In a client that renders MCP Apps (ChatGPT among them), `show_decisions` draws one card per request awaiting a decision: what is asked, by whom, and what approving does. The person decides on the card with their own click: Approve, Approve with my changes, Send back for revision, or Decline. A Mission (a run request or a work proposal) also offers **Done outside this request**, on the card and on its approval page. The work it asks for was already done elsewhere, and the instructions say where. Nothing runs. The request reads done, `mission_status` reports the Mission closed with that decision as its closure evidence, and its intention's chart moves it to `missionHistory` with `ending: "closed"` and the note as `endNote` (jgwill/Miadi#1344). The card then shows the receipt.
 
 **An empty card in ChatGPT.** ChatGPT keeps the tool metadata it read when the connection was made or refreshed, and draws an empty box for a template it cannot read. Keep these true:
 

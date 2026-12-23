@@ -160,7 +160,15 @@ export async function settleWithin<T>(p: Promise<T>, ms: number): Promise<T | ty
  * approver's instructions carried into what runs; a revision sends it back to
  * whoever asked, with instructions, and runs nothing.
  */
-export const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"] as const;
+export const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline", "done_elsewhere"] as const;
+
+/** The kinds a person may decide as done outside the request: a Mission's (jgwill/Miadi#1344). */
+export const DONE_ELSEWHERE_KINDS: ReadonlySet<string> = new Set(["run_request", "work_proposal"]);
+
+/** What a decision needs written with it, or null. Sending back says what to revise; done outside says where the work was done. */
+export function noteRequired(choice: string): string | null {
+  return choice === "request_revision" ? "Say what to revise." : choice === "done_elsewhere" ? "Say where the work was done." : null;
+}
 export type Decision = (typeof DECISIONS)[number];
 
 function liveTmux(): string[] {
@@ -843,6 +851,8 @@ const APPROVAL_OF: Record<Decision, NonNullable<ConnectorRecord["approval_state"
   approve_with_changes: "approved",
   request_revision: "revision_requested",
   decline: "declined",
+  // Nothing runs: the work was done outside this request. Declined in the approval state, completed in its state (jgwill/Miadi#1344).
+  done_elsewhere: "declined",
 };
 
 /** The approval state a choice leaves a request in. */
@@ -901,6 +911,8 @@ export async function decide(
     throw new DecisionConflict(`This request is already ${live.approval_state ?? "gone"}.`);
   }
   if (versionOf(live) !== decidedVersion) throw new StaleVersion(versionOf(live), decidedVersion);
+  if (choice === "done_elsewhere" && !DONE_ELSEWHERE_KINDS.has(live.kind)) throw new DecisionConflict("Only a Mission, a run request or a work proposal, is decided as done outside its request.");
+  if (choice === "done_elsewhere" && !opts.instructions?.trim()) throw new DecisionConflict("Say where the work was done.");
   // A generic approval never chooses Codex: the requester's own fresh choice or policy must already stand (jgwill/Miadi#926).
   if (live.kind === "run_request" && approvalStateOf(choice) === "approved") {
     const authorization = authorizeProvider(live, deps.ledger.all(), { requireFresh: true });
@@ -1158,6 +1170,10 @@ async function decideOnce(
     correlation: opts.correlation,
   };
   let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
+  if (choice === "done_elsewhere") {
+    state = "completed";
+    receipt = { ...receipt, outcome: "done_elsewhere" };
+  }
   if (decision === "approved") {
     // An ending that files holdings in an episode lands one chronicle commit per holding: it is recorded as running first, so a restart
     // mid-landing leaves a run a person may run again, never holdings filed under a decision nobody recorded (jgwill/Miadi#993).
@@ -1414,11 +1430,14 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return void res.status(400).type("html").send(show(r, { token, error: "A field you set changes the request: press Approve with my changes to apply it, or set the fields back to Keep.", kept }));
     }
     // Only a decision that would be recorded now needs its instructions; a form sent again after it was recorded is answered below (#924).
-    if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((choice === "approve_with_changes" && !routing) || choice === "request_revision") && !instructions) {
+    if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((choice === "approve_with_changes" && !routing) || noteRequired(choice)) && !instructions) {
       return void res
         .status(400)
         .type("html")
-        .send(show(r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set one of the fields.", kept }));
+        .send(show(r, { token, error: noteRequired(choice) ?? "Write the changes to apply, or set one of the fields.", kept }));
+    }
+    if (choice === "done_elsewhere" && !DONE_ELSEWHERE_KINDS.has(r.kind)) {
+      return void res.status(400).type("html").send(show(r, { token, error: "Only a Mission, a run request or a work proposal, is decided as done outside its request.", kept }));
     }
     if (starts && approvalStateOf(choice) === "approved" && !routing?.account) {
       const why = accountRefusedNow(r, person, starts.accounts, accountPlan);
@@ -1465,7 +1484,9 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
               : "Approved"
         : decision === "revision_requested"
           ? "Sent back for revision"
-          : "Declined";
+          : receipt.decision === "done_elsewhere"
+            ? "Done outside this request"
+            : "Declined";
     const again = replayed ? "<p>This decision was already recorded. Nothing ran again; here is where it stands.</p>" : "";
     res.type("html").send(page("Recorded", `<h1>${heading}</h1>${again}${summary(find(r.id)!)}${projectionBlock(p, receipt)}${p?.stage === "recording" ? refreshForm(token) : ""}`));
   });
@@ -2047,7 +2068,7 @@ ${
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <input type="hidden" name="version" value="${versionOf(r)}">
 <label for="i">Instructions</label>
-<p class="muted hint" id="ih">Needed to send back. ${changeHint}</p>
+<p class="muted hint" id="ih">Needed to send back${DONE_ELSEWHERE_KINDS.has(r.kind) ? ", and to say where the work was done" : ""}. ${changeHint}</p>
 <textarea id="i" name="instructions" rows="4" aria-describedby="ih">${escapeHtml(o.kept?.instructions ?? "")}</textarea>
 ${blocked ? "" : `${accountBlock(o.account, true, o.kept)}${modelBlock(r, deps, true, o.kept)}`}
 <div class="row">
@@ -2059,7 +2080,8 @@ ${
 }
 <button type="submit" name="decision" value="request_revision">Send back for revision</button>
 <button type="submit" name="decision" value="decline">Decline</button>
-</div></form>`
+${DONE_ELSEWHERE_KINDS.has(r.kind) ? `<button type="submit" name="decision" value="done_elsewhere">Done outside this request</button>
+` : ""}</div></form>`
     : actionable
       ? "<p>A person with Miadi's write tier decides this request.</p>"
       : o.token && projectionOf(r, deps)?.stage === "recording"

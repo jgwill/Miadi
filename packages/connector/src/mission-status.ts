@@ -471,6 +471,18 @@ function releaseTruth(
  * one mission; a citation in refs is not enough) and, when the mission names sessions, ends one of them.
  */
 function closureTruth(record: ConnectorRecord, records: ConnectorRecord[], missionSessions: Set<string>): ClosureEvidence | undefined {
+  // A person decided the Mission as done outside its request: that decision is its closure, with no session (jgwill/Miadi#1344).
+  const own = (record.completion_receipt ?? {}) as Record<string, any>;
+  if (record.approval_state === "declined" && str(own.decision) === "done_elsewhere") {
+    return {
+      record: record.id,
+      ending: "done_elsewhere",
+      session_id: "",
+      session_bound: false,
+      ...(str(own.decided_by?.name) ? { decided_by: str(own.decided_by.name) } : {}),
+      ...(str(own.decided_at) ? { decided_at: str(own.decided_at) } : {}),
+    };
+  }
   const endings = records
     .filter((r) => {
       const b = (r.body ?? {}) as Record<string, unknown>;

@@ -254,8 +254,14 @@ const CLOSING_ENDINGS = new Set(["exit", "complete_then_exit"]);
  * revision is not an ending, it returns the same Mission to draft. A Mission closes with its final report: an
  * approved session ending that names it, submitted at the write tier (Guillaume, 2026-12-13).
  */
-export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { ended: MissionEnding; by: string; at?: string } | undefined {
+export function missionEnd(m: ConnectorRecord, folded: ConnectorRecord[]): { ended: MissionEnding; by: string; at?: string; note?: string } | undefined {
   const decidedAt = (r: ConnectorRecord) => (r.completion_receipt as { decided_at?: string } | undefined)?.decided_at;
+  // Done outside its request: the person who decided it closed the Mission, and nothing ran (jgwill/Miadi#1344).
+  const doneElsewhere = m.approval_state === "declined" && (m.completion_receipt as { decision?: string } | undefined)?.decision === "done_elsewhere";
+  if (doneElsewhere) {
+    const where = (m.completion_receipt as { instructions?: string } | undefined)?.instructions?.trim();
+    return { ended: "closed", by: m.id, ...(decidedAt(m) ? { at: decidedAt(m) } : {}), ...(where ? { note: `Done outside this request: ${where}` } : {}) };
+  }
   if (m.approval_state === "declined") return { ended: "declined", by: m.id, ...(decidedAt(m) ? { at: decidedAt(m) } : {}) };
   const report = folded.find(
     (r) =>
@@ -285,7 +291,7 @@ export function missionRecordOf(m: ConnectorRecord, folded: ConnectorRecord[], s
     startedBy: m.actor.person_id,
     ...(m.kind === "run_request" ? { run: m.id } : {}),
     ...(session ? { session } : {}),
-    ...(end ? { ending: end.ended, endedBy: end.by, ...(end.at ? { endedAt: end.at } : {}) } : {}),
+    ...(end ? { ending: end.ended, endedBy: end.by, ...(end.at ? { endedAt: end.at } : {}), ...(end.note ? { endNote: end.note } : {}) } : {}),
   };
 }
 

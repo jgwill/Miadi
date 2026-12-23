@@ -38,6 +38,7 @@ import { VERSION } from "./version.js";
 import {
   AlreadyDecided,
   DECISIONS,
+  noteRequired,
   DecisionConflict,
   KIND_LABELS,
   ModelFloorUnmet,
@@ -4596,7 +4597,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
     {
       title: "Record the person's decision from a card",
       description:
-        "Called by the decisions card when the person clicks Approve, Approve with my changes, Send back or Decline. Requires the card's decision token, which the assistant does not receive.",
+        "Called by the decisions card when the person clicks Approve, Approve with my changes, Send back, Decline or, for a Mission, Done outside this request (instructions say where the work was done; nothing runs). Requires the card's decision token, which the assistant does not receive.",
       inputSchema: {
         record_id: z.string().min(1),
         decision: z.enum(DECISIONS),
@@ -4642,8 +4643,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
         if ("refusal" in fields) throw new ToolRefusal(fields.refusal.code, fields.refusal.message, fields.refusal.permitted ? { permitted: fields.refusal.permitted } : undefined);
         if (fields.routing && a.decision !== "approve_with_changes") throw new ToolRefusal("fields_need_changes", "A field the person set changes the request: decide it with approve_with_changes.");
         const routing = fields.routing;
-        if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((a.decision === "approve_with_changes" && !routing) || a.decision === "request_revision") && !instructions) {
-          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set one of the fields.");
+        if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((a.decision === "approve_with_changes" && !routing) || noteRequired(a.decision)) && !instructions) {
+          throw new ToolRefusal("instructions_required", noteRequired(a.decision) ?? "Write the changes to apply, or set one of the fields.");
         }
         if (approving && starts && !routing?.account) {
           const why = accountRefusedNow(r, person, starts, planOf(person.id));
@@ -4695,7 +4696,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): { tools: str
             ? `Approved by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
             : decision === "revision_requested"
               ? `Sent back for revision by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}.`
-              : `Declined by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}.`);
+              : receipt.decision === "done_elsewhere"
+                ? `Done outside this request, as ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name} decided. Nothing ran.`
+                : `Declined by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}.`);
         const out = { record_id: r.id, version: versionOf(r), decision, state, summary, receipt, projection, ...(replayed ? { replayed: true } : {}) };
         return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
       } catch (error) {
