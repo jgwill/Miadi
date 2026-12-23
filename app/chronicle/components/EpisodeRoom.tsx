@@ -8,7 +8,7 @@ import type { BeltData } from "@miadi/wampum-ui"
 import type { RoomThreads } from "../lib/threads"
 import { EpisodeBelts } from "./EpisodeBelts"
 import type { AudioTrackView, EpisodeRoom, RoomSegmentView } from "../lib/episodeRoom"
-import { segmentAddress, segmentName, segmentTab } from "../lib/segments"
+import { segmentAddress, segmentName } from "../lib/segments"
 import { SegmentFacts, SegmentKept } from "./EpisodeSegment"
 import { EpisodeTexts } from "./EpisodeTexts"
 import type { AttentionItem } from "../lib/attention"
@@ -140,7 +140,7 @@ export function EpisodeRoomView({
     for (const s of room.segments) {
       out.push({
         id: s.id,
-        label: segmentTab(s, room.segments),
+        label: s.label,
         name: segmentName(s),
         icon: SEGMENT_ICON[s.kind],
         segment: s,
@@ -157,6 +157,7 @@ export function EpisodeRoomView({
   const [tab, setTab] = useState(focusSegment ?? panels[0]?.id ?? "")
   // Opened by a chapter's address, the room starts with that text and keeps the list folded.
   const [textsOpen, setTextsOpen] = useState(!focusSegment)
+  const sameNumber = focusSegment ? [focusSegment, ...segmentOthers] : []
   const readingColumn = useRef<HTMLDivElement>(null)
   // A companion's door sends a person to the Medicine Wheel card, the last one of the room.
   useEffect(() => {
@@ -178,6 +179,15 @@ export function EpisodeRoomView({
   const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
   const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
   const active = readingInquiry ? undefined : (panels.find((p) => p.id === tab) ?? panels[0])
+  // The control that was pressed goes away with the list: focus goes to the text, and its name into view.
+  const readText = (id: string) => {
+    setTab(id)
+    setTextsOpen(false)
+    requestAnimationFrame(() => {
+      readingColumn.current?.scrollIntoView({ block: "start" })
+      document.getElementById("room-reading")?.focus({ preventScroll: true })
+    })
+  }
   const readInquiry = (next: InquiryToRead) => {
     setInquiry(next)
     setTab(INQUIRY_TAB)
@@ -329,18 +339,18 @@ export function EpisodeRoomView({
             reading={readingInquiry ? INQUIRY_TAB : active?.id}
             open={textsOpen}
             onOpen={setTextsOpen}
-            onRead={(id) => { setTab(id); setTextsOpen(false) }}
+            onRead={readText}
           />
 
-          <div style={{ padding: "24px 32px", overflow: "auto" }}>
+          <div id="room-reading" tabIndex={-1} style={{ padding: "24px 32px", overflow: "auto", outline: "none" }}>
             {readingInquiry && inquiry && <InquiryReader episode={room.name} inquiry={inquiry} onClose={closeInquiry} />}
-            {segmentNotice && !readingInquiry && (tab === focusSegment || !focusSegment) && (
+            {segmentNotice && !readingInquiry && (!focusSegment || sameNumber.includes(tab)) && (
               <div role="status" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.5, color: PALETTE.textDim }}>
                 <Info size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
                 <div style={{ minWidth: 0 }}>
                   {segmentNotice}
-                  {panels.filter((p) => segmentOthers.includes(p.id)).map((p) => (
-                    <button key={p.id} type="button" onClick={() => setTab(p.id)} className="miadi-press" title={`Read ${p.name ?? p.label}`}
+                  {panels.filter((p) => p.id !== tab && sameNumber.includes(p.id)).map((p) => (
+                    <button key={p.id} type="button" onClick={() => readText(p.id)} className="miadi-press" title={`Read ${p.name ?? p.label}`}
                       style={{ display: "flex", alignItems: "center", gap: 7, minHeight: 34, marginTop: 4, padding: "4px 8px 4px 0", border: "none", borderRadius: 8, color: PALETTE.accent, font: "inherit", fontWeight: 700, textAlign: "left", cursor: "pointer" }}>
                       <ArrowDownToLine size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                       {p.segment?.title ?? p.label}

@@ -28,7 +28,12 @@ function Opener({ who }: { who: string }) {
   const words = addressOf(who).replace(/^miadi-tmux:\/\//i, "")
   return (
     <span style={{ overflowWrap: "anywhere" }}>
-      by {href ? <a href={href} title={`Open ${addressOf(who)}`} style={{ color: PALETTE.accent, textDecoration: "none" }}>{words}</a> : words}
+      by {href ? (
+        <a href={href} className="miadi-press" title={`Open ${addressOf(who)}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, borderRadius: 8, color: PALETTE.accent, textDecoration: "none" }}>
+          {words}
+          <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+        </a>
+      ) : words}
     </span>
   )
 }
@@ -38,10 +43,10 @@ const STATE: Record<"open" | "closed" | "unrecorded", LucideIcon> = { open: Circ
 
 export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
   const { record } = segment
-  const state = record?.state ?? (record ? "open" : "unrecorded")
+  const state = record?.state ?? "unrecorded"
   const State = STATE[state]
   const opened = record?.opened_at && (
-    <time dateTime={record.opened_at} title={record.opened_at} suppressHydrationWarning>opened {dayOf(record.opened_at)}</time>
+    <time dateTime={record.opened_at} title={record.opened_at} suppressHydrationWarning>{state === "open" ? "since" : "opened"} {dayOf(record.opened_at)}</time>
   )
   return (
     <header style={{ marginBottom: 24, display: "grid", gap: 10 }}>
@@ -51,7 +56,7 @@ export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, color: PALETTE.faint }}>
           <State size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 1.5, color: state === "open" ? PALETTE.textDim : PALETTE.faint }} />
           <span className="miadi-facts" style={{ minWidth: 0 }}>
-            <span>{state === "unrecorded" ? "no record of its opening" : state}</span>
+            <span>{state !== "unrecorded" ? state : record ? "state not recorded" : "no record of its opening"}</span>
             {opened}
             {record?.opened_by && <Opener who={record.opened_by} />}
           </span>
@@ -89,7 +94,7 @@ function KeptRow({ icon: Icon, kind, target, href, label }: { icon: LucideIcon; 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.faint }}>{label}</h3>
+      <h3 style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.faint }}>{label}</h3>
       {children}
     </div>
   )
@@ -105,7 +110,7 @@ export function SegmentKept({ episode, segment, address }: { episode: string; se
       {relations.length > 0 && (
         <Group label="Relates to">
           {relations.map((relation) => (
-            <div key={`${relation.relation} ${relation.ref}`} style={{ display: "grid", gap: 5 }}>
+            <div key={`${relation.relation} ${relation.ref}`} style={{ display: "grid", gap: 5, marginBottom: 8 }}>
               {relation.relation && <span style={{ fontSize: 13.5, lineHeight: 1.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{relation.relation}</span>}
               <KeptRow icon={Link2} kind={/^[\w.-]+\/[\w.-]+#\d+$/.test(relation.ref) ? "issue" : kindOf(addressOf(relation.ref), false)} target={addressOf(relation.ref)} href={relationHref(relation.ref)} label={`${relation.relation ?? "Relates to"}: ${addressOf(relation.ref)}`} />
             </div>

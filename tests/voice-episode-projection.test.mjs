@@ -284,7 +284,7 @@ chapters:
       - ref: miadi-tmux://mia@gaia:other
 `)
 
-const { segmentName, segmentTab, segmentAddress, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
+const { segmentName, segmentAddress, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
 const focusFile = join(roomDir, "segmentFocus.js")
 writeFileSync(focusFile, readFileSync(focusFile, "utf8").replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`))
 const { segmentFocus } = await import(pathToFileURL(focusFile).href)
@@ -307,12 +307,11 @@ await test("every chapter of an episode is in its room: bare names, two with one
   assert.deepEqual(threshold.docs.map((d) => d.file), ["chapter-01-the-hold-tts-readiness.md", "chapter-choosing-what-to-read.md", "issue-map.md"])
 })
 
-await test("a chapter's name, tab and address say which of two it is", () => {
+await test("a chapter's name and address say which of two it is", () => {
   const [one, , , between, iris, decides] = threshold.segments
   const all = threshold.segments
   assert.equal(segmentName(one), "Chapter 1 · The hold")
-  assert.equal(segmentTab(one, all), "Chapter 1")
-  assert.equal(segmentTab(iris, all), "Chapter 8 · Simply, for Iris")
+  assert.equal(segmentName(iris), "Chapter 8 · Simply, for Iris")
   assert.equal(segmentAddress(threshold, one, all), "miadi-chronicle://587/chapter-01")
   assert.equal(segmentAddress(threshold, between, all), "miadi-chronicle://587/interlude-07")
   assert.equal(segmentAddress(threshold, decides, all), "miadi-chronicle://587/chapter-08-the-companion-decides")
@@ -326,7 +325,7 @@ await test("a chapter's link opens on it, and says so when it names none or two"
   assert.deepEqual(focus("chapter-08"), {
     id: "chapter-08-simple-take-iris",
     others: ["chapter-08-the-companion-decides"],
-    notice: "Two chapters carry the number 8. This is the first. The other:",
+    notice: "Two chapters carry the number 8. The other:",
   })
   assert.deepEqual(focus("chapter-12"), { notice: "This episode has no chapter-12." })
   assert.deepEqual(focus("<b>x"), { notice: "This address names no chapter of this episode." })

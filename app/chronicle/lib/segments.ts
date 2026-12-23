@@ -18,11 +18,6 @@ export function segmentName(segment: RoomSegmentView): string {
   return segment.title && segment.kind !== "part" ? `${segment.label} · ${segment.title}` : segment.label
 }
 
-/** A tab's words: the label, and the title too when two segments carry one number (Episode 587 has two chapters 8). */
-export function segmentTab(segment: RoomSegmentView, all: readonly RoomSegmentView[]): string {
-  return numbered(segment, all).length > 1 ? segmentName(segment) : segment.label
-}
-
 /** `miadi-chronicle://596/chapter-03`; the whole stem when the number names two; null when nothing names it alone. */
 export function segmentAddress(episode: { name: string; number?: number }, segment: RoomSegmentView, all: readonly RoomSegmentView[]): string | null {
   const alone = numbered(segment, all).length === 1
