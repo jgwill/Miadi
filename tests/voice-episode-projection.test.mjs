@@ -325,7 +325,7 @@ await test("a chapter's link opens on it, and says so when it names none or two"
   assert.deepEqual(focus("chapter-08-the-companion-decides"), { id: "chapter-08-the-companion-decides" })
   assert.deepEqual(focus("chapter-08"), {
     id: "chapter-08-simple-take-iris",
-    notice: "2 carry this number: Simply, for Iris; The companion decides on every wake. This is the first.",
+    notice: "Chapter 8 is also the number of “The companion decides on every wake”. Its tab is above.",
   })
   assert.deepEqual(focus("chapter-12"), { notice: "This episode has no chapter-12." })
   assert.deepEqual(focus("<b>x"), { notice: "This address names no chapter of this episode." })
