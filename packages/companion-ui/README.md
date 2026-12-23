@@ -69,8 +69,36 @@ import { CompanionOpener, httpCompanionTransport } from "@miadi/companion-ui"
 It asks for the plan first (`tide companion open --format json`), says it in words, and
 carries out that plan only when the gold button is pressed. Without `episode` it shows a
 number field. With more than one seat it offers a choice. The transport receives
-`{ episode, seat?, archive?, run? }` and answers tide's plan, or a refusal with `status` and
-`error`.
+`{ episode?, ceremony?, seat?, archive?, model?, codeMode?, run? }` and answers tide's plan, or a
+refusal with `status` and `error`.
+
+A companion is opened in a ceremony (0.5.0), never on an episode alone. With no `ceremony` the
+seat takes its place in the episode's root ceremony, and an episode that has none is refused:
+the opener shows tide's reason and, with `places.roomHref`, a link to the room where the root
+ceremony is opened. The plan says the place before anything runs (`sayPlace`): the ceremony, a
+new conversation or one that goes on, and, for a seat that holds no participation in its own
+name, the reason tide gives.
+
+```tsx
+<CompanionOpener
+  transport={transport}
+  ceremony={ceremonyId}                       // the ceremony the page stands in, chosen first
+  places={{
+    ceremonies: [{ id, name: "Talking circle, 3 Dec", root: true, episode: "2026-12-03-episode-587-…" }],
+    newCircleHref: "/circles/new?episode=…",  // the host's own pages: the opener creates nothing
+    newCeremonyHref: "/ceremony/new?episode=…",
+    roomHref: "/chronicle/…",
+  }}
+/>
+```
+
+`scope` says what the page is when it is neither that ceremony nor the episode: a circle's page passes
+`scope="in this circle"`, and the ceremony it passes is only the one chosen first.
+
+`places` may be a function of the episode typed, asked with the plan: `(episode) => Promise<CompanionPlaces | null>`.
+
+`COMPANION_SEATS` is what `tide companion open --seat` accepts: `mia`, the episode's own seat,
+and `orpheus`, who answers in a conversation of a ceremony. It needs ironsilk 0.9.140 or later.
 
 `CompanionGlyphBar` draws one glyph per agent that holds a seat (🧠 for Mia), and the host
 shows the opener of the one pressed, so the opener takes no room until it is wanted:
@@ -92,7 +120,17 @@ readCompanionTakes(episodeDir)                       // captures/<12-digit take>
 readCompanionReplies(companionRepliesDir(), episode) // <state>/replies/<episode>.jsonl + feedback/<episode>.jsonl
 readCompanionForks(episodeDir)                       // branches/<name>/ folders that hold a brief
 readCompanionMarks(episodeDir)                       // diagrams/**/<name>.<kind>.marks.json, three folders deep at most
+readCeremonyExchange(episodeDir, ceremonyId)         // ceremonies/<id>/companion/: p<n>.jsonl and each conversation's folder
+readRootCeremony(episodeDir)                         // the ceremony the episode's circle door opened, from its notes.md
 ```
+
+`readCeremonyExchange` (0.5.0) reads `miadi.companion-exchange.v1`, the lines a companion's seat
+keeps in the ceremony it takes part in: `{ ceremony, seats, takes, replies, marks }`, each with its
+`participation`, or null when nothing was said there. A line kept twice counts once, and a line a
+`retract` names is left out. `exchangeForReaders` removes a person's takes and their words, for a
+reader who does not write; `latestExchange(exchange, n)` keeps the last n things said.
+`buildCompanionThread({ ...exchange, voices, recordedOnly: true })` is that ceremony's conversation:
+with `recordedOnly` a voice of no reply in it is left out, not shown as a reply of its own.
 
 Only the descriptor and transcript of a take are read, never its audio. A reply's origin
 (user, host, pane, working directory) and its loop record stay on the host.

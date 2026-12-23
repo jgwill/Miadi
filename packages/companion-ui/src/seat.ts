@@ -17,9 +17,18 @@ export type CompanionPlan = {
   archive_name?: string | null
   commands?: string[]
   starter_prompt?: string
-  episode?: { number?: number; title?: string; folder?: string; path?: string }
+  episode?: { number?: number; title?: string; folder?: string; path?: string; conversation?: string; starts?: boolean }
   pane?: { pane_id?: string; command?: string } | null
   listener?: { state?: string }
+  /**
+   * The ceremony the seat takes its place in (ironsilk 0.9.140): the one named, else the episode's root ceremony.
+   * Null when the episode has none, which the plan refuses.
+   */
+  ceremony?: { id: string; root?: boolean; named?: boolean; circle?: string } | null
+  /** Whether the seat is written among the ceremony's participants in its own name, and why when it is not. */
+  participation?: { held: boolean; why?: string } | null
+  /** Why the plan does nothing, where its state alone does not say it. */
+  refusal?: string
   executed?: boolean
   run?: { steps?: { at: string; step: string }[]; warnings?: string[]; pane_id?: string | null }
 }
@@ -33,8 +42,13 @@ export type CompanionAnswer = {
 }
 
 export interface CompanionOpenRequest {
-  /** Episode number or vessel folder name. */
-  episode: string
+  /** Episode number or vessel folder name. A host that names a `ceremony` may leave it out: the ceremony knows its episode. */
+  episode?: string
+  /**
+   * The ceremony the seat takes its place in, by its whole id. Absent: the episode's root ceremony. An episode with
+   * no root ceremony is refused, and nothing opens on the episode alone (jgwill/Miadi#1197).
+   */
+  ceremony?: string
   /** Seat key; tide's default is `mia`. */
   seat?: string
   /** The person's word to rename the existing session and open a new one. */
@@ -77,10 +91,43 @@ export function httpCompanionTransport(url: string, init: { headers?: Record<str
   }
 }
 
-/** The seats tide opens today. */
-export const COMPANION_SEATS: readonly string[] = ["mia"]
+/**
+ * The seats tide opens today (`SEATS` in ironsilk's `companion.py`). Mia's holds a participation in the ceremony.
+ * Orpheus has no node on the medicine wheel, so its plan says that it takes none (`participation.why`).
+ */
+export const COMPANION_SEATS: readonly string[] = ["mia", "orpheus"]
+
+/** A ceremony a seat can be opened in, as a host lists it for the opener. */
+export interface CompanionCeremony {
+  id: string
+  /** What it is called where the opener stands, after "in": "the ceremony of 8 Dec". */
+  name: string
+  /** The episode's root ceremony, where a seat takes its place when none is chosen. */
+  root?: boolean
+  /** The episode it is held for, where the door stands in a circle that serves more than one. */
+  episode?: string
+}
+
+/**
+ * Where a companion can be opened from here: the ceremonies there are, and the host's own pages that open a new
+ * circle or a new ceremony. The opener links to those pages and creates nothing itself.
+ */
+export interface CompanionPlaces {
+  ceremonies: readonly CompanionCeremony[]
+  /** The host's page that opens a new talking circle for the episode. */
+  newCircleHref?: string
+  /** The host's page that opens a new ceremony. */
+  newCeremonyHref?: string
+  /** The episode's room, where its Root Circle is opened: linked when the episode has no root ceremony. */
+  roomHref?: string
+  /** The words of that link. Default "the episode's room"; the room itself names its own control. */
+  roomLabel?: string
+}
 
 export const LISTENING = "re-arm: already listening"
+
+/** The plan of an episode with no root ceremony, when no ceremony was named: nothing opens. */
+export const NO_ROOT_CEREMONY = "refused: the episode has no root ceremony"
 
 /** Plan states in which pressing the button would do nothing. */
 export const NOTHING_TO_RUN: readonly string[] = [
@@ -88,6 +135,7 @@ export const NOTHING_TO_RUN: readonly string[] = [
   "re-arm: another seat listens on this episode",
   "re-arm: pane runs something else",
   "archive refused: the seat still listens",
+  NO_ROOT_CEREMONY,
 ]
 
 /** `mia` → `Mia`. */
@@ -104,6 +152,8 @@ export function sayPlan(p: CompanionPlan, seat = p.seat?.key ?? "mia"): string {
   switch (p.state) {
     case "create":
       return `Creates tmux session ${s} in the episode folder, starts ${who} with the ${plugin} plugin, arms ${listener} and sends the starter prompt.`
+    case "create: resume the seat's last session":
+      return `Creates tmux session ${s} in the episode folder, resumes ${who}'s last session there and arms ${listener}.`
     case "archive-then-create":
       return `Renames ${s} to ${p.archive_name ?? "an -arch- name"}, then creates a new ${s} with ${who} listening.`
     case LISTENING:
@@ -120,9 +170,26 @@ export function sayPlan(p: CompanionPlan, seat = p.seat?.key ?? "mia"): string {
       return `${s} runs ${p.pane?.command ?? "something else"}, so nothing is done. Tick "archive" to rename it and open a new one.`
     case "archive refused: the seat still listens":
       return `${s} still listens, so it is not archived. Close it with /exit first.`
+    case NO_ROOT_CEREMONY:
+      return `${sentence(p.refusal || "This episode has no root ceremony")} Nothing is opened.`
     default:
       return p.state ?? ""
   }
+}
+
+/** `it has none` → `It has none.` */
+function sentence(text: string): string {
+  const t = text.trim()
+  return t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""
+}
+
+/** Where the seat takes its place, in words: "" when the plan names no ceremony (an older tide, or a refusal). */
+export function sayPlace(p: CompanionPlan, places: Pick<CompanionPlaces, "ceremonies"> = { ceremonies: [] }): string {
+  if (!p.ceremony) return ""
+  const known = places.ceremonies.find((c) => c.id === p.ceremony!.id)?.name
+  const which = p.ceremony.root ? "the episode's root ceremony" : (known ?? `ceremony ${p.ceremony.id}`)
+  const talk = p.episode?.starts ? " It starts a conversation of its own there." : ""
+  return `In ${which}.${talk}`
 }
 
 /** A refusal from the route, in words the person can act on. */
@@ -137,7 +204,7 @@ export function companionSessionName(episodeNumber: number | string, seat = "mia
 }
 
 /** States in which tide starts the seat's agent, so its model and Code Mode apply. */
-export const STARTS_AGENT: readonly string[] = ["create", "archive-then-create", "re-arm: relaunch with --resume", "re-arm: launch in the existing shell"]
+export const STARTS_AGENT: readonly string[] = ["create", "create: resume the seat's last session", "archive-then-create", "re-arm: relaunch with --resume", "re-arm: launch in the existing shell"]
 
 /** "on Fable 5.2, in Code Mode", read from the plan's launch line; "" when it names neither. */
 export function sayLaunch(plan: CompanionPlan, models: readonly CompanionModel[] = []): string {

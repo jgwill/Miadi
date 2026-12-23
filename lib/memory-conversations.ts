@@ -20,6 +20,12 @@
  * - A conversation is continued where it was opened, or in the ceremony it is
  *   shared in, with the reach it was opened with.
  *
+ * - What was said with a companion in a ceremony the asker reaches is read as its turns and
+ *   diary are (lib/ceremony-exchange.ts, jgwill/Miadi#1197). The exchange is kept in the
+ *   episode, not on the wheel, so the words the question touches are placed in the prompt and
+ *   kept with the turn (`metadata.exchange`), under the same quote rule. A take is a
+ *   recording: only an asker who may write is answered from it.
+ *
  * jgwill/Miadi#690
  */
 
@@ -28,6 +34,7 @@ import type { ConverseResult, MemoryConversation, MemoryConversationSummary, Mem
 import { may, type Identity } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyHeadline } from "@/lib/ceremony-view";
+import { exchangeForPrompt, matchExchanges } from "@/lib/ceremony-exchange";
 import { renderMemoryPrompt } from "@/lib/memory-prompt";
 import { LanguageRefusal, promptLanguage, type AnswerLanguage } from "@/lib/memory-language";
 import { REPLY_SHARED_PERMISSION, replyRight } from "@/lib/memory-reply-rule";
@@ -111,6 +118,8 @@ export interface AskArgs {
   traceName: string;
   tags: string[];
   limit: number;
+  /** The asker may write, so a person's takes with a companion are read too (`mayWrite`). */
+  readsTakes?: boolean;
   /** On a new conversation: what else the door keeps about its reach (the circles it was narrowed to). */
   metadata?: Record<string, unknown>;
 }
@@ -202,14 +211,16 @@ export async function viewTurn(
 ): Promise<ViewTurn> {
   // The one who asked a turn reached its sources; anyone else sees a quote only from a circle they sit in.
   const asker = opts.reader !== null && opts.reader === turn.asked_by;
+  const kept = (turn.metadata ?? {}).exchange;
+  const all: WheelSource[] = [...turn.sources, ...(Array.isArray(kept) ? (kept as WheelSource[]) : [])];
   const sources = await Promise.all(
-    turn.sources.map(async (s: WheelSource): Promise<ViewSource> => {
+    all.map(async (s: WheelSource): Promise<ViewSource> => {
       const c = s.ceremony_id ? opts.ceremonies.get(s.ceremony_id) : undefined;
       const circle = c?.circle_id ? opts.circles.get(c.circle_id) : undefined;
       const hidden = !asker && (!c || !(await opts.seated(c)));
       return {
         // A hidden quote keeps its circle's name and nothing that names the record.
-        id: hidden ? `hidden:${s.provider}:${circle?.id ?? "none"}:${turn.sources.indexOf(s)}` : `${s.provider}:${s.wheel_id}`,
+        id: hidden ? `hidden:${s.provider}:${circle?.id ?? "none"}:${all.indexOf(s)}` : `${s.provider}:${s.wheel_id}`,
         kind: s.wheel_kind,
         speaker: hidden ? "" : (s.speaker_name ?? s.speaker ?? ""),
         speaker_kind: hidden ? null : (s.speaker_kind ?? null),
@@ -224,8 +235,10 @@ export async function viewTurn(
   );
   const meta = (turn.metadata ?? {}) as { reach?: { kind?: string; circles?: string[] }; prompt?: { name: string; version: number | null; source: string }; language?: { tag?: string } };
   const circles = (meta.reach?.circles ?? []).map((id) => ({ id, name: opts.circles.get(id)?.name ?? id }));
-  const { sources: _sources, prompt, ...rest } = turn;
-  return { ...rest, ...(asker && prompt ? { prompt } : {}), view: { sources, reach_kind: meta.reach?.kind ?? null, circles, prompt: meta.prompt ?? null, language: typeof meta.language?.tag === "string" ? meta.language.tag : null } };
+  const { sources: _sources, prompt, metadata, ...rest } = turn;
+  // The kept words of an exchange are quotes: they reach the reader as sources only, under the rule above.
+  const { exchange: _exchange, ...told } = (metadata ?? {}) as Record<string, unknown>;
+  return { ...rest, ...(metadata ? { metadata: told } : {}), ...(asker && prompt ? { prompt } : {}), view: { sources, reach_kind: meta.reach?.kind ?? null, circles, prompt: meta.prompt ?? null, language: typeof meta.language?.tag === "string" ? meta.language.tag : null } };
 }
 
 /** A conversation as the reader sees it, from `here` when the reader names the place they read it in. */
@@ -276,14 +289,15 @@ export async function askAndKeep(a: AskArgs) {
   }
   if (!question) throw new ConversationRefusal(400, "Ask a question.");
 
-  const prompt = renderMemoryPrompt(a.template.text, {
+  const exchange = matchExchanges(question, a.reach, { takes: a.readsTakes === true });
+  const prompt = `${renderMemoryPrompt(a.template.text, {
     question,
     person: a.identity.person.name,
     circles: reachedCircles.length,
     ceremonies: a.reach.length,
     circle_names: reachedCircles.map((id) => a.circles.get(id)!.name),
     language: promptLanguage(a.language),
-  });
+  })}${exchangeForPrompt(exchange, (id) => { const c = held.get(id); return c ? ceremonyHeadline(c).title : "a ceremony"; })}`;
   const languageMeta = { tag: a.language.tag, source: a.language.source };
   const promptMeta = { name: a.template.name, version: a.template.source === "edited" ? null : a.template.version, source: a.template.source };
   const scope = { ceremonies: [...held.keys()] };
@@ -301,7 +315,7 @@ export async function askAndKeep(a: AskArgs) {
       reasoning_level: "low",
       limit: a.limit,
       ...(a.conversation ? {} : { opened_from: openedFromOf(a.place), metadata: { ...(a.metadata ?? {}), reach_kind: a.reachKind, host: "miadi", place: a.place.kind } }),
-      turn_metadata: { reach: { kind: a.reachKind, circles: reachedCircles, ceremonies: a.reach.length }, prompt: promptMeta, language: languageMeta },
+      turn_metadata: { reach: { kind: a.reachKind, circles: reachedCircles, ceremonies: a.reach.length }, prompt: promptMeta, language: languageMeta, ...(exchange.length ? { exchange } : {}) },
     });
     answer = kept.answer;
   } else {
@@ -312,7 +326,7 @@ export async function askAndKeep(a: AskArgs) {
   const trace = answer.mode === "empty" ? null : await traceMemoryAsk({
     name: a.traceName,
     input: { question, prompt, reach: { kind: a.reachKind, circles: reachedCircles.length, ceremonies: a.reach.length }, ...(a.conversation ? { earlier_turns: a.conversation.turns.length } : {}), ...(a.retryOf ? { retry_of: a.retryOf } : {}) },
-    output: { mode: answer.mode, answer: answer.answer ?? null, note: answer.note ?? null, sources: answer.sources.map((s) => `${s.provider}:${s.wheel_id}`) },
+    output: { mode: answer.mode, answer: answer.answer ?? null, note: answer.note ?? null, sources: [...answer.sources, ...exchange].map((s) => `${s.provider}:${s.wheel_id}`) },
     metadata: { template: a.template.source === "edited" ? "edited for this ask" : a.template.source === "provider" ? `${a.template.name} v${a.template.version}` : "built-in", prompted: answer.prompted === true, provider: answer.provider, place: a.place.kind, language: a.language.tag, language_source: a.language.source },
     userId: a.identity.person.id,
     ...(sessionId ? { sessionId } : {}),
@@ -327,7 +341,7 @@ export async function askAndKeep(a: AskArgs) {
   const turn = kept ? await viewTurn(kept.turn, { ceremonies: held, circles: a.circles, seated, reader: me?.id ?? null }) : null;
   const sources: ViewSource[] = turn
     ? turn.view.sources
-    : answer.sources.map((s) => {
+    : [...answer.sources, ...(answer.mode === "empty" ? [] : exchange)].map((s) => {
         const c = s.ceremony_id ? held.get(s.ceremony_id) : undefined;
         const circle = c?.circle_id ? a.circles.get(c.circle_id) : undefined;
         return {

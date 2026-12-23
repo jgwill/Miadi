@@ -574,7 +574,7 @@ export function EpisodeRoomView({
               and the doors that open a new ceremony or circle bound to it.
               These were three fixed links to the generic pages.
               jgwill/medicine-wheel#141, jgwill/Miadi#647. */}
-          <Card title="Medicine Wheel">
+          <Card title="Medicine Wheel" id="medicine-wheel">
             <EpisodeWheel episode={room.name} tone="night" />
           </Card>
         </div>

@@ -22,7 +22,8 @@
  *   registerRouteTestHooks({ stubs: { "@/lib/tracer": "tracer.mjs" } })
  *   const route = await importRoute("app/api/tide/steer/route.ts")
  *
- * Stub values are file names inside tests/helpers/stubs/.
+ * Stub values are file names inside tests/helpers/stubs/. `aliases` maps a specifier to a real
+ * repo-relative file, for a package the app reaches through tsconfig `paths` and not node_modules.
  *
  * Written for jgwill/Miadi#607 (security findings 1 and 2) so the 400/401
  * behaviors are proven against the real handlers rather than a re-statement of
@@ -56,7 +57,7 @@ function probe(absBase) {
 
 let registered = false
 
-export function registerRouteTestHooks({ stubs = {} } = {}) {
+export function registerRouteTestHooks({ stubs = {}, aliases = {} } = {}) {
   if (registered) throw new Error("registerRouteTestHooks: already registered in this process")
   registered = true
 
@@ -67,6 +68,7 @@ export function registerRouteTestHooks({ stubs = {} } = {}) {
       return [specifier, pathToFileURL(abs).href]
     }),
   )
+  for (const [specifier, file] of Object.entries(aliases)) stubUrls.set(specifier, pathToFileURL(path.join(REPO_ROOT, file)).href)
 
   registerHooks({
     resolve(specifier, context, nextResolve) {

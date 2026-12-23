@@ -11,7 +11,8 @@
  * board opens it on the mark's thread (`MARK_EVENT`), from the conversation page the room
  * opens with `?mark=`.
  * Opening a seat goes through `/api/tide/companion`, plan first, as on `/tide`
- * (jgwill/Miadi#714, jgwill/Miadi#737).
+ * (jgwill/Miadi#714, jgwill/Miadi#737). It takes its place in the episode's root ceremony unless
+ * another of the episode's open ceremonies is chosen (jgwill/Miadi#1197).
  */
 
 import Link from "next/link"
@@ -26,6 +27,7 @@ import {
   type CompanionLink,
   type CompanionMarkTurn,
   type CompanionPlan,
+  type CompanionPlaces,
   type CompanionReplyTurn,
   type CompanionTakeTurn,
   type CompanionThread,
@@ -35,25 +37,17 @@ import { episodeFileUrl } from "../lib/episodeImage"
 import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { useSessionModels } from "@/components/tide/use-session-models"
+import { useCompanionPlaces } from "@/components/companion/use-companion-door"
+import { companionPaneHref } from "@/lib/companion-places"
+import { TAKE_SPEAKER } from "../lib/takeSpeaker"
 import { FONT_MONO, PALETTE } from "../lib/theme"
-import { ArrowUpRight, ArrowUpToLine, Mic } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ArrowUpToLine, Mic } from "lucide-react"
 import { MARK_EVENT, TALK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 import { ROW, ROW_CLASS } from "./Reference"
 import { EpisodeHandoff } from "./EpisodeHandoff"
 import { mountedPath } from "@/lib/public-mount"
 
-/** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
-const TAKE_SPEAKER = "William"
-
 const transport = httpCompanionTransport("/api/tide/companion")
-
-function paneHref(plan: CompanionPlan): string | null {
-  if (!plan.session) return null
-  const q = new URLSearchParams({ mux: "tmux", session: plan.session })
-  const pane = plan.run?.pane_id ?? plan.pane?.pane_id
-  if (pane) q.set("pane", pane)
-  return `/tide?${q.toString()}`
-}
 
 export interface EpisodeCompanionProps {
   episode: string
@@ -61,6 +55,7 @@ export interface EpisodeCompanionProps {
   /** The person may write: they hear takes and may open a seat. */
   mayWrite: boolean
   links: CompanionLink[]
+  /** The seats the opener offers. The conversation shown is the first one's, the episode's own. */
   seats: readonly string[]
   /** False when the voice ledger could not be read for this page. */
   voicesRead?: boolean
@@ -117,12 +112,16 @@ function takeAudio(episode: string, mayWrite: boolean) {
 export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void }) {
   // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
   const models = useSessionModels()
+  const found = useCompanionPlaces(episode)
+  // The Root Circle is opened in this same room, in its Medicine Wheel card.
+  const places: CompanionPlaces | undefined = found && { ...found, roomHref: "#medicine-wheel", roomLabel: "the Medicine Wheel card" }
   return (
     <CompanionOpener
       transport={transport}
       episode={episode}
+      places={places}
       seats={seats}
-      paneHref={paneHref}
+      paneHref={companionPaneHref}
       onOpened={onOpened}
       models={models}
       theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
@@ -154,7 +153,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
     const name = seatLabel(seats[0] ?? "mia")
     return (
       <div id="companion" style={box}>
-        <div style={heading}>{`Companion · ${seats.map(seatLabel).join(", ")}`}</div>
+        <div style={heading}>{`Companion · ${name}`}</div>
         <button
           type="button"
           className={`${ROW_CLASS} miadi-press`}
@@ -213,7 +212,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         canOpenMark={onBoard(drawingFiles)}
         readerMarks={mayWrite}
         companionName={seatLabel(seats[0] ?? "mia")}
-        title={`Companion · ${seats.map(seatLabel).join(", ")}`}
+        title={`Companion · ${seatLabel(seats[0] ?? "mia")}`}
       >
         {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
       </CompanionCard>
@@ -241,7 +240,7 @@ export function EpisodeConversation({
   handoff,
 }: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
   const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
-  const who = seats.map(seatLabel).join(", ")
+  const who = seatLabel(seats[0] ?? "mia")
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 16px 60px", display: "flex", flexDirection: "column", gap: 16 }}>
       <Link href={`/chronicle/${encodeURIComponent(episode)}`} style={{ fontSize: 12, color: PALETTE.muted }}>
@@ -287,9 +286,9 @@ export function EpisodeConversation({
                     key={link.href}
                     href={link.href}
                     {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                    style={{ color: PALETTE.accent, fontSize: 13, textDecoration: "none" }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 34, color: PALETTE.accent, fontSize: 13, textDecoration: "none" }}
                   >
-                    {link.label}{link.external ? " ↗" : " →"}
+                    {link.label}{link.external ? <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} /> : <ArrowRight aria-hidden size={14} strokeWidth={1.9} />}
                   </a>
                 ))}
                 {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
