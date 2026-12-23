@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { CompanionCard, CompanionDialogue, CompanionGlyphBar, CompanionOpener, buildCompanionThread, sayPlan, seatAgents } from "../dist/index.js"
+import { CompanionCard, CompanionDialogue, CompanionGlyphBar, CompanionOpener, COMPANION_SEATS, NOTHING_TO_RUN, NO_ROOT_CEREMONY, buildCompanionThread, sayPlace, sayPlan, seatAgents } from "../dist/index.js"
 
 const takes = Array.from({ length: 5 }, (_, i) => ({ id: `26101215000${i}`, at: `2026-10-12T15:00:0${i}Z`, text: `take ${i}`, audioPath: `captures/x/${i}.m4a` }))
 const replies = takes.map((t, i) => ({ id: `r${i}`, take: t.id, text: `reply ${i}`, seat: "s", session: "episode-120-mia-companion", at: `2026-10-12T15:00:0${i}.5Z` }))
@@ -41,14 +41,49 @@ test("the card shows the latest exchange, the way to the whole conversation and 
 test("an opener given its episode asks no number; one without asks for it", () => {
   const transport = { open: async () => ({}) }
   const fixed = html(createElement(CompanionOpener, { transport, episode: "120" }))
-  assert.match(fixed, /Open Mia for this episode/)
+  assert.match(fixed, /Open <select[^>]*aria-label="companion seat"/)
+  assert.match(fixed, /<\/select> for this episode/)
+  assert.deepEqual(COMPANION_SEATS, ["mia", "orpheus"], "the seats tide opens")
   assert.doesNotMatch(fixed, /<input[^>]*inputmode="numeric"/i)
-  const any = html(createElement(CompanionOpener, { transport }))
+  assert.match(html(createElement(CompanionOpener, { transport, episode: "120", seats: ["mia"] })), /Open Mia for this episode/)
+  const any = html(createElement(CompanionOpener, { transport, seats: ["mia"] }))
   assert.match(any, /Open Mia</)
   assert.doesNotMatch(any, /for episode/)
   assert.match(any, /aria-label="episode number"/)
   const two = html(createElement(CompanionOpener, { transport, episode: "120", seats: ["mia", "ava"] }))
   assert.match(two, /<option value="ava">Ava<\/option>/)
+})
+
+test("a door that stands in a ceremony chooses it first, and links the host's own pages for a new circle or ceremony", () => {
+  const transport = { open: async () => ({}) }
+  const places = {
+    ceremonies: [{ id: "root-0001", name: "Talking circle, 8 Dec", root: true }, { id: "other-0002", name: "Talking circle, 16 Dec" }],
+    newCircleHref: "/circles/new?episode_path=ep", newCeremonyHref: "/ceremony/new?episode_path=ep",
+  }
+  const here = html(createElement(CompanionOpener, { transport, episode: "120", ceremony: "other-0002", places }))
+  assert.match(here, /in this ceremony/)
+  assert.match(here, /<option value="other-0002" selected="">in Talking circle, 16 Dec<\/option>/, "the title already says it is this one")
+  const circle = html(createElement(CompanionOpener, { transport, episode: "120", ceremony: "other-0002", scope: "in this circle", places }))
+  assert.match(circle, /<\/select> in this circle/)
+  assert.doesNotMatch(circle, /this ceremony/)
+  assert.match(here, /<option value="root-0001">in Talking circle, 8 Dec · root<\/option>/)
+  assert.match(here, /href="\/circles\/new\?episode_path=ep"[^>]*>a new talking circle/)
+  assert.match(here, /href="\/ceremony\/new\?episode_path=ep"[^>]*>a new ceremony/)
+  const room = html(createElement(CompanionOpener, { transport, episode: "120", places }))
+  assert.match(room, /<option value="root-0001" selected="">/, "the root ceremony is where a seat goes when none is chosen")
+  const bare = html(createElement(CompanionOpener, { transport, episode: "120" }))
+  assert.doesNotMatch(bare, /data-companion-places/)
+})
+
+test("an episode with no root ceremony is refused in words, and nothing is offered to run", () => {
+  const plan = { state: NO_ROOT_CEREMONY, session: "episode-550-mia-companion", ceremony: null, refusal: "Episode 550 has no root ceremony. It gets one when its Root Circle is opened, in the episode's room" }
+  assert.equal(sayPlan(plan), "Episode 550 has no root ceremony. It gets one when its Root Circle is opened, in the episode's room. Nothing is opened.")
+  assert.ok(NOTHING_TO_RUN.includes(plan.state))
+  assert.equal(sayPlace(plan), "")
+  assert.equal(sayPlace({ ceremony: { id: "a", root: true } }), "In the episode's root ceremony.")
+  assert.equal(sayPlace({ ceremony: { id: "b" }, episode: { starts: true } }, { ceremonies: [{ id: "b", name: "the ceremony of 8 Dec" }] }), "In the ceremony of 8 Dec. A new conversation starts there.")
+  assert.equal(sayPlace({ ceremony: { id: "b", root: true }, episode: { starts: true } }, undefined, "b"), "In this ceremony, the episode's root. A new conversation starts there.")
+  assert.match(sayPlan({ state: "create", session: "s", episode: { conversation: "2612222215-orpheus" } }, "orpheus"), /in its conversation's folder, in the ceremony, starts Orpheus/)
 })
 
 test("the plan is said with the seat tide declares", () => {

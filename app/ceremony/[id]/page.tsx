@@ -16,6 +16,7 @@ import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { TurnText } from "@/components/ceremony/turn-text";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
+import { CeremonyCompanion } from "@/components/companion/ceremony-companion";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 import { EpisodeBelts } from "@/components/ceremony/episode-belts";
@@ -26,7 +27,7 @@ import { HelpTip } from "@/components/ceremony/help-tip";
 import { RoomContext } from "@/components/ceremony/room-context";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
-import { ArrowLeft, ArrowRight, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -62,6 +63,8 @@ export default function CeremonyPage() {
   const [said, setSaid] = useState("");
   const [learnings, setLearnings] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  // Whether the companion's section holds anything for this reader, so the bar leads to it (jgwill/Miadi#1197).
+  const [companion, setCompanion] = useState(false);
 
   const load = useCallback(async () => {
     const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
@@ -139,6 +142,7 @@ export default function CeremonyPage() {
   const parts: RoomNavItem[] = [
     { href: "#turns", label: "Turns", icon: MessagesSquare, hint: `Turns (${turns.length})` },
     ...(can.speak && !closed ? [{ href: "#your-turn", label: "Your turn", icon: Feather }] : []),
+    ...(companion ? [{ href: "#companion", label: "Companion", icon: Bot }] : []),
     // The memory card shows itself to a reader who may not ask only when a conversation is shared there.
     ...(can.ask ? [{ href: "#memory", label: "Memory", icon: BrainCircuit }] : []),
     { href: "#diary", label: "Diary", icon: NotebookPen },
@@ -202,6 +206,8 @@ export default function CeremonyPage() {
         )}
         {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
       </section>
+
+      {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} />}
 
       {episode && <div id="reviews" className="scroll-mt-12"><EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} /></div>}
 

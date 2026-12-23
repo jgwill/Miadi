@@ -289,6 +289,15 @@ function voiceClient(): VoiceApiClient {
   return voiceReader
 }
 
+/** The companion replies voiced for one episode, as the ledger holds them; null when it does not answer. */
+export async function episodeCompanionVoices(episode: string): Promise<CompanionVoice[] | null> {
+  try {
+    return companionVoicesOf(await voiceClient().episodeVoices(episode))
+  } catch {
+    return null
+  }
+}
+
 export interface EpisodeRoomDeps {
   /** Test seam. Production consumes `VoiceClient.episodeVoices()` — the single
    *  implementation of the binding read; this room never re-implements it. */

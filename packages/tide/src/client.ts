@@ -567,6 +567,13 @@ export interface CompanionOpenOptions {
   episode: string
   /** Seat key; the runtime's default is `mia`. */
   seat?: string
+  /**
+   * The ceremony the seat takes its place in, by its whole id (jgwill/Miadi#1197). Absent: the
+   * episode's root ceremony. An episode with none is refused, exit 4 with `run` (ironsilk ≥ 0.9.140).
+   */
+  ceremony?: string
+  /** Who talks with the companion, by name: needed to start a new conversation in a ceremony (ironsilk ≥ 0.9.140). */
+  person?: string
   /** The person's word to rename the existing session `-arch-<yyMMddHHmm>` and open a new one. */
   archive?: boolean
   /** The model the seat's agent starts on, `claude-<family>-<version>` (ironsilk ≥ 0.9.85). */
@@ -588,6 +595,7 @@ export interface TideCompanionOpenResult {
 }
 
 const COMPANION_ARG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/
+const CEREMONY_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 /**
  * Open, re-arm or archive an episode's companion seat. Dry run unless `run`.
@@ -607,8 +615,15 @@ export async function openCompanion(opts: CompanionOpenOptions): Promise<TideCom
   if (opts.model !== undefined && !/^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(opts.model)) {
     throw new TideError(`companion model must be a model id such as claude-fable-5-2: ${JSON.stringify(opts.model)}`)
   }
+  if (opts.ceremony !== undefined && !CEREMONY_ID.test(opts.ceremony)) {
+    throw new TideError(`companion ceremony must be a ceremony's whole id: ${JSON.stringify(opts.ceremony)}`)
+  }
+  const person = opts.person?.replace(/\s+/g, " ").trim().slice(0, 60)
   const args = ["companion", "open", "--episode", opts.episode, "--format", "json"]
   if (opts.seat) args.push("--seat", opts.seat)
+  if (opts.ceremony) args.push("--ceremony", opts.ceremony)
+  // One argument with its value, so a name that opens with a dash is not read as an option.
+  if (person) args.push(`--person=${person}`)
   if (opts.archive) args.push("--archive")
   if (opts.model) args.push("--model", opts.model)
   if (opts.codeMode) args.push("--code-mode")

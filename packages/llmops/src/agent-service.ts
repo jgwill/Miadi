@@ -91,19 +91,27 @@ export function promptScopeOf(caller: AgentCaller): Outcome<{ scope: PromptScope
   return { ok: true, scope: { prefix: `${origins[0]}/${own}/`, userPrefix: `${origins[0]}/` } }
 }
 
-/** Why a prompt name cannot be used, or null. */
+/** The provider keeps the stored name; the factory also accepts the /u/ path (jgwill/Miadi#1206). */
+const storedPromptName = (name: string): string => name.startsWith("/u/") ? name.slice(3) : name
+const promptNames = (name: string) => ({ name, systemPath: `/u/${name}` })
+
+/** Why a stored prompt name or system path cannot be used, or null. */
 export function promptNameProblem(name: unknown): string | null {
   if (typeof name !== "string" || !name) return "a prompt name is needed"
-  if (name.length > 300) return "a prompt name is at most 300 characters"
-  if (name.startsWith("/") || name.endsWith("/")) return "a prompt name neither starts nor ends with /"
-  const segments = name.split("/")
+  const stored = storedPromptName(name)
+  if (stored.length > 300) return "a prompt name is at most 300 characters"
+  if (stored.startsWith("/") || stored.endsWith("/")) return "a prompt name neither starts nor ends with /"
+  const segments = stored.split("/")
   if (segments.some((s) => s === "" || s === "." || s === "..")) return "a prompt name has no empty, . or .. segment"
   if (/[\u0000-\u001f\u007f\s]/.test(name)) return "a prompt name holds no space or control character"
   return null
 }
 
 /** Is this name inside the scope, strictly below its prefix? */
-export const inScope = (scope: PromptScope, name: string): boolean => name.startsWith(scope.prefix) && name.length > scope.prefix.length
+export const inScope = (scope: PromptScope, name: string): boolean => {
+  const stored = storedPromptName(name)
+  return stored.startsWith(scope.prefix) && stored.length > scope.prefix.length && !promptNameProblem(name)
+}
 
 /** The sha256 of a text, in lower-case hex: the digest a reference pins. */
 export const promptDigest = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex")
@@ -112,6 +120,7 @@ export const promptDigest = (text: string): string => createHash("sha256").updat
 
 export interface ServedPrompt {
   name: string
+  systemPath: string
   version: number
   labels: string[]
   tags: string[]
@@ -128,6 +137,7 @@ export interface ServedPrompt {
 
 export interface WrittenPrompt {
   name: string
+  systemPath: string
   version: number
   labels: string[]
   digest: { algorithm: "sha256"; value: string }
@@ -178,7 +188,7 @@ export interface WrittenTraceAnswer {
   domain: Domain
   /** The root first, then one per observation submitted, in order. */
   observationIds: string[]
-  links: Array<PromptLink & { observation: string }>
+  links: Array<PromptLink & { systemPath: string; observation: string }>
   /** True when this trace id already held this caller's trace, which is now written again. */
   rewritten: boolean
 }
@@ -242,7 +252,7 @@ export interface AgentService {
   home(scope: PromptScope, domain?: string): Promise<Outcome<{ domain: Domain }>>
   readPrompt(scope: PromptScope, name: string, options?: { label?: string; version?: number; domain?: string }): Promise<Outcome<{ prompt: ServedPrompt }>>
   writePrompt(scope: PromptScope, name: string, draft: { text: unknown; labels?: unknown; tags?: unknown; commitMessage?: unknown; config?: unknown; domain?: string }, by: string): Promise<Outcome<{ prompt: WrittenPrompt }>>
-  labelPrompt(scope: PromptScope, name: string, move: { version: unknown; labels: unknown; domain?: string }): Promise<Outcome<{ prompt: { name: string; version: number; labels: string[]; domain: Domain } }>>
+  labelPrompt(scope: PromptScope, name: string, move: { version: unknown; labels: unknown; domain?: string }): Promise<Outcome<{ prompt: { name: string; systemPath: string; version: number; labels: string[]; domain: Domain } }>>
   writeTrace(scope: PromptScope, caller: AgentCaller, submitted: unknown, options?: { domain?: string }): Promise<Outcome<{ trace: WrittenTraceAnswer }>>
 }
 
@@ -306,6 +316,7 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
     async readPrompt(scope, name, options = {}) {
       const out = scoped(scope, name)
       if (out) return out
+      name = storedPromptName(name)
       if (options.version !== undefined && (!Number.isInteger(options.version) || options.version < 1)) return refuse(400, "a version is a whole number from 1")
       if (options.version !== undefined && options.label !== undefined) return refuse(400, "name a label or a version, not both")
       const label = options.label ?? "production"
@@ -333,7 +344,7 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
       const meta = await deps.service.prompt(where.domain, name, { version: body.version })
       if (!meta || meta.version !== body.version) return stale(`the provider gave the text of ${name} v${body.version} but not its metadata`)
       const prompt: ServedPrompt = {
-        name,
+        ...promptNames(name),
         version: body.version,
         labels: body.labels,
         tags: meta.tags ?? [],
@@ -353,6 +364,7 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
     async writePrompt(scope, name, draft, by) {
       const out = scoped(scope, name)
       if (out) return out
+      name = storedPromptName(name)
       if (typeof draft.text !== "string" || !draft.text.trim()) return refuse(400, "a prompt version needs a text")
       if (draft.labels !== undefined && labelsProblem(draft.labels, "labels")) return refuse(400, labelsProblem(draft.labels, "labels")!)
       if (draft.tags !== undefined && tagsProblem(draft.tags, "tags")) return refuse(400, tagsProblem(draft.tags, "tags")!)
@@ -380,13 +392,14 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
       const text = kept?.text ?? draft.text
       return {
         ok: true,
-        prompt: { name, version: made.version, labels: kept?.labels ?? ((draft.labels as string[] | undefined) ?? []), digest: { algorithm: "sha256", value: promptDigest(text) }, domain: where.domain },
+        prompt: { ...promptNames(name), version: made.version, labels: kept?.labels ?? ((draft.labels as string[] | undefined) ?? []), digest: { algorithm: "sha256", value: promptDigest(text) }, domain: where.domain },
       }
     },
 
     async labelPrompt(scope, name, move) {
       const out = scoped(scope, name)
       if (out) return out
+      name = storedPromptName(name)
       if (typeof move.version !== "number" || !Number.isInteger(move.version) || move.version < 1) return refuse(400, "a version is a whole number from 1")
       if (labelsProblem(move.labels, "labels")) return refuse(400, labelsProblem(move.labels, "labels")!)
       if ((move.labels as string[]).length === 0) return refuse(400, "name at least one label to move onto the version")
@@ -398,7 +411,7 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
         return providerRefusal(err, `the labels of ${name} v${move.version} were not moved`)
       }
       const kept = await deps.writer.promptText(where.domain, name, { version: move.version }).catch(() => null)
-      return { ok: true, prompt: { name, version: move.version, labels: kept?.labels ?? (move.labels as string[]), domain: where.domain } }
+      return { ok: true, prompt: { ...promptNames(name), version: move.version, labels: kept?.labels ?? (move.labels as string[]), domain: where.domain } }
     },
 
     async writeTrace(scope, caller, submitted, options = {}) {
@@ -418,7 +431,7 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
         if (!inScope(scope, o.prompt.name)) return refuse(403, `observation ${o.name} links ${o.prompt.name}, which is not in your scope ${scope.prefix}: a trace links the prompts of its own scope`)
         const meta = await deps.service.prompt(where.domain, o.prompt.name, { version: o.prompt.version })
         if (!meta || meta.version !== o.prompt.version) return refuse(422, `observation ${o.name} links ${o.prompt.name} v${o.prompt.version}, which the ${where.domain} project does not hold (or the provider did not answer)`)
-        links.push({ name: o.prompt.name, version: o.prompt.version, observation: o.name })
+        links.push({ ...promptNames(o.prompt.name), version: o.prompt.version, observation: o.name })
       }
       // A trace id is the caller's to reuse, never another's: an existing trace must be this caller's.
       let existing
@@ -505,7 +518,7 @@ function link(value: unknown, where: string): PromptLink | undefined {
   const problem = promptNameProblem(value.name)
   if (problem) throw new TraceShapeError(`${where}.name: ${problem}`)
   if (typeof value.version !== "number" || !Number.isInteger(value.version) || value.version < 1) throw new TraceShapeError(`${where}.version is the resolved version, a whole number from 1: a label moves, so it is not a link`)
-  return { name: value.name as string, version: value.version }
+  return { name: storedPromptName(value.name as string), version: value.version }
 }
 
 /**

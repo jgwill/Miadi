@@ -14,9 +14,13 @@ type RouteContext = { params: Promise<{ name: string[] }> }
  * jgwill/Miadi#1336 (R1, R2)
  *
  *   GET   /api/llmops/prompts/<name>[?label=production|version=N][&domain=ceremony]
- *         → { prompt: { name, version, labels, tags, type, text, digest: { algorithm, value }, domain, readAt, stale, staleReason? }, scope }
+ *         → { prompt: { name, systemPath, version, labels, tags, type, text, digest: { algorithm, value }, domain, readAt, stale, staleReason? }, scope }
  *   POST  /api/llmops/prompts/<name>   { text, labels?, tags?, commitMessage?, config?, domain? }   a new version
  *   PATCH /api/llmops/prompts/<name>   { version, labels, domain? }                                 labels moved onto a version
+ *
+ * All three accept the stored name or the /u/ system path (jgwill/Miadi#1206).
+ * For example, /api/llmops/prompts/u/guillaume/iggy/soul returns name
+ * "guillaume/iggy/soul" and systemPath "/u/guillaume/iggy/soul".
  *
  * R1 never returns part of a text. When the provider fails it returns the last copy this process
  * read and verified, marked `stale` with the reason, or nothing with the reason (503). It has no

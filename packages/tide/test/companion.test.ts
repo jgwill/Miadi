@@ -92,3 +92,20 @@ test("an episode that could be read as an option is refused before tide runs", a
     fake.cleanup()
   }
 })
+
+test("a ceremony and the person who talks are named to tide (jgwill/Miadi#1197)", async () => {
+  const fake = fakeTide(`echo '{"ceremony": {"root": true}}'`)
+  const ceremony = "3ebb6644-60a7-482f-9a24-a75b3831ccb3"
+  try {
+    await openCompanion({ episode: "587", seat: "orpheus", ceremony, person: "  --Grace \n Hopper " })
+    assert.equal(
+      readFileSync(fake.log, "utf8").trim(),
+      `companion open --episode 587 --format json --seat orpheus --ceremony ${ceremony} --person=--Grace Hopper | allow=`,
+    )
+    for (const bad of ["3ebb6644", "--run", "../x"]) {
+      await assert.rejects(openCompanion({ episode: "587", ceremony: bad }), TideError)
+    }
+  } finally {
+    fake.cleanup()
+  }
+})

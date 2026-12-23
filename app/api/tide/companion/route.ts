@@ -1,16 +1,21 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { mayWrite, requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { openCompanion, TideError } from "@miadi/tide"
+import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
+import { personFor, placeForCompanion } from "@/lib/companion-place"
 import { loadSessionModels } from "@/lib/factory-models"
+import { identityOf } from "@/lib/identity"
 import { isSessionModel } from "@/lib/tide-team-session"
 
 /**
  * Open an episode's companion seat from the cockpit (jgwill/Miadi#714).
  *
  * Body:
- *   episode   episode number or vessel folder name     required
+ *   episode   episode number or vessel folder name     required, unless a ceremony is named
+ *   ceremony  the ceremony the seat takes its place    optional, default the episode's root
+ *             in, by its whole id (jgwill/Miadi#1197)   ceremony, which tide finds
  *   seat      companion seat key, default "mia"        optional
  *   archive   the person's word to rename the existing optional, default false
  *             session -arch-<yyMMddHHmm> and open a new one
@@ -21,6 +26,10 @@ import { isSessionModel } from "@/lib/tide-team-session"
  * The cockpit always asks without `run` first and shows the plan, then sends the
  * same body with `run` when the person presses Run.
  *
+ * Nothing opens on an episode alone. An episode with no root ceremony is refused (409) with
+ * the reason and the way forward. In a ceremony other than the root, the companion's
+ * conversation is the asking person's own, opened in their name (lib/companion-place.ts).
+ *
  * Gate: the writer tier, or a named person arriving over the Tailscale service,
  * as `app/api/tide/steer` accepts. This route is pressed by a person on the
  * `/tide` page, often from a phone, and carrying a writer token there is how that
@@ -29,7 +38,8 @@ import { isSessionModel } from "@/lib/tide-team-session"
  *
  * Answers: 200 with the plan, or the steps taken (`exitCode` 0, or 3 when done
  * with warnings); 409 when tide refused (`exitCode` 4: another seat listens, the
- * seat to archive still listens, or the pane runs something else); 423 when tide
+ * seat to archive still listens, the pane runs something else, or the episode has no
+ * root ceremony) or when the ceremony named cannot hold a companion; 423 when tide
  * is not in controller mode or will not run without a terminal (`exitCode` 2);
  * 400 for a bad body or an episode tide cannot find (also `exitCode` 2, click's
  * usage error); 502 when tide itself failed. Every refusal carries `error`, the
@@ -56,6 +66,12 @@ function exitTwo(output: string): { status: number; error: string } {
   return { status: 502, error: output.trim() || "tide exited 2 and said nothing" }
 }
 
+/** GET — may this caller open a companion's seat? The gate of POST, asked by a page before it draws the door. */
+export async function GET(req: NextRequest) {
+  const open = (isTrustedTailnetRequest(req) || (await mayWrite(req))) && !(await factorySeatDenied(req, "write"))
+  return NextResponse.json({ open }, { headers: { "cache-control": "no-store" } })
+}
+
 export async function POST(req: NextRequest) {
   // A companion seat is a session in the factory's own account: what the person holds there comes first (jgwill/Miadi#1165).
   const seat = await factorySeatDenied(req, "write")
@@ -69,12 +85,16 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  let body: { episode?: unknown; seat?: unknown; archive?: unknown; run?: unknown; model?: unknown; codeMode?: unknown }
+  let body: { episode?: unknown; ceremony?: unknown; seat?: unknown; archive?: unknown; run?: unknown; model?: unknown; codeMode?: unknown }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const episode = typeof body.episode === "number" ? String(body.episode) : body.episode
-  if (typeof episode !== "string" || !episode.trim()) {
-    return NextResponse.json({ error: "episode (number or vessel folder) is required" }, { status: 400 })
+  const given = typeof body.episode === "number" ? String(body.episode) : body.episode
+  const ceremony = body.ceremony === undefined || body.ceremony === null || body.ceremony === "" ? undefined : body.ceremony
+  if (ceremony !== undefined && typeof ceremony !== "string") {
+    return NextResponse.json({ error: "ceremony must be a ceremony's id" }, { status: 400 })
+  }
+  if (ceremony === undefined ? typeof given !== "string" || !given.trim() : given !== undefined && typeof given !== "string") {
+    return NextResponse.json({ error: "episode (number or vessel folder) or ceremony (its id) is required" }, { status: 400 })
   }
   if (body.seat !== undefined && typeof body.seat !== "string") {
     return NextResponse.json({ error: "seat must be a string" }, { status: 400 })
@@ -86,9 +106,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `model is one of ${models.map((m) => m.id).join(", ")}, or absent for the launcher's own` }, { status: 400 })
   }
 
+  let episode = typeof given === "string" ? given.trim() : ""
+  let place: { ceremony?: string; person?: string } = {}
+  try {
+    // Without a ceremony the wheel is asked only for the person's name, and a wheel that is away does not hold the seat.
+    const identity = await identityOf(req).catch((err) => { if (ceremony !== undefined) throw err; return null })
+    if (ceremony !== undefined) {
+      const answer = await placeForCompanion(identity, ceremony, episode || undefined, chronicleRoot())
+      if ("error" in answer) return NextResponse.json({ error: answer.error }, { status: answer.status })
+      episode = answer.episode
+      place = { ceremony: answer.ceremony }
+    }
+    const person = personFor(identity)
+    if (person) place.person = person
+  } catch (err) {
+    return NextResponse.json({ error: `The medicine wheel did not answer: ${err instanceof Error ? err.message : String(err)}` }, { status: 502 })
+  }
+
   try {
     const result = await openCompanion({
-      episode: episode.trim(),
+      episode,
+      ...place,
       seat: body.seat as string | undefined,
       archive: body.archive === true,
       model,
@@ -99,7 +137,8 @@ export async function POST(req: NextRequest) {
       const { status, error } = exitTwo(result.message ?? "")
       return NextResponse.json({ ...result, error }, { status })
     }
-    return NextResponse.json(result, { status: STATUS_BY_EXIT[result.exitCode] ?? 502 })
+    const refusal = result.exitCode === 4 && result.plan?.refusal ? { message: result.plan.refusal } : {}
+    return NextResponse.json({ ...result, ...refusal }, { status: STATUS_BY_EXIT[result.exitCode] ?? 502 })
   } catch (err) {
     if (err instanceof TideError && err.kind === "unknown") {
       return NextResponse.json({ error: err.message }, { status: 400 })

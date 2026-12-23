@@ -14,6 +14,7 @@
 // Asking is the permission `ask_memory`, the author's own desk only. Ref: jgwill/Miadi#780.
 import { NextResponse } from "next/server"
 import { circleFromNode } from "@medicine-wheel/community-identity"
+import { mayWrite } from "@/lib/api-access"
 import { requireIdentity, wheelFailure } from "@/lib/identity"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import { currentMemoryTemplate } from "@/lib/memory-prompt-store"
@@ -122,6 +123,7 @@ export async function POST(request: Request, { params }: Context) {
       traceName: "desk-memory-ask",
       tags: ["miadi", "circle-memory", "desk"],
       limit: 8,
+      readsTakes: await mayWrite(request),
       ...(scope === "circle" && !conversation ? { metadata: { circle } } : {}),
     })
     return NextResponse.json(out, { headers: { "cache-control": "no-store" } })

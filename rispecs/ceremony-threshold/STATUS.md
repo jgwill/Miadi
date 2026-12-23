@@ -17,6 +17,19 @@
 | the entity relations | drawn from L9: 19 entities, 31 relations, valid by `validate_erd` | Q3, N13, Q18, and the Episode 583 circle for RS4 and RS5 |
 | the sequence of the detour | drawn from L9: 6 participants, 13 messages, 3 fragments, valid by `validate_sequence` | Q20, Q21 |
 
+## What exists since, read on 2026-12-22
+
+The threshold itself is not built. The table above is as it was on 2026-12-03. Four parts have a place now:
+
+| part | what exists | what remains |
+|---|---|---|
+| the type of a ceremony | `work_kind` on the ceremony record, with the list `WORK_KINDS` (medicine wheel 0.28.0). A candidate answer to Q18 | the list holds `software_development` only. The three named types are not in it |
+| who takes part | `/api/ceremony/<id>/participations`, with the origins named, default, moved and routed (jgwill/Miadi#1124) | `mct new` cannot name a ceremony, so a session is placed after its start (jgwill/Miadi#1172) |
+| the person's own circle | opened on the first visit to `/me` (jgwill/Miadi#1231) | its restricted part, after Q20 (jgwill/Miadi#1166) |
+| a session from one written text | `miadi-run start` | the brief approved by the person at the threshold (Q3) |
+
+First use together: miadi-ceremony://3c9269ac-9e15-481f-9035-cbf00fecc663, in Episode 587 (miadi-chronicle://587). The six points below are unchanged.
+
 ## Validation
 
 Guillaume and Ava validate that these specifications and jgwill/Miadi#1185 read their definitions as they mean them (mail uid 327). The rest of the work starts from that validation.

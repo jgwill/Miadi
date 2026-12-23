@@ -47,7 +47,7 @@ export interface EpisodeCompanionView {
 }
 
 /** Hosts that are this Miadi: a link to one of them opens as a path, so it works from any of them. */
-function ownHosts(env: NodeJS.ProcessEnv): Set<string> {
+export function ownHosts(env: NodeJS.ProcessEnv): Set<string> {
   const hosts = new Set(["localhost", "127.0.0.1"])
   const service = env.MIADI_TRUST_TAILNET_SERVICE?.trim().toLowerCase()
   if (service) hosts.add(service)
