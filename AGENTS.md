@@ -209,9 +209,10 @@ relation rules.
 ## Dispatch Discipline
 
 Spawning is the **last** step, never the first. Before writing any mission
-brief or launching any lane, load the system-wide `dispatch-discipline` skill
-(`/etc/claude-code/skills/dispatch-discipline/`). The survey, brief
-obligations, and follow-up are there.
+brief or launching any lane, load the `dispatch-discipline` skill
+(the server plugin `miadi-chronicle-episode-kit` carries it, and its text is
+`$MIADI_ORCHESTRATION_KIT_ROOT/skills/dispatch-discipline/SKILL.md`). The survey,
+brief obligations, and follow-up are there.
 
 ## Security
 

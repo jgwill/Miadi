@@ -103,5 +103,5 @@ relation sentence must read true from **both** doorways, and the proof is the
 link rendering on the `/chronicle` surface — not the yaml edit.
 
 The fuller teaching (episode birth sequence, artefact vessels, lineage
-dialects) lives in the user-level `inquiry-weave` skill
-(`~/.claude/skills/inquiry-weave`) — load it rather than duplicating it here.
+dialects) lives in the `chronicle-episode` skill, which the kit's server plugin
+`miadi-chronicle-episode-kit` carries. Load it rather than duplicating it here.
