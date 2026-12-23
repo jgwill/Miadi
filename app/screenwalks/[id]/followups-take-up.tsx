@@ -164,7 +164,7 @@ export function TakeUpLine({ walk, id, takeUp, reading, failed, ruler, capacity 
             {(latest.outcome === "done_already" || latest.outcome === "carried_elsewhere") && !!latest.records?.length && (
               <li style={LINE}>
                 <Files aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
-                <span style={{ display: "grid", flex: "1 1 auto", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
+                <span style={{ display: "grid", flex: "1 1 auto", gap: 8, gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
                   The records it compared, nearest first:
                   {latest.records.slice(0, 4).map((r) => (
                     <RecordLink key={r} record={r} />
