@@ -198,8 +198,8 @@ export interface DecisionAnnotationView {
 }
 
 /**
- * How a line names a session. 'made': the seat or service the line says ran the decision
- * ('by'). 'about': the session the decision was taken on ('session_id', 'session', 'tmux',
+ * How a line names a session. 'made': the session the decision ran in ('ran_in.session', its
+ * id), or the seat or service the line says ran it ('by'). 'about': the session the decision was taken on ('session_id', 'session', 'tmux',
  * 'target_session').
  */
 export type DecisionSessionHow = "made" | "about"
@@ -420,6 +420,7 @@ function readRoute(line: Rec, record: DecisionRecordMap | undefined): DecisionRo
 }
 
 const SESSION_FIELDS: ReadonlyArray<[string, DecisionSessionHow]> = [
+  ["ran_in.session", "made"],
   ["by", "made"],
   ["session_id", "about"],
   ["session", "about"],
@@ -430,7 +431,7 @@ const SESSION_FIELDS: ReadonlyArray<[string, DecisionSessionHow]> = [
 function readSessions(line: Rec): DecisionSessionLink[] {
   const out: DecisionSessionLink[] = []
   for (const [field, how] of SESSION_FIELDS) {
-    const id = text(line[field])?.trim()
+    const id = text(at(line, field))?.trim()
     if (id && id.length <= 256 && !out.some((s) => s.id === id && s.how === how)) out.push({ id, how, field })
   }
   return out
@@ -769,7 +770,8 @@ export function decisionTraceId(ledger: string, id: string): string {
  * and a person's words are their length and hash.
  */
 export function decisionInstanceTrace(view: DecisionInstanceView): DecisionInstanceTrace {
-  const session = view.sessions.find((s) => s.field === "session_id" || s.field === "session") ?? view.sessions.find((s) => s.how === "made") ?? view.sessions[0]
+  // the session it ran in by its id, else the one it is about by its id, else a name somebody typed
+  const session = view.sessions.find((s) => s.field === "ran_in.session") ?? view.sessions.find((s) => s.field === "session_id" || s.field === "session") ?? view.sessions.find((s) => s.how === "made") ?? view.sessions[0]
   const categories = (raw: unknown): unknown => (isObject(raw) ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, short(v)])) : Array.isArray(raw) ? raw.map(short) : null)
   return {
     domain: DECISION_DOMAIN,

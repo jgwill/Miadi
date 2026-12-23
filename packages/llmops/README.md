@@ -331,8 +331,10 @@ decisionInstanceTrace(view)   // the instance's trace in the Engineering domain,
 Since 0.7.0 a decision is a resource of the grammar, so `parseAddress` and `parseTracingRef` read
 the canonical form as well.
 
-**From a session.** A line names a session as the one that ran the decision (`by`, read as `made`)
-or as the one it was taken on (`session_id`, `session`, `tmux`, `target_session`, read as `about`).
+**From a session.** A line names a session as the one that ran the decision (`ran_in.session`, its
+id, since 0.9.2, and `by`, a name, both read as `made`) or as the one it was taken on (`session_id`,
+`session`, `tmux`, `target_session`, read as `about`). The trace's session is the one it ran in when
+the line names it.
 `decisionsOfSession(instances, { session_id, tmux })` gives both, oldest first, each with its `how`.
 `resolveSessionRef` gives them as `decisions` when it is handed the instances.
 

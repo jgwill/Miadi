@@ -29,6 +29,7 @@ import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import { parseArgs } from "node:util"
 import { permissionEscalation, RulingsStore, parseRulings, rulingToLine } from "@medicine-wheel/fire-keeper"
+import { ranIn } from "../lib/ran-in.mjs"
 
 const CLASS = "permission-escalation"
 const require = createRequire(import.meta.url)
@@ -81,6 +82,7 @@ function decide(v) {
     subject: v.subject, owner: v.owner, acting_for: v["acting-for"], already_out: Boolean(v["already-out"]),
     wait_asked_by: wait || null, outcome, whose_act: r.whoseAct, ask_of: r.askOf, notify: r.notify, reason: r.reason,
     by: v.by || process.env.STATELOOM_AGENT_NAME || null,
+    ...ranIn(),
   }))
   const answer = outcome === "ask" ? `ask ${r.askOf}` : `act, and tell ${v.owner}`
   process.stdout.write(`answer ${answer} · ${r.reason}\n${MODEL} · ${id}\n`)

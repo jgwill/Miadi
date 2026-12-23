@@ -318,6 +318,24 @@ test("a session resolves to the decisions that name it", () => {
   assert.equal(findDecisionInstance(instances, "isd-none"), null)
 })
 
+test("the session a decision ran in is the one that made it, apart from the one it is about", () => {
+  const RAN = "f2f4c944-c8d2-40c5-a2b2-986cd2a25f72"
+  const ABOUT = "0b7e6f1a-1111-4222-8333-944445555666"
+  const run = (id, more) => ({ kind: "decision", id, at: "2026-12-23T18:25:25.376Z", by: "a seat's name", ...more })
+  const instances = readDecisionLines("x", [
+    run("both", { ran_in: { agent: "claude", session: RAN }, session_id: ABOUT }),
+    run("ran-only", { ran_in: { agent: "claude", session: RAN } }),
+    run("before", { session_id: ABOUT }),
+    run("not-an-object", { ran_in: RAN }),
+  ]).instances
+  assert.deepEqual(instances[0].sessions.map((s) => [s.field, s.how, s.id]), [["ran_in.session", "made", RAN], ["by", "made", "a seat's name"], ["session_id", "about", ABOUT]])
+  assert.deepEqual(decisionsOfSession(instances, { session_id: RAN }).map((d) => [d.id, d.how]), [["both", "made"], ["ran-only", "made"]])
+  assert.deepEqual(decisionsOfSession(instances, { session_id: ABOUT }).map((d) => [d.id, d.how]), [["both", "about"], ["before", "about"]])
+  assert.deepEqual(resolveSessionRef({ session_id: RAN }, { decisions: instances }).decisions.map((d) => d.how), ["made", "made"])
+  // the trace belongs to the session that ran the decision, and a line without ran_in keeps the one it had
+  assert.deepEqual(instances.map((v) => decisionInstanceTrace(v).sessionId), [RAN, RAN, ABOUT, "a seat's name"])
+})
+
 test("the Engineering-domain trace of an instance: a part per observation, rulings and reviews as scores, metadata only", () => {
   const [view] = readDecisionLines("example-gate", LINES_03).instances
   const trace = decisionInstanceTrace(view)

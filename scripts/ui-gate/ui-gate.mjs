@@ -19,7 +19,8 @@ import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import { definedBy, ranIn } from "../lib/ran-in.mjs"
 import { addedLines, contentHash, criticFindings, freshShots, gateQuestions, gateState, isUiPath, judgeAnswers, staticFindings } from "./lib.mjs"
 
 export const STATE_DIR = process.env.UI_GATE_DIR || join(homedir(), ".miadi", "ui-gate")
@@ -142,6 +143,9 @@ export async function runGate({ session, files: explicit, shots: shotsDir, criti
     jev: jevAnswers,
     notes,
     verdict: passed ? "pass" : "fail",
+    ...ranIn(),
+    ...definedBy(fileURLToPath(new URL("./lib.mjs", import.meta.url)), { name: "ui-gate", file: "scripts/ui-gate/lib.mjs" }),
+    outcomes: { verdict: passed ? "pass" : "fail" },
   }
   mkdirSync(dirname(LEDGER), { recursive: true })
   appendFileSync(LEDGER, `${JSON.stringify(record)}\n`)

@@ -1,7 +1,7 @@
 // node --test scripts/ui-gate/ui-gate.test.mjs   (jgwill/Miadi#868)
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execFileSync } from "node:child_process"
@@ -89,6 +89,8 @@ test("the gate fails without shots, passes with them, and the Stop hook follows 
   const dir = mkdtempSync(join(tmpdir(), "ui-gate-"))
   process.env.UI_GATE_DIR = join(dir, "state")
   process.env.UI_GATE_LEDGER = join(dir, "ledger.jsonl")
+  for (const name of ["CODEX_THREAD_ID", "PI_SESSION_ID"]) delete process.env[name]
+  process.env.CLAUDE_CODE_SESSION_ID = "s-runs-the-gate"
   const file = join(dir, "card.tsx")
   writeFileSync(file, `export const C = () => <button aria-label="Close" onClick={x}><X /></button>\n`)
   const old = Date.now() / 1000 - 60
@@ -111,6 +113,12 @@ test("the gate fails without shots, passes with them, and the Stop hook follows 
   const passed = await runGate({ session: "s1", shots, critic, jev: false })
   assert.equal(passed.verdict, "pass")
   assert.deepEqual(stop(), {})
+  // the ledger's line names the session the gate ran in, and the questions by their sha256 (jgwill/Miadi#1381)
+  const line = JSON.parse(readFileSync(process.env.UI_GATE_LEDGER, "utf8").trim().split("\n").at(-1))
+  assert.deepEqual(line.ran_in, { agent: "claude", session: "s-runs-the-gate" })
+  assert.equal(line.definition.name, "ui-gate")
+  assert.match(line.definition.sha256, /^[0-9a-f]{64}$/)
+  assert.deepEqual(line.outcomes, { verdict: "pass" })
 
   writeFileSync(file, `export const C = () => <button onClick={x}>close it</button>\n`)
   assert.equal(stop().decision, "block")
