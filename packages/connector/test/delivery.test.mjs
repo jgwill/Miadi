@@ -140,9 +140,14 @@ test("a file is read over https from the listed hosts alone, never from inside t
 });
 
 test("the sentence the approver reads", () => {
-  const b = { title: "The song", bytes: 4_100_000, mime_type: "audio/mpeg", episode: "700", record: "episode.yaml", target: { kind: "piece" }, seconds: 202 };
-  assert.equal(deliveryConsequence(b), 'Approving stores "The song" (4.1 MB, audio/mpeg, 3:22) for episode 700, writes its address in its episode.yaml and pushes the commit. Any person signed in to Miadi who has the address can open it.');
+  const b = { title: "The song", bytes: 4_100_000, mime_type: "audio/mpeg", episode: "700", record: "episode.yaml", target: { kind: "piece" }, seconds: 202, file_name: "mia-reply-20261223T142537.mp3" };
+  assert.equal(deliveryConsequence(b), 'Approving stores "The song", from the file "mia-reply-20261223T142537.mp3" (4.1 MB, audio/mpeg, 3:22), for episode 700, writes its address in its episode.yaml and pushes the commit. Any person signed in to Miadi who has the address can open it.');
   assert.match(deliveryConsequence({ ...b, visitors: true, target: { kind: "film_version", film: "un-film", version: "v3" }, record: "film/x/film.json" }), /as v3 of the film un-film in film\/x\/film\.json.*names the piece to visitors/);
+  assert.match(deliveryConsequence({ ...b, file_name: undefined }), /^Approving stores "The song", from a file whose name was not given \(4\.1 MB/);
+  // A name cannot turn the sentence around or break its line.
+  const turned = deliveryConsequence({ ...b, title: "A\u202esong", file_name: "x\u202e3pm.ekat\n\u0007.mp3" });
+  assert.doesNotMatch(turned, /[\p{C}\p{Zl}\p{Zp}]/u);
+  assert.match(turned, /"A song", from the file "x 3pm\.ekat \.mp3"/);
 });
 
 test("both tools say which field takes a file", async () => {

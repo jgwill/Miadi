@@ -5,7 +5,7 @@
  */
 
 import { createHash } from "node:crypto"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { JSON_SCHEMA, load } from "js-yaml"
 
@@ -33,42 +33,70 @@ interface FilmRecord {
   versions?: { version?: string; media?: string }[]
 }
 
-/** The film records of an episode: film/<folder>/film.json, schema miadi.film.v1. */
+const isFolder = (at: string) => lstatSync(at, { throwIfNoEntry: false })?.isDirectory() === true
+const isFile = (at: string) => lstatSync(at, { throwIfNoEntry: false })?.isFile() === true
+
+/**
+ * The film records of an episode: film/<folder>/film.json, schema miadi.film.v1. A linked folder or file is not one
+ * of them, and a record that cannot be read, or a version that is not an object, is left out alone.
+ */
 export function filmRecords(episodeDir: string): FilmRecord[] {
   const films = path.join(episodeDir, "film")
-  if (!existsSync(films)) return []
-  return readdirSync(films).flatMap((folder) => {
+  if (!isFolder(films)) return []
+  let folders: string[]
+  try {
+    folders = readdirSync(films)
+  } catch {
+    return []
+  }
+  return folders.flatMap((folder) => {
     const file = path.join(films, folder, "film.json")
-    if (!existsSync(file)) return []
+    if (!isFolder(path.join(films, folder)) || !isFile(file)) return []
     try {
       const record = JSON.parse(readFileSync(file, "utf8")) as FilmRecord
-      return record && record.schema === "miadi.film.v1" ? [record] : []
+      if (!record || record.schema !== "miadi.film.v1") return []
+      const versions = Array.isArray(record.versions) ? record.versions.filter((v) => v && typeof v === "object") : []
+      return [{ ...record, versions }]
     } catch {
       return []
     }
   })
 }
 
+const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined)
+const filmsNamed = (episodeDir: string, name: string) => filmRecords(episodeDir).filter((f) => f.name === name || f.short === name)
+
+/** What a signed-in person reads when a short address opens nothing. */
+export function whyNothingOpens(root: string | undefined, episodeNumber: number, name: string, version?: string): string {
+  const dir = root ? episodeDirOf(root, episodeNumber) : null
+  const same = dir && root ? filmsNamed(path.join(root, dir), name).length : 0
+  if (same > 1) return `${same === 2 ? "Two" : same} films of Episode ${episodeNumber} are named ${name}, so this address opens none of them. Open the one you want from the episode's page.`
+  return version ? `Episode ${episodeNumber} has no stored file for version ${version} of ${name}.` : `Episode ${episodeNumber} stores nothing named ${name}.`
+}
+
 /**
  * The piece an episode names `name` under `media:`. When several entries carry the name, the last one written is
- * the one its page shows: a new version is a new entry, or the old entry's address replaced.
+ * the one its page shows: a new version is a new entry, or the old entry's address replaced. A name that two films
+ * carry opens neither.
  */
 export function resolveNamedPiece(root: string, episodeNumber: number, name: string, version?: string): NamedPiece | null {
   if (!PIECE_NAME.test(name) || (version !== undefined && !VERSION.test(version)) || !existsSync(root)) return null
-  const pattern = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-episode-0*${episodeNumber}-`)
-  const dirs = readdirSync(root).filter((d) => pattern.test(d))
-  if (dirs.length !== 1) return null
+  const dir = episodeDirOf(root, episodeNumber)
+  if (!dir) return null
   // A film's name or its short name: the version in force, or the one named, when it is stored (versions[].media).
-  const film = filmRecords(path.join(root, dirs[0])).find((f) => f.name === name || f.short === name)
+  const films = filmsNamed(path.join(root, dir), name)
+  if (films.length > 1) return null
+  const film = films[0]
   if (film) {
     const wanted = version ?? film.in_force?.version
-    const v = (film.versions ?? []).find((x) => x.version === wanted)
+    const v = film.versions?.find((x) => x.version === wanted)
     const m = typeof v?.media === "string" ? ADDRESS.exec(v.media.trim()) : null
     if (!v || !m) return null
-    return { episode: dirs[0], name: film.name ?? name, digest: m[1], version: v.version, title: `${film.title ?? film.name ?? name}, ${v.version}` }
+    const called = text(film.name) ?? name
+    return { episode: dir, name: called, digest: m[1], version: v.version, title: `${text(film.title) ?? called}, ${v.version}` }
   }
   if (version !== undefined) return null
-  const file = path.join(root, dirs[0], "episode.yaml")
+  const file = path.join(root, dir, "episode.yaml")
   if (!existsSync(file)) return null
   let media: unknown
   try {
@@ -82,48 +110,116 @@ export function resolveNamedPiece(root: string, episodeNumber: number, name: str
     if (!entry || typeof entry !== "object") continue
     const { address, name: entryName, title } = entry as Record<string, unknown>
     const m = typeof address === "string" ? ADDRESS.exec(address.trim()) : null
-    if (m && entryName === name) found = { episode: dirs[0], name, digest: m[1], ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}) }
+    if (m && entryName === name) found = { episode: dir, name, digest: m[1], ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}) }
   }
   return found
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string)
 }
 
-const STYLE = "html,body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.15rem;font-weight:600;margin:4px 0 14px}video,img{display:block;width:100%;max-height:80vh;background:#000;border-radius:6px}audio{width:100%}nav{margin-top:12px;font-size:.95rem;display:flex;gap:18px;flex-wrap:wrap}a{color:#9cf}p{line-height:1.5}"
+const STYLE = "html,body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.15rem;font-weight:600;margin:4px 0 14px}video,img{display:block;width:100%;max-height:80vh;background:#000;border-radius:6px}audio{width:100%}nav{margin-top:12px;font-size:.95rem;display:flex;gap:18px;flex-wrap:wrap}a{color:#9cf}p{line-height:1.5}#said{margin:12px 0 0}#said a{display:inline-block;padding:8px 0}"
+
+/** Why a piece does not play now, for the page's script and for a page of its own. `open`: the words of a link that opens the piece again. */
+export interface Reading {
+  state: "ready" | "signed_out" | "closed" | "missing" | "storage" | "miadi" | "error"
+  say: string
+  open?: string
+}
+
+export const READINGS: Record<Reading["state"], Reading> = {
+  ready: { state: "ready", say: "This browser could not open it. Open it again, or in another browser.", open: "Open it again" },
+  signed_out: { state: "signed_out", say: "Your sign-in ended.", open: "Sign in again and go on" },
+  closed: { state: "closed", say: "This link does not open, or no longer does. Ask for a new one." },
+  missing: { state: "missing", say: "This piece is not in the storage. Tell whoever gave you this address." },
+  storage: { state: "storage", say: "The storage does not answer. Wait a minute, then open it again.", open: "Open it again" },
+  miadi: { state: "miadi", say: "Miadi does not answer. Wait a minute, then open it again.", open: "Open it again" },
+  error: { state: "error", say: "Something went wrong here. Wait a minute, then open it again. If it happens again, tell whoever gave you this address.", open: "Open it again" },
+}
 
 /**
- * A player's read URL lives MIADI_MEDIA_READ_SECONDS (data-fresh). Played or sought after most of that time, the
- * player asks the door again for a fresh one and goes back to the same second; on an error it does the same.
- * A browser reports an expired URL only after about 30 s of retries, so the page does not wait for it.
+ * The page's player. A read URL lives MIADI_MEDIA_READ_SECONDS (data-fresh). Played or sought after most of that
+ * time, the player asks the door again for a fresh one and goes back to the same second. It does the same on an
+ * error. When that fails too, or when nothing comes for some seconds, the script asks the door what is wrong (?check=1) and writes that one sentence, with a link that
+ * keeps the second (#t=40). The sentence goes away if the film plays after all.
  */
-const RESUME_SCRIPT = 'for(const m of document.querySelectorAll("video,audio")){const L=(+m.dataset.fresh||300)*1000,fresh=Math.max(L*0.8,L-60000);let loaded=Date.now(),want=false,t=0,last=0;const reload=(at,play)=>{loaded=Date.now();const s=m.getAttribute("src").replace(/[?&]r=\\d+/,"");m.addEventListener("loadedmetadata",()=>{m.currentTime=at;if(play)m.play().catch(()=>{})},{once:true});m.src=s+(s.includes("?")?"&":"?")+"r="+loaded};const stale=()=>Date.now()-loaded>fresh;m.addEventListener("timeupdate",()=>{t=m.currentTime});m.addEventListener("play",()=>{want=true;if(stale())reload(m.currentTime,true)});m.addEventListener("pause",()=>{want=false});m.addEventListener("seeking",()=>{t=m.currentTime;if(stale())reload(t,want)});m.addEventListener("error",()=>{const now=Date.now();if(now-last<10000)return;last=now;reload(t,want)})}'
+const PLAYER_SCRIPT = String.raw`(()=>{const m=document.querySelector("video,audio,img"),out=document.getElementById("said");if(!m||!out)return;
+const film=m.tagName!=="IMG",src=m.getAttribute("src"),at=+(/^#t=(\d+)$/.exec(location.hash)||[])[1]||0;
+const life=(+m.dataset.fresh||300)*1000,fresh=Math.max(life*.8,life-60000);
+let loaded=Date.now(),want=false,t=at,moving=film&&at>0,tried=0,timer=0,asking=false;
+const clock=s=>{const h=Math.floor(s/3600),n=Math.floor(s/60)%60,p=x=>String(x).padStart(2,"0");return(h?h+":"+p(n):n)+":"+p(Math.floor(s)%60)};
+const quiet=()=>{clearTimeout(timer);out.textContent=""};
+const say=r=>{out.textContent=r.say+" ";if(!r.open)return;const a=document.createElement("a"),s=Math.floor(t);
+a.textContent=r.open+(s>0?" at "+clock(s):"");a.href=location.pathname+"?again="+Date.now()+(s>0?"#t="+s:"");out.append(a)};
+const ask=async broken=>{if(asking)return;asking=true;let r;
+try{r=await(await fetch(src.replace("raw=1","check=1"),{cache:"no-store"})).json()}catch{r={state:"door",say:"The media host does not answer. Wait a minute, then open it again.",open:"Open it again"}}
+asking=false;if(r.state!=="ready"||broken)say(r);else wait(15000)};
+const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>{if(film&&m.readyState<(want?3:1)&&!m.error)ask(false)},ms)};
+const place=play=>{if(t>0)m.currentTime=t;moving=false;if(play)m.play().catch(()=>{})};
+const reload=play=>{loaded=tried=Date.now();moving=true;m.addEventListener("loadedmetadata",()=>place(play),{once:true});m.src=src+"&r="+loaded;wait(6000)};
+const fail=()=>{if(film&&Date.now()-tried>10000)reload(want);else ask(true)};
+m.addEventListener("error",fail);
+if(!film){if(m.complete&&!m.naturalWidth)fail();return}
+const stale=()=>Date.now()-loaded>fresh;
+m.addEventListener("timeupdate",()=>{if(moving||m.readyState<1)return;t=m.currentTime;if(!m.paused&&m.readyState>2)quiet()});
+m.addEventListener("play",()=>{want=true;if(stale())reload(true)});
+m.addEventListener("pause",()=>{if(!moving)want=false});
+m.addEventListener("seeking",()=>{if(moving)return;t=m.currentTime;if(stale())reload(want)});
+m.addEventListener("waiting",()=>wait(6000));
+m.addEventListener("loadedmetadata",quiet);
+if(at){if(m.readyState>0)place(false);else m.addEventListener("loadedmetadata",()=>{if(moving)place(false)},{once:true})}
+if(m.error)fail();else if(m.readyState<1)wait(6000)})()`.replace(/\n/g, "")
 
-export const PAGE_CSP = `default-src 'none'; media-src 'self' https:; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'sha256-${createHash("sha256").update(RESUME_SCRIPT).digest("base64")}'; frame-ancestors 'self'`
+/** On a page that opens a piece again: the link keeps the second the address carries. */
+const AGAIN_SCRIPT = `if(/^#t=\\d+$/.test(location.hash))for(const a of document.querySelectorAll("a[data-again]"))a.hash=location.hash`
 
-/** The page of one piece: its title, a player whose source is the door, and the links it has. */
-export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string; freshSeconds?: number }): string {
+const hashOf = (script: string) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`
+
+export const PAGE_CSP = `default-src 'none'; media-src 'self' https:; img-src 'self' https: data:; connect-src 'self'; style-src 'unsafe-inline'; script-src ${hashOf(PLAYER_SCRIPT)} ${hashOf(AGAIN_SCRIPT)}; frame-ancestors 'self'`
+export const EMBED_CSP = `default-src 'self'; media-src * blob:; img-src * data:; style-src 'unsafe-inline'; script-src ${hashOf(PLAYER_SCRIPT)}; frame-ancestors *`
+
+function player(o: { title: string; mime: string; src: string; freshSeconds?: number }): string {
   const title = escapeHtml(o.title)
   const src = escapeHtml(o.src)
   const kind = o.mime.split("/")[0]
   const fresh = o.freshSeconds && o.freshSeconds > 0 ? ` data-fresh="${Math.floor(o.freshSeconds)}"` : ""
-  const player =
+  const media =
     kind === "video" ? `<video src="${src}"${fresh} controls playsinline preload="metadata"></video>`
     : kind === "audio" ? `<audio src="${src}"${fresh} controls preload="metadata"></audio>`
     : kind === "image" ? `<img src="${src}" alt="${title}">`
-    : `<p><a href="${src}">${title}</a></p>`
+    : undefined
+  return media ? `${media}<p id="said" role="status"></p><script>${PLAYER_SCRIPT}</script>` : `<p><a href="${src}">${title}</a></p>`
+}
+
+const page = (title: string, body: string, style = STYLE) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title><style>${style}</style></head><body>${body}</body></html>`
+
+/** The page of one piece: its title, a player whose source is the door, and the links it has. */
+export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string; freshSeconds?: number }): string {
   const links = [
     o.episodeHref ? `<a href="${escapeHtml(o.episodeHref)}">The episode's page</a>` : "",
     o.downloadHref ? `<a href="${escapeHtml(o.downloadHref)}">Download</a>` : "",
   ].filter(Boolean)
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title}</title><style>${STYLE}</style></head><body><main><h1>${title}</h1>${player}${links.length ? `<nav>${links.join("")}</nav>` : ""}</main>${kind === "video" || kind === "audio" ? `<script>${RESUME_SCRIPT}</script>` : ""}</body></html>`
+  return page(o.title, `<main><h1>${escapeHtml(o.title)}</h1>${player(o)}${links.length ? `<nav>${links.join("")}</nav>` : ""}</main>`)
 }
 
-/** The page a signed-in person sees for a name or version the episode does not store. */
-export function notStoredPage(what: string, episodeHref?: string): string {
-  const link = episodeHref ? `<nav><a href="${escapeHtml(episodeHref)}">The episode's page</a></nav>` : ""
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not stored</title><style>${STYLE}</style></head><body><main><h1>This piece is not stored.</h1><p>${escapeHtml(what)}</p>${link}</main></body></html>`
+/** A share's player alone, for another page to hold. */
+export function embedPage(o: { title: string; mime: string; src: string; freshSeconds?: number }): string {
+  return page(o.title, player(o), "html,body{margin:0;height:100%;background:#000;color:#eee;font-family:system-ui,sans-serif}body{display:flex;flex-direction:column;align-items:center;justify-content:center}video,img{max-width:100%;max-height:100vh}audio{width:min(640px,94vw)}a{color:#9cf}p{margin:8px}p:empty{display:none}")
+}
+
+/** A page that says what happened, the one thing to do, and gives the link that does it. */
+export function saidPage(o: { title: string; say?: string; again?: { href: string; label: string }; episodeHref?: string }): string {
+  const again = o.again ? `<a data-again href="${escapeHtml(o.again.href)}">${escapeHtml(o.again.label)}</a>` : ""
+  const episode = o.episodeHref ? `<a href="${escapeHtml(o.episodeHref)}">The episode's page</a>` : ""
+  return page(o.title, `<main><h1>${escapeHtml(o.title)}</h1>${o.say ? `<p>${escapeHtml(o.say)}</p>` : ""}${again || episode ? `<nav>${again}${episode}</nav>` : ""}</main>${again ? `<script>${AGAIN_SCRIPT}</script>` : ""}`)
+}
+
+/** The same, for a piece that cannot be read now: its first sentence is the title. */
+export function readingPage(reading: Reading, href?: string): string {
+  const [title, ...rest] = reading.say.split(/(?<=\.) /)
+  return saidPage({ title, say: rest.join(" "), again: href && reading.open ? { href, label: "Open it again" } : undefined })
 }
 
 /** The single directory of an episode in the chronicle, or null. */
@@ -136,5 +232,5 @@ export function episodeDirOf(root: string, episodeNumber: number): string | null
 
 /** The page a browser sees on the media host when its person is not signed in to Miadi. */
 export function signInPage(appUrl: string, target: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to Miadi</title><style>${STYLE}</style></head><body><main><h1>This piece opens for a person signed in to Miadi.</h1><p><a href="${escapeHtml(appUrl)}/me">Sign in to Miadi</a>, then <a href="${escapeHtml(target)}">open this link again</a>.</p></main></body></html>`
+  return page("Sign in to Miadi", `<main><h1>This piece opens for a person signed in to Miadi.</h1><p><a href="${escapeHtml(appUrl)}/me">Sign in to Miadi</a>, then <a data-again href="${escapeHtml(target)}">open this link again</a>.</p></main><script>${AGAIN_SCRIPT}</script>`)
 }

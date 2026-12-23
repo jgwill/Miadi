@@ -7,7 +7,8 @@
 // writes there as the wheel's door does: one edge for each from, to and
 // kinship_type, its context replaced and its created_at kept. What a person
 // holds toward another person's sessions is read from there (jgwill/Miadi#1165).
-// Nothing else of the wheel client is offered, so a suite that needs more fails loudly.
+// nodes.create keeps a newcomer beside the others. Nothing else of the wheel
+// client is offered, so a suite that needs more fails loudly.
 export function wheel() {
   return {
     nodes: {
@@ -16,6 +17,10 @@ export function wheel() {
       },
       async list({ type } = {}) {
         return { items: Object.values(globalThis.__testWheelNodes ?? {}).filter((node) => !type || node.type === type) }
+      },
+      async create(input) {
+        const at = new Date().toISOString()
+        return ((globalThis.__testWheelNodes ??= {})[input.id] = { ...input, created_at: at, updated_at: at })
       },
     },
     edges: {

@@ -1,8 +1,9 @@
 /**
  * A copy of the door's two records (records.jsonl, shares.jsonl) kept with the providers that hold the factory's
  * media, so what each object is can be said again if gaia's disk is lost. Each changed file is kept under a named
- * key with its time, miadi-media-state/<UTC time>-<file>; a file that did not change since the last copy is not
- * kept again. The keys written are listed in backups.jsonl beside the records.
+ * key with its time to the millisecond, miadi-media-state/<UTC time>-<file>: a provider keeps the first bytes of a
+ * key, so two copies never share one. A file that did not change since the last copy is not kept again. The keys
+ * written are listed in backups.jsonl beside the records.
  */
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
@@ -23,7 +24,7 @@ export interface BackupLine {
 }
 
 function stamp(d: Date): string {
-  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")
+  return d.toISOString().replace(/[-:.]/g, "")
 }
 
 function lastDigests(log: string): Map<string, string> {

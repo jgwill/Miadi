@@ -1,5 +1,6 @@
 export * from "./state.js"
 export * from "./door.js"
+export * from "./identity.js"
 export * from "./backup.js"
 export * from "./pages.js"
 export { mimeOf } from "./mime.js"

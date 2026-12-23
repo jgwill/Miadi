@@ -2,9 +2,9 @@
  * A finished piece on its way to an episode (jgwill/Miadi#1390, rispecs/media-provider/connector-delivery.spec.md).
  *
  * A person decides first and the bytes come later, so the decision has to outlast the person's own request without
- * their token being kept. Miadi signs what they approved: this episode, this place in it, this SHA-256, this size,
- * until this moment. Whoever holds that paper can do one thing with it, bring those exact bytes to that exact place.
- * It is checked again when they come, and so is the right of the person who approved.
+ * their token being kept. Miadi signs what they approved and writes it in its list: this episode, this place in it,
+ * this SHA-256, this size, until this moment. Whoever holds that paper can do one thing with it, bring those exact
+ * bytes to that exact place. When they come, the signature, the list and the approver's right are checked again.
  *
  * The bytes go to a temporary file while they are counted and hashed, then to the media door, which alone knows the
  * storage. Nothing that differs from what was approved reaches the door.
@@ -16,7 +16,8 @@ import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { MEDIA_TYPES, type EpisodeMediaInput } from "@miadi/inquiry-weave";
+import { MEDIA_TYPES, mediaRefusal, privateMediaPlaces, refusePrivateMedia, type EpisodeMediaInput, type PrivateMediaInput } from "@miadi/inquiry-weave";
+import { deliverySecret, rememberApproval, wasApproved } from "@/lib/media-delivery-approvals";
 
 export interface DeliveryGrant {
   /** The episode's folder, resolved when the person approved. */
@@ -47,17 +48,37 @@ export function maxDeliveryBytes(env: NodeJS.ProcessEnv = process.env): number {
   return Number.isSafeInteger(n) && n > 0 ? n : 100 * 1024 * 1024;
 }
 
+const unkept = (error: unknown) => {
+  console.error("[media-delivery] approvals", error instanceof Error ? error.message : error);
+  return new DeliveryError(503, "delivery_unavailable", "This Miadi cannot keep what was approved, so nothing is delivered now. Tell whoever keeps this Miadi.");
+};
+
 function signature(payload: string, env: NodeJS.ProcessEnv): Buffer {
-  const secret = env.MIADI_API_TOKEN_WRITER?.trim();
-  if (!secret) throw new DeliveryError(503, "delivery_unavailable", "This Miadi has no writer token, so it cannot sign what was approved.");
-  // The purpose is part of the key, so nothing else signed with this secret is ever a delivery.
-  const key = createHmac("sha256", secret).update("miadi/media-delivery/v1").digest();
-  return createHmac("sha256", key).update(payload).digest();
+  let secret: string;
+  try {
+    secret = deliverySecret(env);
+  } catch (error) {
+    throw unkept(error);
+  }
+  // The purpose is part of what is signed, so nothing else signed with this secret is ever a delivery.
+  return createHmac("sha256", secret).update(`miadi/media-delivery/v2\n${payload}`).digest();
 }
 
+/** The signature alone. What a person approved is signed by `approveDelivery`, which also writes it in the list. */
 export function signDelivery(grant: DeliveryGrant, env: NodeJS.ProcessEnv = process.env): string {
   const payload = Buffer.from(JSON.stringify(grant), "utf8").toString("base64url");
   return `${payload}.${signature(payload, env).toString("base64url")}`;
+}
+
+/** What a person approved, signed and written down. Called for a person's own decision and nothing else. */
+export function approveDelivery(grant: DeliveryGrant, env: NodeJS.ProcessEnv = process.env): string {
+  const token = signDelivery(grant, env);
+  try {
+    rememberApproval(token.split(".")[0]!, { approver: grant.approver.id, episode: grant.episode, sha256: grant.media.sha256, exp: grant.exp }, env);
+  } catch (error) {
+    throw unkept(error);
+  }
+  return token;
 }
 
 /** What a signed delivery allows, or the reason it allows nothing. */
@@ -68,9 +89,31 @@ export function readDelivery(token: string | null | undefined, now = Date.now(),
   const expected = signature(payload, env);
   const given = Buffer.from(mac, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw refused();
+  let approved: boolean;
+  try {
+    approved = wasApproved(payload, env);
+  } catch (error) {
+    throw unkept(error);
+  }
+  if (!approved) throw refused();
   const grant = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as DeliveryGrant;
   if (!(grant.exp > now)) throw new DeliveryError(410, "delivery_expired", "The approval waited seven days for its bytes and ended. Ask again.");
   return grant;
+}
+
+/** Throws when a piece is said or named to be a private recording. It reads no file. */
+export function refuseByName(piece: PrivateMediaInput): void {
+  const reason = mediaRefusal(piece);
+  if (reason) throw new DeliveryError(403, "private_media", reason);
+}
+
+/** The same, and by its bytes, or when that could not be told. */
+export async function refusePrivateDelivery(piece: PrivateMediaInput, chronicleRoot: string): Promise<void> {
+  const refused = await refusePrivateMedia(piece, { ...privateMediaPlaces(process.env), chronicleRoot });
+  if (!refused) return;
+  if (refused.code === "private") throw new DeliveryError(403, "private_media", refused.reason);
+  console.error(`[media-delivery] a piece was refused, because ${refused.at} cannot be read.`);
+  throw new DeliveryError(503, "not_compared", refused.reason);
 }
 
 export interface ReceivedFile {
@@ -156,7 +199,9 @@ export async function storeInMediaDoor(file: string, grant: DeliveryGrant, env: 
     console.error("[media-delivery] media door", error instanceof Error ? error.message : error);
     throw unavailable("it did not answer");
   }
-  const said = (await answer.json().catch(() => null)) as { digest?: string; error?: string } | null;
+  const said = (await answer.json().catch(() => null)) as { digest?: string; error?: string; message?: string } | null;
+  // The door compares the bytes with the private recordings too. Its refusal is said as it is: the same file again changes nothing.
+  if ((said?.error === "private_media" || said?.error === "not_compared") && said.message) throw new DeliveryError(answer.status, said.error, said.message);
   if (answer.status !== 201) throw unavailable(`it answered ${answer.status}${said?.error ? ` ${said.error}` : ""}`);
   if (said?.digest !== media.sha256) throw unavailable("it answered another digest");
   return { address: `miadi-media:${media.sha256}` };

@@ -92,11 +92,16 @@ export interface FileFacts {
 
 const sizeWords = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1000 ? `${Math.round(n / 1000)} kB` : `${n} bytes`);
 
-/** The sentence the approver reads: what is stored, where it is written, who opens it. */
+/** Words somebody else chose, inside a sentence of ours: no character that hides, breaks the line or turns it around. */
+const plain = (s: unknown) => String(s ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, " ").trim();
+
+/** The sentence the approver reads: what is stored, from which file, where it is written, who opens it. */
 export function deliveryConsequence(b: Record<string, any>): string {
   const length = typeof b.seconds === "number" ? `, ${Math.floor(b.seconds / 60)}:${String(Math.round(b.seconds % 60)).padStart(2, "0")}` : "";
   const place = b.target?.kind === "film_version" ? `as ${b.target.version} of the film ${b.target.film} in ${b.record}` : `in its ${b.record}`;
-  return `Approving stores "${b.title}" (${sizeWords(Number(b.bytes))}, ${b.mime_type}${length}) for episode ${b.episode}, writes its address ${place} and pushes the commit. Any person signed in to Miadi who has the address can open it.${b.visitors ? " The episode is read without a sign-in, so its page names the piece to visitors; the piece itself still asks for one." : ""}`;
+  // A recording that was cut or converted is known by its name alone, so the person reads it.
+  const file = plain(b.file_name) ? `the file "${plain(b.file_name)}"` : "a file whose name was not given";
+  return `Approving stores "${plain(b.title)}", from ${file} (${sizeWords(Number(b.bytes))}, ${b.mime_type}${length}), for episode ${b.episode}, writes its address ${place} and pushes the commit. Any person signed in to Miadi who has the address can open it.${b.visitors ? " The episode is read without a sign-in, so its page names the piece to visitors; the piece itself still asks for one." : ""}`;
 }
 
 export class Deliveries {
