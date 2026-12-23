@@ -388,6 +388,28 @@ A mint dry run with a review reads it (a bad or missing review refuses), answers
 because nothing is attached, and adds `wouldAttachReview`: the version it would pin, the relation,
 the node and edge ids, and what the live call would report for the ceremony.
 
+## A person, a circle and a screenwalk through MCP
+
+`inquiry-weave-mcp` does three more families of acts on the Miadi app, each
+through one tool:
+
+| tool | reads | changes |
+|---|---|---|
+| `chronicle_person` | who the account's token answers for; a person or an agent by name or id | nothing |
+| `chronicle_circle` | the circles; one with its members and ceremonies; a ceremony with its turns and diary | opens a circle or a ceremony, seats or removes a member, speaks, writes a diary entry, closes |
+| `chronicle_screenwalk` | the registered walks; one with its follow-ups and its review | moves a follow-up, adds one, publishes the review |
+
+They send the account's own token (`MIADI_ACCOUNT_TOKEN`, else
+`MIADI_PERSON_TOKEN`) to `MIADI_INQUIRY_API_BASE`, and never the writer token.
+The app decides what that person may do, and each change answers with their name.
+
+A change of who can read or do something takes two calls. The first writes
+nothing and says what will change, under whose name, with a code. The second
+carries the code in `confirm`. When what was shown changed in between, it is
+shown again. An agent whose token is its own speaks and writes its diary in one
+call. When the token answers for a human, those are shown first too, and an act
+on a screenwalk names the agent in `agent`.
+
 ## A person's address
 
 `miadi-person:<node id>` (`//` accepted) names a person of the factory by the wheel's id,

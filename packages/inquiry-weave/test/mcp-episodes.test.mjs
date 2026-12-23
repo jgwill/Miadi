@@ -88,6 +88,9 @@ test("MCP lists the seven episode tools and mints through the library when the c
     "chronicle_episode_lineage",
     "chronicle_episode_inquiry",
     "chronicle_episode_register",
+    "chronicle_person",
+    "chronicle_circle",
+    "chronicle_screenwalk",
     "chronicle_episode_audience",
   ]) {
     assert.ok(names.includes(expected), expected)
