@@ -18,6 +18,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
 import { identityOf } from "@/lib/identity"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
+import { requestReadsExchange } from "@/lib/private-exchange"
 import { DRAWING_FILE, episodeDiagramsDir, marksFileOf } from "@/app/chronicle/lib/drawings"
 
 /**
@@ -137,7 +138,9 @@ export async function GET(req: NextRequest) {
   if (hidden) return hidden
   const writer = await writes(req)
   const author = (await signedPerson(req)) ?? tailnetPerson(req)
-  return NextResponse.json({ marks: read(t).file.marks, mayWrite: writer, author }, { headers: NO_STORE })
+  // A mark is a person's words and the seat's answers: a visitor reads none (jgwill/Miadi#1367).
+  const marks = (await requestReadsExchange(req)) ? read(t).file.marks : []
+  return NextResponse.json({ marks, mayWrite: writer, author }, { headers: NO_STORE })
 }
 
 export async function POST(req: NextRequest) {

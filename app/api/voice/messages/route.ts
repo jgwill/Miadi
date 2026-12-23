@@ -12,6 +12,7 @@
 import { NextResponse } from "next/server";
 import { requireApiAccess } from "@/lib/api-access";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { readingVoices, requestReadsExchange } from "@/lib/private-exchange";
 import { getLedger } from "@miadi/voice";
 import {
   EPISODE_FOLDER_PATTERN,
@@ -26,8 +27,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   // The whole ledger is the operator's: agents' messages with host paths and
-  // pane names (jgwill/Miadi#712). One episode's projection stays public, as
-  // public as the chronicle room that plays it.
+  // pane names (jgwill/Miadi#712). Of a public episode, a visitor gets the voices
+  // that read one of its texts, and nothing a companion and a person said to
+  // each other (jgwill/Miadi#1367).
   const raw = new URL(req.url).searchParams.get("episode");
   if (raw === null) {
     const denied = await requireApiAccess(req);
@@ -49,7 +51,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "episode not found" }, { status: 404 });
   }
 
-  const bound = filterByEpisode(manifest.messages, episode);
+  const readings = (await requestReadsExchange(req)) ? null : readingVoices(episode);
+  const bound = filterByEpisode(manifest.messages, episode).filter((m) => readings === null || readings.has(m.id));
   const voices: unknown[] = [];
   const unplayable: Array<{ messageId: string; reason: string }> = [];
   for (const m of bound) {

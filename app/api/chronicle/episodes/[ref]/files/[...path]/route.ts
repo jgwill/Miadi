@@ -31,8 +31,10 @@ import { mayWrite } from "@/lib/api-access";
 import { identityOf } from "@/lib/identity";
 import { dumpMediaRecord, prepareEpisodeImage, recordForUpload, storedNameCandidates } from "@/lib/chronicle-images";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { requestReadsExchange } from "@/lib/private-exchange";
 import {
   callerCapabilities,
+  isExchangeFile,
   isOutsideTheRoom,
   noStore,
   resolveEpisodeName,
@@ -106,6 +108,10 @@ export async function GET(request: Request, context: FilesRouteContext) {
     const inside = path.relative(path.join(/*turbopackIgnore: true*/ options.root, episode), resolved.path).split(path.sep).join("/");
     if (isOutsideTheRoom(inside) && !(await mayWrite(request))) {
       return noStore({ error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." }, 404);
+    }
+    // A drawing's marks are what a person and the seat said to each other (jgwill/Miadi#1367).
+    if (isExchangeFile(inside) && !(await requestReadsExchange(request))) {
+      return noStore({ error: "not_in_the_room", message: "A drawing's marks are read by people signed in." }, 404);
     }
     const kind = fileKind(resolved.path);
     const extension = path.extname(resolved.path).toLowerCase();
