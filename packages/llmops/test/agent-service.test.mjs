@@ -98,11 +98,14 @@ test("a scope comes from the identity: a person is <person>/, an agent <person i
 test("names are checked, and only names strictly below the prefix are in scope", () => {
   const scope = iggyScope()
   assert.equal(inScope(scope, "guillaume/iggy/skills/x"), true)
+  assert.equal(inScope(scope, "/u/guillaume/iggy/skills/x"), true)
+  assert.equal(inScope(scope, "/u/guillaume/mia/x"), false)
   assert.equal(inScope(scope, "guillaume/iggy/"), false)
   assert.equal(inScope(scope, "guillaume/mia/x"), false)
   assert.equal(inScope(scope, "guillaume/iggyx/y"), false)
-  for (const bad of ["", "/guillaume/iggy/x", "guillaume/iggy/x/", "guillaume//x", "guillaume/iggy/../mia/x", "guillaume/iggy/a b"]) assert.ok(promptNameProblem(bad), bad)
+  for (const bad of ["", "/guillaume/iggy/x", "guillaume/iggy/x/", "guillaume//x", "guillaume/iggy/../mia/x", "guillaume/iggy/a b", "/u/", "/u//guillaume/iggy/x", "/u/guillaume/iggy/../mia/x", "/u/guillaume/iggy/x/"]) assert.ok(promptNameProblem(bad), bad)
   assert.equal(promptNameProblem("guillaume/iggy/skills/rise-specifications"), null)
+  assert.equal(promptNameProblem("/u/guillaume/iggy/skills/rise-specifications"), null)
 })
 
 test("R1 reads a prompt of the caller's scope: text, resolved version, labels, tags and the sha256 of the text", async () => {
@@ -111,12 +114,14 @@ test("R1 reads a prompt of the caller's scope: text, resolved version, labels, t
   const read = await svc.readPrompt(iggyScope(), "guillaume/iggy/soul")
   assert.equal(read.ok, true)
   assert.deepEqual({ ...read.prompt, readAt: undefined }, {
-    name: "guillaume/iggy/soul", version: 2, labels: ["production"], tags: ["iggy"], type: "text", text: "Iggy's soul, v2",
+    name: "guillaume/iggy/soul", systemPath: "/u/guillaume/iggy/soul", version: 2, labels: ["production"], tags: ["iggy"], type: "text", text: "Iggy's soul, v2",
     digest: { algorithm: "sha256", value: sha("Iggy's soul, v2") }, domain: "ceremony", readAt: undefined, stale: false,
   })
   const pinned = await svc.readPrompt(iggyScope(), "guillaume/iggy/soul", { version: 1 })
   assert.equal(pinned.prompt.version, 1)
   assert.equal(pinned.prompt.digest.value, promptDigest("Iggy's soul, v1"))
+  const alias = await svc.readPrompt(iggyScope(), "/u/guillaume/iggy/soul", { version: 1 })
+  assert.deepEqual({ ...alias.prompt, readAt: undefined }, { ...pinned.prompt, readAt: undefined })
   assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul", { label: "nope" })).status, 404)
   assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul", { label: "x", version: 1 })).status, 400)
 })
@@ -143,7 +148,7 @@ test("R1 on a provider failure serves the last verified copy marked stale, or no
   // The same service, its provider now failing.
   Object.assign(healthy.deps.writer, { promptText: down.deps.writer.promptText })
   Object.assign(healthy.deps.counter, { countPromptsUnder: down.deps.counter.countPromptsUnder })
-  const stale = await svc.readPrompt(iggyScope(), "guillaume/iggy/soul")
+  const stale = await svc.readPrompt(iggyScope(), "/u/guillaume/iggy/soul")
   assert.equal(stale.ok, true)
   assert.equal(stale.prompt.stale, true)
   assert.match(stale.prompt.staleReason, /could not be read|failed/)
@@ -193,13 +198,18 @@ test("R2 writes a version under the caller's own prefix and reads it back; R2 mo
   const svc = createAgentService(deps)
   const made = await svc.writePrompt(iggyScope(), "guillaume/iggy/skills/new-skill", { text: "a new skill", labels: ["draft"], tags: ["skill"], commitMessage: "first" }, "Iggy")
   assert.equal(made.ok, true)
-  assert.deepEqual(made.prompt, { name: "guillaume/iggy/skills/new-skill", version: 1, labels: ["draft"], digest: { algorithm: "sha256", value: sha("a new skill") }, domain: "ceremony" })
+  assert.deepEqual(made.prompt, { name: "guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 1, labels: ["draft"], digest: { algorithm: "sha256", value: sha("a new skill") }, domain: "ceremony" })
   assert.equal(calls.writes[0].commitMessage, "first (Iggy, on Miadi)")
-  const second = await svc.writePrompt(iggyScope(), "guillaume/iggy/skills/new-skill", { text: "a new skill, v2" }, "Iggy")
+  const second = await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/skills/new-skill", { text: "a new skill, v2" }, "Iggy")
   assert.equal(second.prompt.version, 2)
-  const moved = await svc.labelPrompt(iggyScope(), "guillaume/iggy/skills/new-skill", { version: 2, labels: ["production"] })
-  assert.deepEqual(moved, { ok: true, prompt: { name: "guillaume/iggy/skills/new-skill", version: 2, labels: ["production"], domain: "ceremony" } })
+  assert.equal(second.prompt.name, made.prompt.name)
+  const moved = await svc.labelPrompt(iggyScope(), "/u/guillaume/iggy/skills/new-skill", { version: 2, labels: ["production"] })
+  assert.deepEqual(moved, { ok: true, prompt: { name: "guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 2, labels: ["production"], domain: "ceremony" } })
+  assert.equal(calls.writes[1].name, made.prompt.name)
+  assert.equal(calls.labels[0].name, made.prompt.name)
   assert.deepEqual(store.ceremony["guillaume/iggy/skills/new-skill"][0].labels, ["draft"])
+  assert.equal((await svc.labelPrompt(iggyScope(), made.prompt.name, { version: 2, labels: ["draft"] })).ok, true)
+  assert.deepEqual(store.ceremony["guillaume/iggy/skills/new-skill"][0].labels, [])
   assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/skills/new-skill")).prompt.version, 2)
 })
 
@@ -238,7 +248,7 @@ test("R3 writes the caller's trace: mission in, outcome out, every observation w
   const svc = createAgentService(deps)
   const written = await svc.writeTrace(iggyScope(), IGGY, trace())
   assert.equal(written.ok, true, written.reason)
-  assert.deepEqual(written.trace.links, [{ name: "guillaume/iggy/skills/rise-specifications", version: 1, observation: "read the skill" }])
+  assert.deepEqual(written.trace.links, [{ name: "guillaume/iggy/skills/rise-specifications", systemPath: "/u/guillaume/iggy/skills/rise-specifications", version: 1, observation: "read the skill" }])
   assert.equal(written.trace.domain, "ceremony")
   assert.equal(written.trace.rewritten, false)
   const { d, record } = calls.traces[0]
@@ -256,6 +266,28 @@ test("R3 writes the caller's trace: mission in, outcome out, every observation w
     assert.ok(o.input && o.output)
     assert.equal(o.metadata.miadi_caller, IGGY.id)
   }
+  const aliased = trace()
+  aliased.observations[0].prompt.name = "/u/guillaume/iggy/skills/rise-specifications"
+  const linked = await svc.writeTrace(iggyScope(), IGGY, aliased)
+  assert.deepEqual(linked.trace.links, written.trace.links)
+  assert.deepEqual(calls.traces[1].record.observations[0].prompt, record.observations[0].prompt)
+})
+
+test("system paths enforce the same own-scope boundary at all doors", async () => {
+  const { deps, calls } = fakeProvider(iggyStore())
+  const svc = createAgentService(deps)
+  const scope = iggyScope()
+  const name = "/u/guillaume/scratchpads/261114"
+  assert.equal((await svc.readPrompt(scope, name)).status, 404)
+  assert.equal((await svc.writePrompt(scope, name, { text: "x" }, "Iggy")).status, 404)
+  assert.equal((await svc.labelPrompt(scope, name, { version: 1, labels: ["draft"] })).status, 404)
+  const t = trace()
+  t.observations[0].prompt.name = name
+  assert.equal((await svc.writeTrace(scope, IGGY, t)).status, 403)
+  assert.equal(calls.reads, 0)
+  assert.deepEqual(calls.writes, [])
+  assert.deepEqual(calls.labels, [])
+  assert.deepEqual(calls.traces, [])
 })
 
 test("R3 refuses an empty input or output, a host path, a key, a label as a link, a prompt of another scope or one the project lacks", async () => {
