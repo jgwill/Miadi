@@ -20,7 +20,7 @@ import {
   CircleEllipsis,
   CircleUser,
   ClipboardList,
-  Hourglass,
+  ClockAlert,
   Info,
   TriangleAlert,
 } from "lucide-react"
@@ -98,14 +98,27 @@ function GroupGlyph({ group, empty = false }: { group: string; empty?: boolean }
   return <Ban {...props} color={PALETTE.faint} />
 }
 
-/** Who bore the walk's follow-ups, said once: each actor and day with how many. */
-function bornBy(list: FollowUp[]): string[] {
+/** Who bore the walk's follow-ups, said once: each actor and day with how many, and whether the registration brought them. */
+function bornBy(list: FollowUp[], events: FollowUpEvent[]): string[] {
+  const brought = new Map(events.filter((e) => e.event === "born").map((e) => [e.followup, e.data?.brought_by]))
   const n = new Map<string, number>()
   for (const f of list) {
-    const k = `${f.born.by.name} on ${day(f.born.at)}`
+    const by = brought.get(f.id)
+    const k = `${f.born.by.name} on ${day(f.born.at)}${by === "registration" ? ", with the registration" : by === "amendment" ? ", with an amendment" : ""}`
     n.set(k, (n.get(k) ?? 0) + 1)
   }
   return [...n].map(([k, c]) => `${c} by ${k}`)
+}
+
+/** What a group holds, where one number hides it: the candidates to promote, the open ones, the stale ones. */
+function within(items: (FollowUp & { stale?: boolean })[]): string {
+  const n = (test: (f: FollowUp & { stale?: boolean }) => boolean) => items.filter(test).length
+  const parts = [
+    [n((f) => f.state === "candidate"), "to promote"],
+    [n((f) => f.state === "open" || f.state === "reopened"), "open"],
+    [n((f) => !!f.stale), "stale"],
+  ] as const
+  return parts.filter(([count]) => count > 0).map(([count, word]) => `${count} ${word}`).join(", ")
 }
 
 /** Who promotes from this page, and in what capacity; null when the reader may not act. */
@@ -136,12 +149,12 @@ function FollowUpRow({ f, now, promoter }: { f: FollowUp & { stale?: boolean }; 
           </a>
         )}
       </span>
-      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, paddingLeft: 23 }}>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, marginTop: promoter && f.state === "candidate" ? 8 : 0, minWidth: 0, paddingLeft: 23 }}>
         <p className="miadi-facts" style={{ ...FACTS, flex: "1 1 180px", minWidth: 0 }}>
           <span title={STATE_WORDS[f.state]}>{f.state === "candidate" ? "candidate" : f.state === "contributed" ? "contributed" : STATE_WORDS[f.state]}</span>
           {f.stale && (
             <span title="Open, unclaimed, and nothing recorded on it for longer than the stale interval" style={{ color: PALETTE.text }}>
-              <Hourglass aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, display: "inline", marginRight: 4, verticalAlign: "-2px" }} />
+              <ClockAlert aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, display: "inline", marginRight: 4, verticalAlign: "-2px" }} />
               stale, {quiet} days with no event
             </span>
           )}
@@ -190,9 +203,10 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
         <span>
           {byItself
             ? "Each follow-up and unfinished item of this walk is born here with the registration, as a candidate cited to its segment. A person promotes a candidate, and it is then open for someone to claim."
-            : "Blue’s follow-through step. Each follow-up and unfinished item of this walk becomes a record here, cited to its segment. A stated follow-up is born open. An unfinished item is born a candidate until a person promotes it."}{" "}
+            : "Blue’s follow-through step. Each follow-up and unfinished item of this walk becomes a record here, cited to its segment. A stated follow-up is born open. An unfinished item is born a candidate, and waits for a person to promote it."}{" "}
           Claims, evidence and verification are kept in the walk&apos;s follow-up log.
-          {"days" in stale && stale.days ? ` A follow-up open and unclaimed for ${stale.days} days is flagged stale.` : ` This server flags none as stale: ${FOLLOWUP_STALE.setting} is not set.`}
+          {"days" in stale && stale.days ? ` An open, unclaimed follow-up with no event for more than ${stale.days} days is flagged stale.` : ` The ${FOLLOWUP_STALE.confirmed_days}-day stale flag is not turned on for this server.`}
+          {promoter && list.some((f) => f.state === "candidate") ? ` Promote acts at once and records your name, ${actor}. To take one back, a steward declines it with a reason, by the door below.` : ""}
         </span>
       </p>
       <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 4px" }}>
@@ -210,7 +224,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
       </p>
       {list.length > 0 && (
         <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 10px" }}>
-          {bornBy(list).map((b) => (
+          {bornBy(list, events).map((b) => (
             <span key={b}>born: {b}</span>
           ))}
         </p>
@@ -237,6 +251,7 @@ export function FollowUpsSection({ found, mayAct, actor, capacity, promoteCapaci
             <h3 style={{ alignItems: "center", color: PALETTE.text, display: "flex", fontSize: 14, fontWeight: 650, gap: 6, margin: "14px 0 6px" }}>
               <GroupGlyph group={g.key} />
               {g.label}
+              {g.key === "needs-attention" && <span style={{ color: PALETTE.textDim, fontSize: 13, fontWeight: 400 }}>{within(g.items)}</span>}
             </h3>
             <ul style={LIST}>
               {g.items.map((f) => (
