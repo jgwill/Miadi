@@ -92,6 +92,7 @@ The numbered observations balance: 34 observed, 29 used, 4 parked, 1 dropped ([`
 |---|---|
 | the manifest, the reader's form, the audience answer and the receipt against their schemas | valid |
 | the reader's form made again by a second program | the same content, one source fewer, and its bytes are the canonical ones |
+| the reader's form made again by another session, with a program written from AF1 to AF6 alone | another digest at first: AF2 did not say that a `further` left empty is removed. It says so now, and the digest is the same |
 | the digests the receipt gives for the manifest, the reader's form, the cue file and the audience answer | those of the files |
 | sixteen files broken on purpose | each refused by its schema |
 | nine manifests or answers broken on purpose, for C3, C5, C6, C7, C8, C9, C11 twice, and LN7 | each refused by the check it was made for, and by no other |

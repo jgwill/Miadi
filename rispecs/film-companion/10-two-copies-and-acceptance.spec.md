@@ -24,7 +24,7 @@ Every view a reader sees is computed from the reader's form: the page, the map, 
 | | rule |
 |---|---|
 | **AF1** | A passage's `sources` are those its words and its claim rest on. If the audience may not open one of them, nothing is built: C11 refuses |
-| **AF2** | A passage's `further` lists what a reader could also open, and its words rest on none of it. An entry the audience may not open is left out |
+| **AF2** | A passage's `further` lists what a reader could also open, and its words rest on none of it. An entry the audience may not open is left out. A `further` that becomes empty is removed |
 | **AF3** | A source left out disappears whole: its entry, and its id in every `further`. Its title, its address and its `words` appear in no text, or LN7 refuses |
 | **AF4** | `access` keeps the audience and loses `approval` and `consent`. A source loses its `audience`. `cues` loses its path and its format |
 | **AF5** | Everything else is copied as it is. Two makers with the same manifest and the same audience answer obtain the same bytes |
