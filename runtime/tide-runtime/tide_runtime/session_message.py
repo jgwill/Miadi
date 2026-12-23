@@ -1,4 +1,5 @@
-"""A message from one agent's session to another, in any local account of this host (jgwill/Miadi#942).
+"""A message from one agent's session to another, in any local account of this host (jgwill/Miadi#942),
+or in an account of another host this one steers over SSH (jgwill/Miadi#1267).
 
 ``tide message`` saves it as a ``deliver_message`` job in the queue of the account that runs the recipient.
 The recipient's own inbox takes it when its session has one: the hooks of
@@ -16,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -55,16 +57,33 @@ def host() -> str:
 
 
 def address(session: str, user: str | None = None) -> str:
-    return f"miadi-tmux://{user or account()}@{host()}:{session}"
+    """``user`` is an account of this host, or ``account@host`` for one of another host."""
+    who = user or account()
+    return f"miadi-tmux://{who if '@' in who else f'{who}@{host()}'}:{session}"
+
+
+def _named(variable: str) -> set[str]:
+    return set(re.split(r"[\s,]+", os.environ.get(variable, "").strip())) - {""}
+
+
+def steered(remote: str) -> bool:
+    """The rule of ``lib/account-door.ts``: named in MIADI_TIDE_SSH_ACCOUNTS, and never when it is only observed."""
+    return remote in _named("MIADI_TIDE_SSH_ACCOUNTS") and remote not in _named("MIADI_TIDE_SSH_OBSERVE")
 
 
 def parse_address(text: str) -> tuple[str, str]:
-    """(account, tmux session) of ``miadi-tmux://account@host:session`` or a bare session of this account."""
+    """(account, tmux session) of ``miadi-tmux://account@host:session`` or a bare session of this account.
+
+    The account of another host is answered as ``account@host``, when this session's environment steers it."""
     found = _ADDRESS.fullmatch(text.strip())
     if not found:
         raise ValueError(f"Not a session's address: {text}. Write miadi-tmux://<account>@{host()}:<tmux session>")
     if found["host"] and found["host"] != host():
-        raise ValueError(f"{found['host']} is another host. A message goes to a session of {host()}")
+        remote = f"{found['account']}@{found['host']}"
+        if not steered(remote):
+            raise ValueError(f"{found['host']} is another host, and {remote} is not an account this session may write to: "
+                             "MIADI_TIDE_SSH_ACCOUNTS does not name it, or MIADI_TIDE_SSH_OBSERVE says it is only read")
+        return remote, found["session"]
     return found["account"] or account(), found["session"]
 
 
@@ -83,9 +102,20 @@ def sender(seats=recipients) -> dict:
 
 
 def check_sender(data: dict) -> dict:
-    """The sender another account's command names must be the account that crossed over to run it."""
+    """The sender another account's command names must be the account that crossed over to run it.
+
+    A sender of another host names itself ``account@host``, and is taken only from a command that came over SSH.
+    SSH proves the account it opened here. The name of the far account is what the caller says."""
     if data.get("kind") == "tide":
         return {"kind": "tide"}
+    claimed = str(data.get("account") or "")
+    if data.get("kind") == "agent" and "@" in claimed:
+        if not re.fullmatch(r"[a-z_][\w-]*@[\w-]+", claimed) or claimed.endswith(f"@{host()}"):
+            raise ValueError(f"Not an account of another host: {claimed}")
+        if not os.environ.get("SSH_CONNECTION") or os.environ.get("SUDO_USER"):
+            raise ValueError("A session of another host writes here over SSH only")
+        return {"kind": "agent", "account": claimed, "address": address(str(data["session"]), claimed),
+                **{key: str(data[key]) for key in ("session", "pane", "session_id")}}
     caller = os.environ.get("SUDO_USER") or account()
     if data.get("kind") != "agent" or data.get("account") != caller:
         raise ValueError(f"The sender must be a session of {caller}, the account that runs this")
@@ -275,13 +305,18 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
     return "handed", "woken", {"wakes": wakes + 1, "woken": now}
 
 
-# --- crossing to another account of this host -------------------------------------------------------------
+# --- crossing to another account, of this host or of another ----------------------------------------------
 
 def run_in(user: str, args: list[str], text: str = "") -> str:
-    """Run tide in a local account, by the way agents already take: sudo without a password."""
+    """Run tide in an account, by the way agents already take: sudo without a password here, SSH to another host."""
     tide = shutil.which("tide") or "/usr/bin/tide"
-    argv = [tide, *args] if user == account() else ["sudo", "-n", "-u", user, "-H", tide, *args]
+    if "@" in user:
+        argv = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "--", user, shlex.join(["tide", *args])]
+    else:
+        argv = [tide, *args] if user == account() else ["sudo", "-n", "-u", user, "-H", tide, *args]
     done = subprocess.run(argv, input=text, capture_output=True, text=True, timeout=90, cwd="/")
+    if done.returncode == 255 and "@" in user:
+        raise ValueError(f"{user} was not reached over SSH: {done.stderr.strip()[-200:] or 'no answer'}")
     if done.returncode:
         raise ValueError((done.stderr.strip() or f"tide {args[0]} answered {done.returncode}").removeprefix("Error: "))
     return done.stdout
@@ -290,6 +325,9 @@ def run_in(user: str, args: list[str], text: str = "") -> str:
 def saved(target_account: str, session: str, text: str, who: dict, *, pane: str | None = None,
           at: str | None = None, quiet: bool = False) -> str:
     """Save the message in the recipient's account and return its job id."""
+    if "@" in target_account and who.get("kind") == "agent":
+        # An older tide there refuses this account name. It never shows the sender as a session of its own host.
+        who = dict(who, account=f"{who['account']}@{host()}")
     args = ["schedule", "add", "--session", session, "--at", at or datetime.now().astimezone().isoformat(),
             "--file", "-", "--from", json.dumps(who), *(["--pane", pane] if pane else []), *(["--quiet"] if quiet else [])]
     return run_in(target_account, args, text).split()[0]

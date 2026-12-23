@@ -136,12 +136,15 @@ def delete(job):
               help="Seconds to wait for the session to read it, before answering why it still waits.")
 @checked
 def message(to, file, pane, at, wait):
-    """Send a message from this agent's session to another agent's session on this host.
+    """Send a message from this agent's session to another agent's session, on this host or on one it steers.
 
     TO is miadi-tmux://<account>@<host>:<tmux session>, or a tmux session of this account. The other agent
     reads it at its next step, even in the middle of a turn, as a message from this session and not from a
     person. When it still waits after three minutes, this session is told why, and told again once it is read.
-    Follow it with `tide schedule show <job>` in the account that runs TO."""
+    Follow it with `tide schedule show <job>` in the account that runs TO.
+
+    An account of another host is reached over SSH when MIADI_TIDE_SSH_ACCOUNTS names it (account@host) and
+    MIADI_TIDE_SSH_OBSERVE does not. Its tide must be 0.9.141 or later."""
     who = session_message.sender()
     user, session = session_message.parse_address(to)
     text = prompt_text(file.read())
