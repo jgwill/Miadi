@@ -265,6 +265,7 @@ test("a short address names the piece its episode shows", async (t) => {
   const { createHash } = await import("node:crypto")
   assert.ok(csp.includes(`script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`), "the script's hash is in the policy")
   assert.match(script, /addEventListener\("error"/)
+  assert.match(await (await fetch(`${s.base}/583/une-session-prend-sa-place`, { headers: { accept: "text/html", ...reader } })).text(), /<video src="[^"]+" data-fresh="\d+"/, "the player knows how long its read URL lives")
   const toV3 = await fetch(`${s.base}/583/une-session-prend-sa-place/v3`, { headers: { accept: "text/html" }, redirect: "manual" })
   assert.equal(new URL(toV3.headers.get("location")).searchParams.get("to"), "/583/une-session-prend-sa-place/v3")
 })

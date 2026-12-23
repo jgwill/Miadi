@@ -94,21 +94,23 @@ function escapeHtml(s: string): string {
 const STYLE = "html,body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:1.15rem;font-weight:600;margin:4px 0 14px}video,img{display:block;width:100%;max-height:80vh;background:#000;border-radius:6px}audio{width:100%}nav{margin-top:12px;font-size:.95rem;display:flex;gap:18px;flex-wrap:wrap}a{color:#9cf}p{line-height:1.5}"
 
 /**
- * A player whose read URL has expired (a film paused longer than MIADI_MEDIA_READ_SECONDS) asks the door again,
- * which gives a fresh one, and goes back to the second it was at.
+ * A player's read URL lives MIADI_MEDIA_READ_SECONDS (data-fresh). Played or sought after most of that time, the
+ * player asks the door again for a fresh one and goes back to the same second; on an error it does the same.
+ * A browser reports an expired URL only after about 30 s of retries, so the page does not wait for it.
  */
-const RESUME_SCRIPT = 'for(const m of document.querySelectorAll("video,audio")){let t=0,p=false,last=0;m.addEventListener("timeupdate",()=>{t=m.currentTime;p=!m.paused});m.addEventListener("error",()=>{const now=Date.now();if(now-last<10000)return;last=now;const s=m.getAttribute("src").replace(/[?&]r=\\d+/,"");m.addEventListener("loadedmetadata",()=>{m.currentTime=t;if(p)m.play().catch(()=>{})},{once:true});m.src=s+(s.includes("?")?"&":"?")+"r="+now})}'
+const RESUME_SCRIPT = 'for(const m of document.querySelectorAll("video,audio")){const L=(+m.dataset.fresh||300)*1000,fresh=Math.max(L*0.8,L-60000);let loaded=Date.now(),want=false,t=0,last=0;const reload=(at,play)=>{loaded=Date.now();const s=m.getAttribute("src").replace(/[?&]r=\\d+/,"");m.addEventListener("loadedmetadata",()=>{m.currentTime=at;if(play)m.play().catch(()=>{})},{once:true});m.src=s+(s.includes("?")?"&":"?")+"r="+loaded};const stale=()=>Date.now()-loaded>fresh;m.addEventListener("timeupdate",()=>{t=m.currentTime});m.addEventListener("play",()=>{want=true;if(stale())reload(m.currentTime,true)});m.addEventListener("pause",()=>{want=false});m.addEventListener("seeking",()=>{t=m.currentTime;if(stale())reload(t,want)});m.addEventListener("error",()=>{const now=Date.now();if(now-last<10000)return;last=now;reload(t,want)})}'
 
 export const PAGE_CSP = `default-src 'none'; media-src 'self' https:; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'sha256-${createHash("sha256").update(RESUME_SCRIPT).digest("base64")}'; frame-ancestors 'self'`
 
 /** The page of one piece: its title, a player whose source is the door, and the links it has. */
-export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string }): string {
+export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string; freshSeconds?: number }): string {
   const title = escapeHtml(o.title)
   const src = escapeHtml(o.src)
   const kind = o.mime.split("/")[0]
+  const fresh = o.freshSeconds && o.freshSeconds > 0 ? ` data-fresh="${Math.floor(o.freshSeconds)}"` : ""
   const player =
-    kind === "video" ? `<video src="${src}" controls playsinline preload="metadata"></video>`
-    : kind === "audio" ? `<audio src="${src}" controls preload="metadata"></audio>`
+    kind === "video" ? `<video src="${src}"${fresh} controls playsinline preload="metadata"></video>`
+    : kind === "audio" ? `<audio src="${src}"${fresh} controls preload="metadata"></audio>`
     : kind === "image" ? `<img src="${src}" alt="${title}">`
     : `<p><a href="${src}">${title}</a></p>`
   const links = [
