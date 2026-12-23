@@ -1,4 +1,5 @@
 import { resolveEnv } from "@miadi/inquiry-weave";
+import { DEFAULT_MEDIA_DOOR } from "./media.js";
 import { reviewToken } from "./reviews.js";
 
 export interface ConnectorConfig {
@@ -11,6 +12,8 @@ export interface ConnectorConfig {
   /** The address of Miadi that people open in a browser (links in answers): MIADI_PUBLIC_URL, else MIADI_URL_BASE, else miadiUrl. */
   miadiPublicUrl: string;
   reviewUrl: string;
+  /** The media door's public base, for the addresses a person opens (MIADI_MEDIA_DOOR_URL, jgwill/Miadi#1218). */
+  mediaDoorUrl?: string;
   reviewToken?: string;
   stateDir: string;
   /** The inquiry shelf research reports are saved on (MIADI_INQUIRY_DIR). */
@@ -51,6 +54,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorCo
     // A host's own front, from /etc/miadi/miadi.env (miadi-config); never another host's address.
     miadiPublicUrl: (env.MIADI_PUBLIC_URL || env.MIADI_URL_BASE || miadiUrl).replace(/\/$/, ""),
     reviewUrl: (env.MIADI_REVIEW_BASE_URL || "https://miadi-review-service.vercel.app").replace(/\/$/, ""),
+    mediaDoorUrl: (env.MIADI_MEDIA_DOOR_URL || DEFAULT_MEDIA_DOOR).replace(/\/+$/, ""),
     reviewToken: reviewToken(env),
     stateDir: env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector",
     inquiryRoot: shelf.inquiryRoot,

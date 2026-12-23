@@ -175,6 +175,13 @@ export const TOOL_ADDED: Record<string, { since: string; meanwhile?: { tool: str
   },
   read_ceremony: { since: "0.1.47" },
   contribute_to_ceremony: { since: "0.1.47" },
+  list_episode_media: {
+    since: "0.1.69",
+    meanwhile: {
+      tool: "get_evidence",
+      how: "get_evidence lists the episode's files. A film's record is film/<folder>/film.json: read it with read_episode_file. in_force.version names the version in force, and versions[].media says which are stored. A stored version opens at https://media.sanctuaireagentique.com/<episode number>/<film name>/<version>, for a person signed in to Miadi.",
+    },
+  },
   request_episode_mint: {
     since: "0.1.66",
     meanwhile: { tool: "propose_work", how: "propose_work asks a session to start the episode. Say its title, its goal and what it starts from. It starts a session, where request_episode_mint calls Miadi's door once." },
