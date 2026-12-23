@@ -1,0 +1,7 @@
+[Unit]
+Description=Miadi Health Watchdog
+After=miadi-server.service
+
+[Service]
+Type=oneshot
+ExecStart=/etc/jgwill/miadi-watchdog.sh

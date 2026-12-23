@@ -12,6 +12,8 @@ re-taken whenever the original moves.
 |---|---|---|
 | `miadi-server.legacy-jgwill-260611.sh` | `/etc/jgwill/miadi-server.sh` | What `miadi-server.service` actually execs. `scripts/ops/miadi-autostart.sh` generates a launcher at `/etc/miadi`, and this host has never had that cutover — so the live launcher predates its own generator and is not byte-identical to it. |
 | `tailscale-vip-ensure.legacy-jgwill-260614.sh` | `/etc/jgwill/tailscale-vip-ensure.sh` | **The only thing keeping the Tailscale Services up.** Re-applies `svc:miadi → 127.0.0.1:3335` and `svc:trading → 127.0.0.1:8888` every 120 s via `tailscale-vip-ensure.timer`. |
+| `miadi-watchdog.legacy-jgwill-260601.sh` | `/etc/jgwill/miadi-watchdog.sh`, until `../miadi-watchdog-install.sh install` is run | The first watchdog, which restarted :3335 on one answer slower than 8 s (jgwill/Miadi#1021). Its replacement is `../miadi-watchdog.sh`. |
+| `miadi-watchdog.user.service`, `miadi-watchdog.user.timer` | `~/.config/systemd/user/miadi-watchdog.{service,timer}` of the service owner | The units that run it every two minutes. Both versions of the script run under them unchanged. |
 
 ## Two things this directory exists to stop
 
@@ -43,7 +45,8 @@ Both must be silent. If either differs, the original moved — re-freeze and say
 the commit what changed and why, because that difference is a change to the live
 system that no review saw.
 
-Neither original needs root: both are `mia`-owned. The port and hostname are still
+Neither of these two originals needs root: both are `mia`-owned. The watchdog's
+script and units are root's. The port and hostname are still
 declared twice — once here, once in the systemd unit — which is what
 `chart_1785429174820` (due 2026-08-21) exists to resolve; the migration proposal is
 drafted at `miadisabelle/workspace:.mino/drafts/260730-service-ops-migration/`.
