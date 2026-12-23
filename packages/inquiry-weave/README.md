@@ -301,6 +301,11 @@ inquiry-weave resolve  <miadi-chronicle:...> [--verify] [--json]
 Exit codes are `0` success, `1` operational failure, and `2` usage or identity
 resolution failure.
 
+`resolve` takes a chapter by its number, `miadi-chronicle://598/2`, by its name,
+`598/chapter-02`, and with a heading after it, `598/chapter-02#<heading>`. Its `path`
+is then the chapter's own text. A last number of three digits is an episode reached
+through another, `092/126` (DSL SPEC §15).
+
 ## Relation records
 
 The artefact owns `.weave.yaml`; the episode owns `inquiry/weave.yaml`, which

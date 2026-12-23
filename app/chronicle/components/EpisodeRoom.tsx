@@ -209,6 +209,11 @@ export function EpisodeRoomView({
     holding.current?.()
     const target = found ?? readingColumn.current
     holding.current = target ? holdInView(target) : null
+    // The next Tab starts from the passage, as it does after a chapter is chosen.
+    if (found && heading) {
+      found.tabIndex = -1
+      found.focus({ preventScroll: true })
+    }
     // Only an arrival moves the page: `tab` is read as it stands when one happens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrival])
@@ -250,16 +255,23 @@ export function EpisodeRoomView({
     setInquiry(null)
     setTab(panels[0]?.id ?? "")
   }
-  // The chapter being read, or the passage chosen in it, as its two addresses.
+  // The chapter being read and the passage chosen in it, each as its two addresses.
   const episodeName = episodeInAddress(room, catalog)
   const stem = active?.segment ? segmentStem(active.segment, room.segments) : null
-  const place = stem
-    ? { web: () => segmentWebAddress(window.location.href, episodeName, stem, passage), address: segmentAddress(episodeName, stem, passage), passage: passage !== null }
+  const places = stem
+    ? { web: (heading?: string) => segmentWebAddress(window.location.href, episodeName, stem, heading), miadi: (heading?: string) => segmentAddress(episodeName, stem, heading), passage }
     : null
   const [said, setSaid] = useState("")
-  // The `#` beside a heading of a chapter puts the passage's address in the bar and on the clipboard.
+  // The heading of that passage is marked in the text.
+  useEffect(() => {
+    if (!passage) return
+    const heading = headingIds(tab, passage).map((id) => document.getElementById(id)).find((element) => element !== null)
+    heading?.setAttribute("data-passage", "")
+    return () => heading?.removeAttribute("data-passage")
+  }, [passage, tab])
+  // The mark beside a heading of a chapter puts the passage's address in the bar and on the clipboard.
   const choosePassage = (event: MouseEvent<HTMLDivElement>) => {
-    const mark = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a.md-anchor") : null
+    const mark = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a.md-passage") : null
     const heading = mark && active?.segment && stem ? headingInAddress(active.id, fragmentOf(mark.hash)) : null
     if (!mark || !heading || !stem || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -444,17 +456,17 @@ export function EpisodeRoomView({
                 <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>This {active.segment.kind} has no heading “{unknownPassage}”. It opens at its start.</span>
               </div>
             )}
-            {active?.segment && <SegmentFacts key={active.id} segment={active.segment} place={place} />}
+            {active?.segment && <SegmentFacts key={active.id} segment={active.segment} places={places} />}
             {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label={!active.segment ? "Episode script" : active.narrationText || active.revisionMd ? "Script" : undefined}>
-                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={active.segment?.title ?? entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
+                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={active.segment?.title ?? entry.title} idPrefix={`${active.id}-script-`} copiesPassages={stem !== null}>{active.scriptMd}</Markdown>}
               </Section>
             )}
             {active?.narrationText && (
               <Section label="Narration · spoken transcript">
                 {active.narrationIsMarkdown ? (
-                  (documents[`${active.id}:narration`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>)
+                  (documents[`${active.id}:narration`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-narration-`} copiesPassages={stem !== null}>{active.narrationText}</Markdown>)
                 ) : (
                   <PlainText>{active.narrationText}</PlainText>
                 )}
@@ -462,7 +474,7 @@ export function EpisodeRoomView({
             )}
             {active?.revisionMd && (
               <Section label="Revision notes">
-                {documents[`${active.id}:revision`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
+                {documents[`${active.id}:revision`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-revision-`} copiesPassages={stem !== null}>{active.revisionMd}</Markdown>}
               </Section>
             )}
             {active?.segment && <SegmentKept episode={room.name} segment={active.segment} />}
@@ -851,10 +863,10 @@ function PlainText({ children }: { children: string }) {
 
 /** Scripts, chapters and notes read through the shared document reader, in
  *  this surface's palette; the room header already carries the episode title. */
-function Markdown({ children, title, idPrefix, episode }: { children: string; title: string; idPrefix: string; episode: string }) {
+function Markdown({ children, title, idPrefix, episode, copiesPassages }: { children: string; title: string; idPrefix: string; episode: string; copiesPassages?: boolean }) {
   const components = useMemo(() => ({ img: episodeImageComponent(episode) }), [episode])
   return (
-    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS} components={components}>
+    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS} components={components} copiesPassages={copiesPassages}>
       {children}
     </MarkdownDocument>
   )

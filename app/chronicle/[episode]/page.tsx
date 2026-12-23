@@ -15,7 +15,7 @@ import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { episodeNumberRoute } from "../lib/resolveRef"
 import { reviewToLink } from "../lib/linkReview"
-import { segmentForVisitor } from "../lib/segments"
+import { segmentForVisitor, segmentStem } from "../lib/segments"
 import { segmentFocus } from "../lib/segmentFocus"
 import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri } from "../lib/dsl"
 import { toLineageWeb } from "../lib/lineageWeb"
@@ -66,6 +66,8 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
   }
   add("revision", "revision", room.revisionMd)
   if (texts.length === 0) return {}
+  // A chapter that an address can name hands over the address of each of its headings (jgwill/Miadi#1347).
+  const addressed = room.segments.filter((s) => segmentStem(s, room.segments) !== null).map((s) => `${s.id}-`)
 
   const references = await prepareReferences(texts.map((t) => t.md), { episodePath: room.name, externalLinksInNewTab: true })
   const img = episodeImageComponent(room.name)
@@ -79,6 +81,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
         style={PROSE_VARS}
         urlTransform={references.urlTransform}
         components={{ a: references.a, img }}
+        copiesPassages={addressed.some((prefix) => t.idPrefix.startsWith(prefix))}
       >
         {references.transform(t.md)}
       </MarkdownDocument>,

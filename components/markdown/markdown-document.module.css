@@ -61,33 +61,45 @@
 .doc :global(.md-anchor):focus-visible {
   opacity: 1;
 }
-/* The Chronicle's room copies the passage's address when it is pressed, and says so beside the mark (jgwill/Miadi#1347). */
-.doc :global(.md-anchor[data-copied]) {
+/* A chapter's headings in the Chronicle's room: the mark copies the passage's address (jgwill/Miadi#1347). */
+.doc :global(.md-passage) {
   position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  padding: 9px;
+  margin: -9px -9px -9px 0;
+  border-radius: 9px;
+}
+/* The passage an address opened, or the one just copied. */
+.doc :is(h2, h3, h4):global([data-passage]) {
+  margin-inline-start: -15px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--tw-prose-links);
+  outline: none;
+}
+.doc :global([data-passage] > .md-passage) {
   opacity: 1;
   color: var(--tw-prose-links);
 }
 /* Under the mark and out of the flow, so no line of the text moves. */
-.doc :global(.md-anchor[data-copied])::after {
-  content: "in the address bar";
+.doc :global(.md-passage[data-copied])::after {
+  content: "address in the bar";
   position: absolute;
   top: 100%;
-  right: 0;
-  margin-top: -6px;
+  right: 9px;
+  margin-top: -5px;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
-.doc :global(.md-anchor[data-copied="yes"])::after {
+.doc :global(.md-passage[data-copied="yes"])::after {
   content: "copied";
 }
-/* A phone has no hover, so there the mark is always shown, wide enough for a thumb. */
+/* A phone has no hover, so there the mark is always shown. */
 @media (hover: none) {
-  :global(#room-reading) .doc :global(.md-anchor) {
+  .doc :global(.md-passage) {
     opacity: 1;
-    margin-inline-start: 0;
-    padding: 8px 12px;
   }
 }
 
