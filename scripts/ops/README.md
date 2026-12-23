@@ -195,12 +195,13 @@ On 2026-12-02 the same commit compiled in 66 min in the shared checkout and in
 3 min in a clean worktree (jgwill/Miadi#1178). So a refresh that builds now
 builds a clean checkout of the project dir's HEAD, `$MIADI_REFRESH_BUILD_DIR`
 (default `/a/ws/jgwill/Miadi/3335-build`). The refresh creates it, moves it to
-HEAD and discards what the previous refresh changed there, links `.env` and
-`.env.local`, and copies each package's `dist` from the project dir. Then it:
+HEAD and discards what the previous refresh changed there, and links `.env` and
+`.env.local`. Each package's `dist` there is the one a refresh built there. Then it:
 
 1. runs the dependency update and install in both trees, because the server runs
    on the project dir's `node_modules` and the build reads the build dir's;
-2. builds in the build dir, under the lock;
+2. builds in the build dir, under the lock: the packages that changed (next
+   section), then the site;
 3. refuses to go on when the two trees hold different Next versions, or when an
    external package the artifact links to is missing from the project dir;
 4. rewrites the build dir's path to the project dir's (Next writes it into
@@ -208,7 +209,10 @@ HEAD and discards what the previous refresh changed there, links `.env` and
 5. moves the artifact, without its cache, into the project dir as
    `.next-incoming`;
 6. stops the server, swaps `.next-incoming` in as `.next` and starts it, as it
-   does for a build made in place.
+   does for a build made in place;
+7. delivers the packages' newer `dist` to the project dir, where
+   `miadi-connector`, `miadi-receptions` and the site's own `mct` run from it. A
+   service that already runs keeps what it loaded until it is restarted.
 
 Every refusal comes before the stop, so it costs no downtime. The cache stays in
 the build dir, where the next build finds it.
@@ -220,6 +224,35 @@ leaves out. `--in-place` ships them, as every build did before 2026-12-02.
 Checked 2026-12-02: an artifact built in one worktree and moved into another by
 this option was served by `next start` from the second (`/api/health` 200, five
 pages 200, a static chunk 200).
+
+## The packages are built first
+
+The site reads its workspace packages from `packages/*/dist`, which git ignores.
+Before `next build`, the refresh runs `miadi-package-builds.mjs` in the checkout
+it builds in (jgwill/Miadi#1363). It builds each stale package, after the ones it
+depends on, and says why:
+
+```
+→ Building 8 of 69 packages before the site:
+  @miadi/inquiry-weave: src/index.ts is newer than its dist
+  @miadi/connector: built from @miadi/inquiry-weave
+  …
+```
+
+- **Stale** means a file under `src/` or `scripts/`, or a `tsconfig*.json`, is
+  newer than everything in `dist/`, or there is no `dist/`, or a workspace package
+  it depends on is rebuilt. The last one matters to the site: `@miadi/annotate-ui`
+  and `@miadi/attention-ui` ship a stylesheet they copy from another package.
+- **A package that does not build** stops the refresh before the site's build. The
+  mode flag and the server are untouched, the package keeps its earlier `dist`, and
+  the next refresh builds it again.
+- **Nothing changed**: the check takes under a second. A change in
+  `@miadi/inquiry-weave` rebuilds 8 packages, in `@miadi/episodic-memory-schema`
+  24, four at a time.
+
+After a merge, no `dist` has to be built by hand before a refresh.
+`node scripts/ops/miadi-package-builds.mjs --project <checkout>` does the same in
+any checkout. Test: `node --test scripts/ops/miadi-package-builds.test.mjs`.
 
 ## The build cache
 
@@ -394,17 +427,15 @@ The unit is `disabled` on eury, so `systemctl` does not start it at boot.
 
 ### Rebuilding on such a host
 
-`miadi-refresh.sh` does not rebuild workspace packages. After a merge, a stale
-`packages/*/dist` makes `next build` fail, so rebuild those first.
+A refresh that builds the site builds the packages that changed first ("The
+packages are built first", above), so nothing has to be rebuilt by hand.
 
 ```bash
 git status --short                # name what will ship
 pnpm install
-pnpm --filter "@miadi/<pkg>..." run build   # each stale package the app imports
 scripts/ops/miadi-refresh.sh --no-update
 scripts/verify-api-gate.sh        # FAIL=0
 ```
 
-A package is stale when a file under its `src/` is newer than everything in its
-`dist/`. `--no-update` ships what the checkout holds. Omit it to also take the
+`--no-update` ships what the checkout holds. Omit it to also take the
 newest first-party releases.

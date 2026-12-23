@@ -107,7 +107,10 @@ async function build(pkg) {
   const said = [];
   const started = Date.now();
   const code = await new Promise((done) => {
-    const child = spawn("pnpm", ["run", "build"], { cwd: pkg.dir, stdio: ["ignore", "pipe", "pipe"] });
+    // pnpm 11 and later install before a `run` when they judge node_modules out of date. The refresh has
+    // just installed, and four builds at once must not each start an install of the same folder.
+    const env = { ...process.env, pnpm_config_verify_deps_before_run: "false" };
+    const child = spawn("pnpm", ["run", "build"], { cwd: pkg.dir, env, stdio: ["ignore", "pipe", "pipe"] });
     child.stdout.on("data", (chunk) => said.push(chunk));
     child.stderr.on("data", (chunk) => said.push(chunk));
     child.on("error", (error) => { said.push(Buffer.from(error.message)); done(1); });
