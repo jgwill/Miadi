@@ -253,6 +253,13 @@ test("a bare number opens its episode's room", () => {
   assert.equal(episodeNumberRoute("011", ENTRIES), "/chronicle/2026-05-11-episode-011-tushell-portal")
 })
 
+test("a bare number opens a page of its episode", () => {
+  const room = "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering"
+  assert.equal(episodeNumberRoute("126", ENTRIES, ["threads"]), `${room}/threads`)
+  assert.equal(episodeNumberRoute("126", ENTRIES, ["threads", "P 2/b"]), `${room}/threads/P%202%2Fb`)
+  assert.equal(episodeNumberRoute("9999", ENTRIES, ["threads"]), null)
+})
+
 test("a number no episode holds opens nothing", () => {
   assert.equal(episodeNumberRoute("9999", ENTRIES), null)
   assert.equal(episodeNumberRoute("126", []), null)

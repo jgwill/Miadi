@@ -11,12 +11,13 @@ import { episodeHiddenFromReader, readerIsSignedIn } from "@/lib/chronicle-audie
 import { forReader } from "@/lib/host-text"
 import { pageTitle } from "@/lib/page-title"
 import { EpisodeBelts } from "../../../components/EpisodeBelts"
+import { openPageOfNumber } from "../../../lib/numberDoor"
 import { groupingsOf, readThreads, threadBelts } from "../../../lib/threads"
 import { FONT_MONO, FONT_SANS, PALETTE } from "../../../lib/theme"
 
 export const dynamic = "force-dynamic"
 
-type Params = { params: Promise<{ episode: string; code: string }> }
+type Params = { params: Promise<{ episode: string; code: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { episode, code } = await params
@@ -35,10 +36,11 @@ const label: CSSProperties = { fontSize: 11, letterSpacing: "0.12em", textTransf
 const mono: CSSProperties = { fontFamily: FONT_MONO, fontSize: 12 }
 const link: CSSProperties = { color: PALETTE.accent, textDecoration: "none" }
 
-export default async function PlotThreadPage({ params }: Params) {
+export default async function PlotThreadPage({ params, searchParams }: Params) {
   const { episode: rawEpisode, code: rawCode } = await params
   const folder = decodeURIComponent(rawEpisode)
   const code = decodeURIComponent(rawCode)
+  await openPageOfNumber(folder, ["threads", code], searchParams)
   if (await episodeHiddenFromReader(folder)) {
     const gate = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
     if (gate) return gate

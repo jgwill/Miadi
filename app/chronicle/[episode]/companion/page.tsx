@@ -10,6 +10,7 @@ import { readEpisodeDrawings } from "../../lib/drawings"
 import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
 import { companionHandoff } from "../../lib/handoff"
 import { companionStateDir, readCompanionPresence } from "../../lib/companionPresence"
+import { openPageOfNumber } from "../../lib/numberDoor"
 import { EpisodeConversation } from "../../components/EpisodeCompanion"
 import { PALETTE, FONT_SANS } from "../../lib/theme"
 
@@ -30,8 +31,9 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   return { title: pageTitle(room.number !== undefined ? `E${String(room.number).padStart(3, "0")} Talk` : "Conversation") }
 }
 
-export default async function EpisodeConversationPage({ params }: { params: Promise<{ episode: string }> }) {
+export default async function EpisodeConversationPage({ params, searchParams }: { params: Promise<{ episode: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const episode = decodeURIComponent((await params).episode)
+  await openPageOfNumber(episode, ["companion"], searchParams)
 
   // The room's own door: an episode for the community asks a visitor to sign in (jgwill/Miadi#712).
   if (await episodeHiddenFromReader(episode)) {

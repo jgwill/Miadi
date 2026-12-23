@@ -8,6 +8,7 @@ import { episodeHiddenFromReader, readerIsSignedIn } from "@/lib/chronicle-audie
 import { forReader } from "@/lib/host-text"
 import { pageTitle } from "@/lib/page-title"
 import { getEpisodeRoom, resolveWithinRoot } from "../../lib/episodeRoom"
+import { openPageOfNumber } from "../../lib/numberDoor"
 import { EpisodeSquares } from "../../components/EpisodeSquares"
 import { PALETTE, FONT_SANS } from "../../lib/theme"
 
@@ -39,8 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   return { title: pageTitle(room.number !== undefined ? `E${String(room.number).padStart(3, "0")} Squares` : "Squares") }
 }
 
-export default async function EpisodeSquaresPage({ params }: { params: Promise<{ episode: string }> }) {
+export default async function EpisodeSquaresPage({ params, searchParams }: { params: Promise<{ episode: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const episode = decodeURIComponent((await params).episode)
+  await openPageOfNumber(episode, ["squares"], searchParams)
 
   // The room's own door: an episode for the community asks a visitor to sign in (jgwill/Miadi#712).
   if (await episodeHiddenFromReader(episode)) {

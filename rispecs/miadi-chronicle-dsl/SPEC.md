@@ -802,8 +802,9 @@ resolver, the open door, a chip, the terminal. The fragment follows it.
   names none, the room opens and says so.
 - `/chronicle/596/chapter-03` and `/chronicle/596/3` are the same address typed in a
   browser. Each is served by the room (`lib/chapter-address.mjs`). A number goes to
-  the episode's folder, as `/chronicle/596` does, and keeps the chapter. Any other
-  second name there is not a page.
+  the episode's folder, as `/chronicle/596` does, and keeps the chapter. The pages an
+  episode has (`threads`, `threads/<code>`, `squares`, `companion`) follow its number
+  the same way. Any other second name there is not a page.
 - The browser's bar holds the address of the chapter being read. Choosing another one
   changes it, and a refresh stays on it. The control beside the chapter's name hands
   over its web address and its `miadi-chronicle://` one, both with the episode's number.

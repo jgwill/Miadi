@@ -6,19 +6,21 @@ import { accessDoor } from "@/components/community/access-door"
 import { episodeHiddenFromReader, readerIsSignedIn } from "@/lib/chronicle-audience"
 import { forReader } from "@/lib/host-text"
 import { pageTitle } from "@/lib/page-title"
+import { openPageOfNumber } from "../../lib/numberDoor"
 import { readThreads } from "../../lib/threads"
 import { FONT_MONO, FONT_SANS, PALETTE } from "../../lib/theme"
 
 export const dynamic = "force-dynamic"
 
-type Params = { params: Promise<{ episode: string }> }
+type Params = { params: Promise<{ episode: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: pageTitle("Plot threads") }
 }
 
-export default async function PlotThreadsPage({ params }: Params) {
+export default async function PlotThreadsPage({ params, searchParams }: Params) {
   const folder = decodeURIComponent((await params).episode)
+  await openPageOfNumber(folder, ["threads"], searchParams)
   if (await episodeHiddenFromReader(folder)) {
     const gate = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
     if (gate) return gate
