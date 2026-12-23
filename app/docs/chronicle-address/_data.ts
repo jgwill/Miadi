@@ -72,7 +72,13 @@ export const ARTIFACT_SEGMENTS: ArtifactSegment[] = [
     segment: "chapter-03",
     kind: "chapter",
     servedBy: "the vessel",
-    note: "A chapter, an interlude or a part, by its number, or by its whole stem when two carry it. The room opens on it (2026-12-23, SPEC §15).",
+    note: "A chapter, an interlude or a part, by its number, or by its whole stem when two carry it. The room opens on it, and #<heading> opens it on a passage (2026-12-23, SPEC §15).",
+  },
+  {
+    segment: "3",
+    kind: "chapter",
+    servedBy: "the vessel",
+    note: "A chapter by its number alone, one or two digits: 596/3 is 596/chapter-03. Three digits are an episode reached through another, 092/126 (2026-12-23, SPEC §15).",
   },
   {
     segment: "services-inventory",

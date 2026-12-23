@@ -34,7 +34,7 @@ export function kindOf(address: string, command: boolean): string {
 /** Left-to-right mark: keeps an address in order inside the right-to-left box that ellipsises its start. */
 const LRM = String.fromCharCode(0x200e)
 
-const ICON_BUTTON = {
+export const ICON_BUTTON = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto",
   width: 34, height: 34, borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.textDim, textDecoration: "none",
 } as const

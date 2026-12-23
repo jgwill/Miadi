@@ -2,19 +2,20 @@
 
 /**
  * What the room says about a chapter around its text (jgwill/Miadi#1347): above
- * it, its name, whether it is open, since when and by whom, and what it answers in
- * the episode's goal; below it, its address, what it relates to, and the files kept
- * beside it. An interlude or a part has no record, so it shows its name, its address
- * and its files. Reference build: the rows of `Reference.tsx`.
+ * it, its name with the control that hands over its addresses, whether it is open,
+ * since when and by whom, and what it answers in the episode's goal; below it, what
+ * it relates to and the files kept beside it. An interlude or a part has no record,
+ * so it shows its name, its addresses and its files. Reference build: the rows of
+ * `Reference.tsx`.
  */
 
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleDot, FileText, Link2, type LucideIcon } from "lucide-react"
 import type { RoomSegmentView } from "../lib/episodeRoom"
 import { alreadySays, relationHref, segmentName } from "../lib/segments"
 import { PALETTE, FONT_MONO } from "../lib/theme"
-import { addressOf, kindOf, Reference, ROW, ROW_CLASS } from "./Reference"
+import { addressOf, ICON_BUTTON, kindOf, Reference, ROW, ROW_CLASS } from "./Reference"
 
 /** The reader's own day: a chapter opened at 23:41 here is the next day in UTC. */
 function dayOf(iso: string): string {
@@ -41,8 +42,20 @@ function Opener({ who }: { who: string }) {
 /** An open chapter is not a draft: its ring is full. The dashed ring is what nobody recorded. */
 const STATE: Record<"open" | "closed" | "unrecorded", LucideIcon> = { open: CircleDot, closed: CircleCheck, unrecorded: CircleDashed }
 
-export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
+/** Where the chapter, or the passage chosen in it, is found: on the web, and as Miadi writes it. */
+export interface SegmentPlace {
+  /** Asked for when the rows open: the web address starts as the page the reader is on. */
+  web: () => string
+  address: string
+  /** Set when the addresses name a heading of the chapter. */
+  passage: boolean
+}
+
+export function SegmentFacts({ segment, place }: { segment: RoomSegmentView; place: SegmentPlace | null }) {
   const { record } = segment
+  const [placesOpen, setPlacesOpen] = useState(false)
+  const named = place?.passage ? "this passage" : `this ${segment.kind}`
+  const placesLabel = placesOpen ? "Close the addresses" : `Show the addresses of ${named}, to copy`
   const state = record?.state ?? "unrecorded"
   const State = STATE[state]
   const opened = record?.opened_at && (
@@ -51,7 +64,21 @@ export function SegmentFacts({ segment }: { segment: RoomSegmentView }) {
   return (
     <header style={{ marginBottom: 24, display: "grid", gap: 10 }}>
       {/* The document reader leaves a heading out when the page says it, and is told this title. */}
-      <h2 style={{ margin: 0, fontSize: 27, fontWeight: 800, lineHeight: 1.3, letterSpacing: "-0.01em", color: PALETTE.text, overflowWrap: "anywhere" }}>{segmentName(segment)}</h2>
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 27, fontWeight: 800, lineHeight: 1.3, letterSpacing: "-0.01em", color: PALETTE.text, overflowWrap: "anywhere" }}>{segmentName(segment)}</h2>
+        {place && (
+          <button type="button" onClick={() => setPlacesOpen(!placesOpen)} className="miadi-press" aria-expanded={placesOpen} aria-controls="room-places" title={placesLabel} aria-label={placesLabel}
+            style={{ ...ICON_BUTTON, ...(placesOpen ? { borderColor: PALETTE.accent, color: PALETTE.accent } : {}) }}>
+            <Link2 size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          </button>
+        )}
+      </div>
+      {place && (
+        <div id="room-places" hidden={!placesOpen} style={placesOpen ? { display: "grid", gap: 6 } : undefined}>
+          {placesOpen && <Reference address={place.web()} kind="web" copies="address" />}
+          {placesOpen && <Reference address={place.address} kind={place.passage ? "passage" : segment.kind} copies="address" />}
+        </div>
+      )}
       {segment.kind === "chapter" && (
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, color: PALETTE.faint }}>
           <State size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 1.5, color: state === "open" ? PALETTE.textDim : PALETTE.faint }} />
@@ -100,13 +127,12 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function SegmentKept({ episode, segment, address }: { episode: string; segment: RoomSegmentView; address: string | null }) {
+export function SegmentKept({ episode, segment }: { episode: string; segment: RoomSegmentView }) {
   const { record, files } = segment
   const relations = record?.relates_to ?? []
-  if (!address && relations.length === 0 && files.length === 0) return null
+  if (relations.length === 0 && files.length === 0) return null
   return (
     <section aria-label={`Kept with ${segment.label}`} style={{ display: "grid", gap: 20, marginTop: 28, paddingTop: 20, borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
-      {address && <Reference address={address} kind={segment.kind} copies="address" />}
       {relations.length > 0 && (
         <Group label="Relates to">
           {relations.map((relation) => (

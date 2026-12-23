@@ -61,6 +61,27 @@
 .doc :global(.md-anchor):focus-visible {
   opacity: 1;
 }
+/* The Chronicle's room copies the passage's address when it is pressed, and says so beside the mark (jgwill/Miadi#1347). */
+.doc :global(.md-anchor[data-copied]) {
+  opacity: 1;
+  color: var(--tw-prose-links);
+}
+.doc :global(.md-anchor[data-copied])::after {
+  content: " in the address bar";
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.doc :global(.md-anchor[data-copied="yes"])::after {
+  content: " copied";
+}
+/* A phone has no hover, so there the mark is always shown, wide enough for a thumb. */
+@media (hover: none) {
+  :global(#room-reading) .doc :global(.md-anchor) {
+    opacity: 1;
+    margin-inline-start: 0;
+    padding: 8px 12px;
+  }
+}
 
 /* ── the document header (remark-document-header.ts) ─────────────────── */
 

@@ -17,7 +17,7 @@ import { episodeNumberRoute } from "../lib/resolveRef"
 import { reviewToLink } from "../lib/linkReview"
 import { segmentForVisitor } from "../lib/segments"
 import { segmentFocus } from "../lib/segmentFocus"
-import { EPISODE_SEGMENT_PARAM } from "../lib/dsl"
+import { EPISODE_SEGMENT_PARAM, parseMiadiChronicleUri } from "../lib/dsl"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -152,7 +152,11 @@ export default async function EpisodeRoomPage({
       for (const [key, value] of Object.entries((await searchParams) ?? {})) {
         for (const one of [value].flat()) if (one !== undefined) query.append(key, one)
       }
-      redirect(query.size > 0 ? `${route}?${query}` : route)
+      // `/chronicle/598/2` goes to the folder's page on that chapter, which the bar then names.
+      const chapter = parseMiadiChronicleUri(`miadi-chronicle:${episode}/${query.get(EPISODE_SEGMENT_PARAM)}`)?.episodeSegment
+      if (chapter) query.delete(EPISODE_SEGMENT_PARAM)
+      const place = chapter ? `${route}/${chapter}` : route
+      redirect(query.size > 0 ? `${place}?${query}` : place)
     }
   }
   // A chronicle-board link names the question it is about, so the room opens
