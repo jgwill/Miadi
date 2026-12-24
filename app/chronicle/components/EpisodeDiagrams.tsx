@@ -76,7 +76,6 @@ import {
   marksWaitingOn,
   parseFocus,
   sequenceElementBoxes,
-  unionBox,
   worldToScreen,
   type Box,
   type DecisionModelDefinition,
@@ -89,6 +88,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
+import { NARROW_PX, openingView } from "../lib/opening-view"
 import { Armchair, CircleCheck, CircleSlash, MapPin, Maximize2, Minimize2 } from "lucide-react"
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
@@ -295,8 +295,6 @@ const firstWords = (text: string, max = 72) => {
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat
 }
 
-/** Below this board width the cards open as one sheet across the bottom of the board. */
-const NARROW_PX = 600
 /** A notice that an answer arrived stays this long. */
 const NOTICE_MS = 9000
 
@@ -333,19 +331,6 @@ function saveRead(episode: string, state: ReadState): void {
   } catch {
     // Private mode or a full store: the read state holds for this page only.
   }
-}
-
-/**
- * The offset that keeps the interval [lo, hi] (screen pixels at offset 0) inside [pad, size - pad]:
- * moved as little as possible, or its start at the edge when it is longer than the window.
- */
-function shiftInto(offset: number, lo: number, hi: number, size: number, pad: number): number {
-  const a = lo + offset
-  const b = hi + offset
-  if (b - a > size - 2 * pad) return pad - lo
-  if (a < pad) return offset + (pad - a)
-  if (b > size - pad) return offset - (b - (size - pad))
-  return offset
 }
 
 /** The marks on the drawing, as the canvas's list draws them, each saying whether it holds a new answer. */
@@ -683,35 +668,13 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     fittedAt.current = shownAt
     const tops = boxes.filter((b) => !b.focus.startsWith("attribute:") && !b.focus.startsWith("event:")).map((b) => b.box)
     const targets = tops.length ? tops : boxes.map((b) => b.box)
-    const fitted = fitToBoxes(targets, rect.width, rect.height, { padding: 28, maxScale: 1 })
-    // A whole drawing fitted to the board can be too small to read: it opens legible instead,
-    // and the person pans or pinches to the rest. On a phone at its top and centred, on a wide
-    // board at its top-left content. Either way the marks pinned here stay in view.
-    const phone = rect.width < NARROW_PX
-    // A decision model's small print needs more, and it opens clear of the controls above it.
-    const legible = drawing?.kind === "decision" ? 0.7 : phone ? 0.55 : 0.6
-    const clear = drawing?.kind === "decision" ? 64 : 0
-    const all = unionBox(targets)
-    if (fitted.scale >= legible || !all) {
-      setViewport(fitted)
-      return
-    }
-    const s = legible
-    // Full screen, the drawing stands in the middle of the board, not in its corner.
-    let x = phone || full ? rect.width / 2 - (all.x + all.width / 2) * s : 24 - all.x * s
-    let y = (clear ? Math.max(clear, (rect.height - all.height * s) / 2) : phone ? 16 : 24) - all.y * s
     // A pin stands at the top-right corner of what it marks: those corners are kept in view.
     const pins = (marksRef.current[drawing?.file ?? ""] ?? [])
       .filter((m) => m.status !== "resolved")
       .map((m) => markAnchor(m, boxes))
       .filter((b): b is Box => !!b)
       .map((b) => ({ x: b.x + b.width, y: b.y, width: 0, height: 0 }))
-    const around = unionBox(pins)
-    if (around) {
-      x = shiftInto(x, around.x * s, (around.x + around.width) * s, rect.width, 40)
-      y = shiftInto(y, around.y * s, (around.y + around.height) * s, rect.height, Math.max(48, clear))
-    }
-    setViewport({ scale: s, x, y })
+    setViewport(openingView({ targets, board: rect, decision: drawing?.kind === "decision", full, pins }))
   }, [boxes, shownAt, lit, drawing, full])
 
   // ── Who may mark, and as whom ────────────────────────────────────────
@@ -1588,7 +1551,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         )}
 
         {marking && !draft && !notice && (
-          <div style={hint}>Tap an element, or drag around several, to say something about it.</div>
+          <div style={narrow ? hintBelow : hint}>Tap an element, or drag around several, to say something about it.</div>
         )}
 
         {sheetOpen ? (
@@ -1697,6 +1660,9 @@ const hint: CSSProperties = {
   position: "absolute", left: 8, right: 8, top: 58, zIndex: 20, padding: "5px 10px", borderRadius: 999, pointerEvents: "none",
   border: `1px solid ${PALETTE.accent}77`, background: "rgb(21 21 21 / 0.92)", color: PALETTE.accentHover, fontSize: 12, textAlign: "center",
 }
+
+/** On a phone it stands at the foot of the board, over the dock: under the controls it lay on the elements to tap. */
+const hintBelow: CSSProperties = { ...hint, top: "auto", bottom: 68 }
 
 /** A wide board: the open card beside the drawing, under the controls, never past the board's edge. */
 const card: CSSProperties = {
