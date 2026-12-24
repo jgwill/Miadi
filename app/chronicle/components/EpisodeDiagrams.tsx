@@ -204,6 +204,8 @@ const PRESENCE_STATES: readonly CompanionPresence[] = ["listening", "answering",
 const PRESENCE_POLL_MS = 20_000
 /** On a phone the closed button of the companion stands above the canvas's zoom bar, not over its last control. */
 const ZOOM_BAR_PX = 40
+/** The closed dock, "Talk with Mia" (52 px), and the space over it. */
+const DOCK_PX = 60
 const LISTENING_GREEN = "#7fb685"
 /** The canvas's tone for what waits on the person from an agent: an answer not yet opened. */
 const NEW_TONE = "#a78bfa"
@@ -1551,7 +1553,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
         )}
 
         {marking && !draft && !notice && (
-          <div style={narrow ? hintBelow : hint}>Tap an element, or drag around several, to say something about it.</div>
+          <div style={narrow ? { ...hint, top: "auto", bottom: lift + ZOOM_BAR_PX + DOCK_PX } : hint}>Tap an element, or drag around several, to say something about it.</div>
         )}
 
         {sheetOpen ? (
@@ -1656,13 +1658,11 @@ const chrome: CSSProperties = {
   borderRadius: 8, borderWidth: 1, borderStyle: "solid", borderColor: PALETTE.borderMid, background: "rgb(28 28 28 / 0.92)", color: PALETTE.textDim, cursor: "pointer",
 }
 
+/** On a phone it stands at the foot of the board, above "Talk with Mia": under the controls it lay on the elements to tap. */
 const hint: CSSProperties = {
   position: "absolute", left: 8, right: 8, top: 58, zIndex: 20, padding: "5px 10px", borderRadius: 999, pointerEvents: "none",
   border: `1px solid ${PALETTE.accent}77`, background: "rgb(21 21 21 / 0.92)", color: PALETTE.accentHover, fontSize: 12, textAlign: "center",
 }
-
-/** On a phone it stands at the foot of the board, over the dock: under the controls it lay on the elements to tap. */
-const hintBelow: CSSProperties = { ...hint, top: "auto", bottom: 68 }
 
 /** A wide board: the open card beside the drawing, under the controls, never past the board's edge. */
 const card: CSSProperties = {
