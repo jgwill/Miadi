@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { ReturnLink } from "@/components/community/return-link";
-import { api, type Ceremony } from "@/lib/community/client";
+import { api, readAgain, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { TurnText } from "@/components/ceremony/turn-text";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
@@ -72,7 +72,7 @@ export default function CeremonyPage() {
   const [drawings, setDrawings] = useState(false);
 
   const load = useCallback(async () => {
-    const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
+    const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`));
     if (r.status === 401) return setAnonymous(true);
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
@@ -104,7 +104,8 @@ export default function CeremonyPage() {
 
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
-  if (error) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
+  // A read that fails after an act leaves on the page what it already shows (jgwill/Miadi#1197).
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
   if (!view) return <PageShell crumbs={crumbs} title="Ceremony"><Loading lines={5} /></PageShell>;
 
   const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;

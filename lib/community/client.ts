@@ -104,6 +104,21 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   return { ok: res.ok, status: res.status, data: data as T & { error?: string; hint?: string } };
 }
 
+const AGAIN_MS = [1_000, 3_000, 8_000];
+
+/**
+ * A read asked again when nobody answered: the network dropped it, or the wheel, which is on another host, was slow
+ * (a status of 500 or more). A page opened at such a moment stayed on its error, or on "loading", until the person
+ * reloaded it (jgwill/Miadi#1197). Only for a read: an act asked twice could be done twice.
+ */
+export async function readAgain<T>(read: () => Promise<ApiResult<T>>, waits: readonly number[] = AGAIN_MS): Promise<ApiResult<T>> {
+  for (let i = 0; ; i += 1) {
+    const answer = await read().catch(() => ({ ok: false, status: 0, data: { error: "Miadi did not answer. Look at your connection, then open the page again." } as T & { error?: string } }));
+    if (answer.ok || (answer.status > 0 && answer.status < 500) || i >= waits.length) return answer;
+    await new Promise((done) => setTimeout(done, waits[i]));
+  }
+}
+
 /**
  * Who is looking, for a page in the browser. A visitor is answered with a 200, so nothing is logged
  * as a failure on every page, and is returned here as the 401 every caller already reads.
