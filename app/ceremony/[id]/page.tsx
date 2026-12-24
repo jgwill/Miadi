@@ -66,6 +66,8 @@ export default function CeremonyPage() {
   const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // An answer that says no (not a member, no such ceremony) is not a silence: asking again would not change it.
+  const [refused, setRefused] = useState(false);
   // Whether the page says that it is asking: at once after an act or "Ask again", and on opening only when
   // the first read was not answered (jgwill/Miadi#1197).
   const [asking, setAsking] = useState(false);
@@ -86,6 +88,7 @@ export default function CeremonyPage() {
     const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`), undefined, () => setAsking(true));
     setAsking(false);
     if (r.status === 401) return setAnonymous(true);
+    setRefused(r.status >= 400 && r.status < 500);
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
@@ -121,7 +124,7 @@ export default function CeremonyPage() {
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
   // A read that fails after an act leaves on the page what it already shows, under a note that says so.
-  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} onAgain={askAgain} asking={asking} /></PageShell>;
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony">{refused ? <ErrorNote title="This ceremony cannot be shown to you" message={error} /> : <ErrorNote message={error} onAgain={askAgain} asking={asking} />}</PageShell>;
   if (!view) return (
     <PageShell crumbs={crumbs} title="Ceremony">
       {asking && <Asking>The wheel has not answered yet. This page asks it again by itself.</Asking>}
