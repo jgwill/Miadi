@@ -167,7 +167,7 @@ export function RunningCompanionLines({ running, named = false }: { running: Run
           <RunGlyph state={known ? c.state : null} />
           <p className="min-w-0 flex-1 leading-snug">
             <span className="mr-2 font-semibold">{known ? sayRunState(c) : sayLastState(c)}</span>{" "}
-            {named && c.held && <span className="whitespace-nowrap text-muted-foreground">{placeName(c.held)}</span>}
+            {named && c.held && <span className="inline-block text-muted-foreground">{placeName(c.held)}</span>}
           </p>
           {c.targets[0] && (
             <a href={c.targets[0].href} target="_blank" rel="noreferrer" title={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} aria-label={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} className={cn("miadi-press inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 font-semibold", c.state === "away" || !known ? "text-muted-foreground" : GOLD)} style={ICON}>

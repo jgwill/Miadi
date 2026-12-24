@@ -24,8 +24,8 @@ export function CompanionBadge({ session }: { session: string | null }) {
         <span className="dark" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
           <RunGlyph state={known?.state ?? null} size={14} />
           {companion?.name ?? "Companion"}
-          {/* Not on a phone: its one-line bar keeps the room for the session's name. */}
-          {companion && <QrCode aria-hidden size={13} strokeWidth={1.9} className="hidden md:block" style={{ flex: "0 0 auto" }} />}
+          {/* Only on a wide screen: elsewhere the bar keeps the room for the session's name, which must not read as another episode's. */}
+          {companion && <QrCode aria-hidden size={13} strokeWidth={1.9} className="hidden 2xl:block" style={{ flex: "0 0 auto" }} />}
         </span>
       }
       title={says}
