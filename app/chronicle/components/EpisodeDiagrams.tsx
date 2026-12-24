@@ -235,7 +235,7 @@ function seatLine({ companion, closed }: DiagramsHome): string {
     case "answered":
       return `${companion.name} has just answered, and listens again in a moment`
     default:
-      return `${companion.name} is not listening now: a mark waits`
+      return `${companion.name} is not listening now: a mark waits until ${companion.name} is back`
   }
 }
 
