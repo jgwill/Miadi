@@ -32,12 +32,12 @@
     {
       "from": "Miadi",
       "to": "Wheel",
-      "label": "Send the verified space and ceremony reach over the trusted boundary"
+      "label": "Send verified authority, opening place, space selection and allowed ceremony IDs"
     },
     {
       "from": "Wheel",
       "to": "Miadi",
-      "label": "Return confined results or a scope-aware status",
+      "label": "Return scoped results with status and evidence ancestry",
       "reply": true
     },
     {

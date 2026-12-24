@@ -12,6 +12,10 @@ hold, where its code lives today, and every relation it has. Convention for pack
 State on 2026-09-30: no `package.json` here yet, `@miadi/honcho` is not on npm (registry 404).
 The code it will carry is live in the Miadi app (see *Seeds*).
 
+The proposed [circle memory spaces RISE companion](../../rispecs/circle-memory-spaces/)
+defines how personal and episode reach, live caller authority and saved evidence enter the
+Wheel contract. Review is tracked in [Miadi #1401](https://github.com/jgwill/Miadi/issues/1401).
+
 ## What the package will own
 
 1. **Reach to scope.** From an identity, a ceremony and a reach (`ceremony`, `circle`,
