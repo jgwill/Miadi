@@ -268,6 +268,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`a2a/`](./a2a/) | A2A RISE Specifications |
 | [`Ava_Requirements/`](./Ava_Requirements/) | RAG — agentic flywheel integration (legacy Ava requirements) |
 | [`capture/`](./capture/) | Capture vocabulary law and capture service |
+| [`ceremony-drawings/`](./ceremony-drawings/) | The drawings a ceremony holds beside its episode's: brought in with their source, marked and developed with the companion of that ceremony, read by nobody outside it (built except the way back up to the episode, jgwill/Miadi#1197) |
 | [`ceremony/`](./ceremony/) | Ceremony Subsystem |
 | [`coaia-narrative-integration/`](./coaia-narrative-integration/) | coaia-narrative integration (spec + kin) |
 | [`code-mode-tool-use/`](./code-mode-tool-use/) | Code Mode tool use: a script read as one unit with the calls it made, a seat's context made in one script kept beside its mission, scripts that worked kept as recipes in the kit's skills (specified under jgwill/Miadi#1114, 01 implemented under jgwill/Miadi#1113) |

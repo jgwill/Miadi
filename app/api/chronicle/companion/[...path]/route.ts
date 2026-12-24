@@ -4,9 +4,12 @@ import { NextRequest } from "next/server"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
+import { canReadCeremony } from "@/lib/ceremony-access"
+import { exchangeOf } from "@/lib/ceremony-exchange"
 import { identityOf } from "@/lib/identity"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 import { requestReadsExchange } from "@/lib/private-exchange"
+import { wheel } from "@/lib/wheel"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
 /**
@@ -32,6 +35,8 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   named by id must be one the companion keeps for that episode;
  * - `ceremony=<id>` on the thread, a take or its parts names a ceremony of that episode, whose
  *   conversation is read and written instead of the episode's whole one (jgwill/Miadi#1197);
+ * - `ceremony=<id>` on a reply names the ceremony it was said in: a reply of a conversation held there is
+ *   heard by whoever reads that ceremony, and by nobody else (rispecs/ceremony-drawings);
  * - a reply's voice is heard by people signed in, in a public episode too (jgwill/Miadi#1367);
  * - everything else needs a writer, as marks do (`app/api/chronicle/diagrams/marks`): the
  *   writes, and the thread, since it carries the person's takes (lib/episodeCompanion.ts
@@ -119,6 +124,18 @@ async function replyInEpisode(base: string, episode: string, id: string, client:
   }
 }
 
+/** A reply said in a conversation of this ceremony, asked for by someone who reads it: its exchange names it. */
+async function replyInCeremony(req: NextRequest, episode: string, id: string, replyId: string): Promise<boolean> {
+  try {
+    const [identity, ceremony] = await Promise.all([identityOf(req), wheel().ceremonies.get(id)])
+    if (!identity || !ceremony || !(await canReadCeremony(identity, ceremony, { agentView: true }))) return false
+    const held = exchangeOf(ceremony)
+    return held?.episode === episode && held.exchange.replies.some((r) => r.id === replyId)
+  } catch {
+    return false
+  }
+}
+
 async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[] }> }): Promise<Response> {
   const raw = process.env.MIADI_PHONE_CAPTURE_URL?.trim() || DEFAULT_URL
   const base = raw.endsWith("/") ? raw : `${raw}/`
@@ -155,7 +172,9 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
 
   // A reply named by id belongs to the room's episode.
   const replyId = (heard ?? written)?.[1]
-  if (replyId && episode && !(await replyInEpisode(base, episode, replyId, client))) return refuse(404, "no such reply in this episode")
+  if (replyId && episode && !(await replyInEpisode(base, episode, replyId, client)) && !(ceremony && (await replyInCeremony(req, episode, ceremony, replyId)))) {
+    return refuse(404, "no such reply in this episode")
+  }
 
   // A JSON body that names an episode names the room's.
   let body: BodyInit | null | undefined
