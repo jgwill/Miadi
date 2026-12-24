@@ -13,7 +13,7 @@
  * the host passes `dark`, which sets those tokens inside it.
  */
 
-import { useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react"
 import { ArrowUpRight, Check, CircleDashed, CircleDot, Copy, LoaderCircle, Moon, QrCode, Smartphone, SquareTerminal, TriangleAlert, type LucideIcon } from "lucide-react"
 import type { HandoffKey } from "@/app/chronicle/lib/handoff"
 import { WhenLabel } from "@/components/ceremony/ceremony-parts"
@@ -45,9 +45,10 @@ export function useRunningCompanions(scope: RunningScope | null): RunningCompani
   const refresh = useCallback(() => {
     if (!query) return
     fetch(`/api/tide/companion/running?${query}`, { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<RunningCompanionsAnswer>) : null))
+      // A door that fails is a service that does not answer. A refusal says nothing: the reader opens no companion here.
+      .then((r): Promise<RunningCompanionsAnswer> | RunningCompanionsAnswer | null => (r.ok ? r.json() : r.status >= 500 ? { companions: [], answered: false } : null))
       .then((said) => {
-        // A failed read keeps what the page already says.
+        // An answer that does not come keeps what the page already says, and the page says that it is old.
         if (said && Array.isArray(said.companions)) setAnswer((was) => (said.answered || said.companions.length > 0 ? { ...said, read: true } : { companions: was.companions, answered: false, read: true }))
       })
       .catch(() => {})
@@ -89,6 +90,7 @@ export function useRunningCompanions(scope: RunningScope | null): RunningCompani
 
 const ICON = { flex: "0 0 auto" } as const
 const LIVE = "text-emerald-700 dark:text-[#6cc28a]"
+const FAULT = "text-red-700 dark:text-[#ff7b72]"
 const GOLD = "text-amber-700 dark:text-[#d4a843]"
 const STATE: Record<CompanionRunState, { glyph: LucideIcon; tone: string; turns?: boolean }> = {
   starting: { glyph: LoaderCircle, tone: GOLD, turns: true },
@@ -98,6 +100,13 @@ const STATE: Record<CompanionRunState, { glyph: LucideIcon; tone: string; turns?
   answered: { glyph: CircleDot, tone: LIVE },
   away: { glyph: Moon, tone: "text-muted-foreground" },
 }
+
+/** A companion's state as its glyph, the same wherever it is said. Inside `dark` on a surface that is always dark. */
+export function RunGlyph({ state, size = 17, className }: { state: CompanionRunState; size?: number; className?: string }) {
+  const { glyph: Glyph, tone, turns } = STATE[state]
+  return <Glyph aria-hidden size={size} strokeWidth={1.9} className={cn(tone, turns && "animate-spin motion-reduce:animate-none", className)} style={ICON} />
+}
+
 const TARGET: Record<HandoffKey, LucideIcon> = { phone: Smartphone, cockpit: SquareTerminal }
 
 export interface RunningCompanionsProps {
@@ -120,11 +129,57 @@ export function RunningCompanionList({ running, named = false, dark = false, cla
       ))}
       {!answered && (
         <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
-          <TriangleAlert aria-hidden size={16} strokeWidth={1.9} className="mt-0.5 text-amber-700 dark:text-[#d4a843]" style={ICON} />
-          {companions.length > 0 ? "This was true a moment ago. The companion's phone service does not answer now." : "Whether a companion runs here is not known: its phone service does not answer."}
+          <TriangleAlert aria-hidden size={16} strokeWidth={1.9} className={cn("mt-0.5", FAULT)} style={ICON} />
+          {companions.length > 0 ? "This was true a moment ago. The companion's phone service does not answer now, and this page asks it again by itself." : "Whether a companion runs here is not known: its phone service does not answer. This page asks it again by itself."}
         </p>
       )}
     </div>
+  )
+}
+
+/** Facts on one line, or broken between two of them: the dot stays at the end of the line, never at its start. */
+function Facts({ facts }: { facts: readonly ReactNode[] }) {
+  const said = facts.filter(Boolean)
+  return said.map((fact, i) => (
+    <Fragment key={i}>
+      <span className="inline-block max-w-full">
+        {fact}
+        {i < said.length - 1 && <span aria-hidden className="ml-1.5 mr-0.5">·</span>}
+      </span>{" "}
+    </Fragment>
+  ))
+}
+
+/**
+ * The same companions in one line each, for the top of a page whose card is further down: the state, the way
+ * in on this device, and the way to the code. Those that are away wait in the card, unless there is no other.
+ */
+export function RunningCompanionLines({ running, named = false }: { running: RunningCompanionsAnswer | null; named?: boolean }) {
+  if (!running?.answered) return null
+  const awake = running.companions.filter((c) => c.state !== "away")
+  const lines = awake.length > 0 ? awake : running.companions.slice(0, 1)
+  if (lines.length === 0) return null
+  return (
+    <ul className="divide-y rounded-lg border bg-card text-sm text-card-foreground" aria-label="Companions that run here">
+      {lines.map((c) => (
+        <li key={c.place} data-companion-line={c.state} className="flex min-h-12 items-center gap-2.5 py-1 pl-3 pr-1.5">
+          <RunGlyph state={c.state} />
+          <p className="min-w-0 flex-1 leading-snug">
+            <span className="mr-2 font-semibold">{sayRunState(c)}</span>{" "}
+            {named && c.held && <span className="whitespace-nowrap text-muted-foreground">{placeName(c.held)}</span>}
+          </p>
+          {c.targets[0] && (
+            <a href={c.targets[0].href} target="_blank" rel="noreferrer" title={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} aria-label={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} className={cn("miadi-press inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 font-semibold", c.state === "away" ? "text-muted-foreground" : GOLD)} style={ICON}>
+              <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Open
+            </a>
+          )}
+          <a href="#companion" title="Go to its QR code" aria-label={`Go to the QR code of ${c.name}`} className="miadi-press inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground" style={ICON}>
+            <QrCode aria-hidden size={17} strokeWidth={1.9} style={ICON} />
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -134,9 +189,9 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
   // The code of a companion that is away waits behind its button: the others show theirs at once.
   const [shown, setShown] = useState<boolean | null>(null)
   const [copied, setCopied] = useState(false)
+  const [refused, setRefused] = useState(false)
   const target = targets.find((t) => t.key === choice) ?? targets[0]
   const codeShown = shown ?? state !== "away"
-  const { glyph: Glyph, tone, turns } = STATE[state]
   const next = sayWhatNext(companion)
   const where = named ? (held ? placeName(held) : companion.own ? "this episode's own" : null) : null
 
@@ -144,24 +199,23 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
     if (!target) return
     try {
       await navigator.clipboard.writeText(target.href)
+      setRefused(false)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // A refused clipboard: the address stays under the code, to copy by hand.
-      setShown(true)
+      // A refused clipboard: the address is written out whole, to copy by hand.
+      setRefused(true)
     }
   }
 
   return (
     <section aria-label={`${name}, companion${where ? ` in ${where}` : ""}`} data-companion-place={companion.place} data-companion-state={state} className="rounded-lg border bg-card p-3 text-sm text-card-foreground">
       <div className="flex items-start gap-2.5">
-        <Glyph aria-hidden size={17} strokeWidth={1.9} className={cn("mt-0.5", tone, turns && "animate-spin motion-reduce:animate-none")} style={ICON} />
+        <RunGlyph state={state} className="mt-0.5" />
         <div className="min-w-0 flex-1">
           <p role="status" className="font-semibold leading-snug">{sayRunState(companion)}</p>
-          <p className="miadi-facts text-[13px] leading-snug text-muted-foreground">
-            {where && <span className="whitespace-nowrap">{where}</span>}
-            {people.length > 0 && <span>with {people.join(" and ")}</span>}
-            {at && <span className="whitespace-nowrap">since <WhenLabel iso={at} /></span>}
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            <Facts facts={[where, people.length > 0 ? `with ${people.join(" and ")}` : null, at ? <>since <WhenLabel iso={at} /></> : null]} />
           </p>
           {next && <p className="mt-1 leading-snug">{next}</p>}
         </div>
@@ -169,8 +223,22 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
 
       {target && (
         <>
-          <div className="mt-3 flex items-center gap-2">
-            <a href={target.href} target="_blank" rel="noreferrer" className={cn("miadi-press inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border px-2 font-semibold sm:flex-none sm:px-3", state !== "away" && ["border-amber-700 dark:border-[#d4a843]", GOLD])}>
+          {targets.length > 1 && (
+            <div role="group" aria-label="What opens" className="mt-3 inline-flex max-w-full rounded-md border p-0.5">
+              {targets.map((t) => {
+                const Icon = TARGET[t.key]
+                const on = t.key === target.key
+                return (
+                  <button key={t.key} type="button" aria-pressed={on} onClick={() => { setChoice(t.key); setCopied(false); setRefused(false) }} className={cn("miadi-press inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-[13px]", on ? cn("bg-muted font-semibold", GOLD) : "text-muted-foreground")}>
+                    <Icon aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a href={target.href} target="_blank" rel="noreferrer" className={cn("miadi-press inline-flex min-h-10 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[13px] font-semibold sm:flex-none sm:px-3 sm:text-sm", state !== "away" && ["border-amber-700 dark:border-[#d4a843]", GOLD])}>
               <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
               Open on this device
             </a>
@@ -182,25 +250,18 @@ export function RunningCompanionCard({ companion, named }: { companion: RunningC
             </button>
           </div>
 
-          {codeShown && targets.length > 1 && (
-            <div role="group" aria-label="What opens" className="mt-3 inline-flex max-w-full rounded-md border p-0.5">
-              {targets.map((t) => {
-                const Icon = TARGET[t.key]
-                const on = t.key === target.key
-                return (
-                  <button key={t.key} type="button" aria-pressed={on} onClick={() => { setChoice(t.key); setCopied(false) }} className={cn("miadi-press inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-[13px]", on ? cn("bg-muted font-semibold", GOLD) : "text-muted-foreground")}>
-                    <Icon aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-                    {t.label}
-                  </button>
-                )
-              })}
+          <p className="mt-2 leading-snug text-muted-foreground">{target.hint}</p>
+          {refused && (
+            <div role="alert" className="mt-2 flex items-start gap-2 leading-snug">
+              <TriangleAlert aria-hidden size={16} strokeWidth={1.9} className={cn("mt-0.5", FAULT)} style={ICON} />
+              <p className="min-w-0 flex-1">The browser did not copy it. Copy this address by hand:<span className="mt-1 block select-all break-all font-mono text-[11px]">{target.href}</span></p>
             </div>
           )}
           {codeShown && (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <img src={target.qr} alt={`QR code that opens the ${target.label.toLowerCase()} of ${name}`} width={204} height={204} className="rounded-lg border bg-white p-2" style={{ flex: "0 0 auto", width: 204, height: 204, boxSizing: "border-box" }} />
+              <img src={target.qr} alt={`QR code that opens the ${target.label.toLowerCase()} of ${name}`} className="h-auto max-w-full rounded-lg border bg-white p-3" style={{ flex: "0 0 auto", boxSizing: "content-box" }} />
               <div className="min-w-0 flex-1 basis-36 space-y-2">
-                <p className="leading-snug">Scan it to open this on another device. {target.hint}</p>
+                <p className="leading-snug">Scan it to open this on another device.</p>
                 {/* Cut at its start, so the end that names the conversation shows; selected, it copies whole. */}
                 <p dir="rtl" title={target.href} className="truncate text-left font-mono text-[11px] leading-normal text-muted-foreground"><bdi dir="ltr">{target.href}</bdi></p>
               </div>

@@ -31,6 +31,9 @@ export interface HandoffTarget {
 
 const PHONE_CAPTURE_URL = "http://127.0.0.1:8771"
 const PHONE_CAPTURE_TIMEOUT_MS = 1500
+/** The page adds white around the image: with this margin it makes the four modules a scanner needs. */
+const QR_MARGIN = 1
+const QR_MODULE_PX = 4
 
 /** The cockpit as a phone reaches it: the tailnet name when there is one, else the public base. */
 export function cockpitBase(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -99,13 +102,17 @@ export function seatSession(
 /**
  * A QR code of `text` as an SVG data URL: dark modules on white, with the quiet zone scanners need. A
  * conversation's address is about 160 characters, so the code keeps the lowest correction: on a screen nothing
- * is torn or stained, and fewer modules are wider ones, which a camera reads from a computer at one pixel per point.
+ * is torn or stained. Each module is a whole number of pixels: at 3.65 a computer's screen of one pixel per point
+ * drew them uneven, and a decoder could not read the code.
  */
 export async function qrDataUrl(text: string): Promise<string> {
+  const errorCorrectionLevel = "L"
+  const side = QRCode.create(text, { errorCorrectionLevel }).modules.size + 2 * QR_MARGIN
   const svg = await QRCode.toString(text, {
     type: "svg",
-    errorCorrectionLevel: "L",
-    margin: 1,
+    errorCorrectionLevel,
+    margin: QR_MARGIN,
+    width: side * QR_MODULE_PX,
     color: { dark: "#111111", light: "#ffffff" },
   })
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`

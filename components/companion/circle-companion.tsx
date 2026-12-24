@@ -17,6 +17,7 @@ import type { CeremonyRecord } from "@/lib/ceremony-view"
 import { companionPaneHref, openPlaces } from "@/lib/companion-places"
 import { episodeWheelHref } from "@/lib/episode-wheel"
 import { companionTransport } from "./companion-transport"
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
 import { RunningCompanionList, useRunningCompanions } from "./running-companions"
 import { useMayOpenCompanion } from "./use-companion-door"
 
@@ -28,6 +29,8 @@ export interface CircleCompanionProps {
   about?: string
   /** Told whether the section shows, so the page's bar can lead to it. */
   onShown?: (shown: boolean) => void
+  /** What runs here, for the line at the top of the page (`RunningCompanionLines`). */
+  onRunning?: (running: RunningCompanionsAnswer) => void
 }
 
 /** The ceremonies of a circle a companion can be opened in. */
@@ -38,7 +41,7 @@ export function circlePlaces(ceremonies: CircleCompanionProps["ceremonies"]): Co
   return many ? open.map((c) => ({ ...c, name: `${c.name} · Episode ${/-episode-(\d+)-/.exec(c.episode ?? "")?.[1] ?? ""}` })) : open
 }
 
-export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, onShown }: CircleCompanionProps) {
+export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, onShown, onRunning }: CircleCompanionProps) {
   const mayOpen = useMayOpenCompanion()
   const models = useSessionModels()
   const open = circlePlaces(ceremonies)
@@ -47,6 +50,8 @@ export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, 
   const opens = mayOpen && !!first?.episode
   const shown = opens || running.companions.length > 0
   useEffect(() => { onShown?.(shown) }, [shown, onShown])
+  const { companions, answered } = running
+  useEffect(() => { onRunning?.({ companions, answered }) }, [companions, answered, onRunning])
   if (!shown) return null
   const places: CompanionPlaces | undefined = first?.episode
     ? {

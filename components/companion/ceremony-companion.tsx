@@ -38,6 +38,7 @@ import { WhenLabel } from "@/components/ceremony/ceremony-parts"
 import { HelpTip } from "@/components/ceremony/help-tip"
 import { companionPaneHref } from "@/lib/companion-places"
 import { companionTransport } from "./companion-transport"
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
 import { RunningCompanionList, useRunningCompanions } from "./running-companions"
 import { useCompanionPlaces, useMayOpenCompanion } from "./use-companion-door"
 
@@ -77,9 +78,11 @@ export interface CeremonyCompanionProps {
   about?: string
   /** Told what the section holds, so the page's bar can lead to it. */
   onShown?: (shown: boolean) => void
+  /** What runs here, for the line at the top of the page (`RunningCompanionLines`). */
+  onRunning?: (running: RunningCompanionsAnswer) => void
 }
 
-export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed, about, onShown }: CeremonyCompanionProps) {
+export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed, about, onShown, onRunning }: CeremonyCompanionProps) {
   const [parts, setParts] = useState<Participation[]>([])
   const [said, setSaid] = useState<ExchangeAnswer | null>(null)
   const [reading, setReading] = useState(false)
@@ -116,6 +119,8 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
   const opens = mayOpen && !closed
   const shown = parts.length > 0 || exchange !== null || opens || running.companions.length > 0
   useEffect(() => { onShown?.(shown) }, [shown, onShown])
+  const { companions, answered } = running
+  useEffect(() => { onRunning?.({ companions, answered }) }, [companions, answered, onRunning])
   if (!shown) return null
 
   const thread = exchange ? buildCompanionThread({ ...exchange, voices: said?.voices ?? [], recordedOnly: true }) : null

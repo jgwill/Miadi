@@ -138,7 +138,7 @@ export async function withTargets(companion: RunningCompanion, env: NodeJS.Proce
   const phone = await phoneHref(companion.place, env)
   const cockpit = companion.paneHref && companion.session ? cockpitHref(companion.session, env) : null
   const targets: HandoffTarget[] = []
-  if (phone) targets.push({ key: "phone", label: "Phone page", hint: `Talk with ${companion.name} there. The phone needs Tailscale.`, href: phone, qr: await qrDataUrl(phone) })
-  if (cockpit) targets.push({ key: "cockpit", label: "Cockpit", hint: `${companion.name}'s session in the cockpit.`, href: cockpit, qr: await qrDataUrl(cockpit) })
+  if (phone) targets.push({ key: "phone", label: "Phone page", hint: `Talk with ${companion.name} there. The device needs Tailscale.`, href: phone, qr: await qrDataUrl(phone) })
+  if (cockpit) targets.push({ key: "cockpit", label: "Cockpit", hint: `${companion.name}'s session in the cockpit.${env.MIADI_TRUST_TAILNET_SERVICE?.trim() ? " The device needs Tailscale." : ""}`, href: cockpit, qr: await qrDataUrl(cockpit) })
   return { ...companion, targets }
 }
