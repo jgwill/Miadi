@@ -17,7 +17,11 @@ the archives in `$MIADI_BACKUP_DEST/`, and in Dropbox at `$MIADI_BACKUP_REMOTE/`
 | local | `$MIADI_BACKUP_DEST/miadi-srv.<user>.<host>.<yymmddHHMM>.tar.gz` | daily 03:30, `miadi-data-backup.timer` | newest 7 |
 | offsite | Dropbox `$MIADI_BACKUP_REMOTE/` | Sundays 04:30, `miadi-data-backup-offsite.timer` | newest 4 |
 
+| what stays in the house | `$MIADI_BACKUP_DEST/miadi-srv-house.<user>.<host>.<yymmddHHMM>.tar.gz` | with the local one | newest 7 |
+
 Worst-case loss: 1 day of changes while `/g` survives, 7 days when only Dropbox does.
+
+**What stays in the house** is a list of folders and files, `MIADI_BACKUP_HOUSE` (absolute, with `:` between them, or the word `none`). A person said that these do not leave. They are not in the other archives and **never in Dropbox**: when `/srv` and `/g` are both lost, this script has no copy of them. `offsite` sends nothing while the setting is absent, while a listed path is not where the list says, or when the archive holds one of them. Bring them back with `miadi-data-backup.sh restore house <dir>`, after the other archive. Do not send, copy or attach them anywhere to save time.
 
 Beside each archive:
 
@@ -26,7 +30,7 @@ Beside each archive:
 - `<archive>.info.txt` records sizes, member count, sha256, the Miadi commit, and which SQLite files were snapshotted or copied raw. Its `left_out` lines name what the backup's account could not read. Those paths are **not in the archive**, and `_backup/left-out.txt` inside it says the same. This script makes no other copy of them.
 
 Inside each archive, paths are relative to `/`: `srv/miadi/...`, `srv/git/...`, and
-`_backup/` (this file, `BACKUP-INFO.txt`, `sqlite.txt`, `left-out.txt`).
+`_backup/` (this file, `BACKUP-INFO.txt`, `sqlite.txt`, `left-out.txt`, `in-the-house.txt`).
 
 SQLite databases (SwarmClaw's, in WAL mode) are stored as consistent snapshots at
 their original paths, without `-wal` or `-shm` files. They need no extra step.
@@ -99,6 +103,11 @@ Show the diff to the human. Copy back what they confirm with `rsync -a` (as root
 2. Extract the newest archive as root:
    ```bash
    sudo /a/src/Miadi/scripts/ops/miadi-data-backup.sh restore latest /srv/tmp/restore-<yymmdd>
+   ```
+   Then what stays in the house, when `status` lists an archive of it:
+   ```bash
+   sudo /a/src/Miadi/scripts/ops/miadi-data-backup.sh restore house /srv/tmp/house-<yymmdd>
+   sudo cp -a /srv/tmp/house-<yymmdd>/srv/. /srv/tmp/restore-<yymmdd>/srv/
    ```
 3. Stop the writers (rule 3).
 4. Move each tree into place, keeping any damaged copy (rule 5):

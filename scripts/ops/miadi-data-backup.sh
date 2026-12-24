@@ -22,6 +22,7 @@
 #                                verify and extract into <dir> (empty or absent).
 #                                Fetches from Dropbox when the archive is not on /g.
 #                                Never extracts into /srv/miadi or /srv/git itself.
+#   restore house <dir>          the same, for the newest archive of what stays in the house
 #   install                      copy the units into ~/.config/systemd/user and
 #                                enable both timers
 #
@@ -37,11 +38,20 @@
 # that cannot be read at all, stops the run: an archive with little in it must not push out
 # a good one. No permission is changed.
 #
+# What stays in the house (jgwill/Miadi#1412). A person can say that some of their recordings do
+# not leave. MIADI_BACKUP_HOUSE lists those folders and files, absolute, with `:` between them,
+# or holds the word none. `local` leaves them out of the archive and saves them in one of
+# their own, <namespace>-house.*, on the same disk, verified and kept the same way. `offsite`
+# never sends that one. It refuses to send anything while the setting is absent, while a listed
+# path is not where the list says (it may have moved, and would go out under its new name), and
+# when the archive holds one of them, as archives made before the list do.
+#
 # Settings. MIADI_BACKUP_DEST (a folder on another disk) and MIADI_BACKUP_REMOTE (a Dropbox
 # folder) are this host's own: sudo miadi-config set NAME VALUE. They are kept in
 # /etc/miadi/miadi.env, not here: this repository is public. A value in the environment
 # wins. `verify` and `restore` of an archive given by path need neither.
-# Others, with defaults below: MIADI_BACKUP_SOURCES, MIADI_BACKUP_DEST, MIADI_BACKUP_REMOTE,
+# MIADI_BACKUP_HOUSE is set the same way.
+# Others, with defaults below: MIADI_BACKUP_SOURCES,
 # MIADI_BACKUP_KEEP_LOCAL, MIADI_BACKUP_KEEP_REMOTE, MIADI_BACKUP_MAX_AGE_H,
 # MIADI_BACKUP_MAX_LEFT_OUT, MIADI_BACKUP_DROXUL, MIADI_BACKUP_PYTHON.
 #
@@ -56,9 +66,16 @@ read -r -a SOURCES <<< "${MIADI_BACKUP_SOURCES:-/srv/miadi /srv/git /etc/miadi}"
 if command -v miadi-config >/dev/null 2>&1; then
     : "${MIADI_BACKUP_DEST:=$(miadi-config get MIADI_BACKUP_DEST || true)}"
     : "${MIADI_BACKUP_REMOTE:=$(miadi-config get MIADI_BACKUP_REMOTE || true)}"
+    : "${MIADI_BACKUP_HOUSE:=$(miadi-config get MIADI_BACKUP_HOUSE || true)}"
 fi
 DEST="${MIADI_BACKUP_DEST:-}"
 NAMESPACE="${MIADI_BACKUP_NAMESPACE:-miadi-srv}"
+HOUSE_NAMESPACE="$NAMESPACE-house"
+HOUSE=()
+if [[ "${MIADI_BACKUP_HOUSE:-none}" != none ]]; then
+    IFS=: read -r -a HOUSE <<< "$MIADI_BACKUP_HOUSE"
+    HOUSE=("${HOUSE[@]%/}")
+fi
 KEEP_LOCAL="${MIADI_BACKUP_KEEP_LOCAL:-7}"
 KEEP_REMOTE="${MIADI_BACKUP_KEEP_REMOTE:-4}"
 REMOTE="${MIADI_BACKUP_REMOTE:-}"
@@ -120,11 +137,11 @@ sealed() {
     [[ "$sum" =~ ^[0-9a-f]{64}$ && "$name" == "${1##*/}" ]]
 }
 
-# Verified local archives, oldest first. An archive that is not sealed never
-# finished verification and is not a backup.
+# local_archives [namespace] — verified local archives, oldest first. An archive that is
+# not sealed never finished verification and is not a backup.
 local_archives() {
     local f s
-    for f in "$DEST/$NAMESPACE".*.tar.gz; do
+    for f in "$DEST/${1:-$NAMESPACE}".*.tar.gz; do
         sealed "$f" || continue
         s=${f%.tar.gz}
         printf '%s\t%s\n' "${s##*.}" "$f"
@@ -251,9 +268,112 @@ unreadable() {
         -print 2>/dev/null | sort
 }
 
+# check_house — stop on an entry of MIADI_BACKUP_HOUSE that no archive could honour: one that
+# is not absolute, not inside a source, or not written plainly (`..`, `//`).
+check_house() {
+    local path src inside
+    for path in "${HOUSE[@]}"; do
+        inside=""
+        for src in "${SOURCES[@]}"; do [[ "$path" != "$src/"?* ]] || inside=yes; done
+        [[ -n "$inside" && "$(realpath -ms -- "$path")" == "$path" ]] \
+            || die "MIADI_BACKUP_HOUSE names '$path', which is not a plain path inside ${SOURCES[*]}"
+    done
+}
+
+# house_there <path> — it is at that very place, and not a link to where it went.
+house_there() { [[ -e "$1" && "$(realpath -- "$1")" == "$1" ]]; }
+
+# house_members <archive> — how many of its members are on the list of what stays in the
+# house. Reads the archive itself: the manifest beside it is not covered by its checksum.
+house_members() {
+    pigz -dc -- "$1" | tar -t --quoting-style=literal \
+        | HOUSE_LIST=$(printf '%s\n' "${HOUSE[@]#/}") awk '
+            BEGIN { n = split(ENVIRON["HOUSE_LIST"], house, "\n") }
+            { sub(/\/$/, ""); for (i = 1; i <= n; i++) if ($0 == house[i] || index($0, house[i] "/") == 1) { c++; break } }
+            END { print c + 0 }'
+}
+
+# write_archive <archive> <folder> <exclude-list> <member>... — archive the members with the
+# folder's _backup/ and sqlite/, read the result whole, then seal it with its sidecars.
+# Answers in WROTE_BYTES, WROTE_MEMBERS, WROTE_SHA and WROTE_NOTE.
+write_archive() {
+    local archive=$1 folder=$2 exclude=$3 t0=$SECONDS rc=0 tar_note
+    shift 3
+    local -a snaps=()
+    mapfile -t snaps < <(cd "$folder" && find sqlite -type f | sort)
+
+    tar --create --file="$archive.partial" --use-compress-program=pigz \
+        --acls --xattrs --warning=no-file-ignored \
+        --verbose --index-file="$folder/created.list" \
+        --transform='s,^sqlite/,,r' \
+        --anchored --no-wildcards --exclude-from="$exclude" \
+        -C / "$@" \
+        -C "$folder" _backup "${snaps[@]}" || rc=$?
+    case $rc in
+        0) tar_note="clean" ;;
+        1) tar_note="some files changed while being read (tar exit 1)"; log "WARNING: $tar_note" ;;
+        *) rm -f -- "$archive.partial"; die "tar failed with exit $rc" ;;
+    esac
+
+    log "verifying: full decompression and member count"
+    local created listed
+    list_members "$archive.partial" > "$folder/manifest.txt" \
+        || die "the new archive does not decompress and list cleanly"
+    created=$(wc -l < "$folder/created.list")
+    listed=$(wc -l < "$folder/manifest.txt")
+    (( created == listed )) || die "archive lists $listed members, tar wrote $created"
+
+    local size sha
+    size=$(stat -c %s "$archive.partial")
+    sha=$(sha256sum "$archive.partial" | cut -d' ' -f1)
+
+    mv -- "$archive.partial" "$archive"
+    gzip -c "$folder/manifest.txt" > "$archive.manifest.txt.gz"
+    {
+        echo "archive=${archive##*/}"
+        echo "created=$(date --iso-8601=seconds)"
+        echo "host=$(hostname -s)"
+        echo "user=$(id -un)"
+        echo "sources=${SOURCES[*]}"
+        echo "archive_bytes=$size"
+        echo "members=$listed"
+        echo "sha256=$sha"
+        echo "tar=$tar_note"
+        grep -v '^restore=\|^created=\|^host=\|^user=\|^sources=\|^miadi_commit=' "$folder/_backup/BACKUP-INFO.txt" || true
+        echo "seconds=$(( SECONDS - t0 ))"
+        grep '^miadi_commit=' "$folder/_backup/BACKUP-INFO.txt"
+        echo "restore=DISASTER-RECOVERY.md beside this file, and _backup/ inside the archive"
+        echo "# sqlite: snapshot = consistent copy at the original path; raw = file copied as-is"
+        cat "$folder/_backup/sqlite.txt"
+        echo "# left_out = not in the archive: the backup's account could not read it"
+        cat "$folder/_backup/left-out.txt"
+        echo "# in_the_house = not in this archive: it stays in the house, in <namespace>-house.* on the same disk"
+        cat "$folder/_backup/in-the-house.txt"
+    } > "$archive.info.txt"
+    # Written last, once everything it vouches for is on the disk: it is what marks the
+    # archive as verified. Written aside and renamed, so a reset leaves it whole or absent.
+    sync "$archive" "$archive.manifest.txt.gz" "$archive.info.txt"
+    printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256.partial"
+    sync "$archive.sha256.partial"
+    mv -- "$archive.sha256.partial" "$archive.sha256"
+    sync "$DEST"
+    WROTE_BYTES=$size WROTE_MEMBERS=$listed WROTE_SHA=$sha WROTE_NOTE=$tar_note
+}
+
+# prune <namespace> — keep the newest KEEP_LOCAL verified archives of it.
+prune() {
+    local -a all
+    mapfile -t all < <(local_archives "$1")
+    local i
+    for (( i = 0; i < ${#all[@]} - KEEP_LOCAL; i++ )); do
+        log "pruning ${all[i]##*/}"
+        rm -f -- "${all[i]}" "${all[i]}.sha256" "${all[i]}.manifest.txt.gz" "${all[i]}.info.txt"
+    done
+}
+
 cmd_local() {
     JOB=local
-    local t0=$SECONDS src
+    local t0=$SECONDS src path
     take_lock
 
     for src in "${SOURCES[@]}"; do
@@ -261,12 +381,17 @@ cmd_local() {
         [[ -r "$src" && -x "$src" ]] || die "source $src cannot be read by $(id -un)"
         [[ "$DEST/" != "$src/"* ]] || die "$DEST is inside source $src"
     done
+    local -a house=()
+    check_house
+    for path in "${HOUSE[@]}"; do
+        if house_there "$path"; then house+=("$path"); else log "WARNING: $path stays in the house and is not there. offsite refuses until MIADI_BACKUP_HOUSE says where it is"; fi
+    done
     command -v pigz >/dev/null || die "pigz is not installed"
     [[ -x "$PYTHON" ]] || die "python3 not found at $PYTHON"
     [[ -f "$RUNBOOK" ]] || die "runbook missing: $RUNBOOK"
 
     # A run that died leaves these; the lock proves nobody is still writing them.
-    find "$DEST" -maxdepth 1 \( -name "$NAMESPACE.*.tar.gz.partial" -o -name '.stage.*' \) \
+    find "$DEST" -maxdepth 1 \( -name "$NAMESPACE.*.tar.gz.partial" -o -name "$HOUSE_NAMESPACE.*.tar.gz.partial" -o -name '.stage.*' \) \
         -mmin +60 -exec rm -rf -- {} +
 
     # Room for the whole source size plus 10 %: most of it is media and does not shrink.
@@ -279,7 +404,7 @@ cmd_local() {
     (( avail > src_bytes * 11 / 10 )) \
         || die "$DEST has $(numfmt --to=iec "$avail") free, needs $(numfmt --to=iec $(( src_bytes * 11 / 10 )))"
 
-    local stamp archive commit
+    local stamp archive commit house_archive=""
     stamp=$(date +%y%m%d%H%M)
     archive="$DEST/$NAMESPACE.$(id -un).$(hostname -s).$stamp.tar.gz"
     [[ ! -e "$archive" ]] || die "$archive already exists"
@@ -302,9 +427,8 @@ cmd_local() {
     sqlite_summary=$(snapshot_sqlite "$STAGE/sqlite" "$STAGE/exclude.list" "$STAGE/_backup/sqlite.txt")
     log "sqlite: $sqlite_summary"
 
-    local -a members=() snaps=()
+    local -a members=()
     for src in "${SOURCES[@]}"; do members+=("${src#/}"); done
-    mapfile -t snaps < <(cd "$STAGE" && find sqlite -type f | sort)
 
     # Read just before tar, so that both see the same folders.
     local -a left_out=()
@@ -317,77 +441,47 @@ cmd_local() {
         printf '%s\n' "${src#/}" >> "$STAGE/exclude.list"
         printf 'left_out\t%s\n' "$src" >> "$STAGE/_backup/left-out.txt"
     done
+    echo "left_out=${#left_out[@]}" >> "$STAGE/_backup/BACKUP-INFO.txt"
+
+    # What stays in the house: out of the archive, with its SQLite snapshots, and into its own.
+    mkdir -p "$STAGE/house/sqlite"
+    cp -r "$STAGE/_backup" "$STAGE/house/_backup"
+    : > "$STAGE/house/_backup/in-the-house.txt"
+    : > "$STAGE/house/_backup/sqlite.txt"
+    echo "holds=what stays in the house. Never sent offsite" >> "$STAGE/house/_backup/BACKUP-INFO.txt"
+    cp "$STAGE/exclude.list" "$STAGE/exclude.main"
+    : > "$STAGE/_backup/in-the-house.txt"
+    for path in "${HOUSE[@]}"; do
+        printf '%s\n' "${path#/}" >> "$STAGE/exclude.main"
+        printf 'in_the_house\t%s\n' "$path" >> "$STAGE/_backup/in-the-house.txt"
+        if [[ -e "$STAGE/sqlite$path" ]]; then
+            mkdir -p "$STAGE/house/sqlite$(dirname "$path")"
+            mv -- "$STAGE/sqlite$path" "$STAGE/house/sqlite$path"
+        fi
+        HOUSE_PATH=$path awk -F'\t' -v main="$STAGE/sqlite.main" -v house="$STAGE/house/_backup/sqlite.txt" \
+            '{ if (index($2 "/", ENVIRON["HOUSE_PATH"] "/") == 1) print >> house; else print > main }' "$STAGE/_backup/sqlite.txt"
+        if [[ -f "$STAGE/sqlite.main" ]]; then mv -- "$STAGE/sqlite.main" "$STAGE/_backup/sqlite.txt"; else : > "$STAGE/_backup/sqlite.txt"; fi
+    done
+    printf '%s\n' "in_the_house=${#HOUSE[@]}" "source_bytes=$src_bytes" >> "$STAGE/_backup/BACKUP-INFO.txt"
 
     log "archiving ${SOURCES[*]} ($(numfmt --to=iec "$src_bytes")) into ${archive##*/}"
-    local rc=0 tar_note
-    tar --create --file="$archive.partial" --use-compress-program=pigz \
-        --acls --xattrs --warning=no-file-ignored \
-        --verbose --index-file="$STAGE/created.list" \
-        --transform='s,^sqlite/,,r' \
-        --anchored --no-wildcards --exclude-from="$STAGE/exclude.list" \
-        -C / "${members[@]}" \
-        -C "$STAGE" _backup "${snaps[@]}" || rc=$?
-    case $rc in
-        0) tar_note="clean" ;;
-        1) tar_note="some files changed while being read (tar exit 1)"; log "WARNING: $tar_note" ;;
-        *) rm -f -- "$archive.partial"; die "tar failed with exit $rc" ;;
-    esac
+    write_archive "$archive" "$STAGE" "$STAGE/exclude.main" "${members[@]}"
+    local size=$WROTE_BYTES listed=$WROTE_MEMBERS sha=$WROTE_SHA tar_note=$WROTE_NOTE
 
-    log "verifying: full decompression and member count"
-    local created listed
-    list_members "$archive.partial" > "$STAGE/manifest.txt" \
-        || die "the new archive does not decompress and list cleanly"
-    created=$(wc -l < "$STAGE/created.list")
-    listed=$(wc -l < "$STAGE/manifest.txt")
-    (( created == listed )) || die "archive lists $listed members, tar wrote $created"
-
-    local size sha
-    size=$(stat -c %s "$archive.partial")
-    sha=$(sha256sum "$archive.partial" | cut -d' ' -f1)
-
-    mv -- "$archive.partial" "$archive"
-    gzip -c "$STAGE/manifest.txt" > "$archive.manifest.txt.gz"
-    {
-        echo "archive=${archive##*/}"
-        echo "created=$(date --iso-8601=seconds)"
-        echo "host=$(hostname -s)"
-        echo "user=$(id -un)"
-        echo "sources=${SOURCES[*]}"
-        echo "source_bytes=$src_bytes"
-        echo "archive_bytes=$size"
-        echo "members=$listed"
-        echo "sha256=$sha"
-        echo "tar=$tar_note"
-        echo "left_out=${#left_out[@]}"
-        echo "seconds=$(( SECONDS - t0 ))"
-        echo "miadi_commit=$commit"
-        echo "restore=DISASTER-RECOVERY.md beside this file, and _backup/ inside the archive"
-        echo "# sqlite: snapshot = consistent copy at the original path; raw = file copied as-is"
-        cat "$STAGE/_backup/sqlite.txt"
-        echo "# left_out = not in the archive: the backup's account could not read it"
-        cat "$STAGE/_backup/left-out.txt"
-    } > "$archive.info.txt"
-    # Written last, once everything it vouches for is on the disk: it is what marks the
-    # archive as verified. Written aside and renamed, so a reset leaves it whole or absent.
-    sync "$archive" "$archive.manifest.txt.gz" "$archive.info.txt"
-    printf '%s  %s\n' "$sha" "${archive##*/}" > "$archive.sha256.partial"
-    sync "$archive.sha256.partial"
-    mv -- "$archive.sha256.partial" "$archive.sha256"
-    sync "$DEST"
+    if (( ${#house[@]} )); then
+        house_archive="$DEST/$HOUSE_NAMESPACE.$(id -un).$(hostname -s).$stamp.tar.gz"
+        log "archiving what stays in the house (${#house[@]} path(s)) into ${house_archive##*/}"
+        write_archive "$house_archive" "$STAGE/house" "$STAGE/exclude.list" "${house[@]#/}"
+    fi
     cp "$RUNBOOK" "$DEST/DISASTER-RECOVERY.md"
     rm -rf -- "$STAGE"; STAGE=""
 
-    local -a all
-    mapfile -t all < <(local_archives)
-    local i
-    for (( i = 0; i < ${#all[@]} - KEEP_LOCAL; i++ )); do
-        log "pruning ${all[i]##*/}"
-        rm -f -- "${all[i]}" "${all[i]}.sha256" "${all[i]}.manifest.txt.gz" "${all[i]}.info.txt"
-    done
+    prune "$NAMESPACE"
+    prune "$HOUSE_NAMESPACE"
 
     record local result=ok archive="$archive" bytes="$size" members="$listed" \
         sha256="$sha" tar="$tar_note" sqlite="$sqlite_summary" seconds=$(( SECONDS - t0 )) \
-        left_out="${#left_out[@]}" ${left_out[@]+"${left_out[@]/#/left_out_path=}"}
+        house_archive="${house_archive:-none}" left_out="${#left_out[@]}" ${left_out[@]+"${left_out[@]/#/left_out_path=}"}
     log "local done: ${archive##*/}, $(numfmt --to=iec "$size"), $listed members, $(( SECONDS - t0 ))s"
     JOB=""
 }
@@ -398,7 +492,12 @@ cmd_offsite() {
     take_lock
     DROXUL=$(droxul_bin)
 
-    local archive base size
+    local archive base size path
+    [[ -n "${MIADI_BACKUP_HOUSE:-}" ]] || die "MIADI_BACKUP_HOUSE is not set on this host, so nothing is sent: sudo miadi-config set MIADI_BACKUP_HOUSE /folder:/folder with what stays in the house, or none"
+    check_house
+    for path in "${HOUSE[@]}"; do
+        house_there "$path" || die "$path stays in the house and is not there, so nothing is sent. It may have moved: set MIADI_BACKUP_HOUSE to where it is now, or take it out of the list"
+    done
     archive=$(local_archives | tail -n1)
     [[ -n "$archive" ]] || die "no verified archive in $DEST; run 'local' first"
     base=${archive##*/}
@@ -406,6 +505,13 @@ cmd_offsite() {
 
     log "re-checking sha256 of $base"
     (cd "$DEST" && sha256sum --quiet -c "$base.sha256") || die "$base no longer matches its sha256"
+
+    if (( ${#HOUSE[@]} )); then
+        log "reading $base for what stays in the house"
+        local held
+        held=$(house_members "$archive") || die "$base could not be read whole, so nothing is sent"
+        (( held == 0 )) || die "$base holds $held members that stay in the house, so nothing is sent. Run 'local' for an archive without them"
+    fi
 
     local free_mb
     free_mb=$("$DROXUL" space 2>/dev/null | awk '/^Free:/ { print $2 }' || true)
@@ -464,7 +570,11 @@ cmd_status() {
     while IFS= read -r f; do
         printf '   %8s  %s\n' "$(numfmt --to=iec "$(stat -c %s "$f")")" "${f##*/}"
     done < <(local_archives)
-    for f in "$DEST/$NAMESPACE".*.tar.gz; do
+    printf '== what stays in the house: %s\n' "${MIADI_BACKUP_HOUSE:-MIADI_BACKUP_HOUSE is not set, and offsite refuses until it is}"
+    while IFS= read -r f; do
+        printf '   %8s  %s\n' "$(numfmt --to=iec "$(stat -c %s "$f")")" "${f##*/}"
+    done < <(local_archives "$HOUSE_NAMESPACE")
+    for f in "$DEST/$NAMESPACE".*.tar.gz "$DEST/$HOUSE_NAMESPACE".*.tar.gz; do
         if [[ -f "$f" ]] && ! sealed "$f"; then
             printf '   UNVERIFIED %s (no usable .sha256: run reseal on it)\n' "${f##*/}"
         fi
@@ -478,13 +588,22 @@ cmd_status() {
         done < <(remote_list)
     fi
 
-    local newest age_h
+    local newest age_h newest_house house_age_h
     newest=$(local_archives | tail -n1)
     [[ -n "$newest" ]] || { echo "STALE: no verified local archive in $DEST"; return 1; }
     age_h=$(( ($(date +%s) - $(stat -c %Y "$newest")) / 3600 ))
     if (( age_h > MAX_AGE_H )); then
         echo "STALE: newest local archive is ${age_h} h old (limit ${MAX_AGE_H} h)"
         return 1
+    fi
+    if (( ${#HOUSE[@]} )); then
+        newest_house=$(local_archives "$HOUSE_NAMESPACE" | tail -n1)
+        [[ -n "$newest_house" ]] || { echo "STALE: no verified archive of what stays in the house"; return 1; }
+        house_age_h=$(( ($(date +%s) - $(stat -c %Y "$newest_house")) / 3600 ))
+        if (( house_age_h > MAX_AGE_H )); then
+            echo "STALE: newest archive of what stays in the house is ${house_age_h} h old (limit ${MAX_AGE_H} h)"
+            return 1
+        fi
     fi
     local without
     without=$(awk -F= '$1 == "left_out" { print $2 }' "$newest.info.txt" 2>/dev/null || true)
@@ -564,6 +683,10 @@ cmd_restore() {
     if [[ "$want" == latest ]]; then
         need MIADI_BACKUP_DEST
         archive=$(local_archives | tail -n1)
+    elif [[ "$want" == house ]]; then
+        need MIADI_BACKUP_DEST
+        archive=$(local_archives "$HOUSE_NAMESPACE" | tail -n1)
+        [[ -n "$archive" ]] || die "no verified archive of what stays in the house in $DEST. It is never in Dropbox"
     elif [[ -f "$want" ]]; then
         archive=$(realpath -- "$want")
     elif [[ -f "$DEST/$want" ]]; then
@@ -603,6 +726,10 @@ cmd_restore() {
     log "extracting ${archive##*/} into $target"
     tar --extract --file="$archive" --use-compress-program=pigz \
         --preserve-permissions "${keep[@]}" -C "$target"
+    if [[ -s "$target/_backup/in-the-house.txt" ]]; then
+        log "NOT in this archive, because it stays in the house. Restore it with 'restore house <dir>':"
+        cut -f2 "$target/_backup/in-the-house.txt" | sed 's/^/   /'
+    fi
     log "restored into $target. Compare, stop the writers, then move into place: DISASTER-RECOVERY.md"
 }
 

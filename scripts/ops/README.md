@@ -28,7 +28,7 @@ those copies are now frozen provenance. **Make changes here.**
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
 | `miadi-doctor.mjs` | Security preflight: credential length/separation, `NEXT_PUBLIC_*` leaks, loopback bind, private stores outside view roots, env file modes, and the review annotator the service resolves (`plannotator-tui` with `--occurrence`, WARN otherwise). Names and lengths only, never values; exit 1 on FAIL (jgwill/Miadi#665) | ✗ | none |
 | `chronicle-visitor-read.mjs` | Reads every public chronicle route as a visitor, and exits 1 when an answer describes the host: an address, a private URL or an absolute path. Run it after a deploy that touches `app/api/chronicle/` (jgwill/Miadi#1361) | ✗ | none |
-| `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `MIADI_BACKUP_DEST` daily and Dropbox weekly; `status`, `verify`, `reseal`, `restore`. Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
+| `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `MIADI_BACKUP_DEST` daily and Dropbox weekly; `status`, `verify`, `reseal`, `restore`. `MIADI_BACKUP_HOUSE` lists what never goes to Dropbox (jgwill/Miadi#1412). Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
 
 ## Moving to another computer
 
