@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, CircleSlash, Clock, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, CircleSlash, Clock, Eye, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, REACH_ICON, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { reachWords, type PaneReach } from "@/lib/session-reach-words"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
@@ -1876,7 +1876,7 @@ export default function TideLivePage() {
               <CircleSlash size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
               <span style={{ flex: "1 1 180px" }}>{hiddenPanes === 1 ? "1 pane is" : `${hiddenPanes} panes are`} not listed: no domain is known for {hiddenPanes === 1 ? "it" : "them"}.</span>
               <button type="button" className="miadi-press" onClick={() => setShowUnknown(true)}>
-                <LayoutList size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                <Eye size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 {hiddenPanes === 1 ? "List it" : "List them"}
               </button>
             </div>

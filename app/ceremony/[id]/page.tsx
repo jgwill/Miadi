@@ -55,13 +55,19 @@ type View = {
   can: { speak: boolean; witness: boolean; respond?: boolean; diary: boolean; close: boolean; ask: boolean };
 };
 
+/** One line that says the page is waiting for the wheel. */
+function Asking({ children }: { children: string }) {
+  return <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden strokeWidth={1.9} className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" />{children}</p>;
+}
+
 export default function CeremonyPage() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id);
   const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A read that nobody answered is asked again: the page says so while it waits (jgwill/Miadi#1197).
+  // Whether the page says that it is asking: at once after an act or "Ask again", and on opening only when
+  // the first read was not answered (jgwill/Miadi#1197).
   const [asking, setAsking] = useState(false);
   const shown = useRef(false);
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
@@ -74,13 +80,14 @@ export default function CeremonyPage() {
   const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
   const [drawings, setDrawings] = useState(false);
 
-  const load = useCallback(async () => {
+  const read = useCallback(async (again: boolean) => {
+    if (again || shown.current) setAsking(true);
     const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`), undefined, () => setAsking(true));
     setAsking(false);
     if (r.status === 401) return setAnonymous(true);
     if (!r.ok) {
-      // Once the ceremony is shown, it is read again only after an act the wheel has kept.
-      if (shown.current) toast.error("What you just did is kept, and this page could not be read again: it shows what was there before.");
+      // Once the ceremony is shown, it is read again only after an act the wheel has kept, or from "Ask again".
+      if (shown.current && !again) toast.error("What you just did is kept, and this page could not be read again: it shows what was there before.");
       return setError(r.data.error ?? `HTTP ${r.status}`);
     }
     // A reference may name the ceremony by the start of its id; the page, and
@@ -90,8 +97,10 @@ export default function CeremonyPage() {
     shown.current = true;
     setError(null);
   }, [id, router]);
+  const load = useCallback(() => read(false), [read]);
+  const askAgain = useCallback(() => void read(true), [read]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { shown.current = false; void load(); }, [load]);
 
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
@@ -114,10 +123,10 @@ export default function CeremonyPage() {
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
   // A read that fails after an act leaves on the page what it already shows, under a note that says so.
-  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} onAgain={load} asking={asking} /></PageShell>;
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} onAgain={askAgain} asking={asking} /></PageShell>;
   if (!view) return (
     <PageShell crumbs={crumbs} title="Ceremony">
-      {asking && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden strokeWidth={1.9} className="h-4 w-4 motion-safe:animate-spin" />The wheel has not answered yet. This page asks it again by itself.</p>}
+      {asking && <Asking>The wheel has not answered yet. This page asks it again by itself.</Asking>}
       <Loading lines={5} />
     </PageShell>
   );
@@ -186,8 +195,6 @@ export default function CeremonyPage() {
     >
       <RoomNav label="In this ceremony" out={out} parts={parts} />
 
-      {error && <ErrorNote title="This page shows what was there before" message={`What you did is kept. The ceremony could not be read again since: ${error}`} onAgain={load} asking={asking} />}
-
       <RunningCompanionLines running={running} />
 
       <RoomContext
@@ -229,6 +236,10 @@ export default function CeremonyPage() {
             ))}
           </ol>
         )}
+        {/* Where the new turn will stand, beside the box it was spoken from: the person is told here that it is kept. */}
+        {error
+          ? <ErrorNote title="This page shows what was there before" message={`What you did is kept. The ceremony could not be read again since: ${error}`} onAgain={askAgain} asking={asking} />
+          : asking && <Asking>What you did is kept. This page is reading the ceremony again.</Asking>}
         {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
       </section>
 
