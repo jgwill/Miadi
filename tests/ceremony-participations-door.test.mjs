@@ -202,6 +202,16 @@ test("naming whose voice a session carries is an admin's act", async () => {
   assert.equal(writer.status, 201)
 })
 
+test("a session is never written as a node that is nobody's", async () => {
+  store.nodes.get(GERICO).metadata.status = "deactivated"
+  for (const speaks_as of ["node:agent:0:nobody", CIRCLE, GERICO]) {
+    const refused = await write("guillaume", { ...P5, speaks_as })
+    assert.equal(refused.status, 400, speaks_as)
+    assert.match((await refused.json()).error, /names no active person or agent/)
+  }
+  assert.equal(store.participations.length, 0)
+})
+
 test("a person who cannot read the ceremony neither reads nor writes its participations", async () => {
   assert.equal((await read("stranger")).status, 403)
   assert.equal((await write("stranger", P5)).status, 403)
