@@ -107,7 +107,10 @@ class CompanionSeat:
     key: str
     launcher: str  # shell alias; it exports MIADI_LAUNCH_ALIAS so `tide agents restore` can bring it back
     plugin: str
-    listener: str  # slash command that arms the seat's listener
+    # The slash command that arms the seat's listener, by its full name. Claude Code turns the short name (/mia-listen)
+    # into the plugin's command only once its suggestion list has loaded: typed at the first "idle" of a new seat it
+    # answered "Unknown command: /mia-listen", and the companion never listened (jgwill/Miadi#1197).
+    listener: str
     session_pattern: str  # formatted with number= and seat=
     presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
     conversation_only: bool = False  # never the seat of an episode's own conversation
@@ -147,7 +150,7 @@ SEATS: dict[str, CompanionSeat] = {
         key="mia",
         launcher="miacompanionyolo",
         plugin="mia-episode-companion",
-        listener="/mia-listen",
+        listener="/mia-episode-companion:mia-listen",
         session_pattern="episode-{number}-{seat}-companion",
         presence_dir=_mia_presence_dir,
     ),
@@ -156,7 +159,7 @@ SEATS: dict[str, CompanionSeat] = {
         key="orpheus",
         launcher="orpheuscompanionyolo",
         plugin="orpheus-companion",
-        listener="/orpheus-listen",
+        listener="/orpheus-companion:orpheus-listen",
         session_pattern="episode-{number}-{seat}-companion",
         presence_dir=_mia_presence_dir,
         conversation_only=True,
