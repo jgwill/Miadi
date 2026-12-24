@@ -63,6 +63,7 @@ export {
   httpCompanionTransport,
   sayFault,
   sayLaunch,
+  sayParticipation,
   sayPlace,
   sayPlan,
   seatLabel,

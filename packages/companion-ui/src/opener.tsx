@@ -25,6 +25,7 @@ import {
   STARTS_AGENT,
   sayFault,
   sayLaunch,
+  sayParticipation,
   sayPlace,
   sayPlan,
   seatLabel,
@@ -270,6 +271,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
   const placeSaid = shownPlan && !refusedForRoot
     ? sayPlace(shownPlan, here ?? undefined, standsHere ? fixedCeremony : undefined)
     : ""
+  const takesPart = shownPlan && sayParticipation(shownPlan)
   const line: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, marginTop: 2 }
   const mark: CSSProperties = { display: "inline-flex", flex: "0 0 auto", marginTop: 2 }
   // A seat that listens carries the live dot; the terminal icon is left to the way into its pane.
@@ -408,8 +410,8 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
               {placeSaid && (
                 <div data-companion-place={shownPlan.ceremony?.id} style={{ ...line, color: t.text }}><span style={mark}><Icon d={PLACE} /></span><span>{placeSaid}</span></div>
               )}
-              {shownPlan.participation?.held === false && shownPlan.participation.why && (
-                <div data-companion-participation="none" style={{ ...line, color: t.warning }}><span style={mark}><Icon d={WARN} /></span><span>{shownPlan.participation.why}</span></div>
+              {takesPart && (
+                <div data-companion-participation={takesPart.held ? "held" : "none"} style={{ ...line, color: takesPart.held ? t.text : t.warning }}><span style={mark}><Icon d={takesPart.held ? INFO : WARN} /></span><span>{takesPart.said}</span></div>
               )}
               {idle && (
                 <div data-companion-launch="unchanged" style={{ ...line, color: t.text }}><span style={mark}><Icon d={INFO} /></span><span>The {model && codeMode ? "model and Code Mode apply" : model ? "model applies" : "Code Mode applies"} when a session starts. This one keeps what it runs on.</span></div>

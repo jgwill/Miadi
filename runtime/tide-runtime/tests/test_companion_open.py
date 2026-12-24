@@ -842,12 +842,30 @@ def test_another_ceremony_starts_a_conversation_and_finds_it_again(tmp_path: Pat
 
 def test_orpheus_is_opened_in_its_own_name_and_says_it_takes_no_participation(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    monkeypatch.delenv("MIADI_ORPHEUS_PERSON", raising=False)
+    monkeypatch.setenv("MIADI_ETC", str(tmp_path / "no-etc"))
     plan = json.loads(_open("--seat", "orpheus", "--person", "Grace", "--format", "json").output)
     assert plan["ceremony"]["id"] == ROOT_CEREMONY and plan["episode"]["starts"] is True
     assert plan["session"].endswith("-orpheus-companion") and "orpheuscompanionyolo" in plan["launch"]
     assert plan["participation"]["held"] is False
     assert "Orpheus has no node on the medicine wheel" in plan["participation"]["why"]
     assert "participation: none." in _open("--seat", "orpheus", "--person", "Grace").output
+
+
+@pytest.mark.parametrize("where", ["environment", "miadi.env"])
+def test_orpheus_takes_part_under_its_own_name_once_the_host_names_its_node(tmp_path: Path, monkeypatch, where: str) -> None:
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    monkeypatch.delenv("MIADI_ORPHEUS_PERSON", raising=False)
+    monkeypatch.setenv("MIADI_ETC", str(tmp_path))
+    if where == "environment":
+        monkeypatch.setenv("MIADI_ORPHEUS_PERSON", "node:agent:1:fixture")
+    else:
+        # A server that was started before the value was set reads it from the file.
+        (tmp_path / "miadi.env").write_text('MIADI_OTHER=x\nMIADI_ORPHEUS_PERSON="node:agent:1:fixture"\n')
+    plan = json.loads(_open("--seat", "orpheus", "--person", "Grace", "--format", "json").output)
+    assert plan["participation"] == {"held": True, "as": "Orpheus"} and plan["seat"]["on_the_wheel"] is True
+    said = _open("--seat", "orpheus", "--person", "Grace").output
+    assert "participation: Orpheus takes part in the ceremony under its own name" in said and "no node" not in said
 
 
 def test_a_conversations_folder_says_its_ceremony_itself(tmp_path: Path, monkeypatch) -> None:

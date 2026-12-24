@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { CompanionCard, CompanionDialogue, CompanionGlyphBar, CompanionOpener, COMPANION_SEATS, NOTHING_TO_RUN, NO_ROOT_CEREMONY, buildCompanionThread, sayPlace, sayPlan, seatAgents } from "../dist/index.js"
+import { CompanionCard, CompanionDialogue, CompanionGlyphBar, CompanionOpener, COMPANION_SEATS, NOTHING_TO_RUN, NO_ROOT_CEREMONY, buildCompanionThread, sayParticipation, sayPlace, sayPlan, seatAgents } from "../dist/index.js"
 
 const takes = Array.from({ length: 5 }, (_, i) => ({ id: `26101215000${i}`, at: `2026-10-12T15:00:0${i}Z`, text: `take ${i}`, audioPath: `captures/x/${i}.m4a` }))
 const replies = takes.map((t, i) => ({ id: `r${i}`, take: t.id, text: `reply ${i}`, seat: "s", session: "episode-120-mia-companion", at: `2026-10-12T15:00:0${i}.5Z` }))
@@ -84,6 +84,16 @@ test("an episode with no root ceremony is refused in words, and nothing is offer
   assert.equal(sayPlace({ ceremony: { id: "b" }, episode: { starts: true } }, { ceremonies: [{ id: "b", name: "the ceremony of 8 Dec" }] }), "In the ceremony of 8 Dec. A new conversation starts there.")
   assert.equal(sayPlace({ ceremony: { id: "b", root: true }, episode: { starts: true } }, undefined, "b"), "In this ceremony, the episode's root. A new conversation starts there.")
   assert.match(sayPlan({ state: "create", session: "s", episode: { conversation: "2612222215-orpheus" } }, "orpheus"), /in its conversation's folder, in the ceremony, starts Orpheus/)
+})
+
+test("a companion that is another agent than its account says that it takes part under its own name, or why it does not", () => {
+  const plan = { state: "create", session: "s" }
+  assert.deepEqual(sayParticipation({ ...plan, participation: { held: true, as: "Orpheus" } }), { held: true, said: "Orpheus takes part in the ceremony under its own name." })
+  const why = "Orpheus has no node on the medicine wheel yet"
+  assert.deepEqual(sayParticipation({ ...plan, participation: { held: false, why } }), { held: false, said: why })
+  assert.equal(sayParticipation({ ...plan, participation: { held: true } }), null, "Mia signs with her own account: nothing to say")
+  assert.equal(sayParticipation(plan), null, "an older tide says nothing of it")
+  assert.equal(sayParticipation({ state: NO_ROOT_CEREMONY, session: "s", participation: { held: true, as: "Orpheus" } }), null)
 })
 
 test("the plan is said with the seat tide declares", () => {

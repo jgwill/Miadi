@@ -86,6 +86,20 @@ def _mia_presence_dir() -> Path:
     return Path(state_home) / "miadi-mia-companion"
 
 
+def host_value(name: str) -> str:
+    """A value of this host: the environment's, else the one in miadi.env, which a process started before it was set
+    reads too. '' when neither has it."""
+    given = os.environ.get(name, "").strip()
+    if given:
+        return given
+    try:
+        lines = (Path(os.environ.get("MIADI_ETC") or "/etc/miadi") / "miadi.env").read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    values = [line.partition("=")[2].strip() for line in lines if line.startswith(f"{name}=")]
+    return values[-1].strip("\"'") if values else ""
+
+
 @dataclass(frozen=True)
 class CompanionSeat:
     """What a seat needs to be opened: its launcher, plugin, listener and session pattern."""
@@ -97,9 +111,14 @@ class CompanionSeat:
     session_pattern: str  # formatted with number= and seat=
     presence_dir: Callable[[], Path]  # where the listener writes "<Episode.presence_key>.listening.json"
     conversation_only: bool = False  # never the seat of an episode's own conversation
-    # Whether the companion has a node of its own on the medicine wheel. Without one it takes no participation in a
-    # ceremony, and is never written there as another agent (the kit's scripts/companions.mjs, ``node``).
-    on_the_wheel: bool = True
+    # The host value that says the companion's own node on the medicine wheel, MIADI_<COMPANION>_PERSON (the kit's
+    # scripts/companions.mjs, ``person``). Mia signs with her own account and has none. While the host names none,
+    # the companion takes no participation in a ceremony, and is never written there as another agent.
+    person_env: str = ""
+
+    @property
+    def on_the_wheel(self) -> bool:
+        return not self.person_env or bool(host_value(self.person_env))
 
     def session_name(self, number: int | None, conversation: str = "", composition: str = "") -> str:
         """The episode's seat, or the seat of a further conversation in it or about a composition, named with its stamp."""
@@ -141,7 +160,7 @@ SEATS: dict[str, CompanionSeat] = {
         session_pattern="episode-{number}-{seat}-companion",
         presence_dir=_mia_presence_dir,
         conversation_only=True,
-        on_the_wheel=False,
+        person_env="MIADI_ORPHEUS_PERSON",
     ),
 }
 DEFAULT_SEAT = "mia"
@@ -716,9 +735,10 @@ class CompanionPlan:
         """Whether the seat is written among the ceremony's participants, as companion and in its own name."""
         if self.ceremony is None:
             return None
-        if self.seat.on_the_wheel:
-            return {"held": True}
         name = self.seat.key.capitalize()
+        if self.seat.on_the_wheel:
+            # ``as`` is said for a companion that is another agent than the account its seat runs in.
+            return {"held": True, "as": name} if self.seat.person_env else {"held": True}
         return {"held": False, "why": f"{name} has no node on the medicine wheel, so it takes no participation in the "
                                       f"ceremony. It is never written there as another agent. What is said is kept in "
                                       f"the ceremony's folder, under {name}'s own name."}
@@ -959,6 +979,8 @@ def format_companion_plan(plan: CompanionPlan) -> str:
           if plan.ceremony else []),
         *([f"participation: none. {plan.participation['why']}"]
           if plan.participation and not plan.participation["held"] else []),
+        *([f"participation: {plan.participation['as']} takes part in the ceremony under its own name"]
+          if plan.participation and plan.participation.get("as") else []),
         f"session: {plan.session}",
         f"state: {plan.state}",
         f"boundary: {plan.boundary}",
