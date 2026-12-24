@@ -146,6 +146,8 @@ export interface DiagramsHome {
   closed?: boolean
   /** A drawing to turn to, as when one was just brought in. */
   turnTo?: { file: string; nonce: number }
+  /** What the ceremony is about, said in full screen, which covers the page's header. */
+  about?: string
 }
 
 export interface EpisodeDiagramsProps {
@@ -193,10 +195,15 @@ const THEME: Partial<CanvasTheme> = {
   panelHover: PALETTE.cardAlt,
 }
 
+/** A decision model writes what each step is in the faint ink, so it is one that reads on its boxes. */
+const DECISION_THEME: Partial<CanvasTheme> = { ...THEME, faint: PALETTE.faint }
+
 const KIND_LABEL: Record<DrawingKind, string> = { machine: "state machine", erd: "data", sequence: "scenario", decision: "decision model" }
 
 const PRESENCE_STATES: readonly CompanionPresence[] = ["listening", "answering", "answered", "away"]
 const PRESENCE_POLL_MS = 20_000
+/** On a phone the closed button of the companion stands above the canvas's zoom bar, not over its last control. */
+const ZOOM_BAR_PX = 40
 const LISTENING_GREEN = "#7fb685"
 /** The canvas's tone for what waits on the person from an agent: an answer not yet opened. */
 const NEW_TONE = "#a78bfa"
@@ -489,8 +496,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const readAs = home ? home.ceremony : episode
   const episodeNumber = /-episode-(\d+)-/.exec(episode)?.[1]
   const fullFile = fullAtLoad && drawings.some((d) => d.file === fullAtLoad) ? fullAtLoad : null
-  const [active, setActive] = useState(
-    markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.file : (fullFile ?? drawings[0]?.file ?? ""),
+  // A ceremony's page opens on a drawing where an answer waits on the person: its row there counted it.
+  const [active, setActive] = useState(() =>
+    markAtLoad && drawings.some((d) => d.file === markAtLoad.file)
+      ? markAtLoad.file
+      : (fullFile ?? ((home && drawings.find((d) => marksWaitingOn(d.marks, "person").length > 0)) || drawings[0])?.file ?? ""),
   )
   // Full screen: the board over the whole page, opened by `?diagram=` or its control.
   const [full, setFull] = useState(!!fullFile)
@@ -1347,13 +1357,23 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       <style>{ROOM_CSS}</style>
       {home?.companion && home.companion.name !== "Mia" && <style>{`.miadi-diagrams .miadi-dock .slc-talk-fab:not(.slc-talk-fab--live):not(.slc-talk-fab--speaking)::after { content: "Talk with ${home.companion.name.replace(/[^\p{L}\p{N} -]/gu, "")}"; }`}</style>}
       <header style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px", marginBottom: 10 }}>
-        {full && (
+        {/* The ceremony's page says which ceremony it is above the board; full screen covers that page. */}
+        {full && home && (
+          <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={home.about}>{home.about ?? "Drawings of this ceremony"}</div>
+            <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", whiteSpace: "nowrap", fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
+              <span title={home.ceremony}>ceremony {home.ceremony.slice(0, 8)}</span>
+              {episodeNumber && <span>Episode {episodeNumber}</span>}
+              <span>{drawings.length} drawing{drawings.length === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+        )}
+        {full && !home && (
           <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim2 }}>{episodeNumber ? `Episode ${episodeNumber}` : episode}</span>
         )}
-        {/* The ceremony's page says both above the board; full screen covers that page. */}
-        {(!home || full) && (
+        {!home && (
           <>
-            <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>{home ? "Drawings of this ceremony" : "Diagrams"}</span>
+            <span style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text }}>Diagrams</span>
             <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
               {drawings.length} drawing{drawings.length === 1 ? "" : "s"}
               {systemOf ? ` · ${systemOf.name}` : ""}
@@ -1444,7 +1464,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           />
         )}
         {erd && <EntityRelationshipCanvas definition={erd} positions={erdPositions} viewport={viewport} onViewportChange={setViewport} readOnly theme={THEME} />}
-        {decision && <DecisionCanvas definition={decision} positions={decisionBoxes} viewport={viewport} onViewportChange={setViewport} readOnly theme={THEME} />}
+        {decision && <DecisionCanvas definition={decision} positions={decisionBoxes} viewport={viewport} onViewportChange={setViewport} readOnly theme={DECISION_THEME} />}
         {sequence && layout && <SequenceCanvas definition={sequence} layout={layout} viewport={viewport} onViewportChange={setViewport} theme={THEME} />}
 
         {/* Which press made a draft: on a touch screen a tap on empty board makes none. */}
@@ -1615,7 +1635,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             style={
               dockOpen && narrow
                 ? { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 31 }
-                : { position: "absolute", right: 8, bottom: lift, zIndex: 28, display: "flex", justifyContent: "flex-end", ["--miadi-dock-lift" as string]: `${lift}px` }
+                : { position: "absolute", right: 8, bottom: narrow && !dockOpen ? lift + ZOOM_BAR_PX : lift, zIndex: 28, display: "flex", justifyContent: "flex-end", ["--miadi-dock-lift" as string]: `${lift}px` }
             }
           />
         )}

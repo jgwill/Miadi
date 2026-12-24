@@ -41,7 +41,7 @@ export function CeremonyDrawingsLink({ ceremonyId, onShown }: { ceremonyId: stri
           {held.waiting > 0 && <span className="inline-flex items-center gap-1"><CircleDashed size={14} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />{held.waiting} waiting on {held.companion?.name ?? "a companion"}</span>}
         </span>
       </span>
-      <ArrowUpRight size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      <ArrowUpRight size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} className="text-amber-700 dark:text-[#d4a843]" />
     </Link>
   )
 }

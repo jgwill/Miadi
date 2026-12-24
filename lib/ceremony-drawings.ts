@@ -245,7 +245,12 @@ function versionOf(home: CeremonyHome): string {
 function readDrawings(home: CeremonyHome) {
   const held = (ownFolder(home.dir) && readDrawingsIn(home.dir, CEREMONY_DRAWING_FILE)) || { drawings: [], systems: [] }
   const shared = new Set(held.drawings.map((d) => d.name).filter((name, i, all) => all.indexOf(name) !== i))
-  return { ...held, drawings: held.drawings.map((d) => (shared.has(d.name) ? { ...d, name: `${d.name} (${d.file.replace(/\.[a-z]+\.json$/i, "")})` } : d)) }
+  const stem = (file: string) => file.replace(/\.[a-z]+\.json$/i, "")
+  return {
+    ...held,
+    // By the name without its ending, so `river` comes before its copy `river-2`.
+    drawings: held.drawings.map((d) => (shared.has(d.name) ? { ...d, name: `${d.name} (${stem(d.file)})` } : d)).sort((a, b) => stem(a.file).localeCompare(stem(b.file)) || a.file.localeCompare(b.file)),
+  }
 }
 
 /**

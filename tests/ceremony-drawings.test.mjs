@@ -246,6 +246,7 @@ test("a name already there is refused with a free one, and nothing is replaced",
   assert.equal((await bring("ana", { source: RIVER, as: "river-2.smdf.json" })).status, 201)
   const names = (await (await read("ben")).json()).drawings.map((d) => d.name)
   assert.ok(names.includes("River path (river)") && names.includes("River path (river-2)") && names.includes("Weaver"), names.join(", "))
+  assert.ok(names.indexOf("River path (river)") < names.indexOf("River path (river-2)"), "a copy comes after what it copies")
 
   for (const [body, status] of [
     [{ source: RIVER, as: "../../../out.smdf.json" }, 400], [{ source: RIVER, as: "river.erdf.json" }, 400],

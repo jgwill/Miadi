@@ -138,8 +138,8 @@ export default function CeremonyPage() {
   const next = at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null;
   const out: RoomNavItem[] = [
     ...(circle ? [{ href: `/circles/${encodeURIComponent(circle.id)}`, label: circle.name, icon: Users, hint: `The circle: ${circle.name}` }] : []),
-    ...(prev ? [{ href: `/ceremony/${encodeURIComponent(prev.id)}`, label: day(prev.timestamp), icon: ArrowLeft, hint: `The ceremony before, ${day(prev.timestamp)}${prev.closed ? ", closed" : ""}: ${prev.intention}` }] : []),
-    ...(next ? [{ href: `/ceremony/${encodeURIComponent(next.id)}`, label: day(next.timestamp), icon: ArrowRight, hint: `The ceremony after, ${day(next.timestamp)}${next.closed ? ", closed" : ""}: ${next.intention}` }] : []),
+    ...(prev ? [{ href: `/ceremony/${encodeURIComponent(prev.id)}`, label: day(prev.timestamp), icon: ArrowLeft, iconOnly: drawings, hint: `The ceremony before, ${day(prev.timestamp)}${prev.closed ? ", closed" : ""}: ${prev.intention}` }] : []),
+    ...(next ? [{ href: `/ceremony/${encodeURIComponent(next.id)}`, label: day(next.timestamp), icon: ArrowRight, iconOnly: drawings, hint: `The ceremony after, ${day(next.timestamp)}${next.closed ? ", closed" : ""}: ${next.intention}` }] : []),
   ];
   const parts: RoomNavItem[] = [
     { href: "#turns", label: "Turns", icon: MessagesSquare, hint: `Turns (${turns.length})` },

@@ -27,8 +27,14 @@ const SINCE = {
   unreachable: { Icon: TriangleAlert, words: "The original cannot be read from here now", color: SOUTH_INK, weight: 400 },
 } as const
 
-const moment = (iso: string) => (Number.isNaN(Date.parse(iso)) ? "" : new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }))
-const day = (iso: string) => (Number.isNaN(Date.parse(iso)) ? "" : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))
+/** A date in the reader's own time. The server does not know their zone, so it says UTC until the page is theirs. */
+function When({ iso, hour }: { iso: string; hour?: boolean }) {
+  const [here, setHere] = useState(false)
+  useEffect(() => setHere(true), [])
+  if (Number.isNaN(Date.parse(iso))) return null
+  const words = new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(hour ? { hour: "2-digit", minute: "2-digit" } : {}), ...(here ? {} : { timeZone: "UTC" }) })
+  return <time dateTime={iso} style={{ whiteSpace: "nowrap" }}>{words}{hour && !here ? " UTC" : ""}</time>
+}
 const card: CSSProperties = { border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 12, background: PALETTE.panel, padding: "14px 16px 16px", marginTop: 18 }
 const heading: CSSProperties = { margin: 0, fontSize: 14, fontWeight: 800, color: PALETTE.text }
 const mono: CSSProperties = { fontFamily: FONT_MONO, fontSize: "0.92em", overflowWrap: "anywhere" }
@@ -104,9 +110,10 @@ export function CeremonyDrawings({ initial, about, open }: CeremonyDrawingsProps
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Drawings of this ceremony</h1>
             {about.intention && <p style={{ ...cut, margin: "1px 0 0", fontSize: 14, color: PALETTE.textStrong }} title={about.intention}>{about.intention}</p>}
-            <div className="miadi-facts" style={{ fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.6, color: PALETTE.faint }}>
+            {/* Flex, so a line breaks between two facts and never inside one. */}
+            <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", whiteSpace: "nowrap", fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.6, color: PALETTE.faint }}>
               <span>{about.type}</span>
-              <span suppressHydrationWarning>{moment(about.at)}</span>
+              <span><When iso={about.at} hour /></span>
               <span title={view.ceremony}>{view.ceremony.slice(0, 8)}</span>
               {drawings.length > 0 && <span>{drawings.length} drawing{drawings.length === 1 ? "" : "s"}</span>}
               {episode && (
@@ -141,14 +148,14 @@ export function CeremonyDrawings({ initial, about, open }: CeremonyDrawingsProps
             {...(open.mark ? { mark: open.mark } : {})}
             {...(open.full ? { full: open.full } : {})}
             {...(open.missing && !drawings.some((d) => d.file === open.missing) ? { missing: open.missing } : {})}
-            home={{ ceremony: view.ceremony, companion: view.companion, door: `${room}#companion`, closed: view.closed, ...(turnTo ? { turnTo } : {}) }}
+            home={{ ceremony: view.ceremony, companion: view.companion, door: `${room}#companion`, closed: view.closed, ...(about.intention ? { about: about.intention } : {}), ...(turnTo ? { turnTo } : {}) }}
           />
         )}
 
         {copied.length > 0 && (
           <section aria-labelledby="came-from" style={card}>
             <h2 id="came-from" style={heading}>Where they came from</h2>
-            <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 8 }}>
+            <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, maxWidth: 760 }}>
               {copied.map((d) => <Origin key={d.file} name={d.name} origin={d.origin!} />)}
             </ul>
           </section>
@@ -179,8 +186,8 @@ function Origin({ name, origin }: { name: string; origin: NonNullable<CeremonyDr
       <span style={{ minWidth: 0, flex: 1, padding: "5px 0" }}>
         <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: PALETTE.textStrong, overflowWrap: "anywhere" }}>{name}</span>
         <span style={{ display: "block", fontSize: 12, lineHeight: 1.5, color: since.color, fontWeight: since.weight }}>{since.words}</span>
-        <span style={{ display: "block", fontSize: 12, lineHeight: 1.5, color: PALETTE.faint, overflowWrap: "anywhere" }} suppressHydrationWarning>
-          Copied {day(origin.copiedAt)}{origin.copiedBy ? ` by ${origin.copiedBy}` : ""} from{" "}
+        <span style={{ display: "block", fontSize: 12, lineHeight: 1.5, color: PALETTE.faint, overflowWrap: "anywhere" }}>
+          Copied <When iso={origin.copiedAt} />{origin.copiedBy ? ` by ${origin.copiedBy}` : ""} from{" "}
           <span style={{ color: origin.href ? PALETTE.accent : PALETTE.textDim }}>{from}{file && <>, <span style={mono}>{file}</span></>}</span>
         </span>
       </span>
@@ -214,9 +221,10 @@ function BringIn({ api, episode, first, onBrought }: { api: string; episode: str
   const [busy, setBusy] = useState<"look" | "bring" | null>(null)
   const [unfound, setUnfound] = useState<string | null>(null)
   /** Why it was not brought in, beside the act, and a name that is free. */
-  const [refused, setRefused] = useState<{ why: string; free?: string } | null>(null)
+  const [refused, setRefused] = useState<{ why: string; name?: string; free?: string } | null>(null)
   const [done, setDone] = useState<{ file: string; owed: boolean } | null>(null)
   const door = useRef<HTMLButtonElement>(null)
+  const naming = useRef<HTMLInputElement>(null)
 
   const choose = useCallback((source: DrawingSource | null) => {
     setChosen(source)
@@ -261,13 +269,14 @@ function BringIn({ api, episode, first, onBrought }: { api: string; episode: str
   const bring = async (event: FormEvent) => {
     event.preventDefault()
     if (!chosen || busy) return
+    const name = as.trim() || chosen.file
     setBusy("bring")
     setRefused(null)
     try {
-      const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: chosen.address, as: as.trim() || chosen.file, expect: chosen.sha256 }) })
+      const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: chosen.address, as: name, expect: chosen.sha256 }) })
       const body = (await r.json()) as { file?: string; error?: string; suggested?: string; landing?: { state: string } }
       if (!r.ok || !body.file) {
-        setRefused({ why: body.error ?? "The drawing was not brought in.", ...(body.suggested ? { free: body.suggested } : {}) })
+        setRefused({ why: body.error ?? "The drawing was not brought in.", ...(body.suggested ? { name, free: body.suggested } : {}) })
         return
       }
       setDone({ file: body.file, owed: body.landing?.state === "owed" })
@@ -282,6 +291,8 @@ function BringIn({ api, episode, first, onBrought }: { api: string; episode: str
     }
   }
 
+  /** A refused name is refused while it is the one written. */
+  const refusal = refused && (!refused.name || refused.name === (as.trim() || chosen?.file)) ? refused : null
   const field: CSSProperties = { minWidth: 0, flex: 1, height: 36, boxSizing: "border-box", borderRadius: 9, border: `1px solid ${PALETTE.border}`, background: PALETTE.bg, color: PALETTE.text, padding: "0 10px", fontFamily: FONT_MONO, fontSize: 16 }
   const fact: CSSProperties = { display: "flex", gap: 8, alignItems: "flex-start", margin: 0, fontSize: 13, lineHeight: 1.5, color: PALETTE.textDim }
   const lead = { ...ICON, style: { flex: "0 0 auto", marginTop: 2 } } as const
@@ -337,20 +348,20 @@ function BringIn({ api, episode, first, onBrought }: { api: string; episode: str
                         <p style={fact}><BookOpen {...lead} /><span style={{ minWidth: 0 }}>Episode {source.number} keeps its drawing as it is, and this page will say if it changes.</span></p>
                         <p style={fact}><Eye {...lead} /><span>The copy is read by the people of this ceremony, and by no visitor.</span></p>
                         <p style={fact}><MessageSquareOff {...lead} /><span>The marks stay on the original. The copy starts with none.</span></p>
-                        {refused && (
+                        {refusal && (
                           <div role="alert" style={{ ...fact, color: SOUTH_INK }}>
                             <CircleSlash {...lead} />
-                            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{refused.why}</span>
+                            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{refusal.name && refusal.why.includes(refusal.name) ? <>{refusal.why.split(refusal.name)[0]}<span style={mono}>{refusal.name}</span>{refusal.why.split(refusal.name).slice(1).join(refusal.name)}</> : refusal.why}</span>
                           </div>
                         )}
-                        {refused?.free && as !== refused.free && (
-                          <button type="button" onClick={() => setAs(refused.free!)} className="miadi-press" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", gap: 7, minHeight: 36, padding: "4px 12px 4px 10px", borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.accent, fontSize: 13, textAlign: "left" }}>
-                            <Check {...ICON} /><span style={{ minWidth: 0 }}>Name it <span style={mono}>{refused.free}</span></span>
+                        {refusal?.free && (
+                          <button type="button" onClick={() => { setAs(refusal.free!); naming.current?.focus() }} className="miadi-press" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", gap: 7, minHeight: 36, padding: "4px 12px 4px 10px", borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.accent, fontSize: 13, textAlign: "left" }}>
+                            <Check {...ICON} /><span style={{ minWidth: 0 }}>Name it <span style={mono}>{refusal.free}</span></span>
                           </button>
                         )}
                         <label htmlFor="bring-as" style={{ fontSize: 13, color: PALETTE.textDim }}>Its name here</label>
                         <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                          <input id="bring-as" value={as} onChange={(e) => setAs(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} style={{ ...field, flex: "1 1 220px" }} />
+                          <input ref={naming} id="bring-as" value={as} onChange={(e) => setAs(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} style={{ ...field, flex: "1 1 220px" }} />
                           <button type="submit" disabled={busy !== null} className="miadi-press miadi-filled" style={{ display: "inline-flex", alignItems: "center", gap: 7, height: 36, padding: "0 14px", borderRadius: 9, border: `1px solid ${PALETTE.accent}`, background: PALETTE.accent, color: "#151515", fontSize: 14, fontWeight: 700 }}>
                             {busy === "bring" ? <LoaderCircle {...ICON} className="animate-spin motion-reduce:animate-none" /> : <FileInput {...ICON} />}Bring in
                           </button>
