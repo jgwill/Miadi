@@ -78,9 +78,10 @@ export function SignInPrompt({ what, register = true }: { what: string; register
 export function ErrorNote({ message, title = "The wheel did not answer", onAgain, asking = false }: { message: string; title?: string; onAgain?: () => void; asking?: boolean }) {
   return (
     <Alert variant="destructive" role="alert">
-      <TriangleAlert aria-hidden strokeWidth={1.9} className="h-4 w-4" />
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
+      {/* The destructive token reads at 1.7:1 on the dark ground, so the words take the text's colour. */}
+      <TriangleAlert aria-hidden strokeWidth={1.9} className="h-4 w-4" style={{ color: "color-mix(in srgb, var(--mw-south-ink) 75%, hsl(var(--foreground)))" }} />
+      <AlertTitle className="text-foreground">{title}</AlertTitle>
+      <AlertDescription className="text-foreground">
         {message}
         {onAgain && (
           <Button type="button" variant="outline" size="sm" className="miadi-press mt-3 flex h-10 gap-2 text-foreground" disabled={asking} onClick={onAgain}>
