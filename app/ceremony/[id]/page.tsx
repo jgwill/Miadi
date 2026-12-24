@@ -17,6 +17,8 @@ import { TurnText } from "@/components/ceremony/turn-text";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { CeremonyCompanion } from "@/components/companion/ceremony-companion";
+import { RunningCompanionLines } from "@/components/companion/running-companions";
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 import { EpisodeBelts } from "@/components/ceremony/episode-belts";
@@ -66,6 +68,7 @@ export default function CeremonyPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Whether the companion's section holds anything for this reader, so the bar leads to it (jgwill/Miadi#1197).
   const [companion, setCompanion] = useState(false);
+  const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
   const [drawings, setDrawings] = useState(false);
 
   const load = useCallback(async () => {
@@ -168,6 +171,8 @@ export default function CeremonyPage() {
     >
       <RoomNav label="In this ceremony" out={out} parts={parts} />
 
+      <RunningCompanionLines running={running} />
+
       <RoomContext
         episode={episode ? { href: `/chronicle/${encodeURIComponent(episode.episode_path)}`, numberLabel: summary?.number_label ?? String(episode.episode_number ?? ""), title: summary?.title ?? episode.episode_path, goal: summary?.goal, status: summary?.status, date: summary?.date } : null}
         whyLabel="Why this ceremony"
@@ -210,7 +215,7 @@ export default function CeremonyPage() {
         {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
       </section>
 
-      {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} />}
+      {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} onRunning={setRunning} />}
       {episode && <CeremonyDrawingsLink ceremonyId={ceremony.id} onShown={setDrawings} />}
 
       {episode && <div id="reviews" className="scroll-mt-12"><EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} /></div>}

@@ -10,6 +10,7 @@ import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
 import { readerReadsExchange, readingVoices } from "@/lib/private-exchange"
+import { readerMayOpenCompanion } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
@@ -27,7 +28,6 @@ import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { readEpisodeMedia } from "../lib/episodeMedia"
 import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
-import { companionHandoff } from "../lib/handoff"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { companionRepliesDir, readCompanionReplies, readRootCeremony } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
@@ -228,8 +228,8 @@ export default async function EpisodeRoomPage({
       ? {
           thread: { ...thread, turns: thread.turns.slice(-2) },
           mayWrite: admin,
-          links: admin ? await companionLinks(episode, room.number, thread) : [],
-          handoff: admin ? await companionHandoff(episode, room.number, thread, presence) : null,
+          // The phone page asks nobody to sign in: its address is for a person who may open a companion.
+          links: admin && (await readerMayOpenCompanion()) ? await companionLinks(episode, room.number, thread) : [],
           seats: COMPANION_SEATS,
           voicesRead: !room.ledgerUnread,
         }

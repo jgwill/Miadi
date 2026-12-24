@@ -2,7 +2,11 @@
 
 /**
  * The companion in a ceremony (jgwill/Miadi#1197): the sessions that take part in it, what was said
- * with a companion there, and, for a person who may, the door that opens one in this ceremony.
+ * with a companion there, and, for a person who may, the companions that run in it now, the way to each,
+ * and the door that opens one in this ceremony.
+ *
+ * What runs is read from the server at each visit (`running-companions.tsx`), because the wheel's participation
+ * comes some seconds after the start and says nothing of whether the session listens.
  *
  * The participations are the wheel's (`GET /api/ceremony/<id>/participations`); the exchange is the
  * companion's own files in the episode (`GET /api/ceremony/<id>/exchange`), drawn by
@@ -20,7 +24,6 @@ import {
   CompanionDialogue,
   CompanionOpener,
   buildCompanionThread,
-  httpCompanionTransport,
   type CompanionExchange,
   type CompanionTakeTurn,
   type CompanionVoice,
@@ -34,6 +37,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { WhenLabel } from "@/components/ceremony/ceremony-parts"
 import { HelpTip } from "@/components/ceremony/help-tip"
 import { companionPaneHref } from "@/lib/companion-places"
+import { companionTransport } from "./companion-transport"
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
+import { RunningCompanionList, useRunningCompanions } from "./running-companions"
 import { useCompanionPlaces, useMayOpenCompanion } from "./use-companion-door"
 
 interface Participation {
@@ -55,7 +61,6 @@ interface ExchangeAnswer {
   shown: number
 }
 
-const transport = httpCompanionTransport("/api/tide/companion")
 /** What the page reads first, so the section stays short on a phone; the rest is one press away. */
 const FIRST = 6
 const ICON = { flex: "0 0 auto" } as const
@@ -73,9 +78,11 @@ export interface CeremonyCompanionProps {
   about?: string
   /** Told what the section holds, so the page's bar can lead to it. */
   onShown?: (shown: boolean) => void
+  /** What runs here, for the line at the top of the page (`RunningCompanionLines`). */
+  onRunning?: (running: RunningCompanionsAnswer) => void
 }
 
-export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed, about, onShown }: CeremonyCompanionProps) {
+export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed, about, onShown, onRunning }: CeremonyCompanionProps) {
   const [parts, setParts] = useState<Participation[]>([])
   const [said, setSaid] = useState<ExchangeAnswer | null>(null)
   const [reading, setReading] = useState(false)
@@ -83,6 +90,7 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
   const mayOpen = useMayOpenCompanion()
   const places = useCompanionPlaces(mayOpen ? episode : null, circleId)
   const models = useSessionModels()
+  const running = useRunningCompanions(mayOpen ? { ceremony: ceremonyId } : null)
 
   const load = useCallback(async (limit: number | "all") => {
     const at = `/api/ceremony/${encodeURIComponent(ceremonyId)}`
@@ -98,15 +106,27 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
     setFault(x.ok ? null : `What was said with the companion could not be read${typeof x.body.error === "string" ? `: ${x.body.error}` : ""}.`)
   }, [ceremonyId])
   useEffect(() => { void load(FIRST) }, [load])
+  // A companion that comes to listen has just taken its place on the wheel: read who takes part again.
+  const listening = running.companions.filter((c) => c.state !== "starting" && c.state !== "away").map((c) => c.place).join(" ")
+  useEffect(() => {
+    if (!listening) return
+    fetch(`/api/ceremony/${encodeURIComponent(ceremonyId)}/participations`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { participations?: Participation[] } | null) => { if (d) setParts(d.participations ?? []) }, () => {})
+  }, [listening, ceremonyId])
 
   const exchange = said?.exchange ?? null
   const opens = mayOpen && !closed
-  const shown = parts.length > 0 || exchange !== null || opens
+  const shown = parts.length > 0 || exchange !== null || opens || running.companions.length > 0
   useEffect(() => { onShown?.(shown) }, [shown, onShown])
+  const { companions, answered } = running
+  useEffect(() => { onRunning?.({ companions, answered }) }, [companions, answered, onRunning])
   if (!shown) return null
 
   const thread = exchange ? buildCompanionThread({ ...exchange, voices: said?.voices ?? [], recordedOnly: true }) : null
-  const seated = [...parts].sort((a, b) => Number(b.role === "companion") - Number(a.role === "companion") || (b.joined_at ?? "").localeCompare(a.joined_at ?? ""))
+  // A companion that runs is said above, with its state: its seat is not said a second time.
+  const runs = new Set(running.companions.map((c) => c.session))
+  const seated = parts.filter((p) => p.left_at || !p.session?.tmux || !runs.has(p.session.tmux)).sort((a, b) => Number(b.role === "companion") - Number(a.role === "companion") || (b.joined_at ?? "").localeCompare(a.joined_at ?? ""))
   const partner = exchange?.seats.length === 1 ? exchange.seats[0]?.people?.[0] : undefined
 
   return (
@@ -120,11 +140,13 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
         </HelpTip>
       </CardHeader>
       <CardContent className="space-y-4">
+        <RunningCompanionList running={running} />
+
         {seated.length > 0 && (
           <ul className="space-y-1.5" aria-label="Sessions that take part in this ceremony">
             {seated.map((p) => {
               const name = (p.speaks_as && names[p.speaks_as]) || "An agent"
-              // Seated, or gone. Whether the session listens now is tide's to say, in the opener's plan.
+              // Seated, or gone. Whether the session listens now is said above, by the companions that run.
               const Glyph = p.left_at ? LogOut : Armchair
               const tmux = mayOpen ? p.session?.tmux : undefined
               return (
@@ -148,7 +170,7 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
         )}
 
         {opens && (
-          <CompanionOpener transport={transport} episode={episode} ceremony={ceremonyId} places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} onOpened={() => void load(FIRST)} />
+          <CompanionOpener transport={companionTransport} episode={episode} ceremony={ceremonyId} places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} onOpened={() => void load(FIRST)} />
         )}
 
         {fault && <p role="alert" className="flex items-start gap-2 text-sm text-red-700 dark:text-[#ff7b72]"><TriangleAlert aria-hidden size={16} strokeWidth={1.9} className="mt-0.5" style={ICON} />{fault}</p>}
@@ -176,7 +198,7 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
             />
           </div>
         )}
-        {said && !exchange && seated.some((p) => p.role === "companion") && <p className="text-sm text-muted-foreground">Nothing was said with the companion here yet.</p>}
+        {said && !exchange && parts.some((p) => p.role === "companion") && <p className="text-sm text-muted-foreground">Nothing was said with the companion here yet.</p>}
       </CardContent>
     </Card>
   )

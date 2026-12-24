@@ -1,14 +1,14 @@
 "use client"
 
 /**
- * The door to a companion on a circle's page (jgwill/Miadi#1197): the shared opener standing in the
- * circle's ceremonies. The episode's root ceremony comes first when the circle holds it, else the
+ * The companions of a circle on its page (jgwill/Miadi#1197): those that run in its ceremonies, with the way
+ * to each, and the door that opens one: the shared opener standing in the circle's ceremonies. The episode's root ceremony comes first when the circle holds it, else the
  * newest open one. A companion works from an episode's folder, so only a ceremony held for an episode is
  * offered, and nothing shows when there is none or when the reader opens no companion.
  */
 
 import { useEffect } from "react"
-import { CompanionOpener, httpCompanionTransport, type CompanionPlaces } from "@miadi/companion-ui"
+import { CompanionOpener, type CompanionPlaces } from "@miadi/companion-ui"
 import { useSessionModels } from "@/components/tide/use-session-models"
 import { COMPANION_THEME } from "@/app/chronicle/lib/theme"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,9 +16,10 @@ import { HelpTip } from "@/components/ceremony/help-tip"
 import type { CeremonyRecord } from "@/lib/ceremony-view"
 import { companionPaneHref, openPlaces } from "@/lib/companion-places"
 import { episodeWheelHref } from "@/lib/episode-wheel"
+import { companionTransport } from "./companion-transport"
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
+import { RunningCompanionList, useRunningCompanions } from "./running-companions"
 import { useMayOpenCompanion } from "./use-companion-door"
-
-const transport = httpCompanionTransport("/api/tide/companion")
 
 export interface CircleCompanionProps {
   circleId: string
@@ -28,6 +29,8 @@ export interface CircleCompanionProps {
   about?: string
   /** Told whether the section shows, so the page's bar can lead to it. */
   onShown?: (shown: boolean) => void
+  /** What runs here, for the line at the top of the page (`RunningCompanionLines`). */
+  onRunning?: (running: RunningCompanionsAnswer) => void
 }
 
 /** The ceremonies of a circle a companion can be opened in. */
@@ -38,19 +41,25 @@ export function circlePlaces(ceremonies: CircleCompanionProps["ceremonies"]): Co
   return many ? open.map((c) => ({ ...c, name: `${c.name} · Episode ${/-episode-(\d+)-/.exec(c.episode ?? "")?.[1] ?? ""}` })) : open
 }
 
-export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, onShown }: CircleCompanionProps) {
+export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, onShown, onRunning }: CircleCompanionProps) {
   const mayOpen = useMayOpenCompanion()
   const models = useSessionModels()
   const open = circlePlaces(ceremonies)
   const first = open[0]
-  const shown = mayOpen && !!first?.episode
+  const running = useRunningCompanions(mayOpen ? { circle: circleId } : null)
+  const opens = mayOpen && !!first?.episode
+  const shown = opens || running.companions.length > 0
   useEffect(() => { onShown?.(shown) }, [shown, onShown])
-  if (!shown || !first?.episode) return null
-  const places: CompanionPlaces = {
-    ceremonies: open,
-    newCircleHref: episodeWheelHref.newCircle(first.episode),
-    ...(mayOpenCeremony ? { newCeremonyHref: episodeWheelHref.newCeremony(first.episode, circleId) } : {}),
-  }
+  const { companions, answered } = running
+  useEffect(() => { onRunning?.({ companions, answered }) }, [companions, answered, onRunning])
+  if (!shown) return null
+  const places: CompanionPlaces | undefined = first?.episode
+    ? {
+        ceremonies: open,
+        newCircleHref: episodeWheelHref.newCircle(first.episode),
+        ...(mayOpenCeremony ? { newCeremonyHref: episodeWheelHref.newCeremony(first.episode, circleId) } : {}),
+      }
+    : undefined
   return (
     <Card id="companion" className="scroll-mt-12">
       <CardHeader>
@@ -61,8 +70,9 @@ export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, 
           <CardTitle>Companion</CardTitle>
         </HelpTip>
       </CardHeader>
-      <CardContent>
-        <CompanionOpener transport={transport} episode={first.episode} ceremony={first.id} scope="in this circle" places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} />
+      <CardContent className="space-y-4">
+        <RunningCompanionList running={running} named />
+        {opens && <CompanionOpener transport={companionTransport} episode={first!.episode} ceremony={first!.id} scope="in this circle" places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} />}
       </CardContent>
     </Card>
   )

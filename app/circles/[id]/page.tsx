@@ -14,6 +14,8 @@ import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/commun
 import { CeremonyList } from "@/components/ceremony/ceremony-list";
 import { CeremonyOpenForm } from "@/components/ceremony/ceremony-open-form";
 import { CircleCompanion } from "@/components/companion/circle-companion";
+import { RunningCompanionLines } from "@/components/companion/running-companions";
+import type { RunningCompanionsAnswer } from "@/lib/running-companion-words";
 import { episodeNumber } from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
@@ -48,6 +50,7 @@ export default function CirclePage() {
   // Which agents read the circle through a member, and the circle's answer: read for its members and whoever manages it.
   const [agentReaders, setAgentReaders] = useState<CircleAgentReadersView | null>(null);
   const [companion, setCompanion] = useState(false);
+  const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
 
   const load = useCallback(async () => {
     const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), whoAmI()]);
@@ -141,6 +144,8 @@ export default function CirclePage() {
     >
       <RoomNav label="In this circle" parts={parts} />
 
+      <RunningCompanionLines running={running} named />
+
       <RoomContext
         episode={circle.episode_path ? { href: episodeWheelHref.room(circle.episode_path), numberLabel: summary?.number_label ?? episodeNumber(circle.episode_path) ?? "", title: summary?.title ?? view.context?.episodes?.[circle.episode_path]?.title ?? circle.episode_path, goal: summary?.goal, status: summary?.status, date: summary?.date } : null}
         whyLabel="Why this circle"
@@ -195,7 +200,7 @@ export default function CirclePage() {
         </Card>
       </div>
 
-      <CircleCompanion circleId={id} ceremonies={ceremonies} mayOpenCeremony={can.open_ceremony} about={about} onShown={setCompanion} />
+      <CircleCompanion circleId={id} ceremonies={ceremonies} mayOpenCeremony={can.open_ceremony} about={about} onShown={setCompanion} onRunning={setRunning} />
 
       {agentReaders && (
         <Card id="agent-readers" className="scroll-mt-12">
