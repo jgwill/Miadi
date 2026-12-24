@@ -192,7 +192,9 @@ export function sayParticipation(p: CompanionPlan): { held: boolean; said: strin
   if (!p.participation || p.state === NO_ROOT_CEREMONY) return null
   const { held, why, as } = p.participation
   if (!held) return why ? { held, said: why } : null
-  return as ? { held, said: `${as} takes part in the ceremony under its own name.` } : null
+  // A plan that does nothing puts nobody in the ceremony. The seat that already listens there is in it.
+  if (!as || (p.state !== LISTENING && NOTHING_TO_RUN.includes(p.state ?? ""))) return null
+  return { held, said: `${as} takes part under its own name.` }
 }
 
 /**

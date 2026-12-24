@@ -112,6 +112,8 @@ const DOWN = "M12 4v11M7 10.5l5 5 5-5M5 20h14"
 const TERMINAL = "M4 5h16v14H4zM8 10l2.5 2L8 14M13 14h3.5"
 const WARN = "M12 4 2.8 19.5h18.4zM12 10v4.2M12 17v.2"
 const INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.8v.2"
+/** A participant's seat: the armchair the ceremony page marks them with. */
+const SEATED = "M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0zM5 18v2M19 18v2"
 const PLACE = "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"
 
 /** The word for the way into the episode's root ceremony, when no ceremony is chosen. */
@@ -411,7 +413,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, ceremony: fi
                 <div data-companion-place={shownPlan.ceremony?.id} style={{ ...line, color: t.text }}><span style={mark}><Icon d={PLACE} /></span><span>{placeSaid}</span></div>
               )}
               {takesPart && (
-                <div data-companion-participation={takesPart.held ? "held" : "none"} style={{ ...line, color: takesPart.held ? t.text : t.warning }}><span style={mark}><Icon d={takesPart.held ? INFO : WARN} /></span><span>{takesPart.said}</span></div>
+                <div data-companion-participation={takesPart.held ? "held" : "none"} style={{ ...line, color: takesPart.held ? t.text : t.warning }}><span style={mark}><Icon d={takesPart.held ? SEATED : WARN} /></span><span>{takesPart.said}</span></div>
               )}
               {idle && (
                 <div data-companion-launch="unchanged" style={{ ...line, color: t.text }}><span style={mark}><Icon d={INFO} /></span><span>The {model && codeMode ? "model and Code Mode apply" : model ? "model applies" : "Code Mode applies"} when a session starts. This one keeps what it runs on.</span></div>

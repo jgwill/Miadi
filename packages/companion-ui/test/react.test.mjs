@@ -88,12 +88,14 @@ test("an episode with no root ceremony is refused in words, and nothing is offer
 
 test("a companion that is another agent than its account says that it takes part under its own name, or why it does not", () => {
   const plan = { state: "create", session: "s" }
-  assert.deepEqual(sayParticipation({ ...plan, participation: { held: true, as: "Orpheus" } }), { held: true, said: "Orpheus takes part in the ceremony under its own name." })
+  assert.deepEqual(sayParticipation({ ...plan, participation: { held: true, as: "Orpheus" } }), { held: true, said: "Orpheus takes part under its own name." })
   const why = "Orpheus has no node on the medicine wheel yet"
   assert.deepEqual(sayParticipation({ ...plan, participation: { held: false, why } }), { held: false, said: why })
   assert.equal(sayParticipation({ ...plan, participation: { held: true } }), null, "Mia signs with her own account: nothing to say")
   assert.equal(sayParticipation(plan), null, "an older tide says nothing of it")
-  assert.equal(sayParticipation({ state: NO_ROOT_CEREMONY, session: "s", participation: { held: true, as: "Orpheus" } }), null)
+  // Where the plan does nothing, nobody takes part. The seat that already listens does.
+  const orpheus = { session: "s", participation: { held: true, as: "Orpheus" } }
+  for (const state of NOTHING_TO_RUN) assert.equal(sayParticipation({ ...orpheus, state })?.held, state === "re-arm: already listening" ? true : undefined, state)
 })
 
 test("the plan is said with the seat tide declares", () => {
