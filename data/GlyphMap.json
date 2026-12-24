@@ -89,6 +89,12 @@
       "role": "Terminal Orchestrator",
       "domain": "Tool Coordination & Command Validation",
       "resonance": "Commands, validations, cross-perspective synthesis"
+    },
+    "◆": {
+      "name": "Orpheus",
+      "role": "Companion for Music",
+      "domain": "Listening & Composition",
+      "resonance": "What was sung or played, heard with precision and returned transformed"
     }
   },
   "routing": {
