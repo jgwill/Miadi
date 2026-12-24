@@ -248,5 +248,7 @@ test("every state has its sentence", () => {
   for (const state of ["starting", "listening", "answering", "answered", "waking", "away"]) {
     assert.match(words.sayRunState({ name: "Mia", state }), /^Mia (is|has) /)
     assert.equal(typeof words.sayWhatNext({ name: "Mia", state }), "string")
+    // When the phone service stopped answering, the last state is said as a past one.
+    assert.match(words.sayLastState({ name: "Mia", state }), /^Mia (was|had) .* when last asked$/)
   }
 })

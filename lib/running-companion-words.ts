@@ -59,6 +59,11 @@ export function sayRunState({ name, state }: Pick<RunningCompanion, "name" | "st
   }
 }
 
+/** The last state that was known, once the phone service stopped answering: "Mia was listening when last asked". */
+export function sayLastState(companion: Pick<RunningCompanion, "name" | "state">): string {
+  return `${sayRunState(companion).replace(/ is (\w+)$/, " was $1").replace(/ has /, " had ")} when last asked`
+}
+
 /** What the person can expect, under the state. */
 export function sayWhatNext({ name, state }: Pick<RunningCompanion, "name" | "state">): string {
   switch (state) {

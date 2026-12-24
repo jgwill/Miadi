@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleDashed, QrCode } from "lucide-react"
+import { QrCode } from "lucide-react"
 import { RunGlyph, RunningCompanionList, useRunningCompanions } from "@/components/companion/running-companions"
 import { companionOfSessionName, sayRunState } from "@/lib/running-companion-words"
 import { PopMenu } from "./pop-menu"
@@ -22,9 +22,10 @@ export function CompanionBadge({ session }: { session: string | null }) {
     <PopMenu
       label={
         <span className="dark" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-          {known ? <RunGlyph state={known.state} size={14} /> : <CircleDashed aria-hidden size={14} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />}
+          <RunGlyph state={known?.state ?? null} size={14} />
           {companion?.name ?? "Companion"}
-          {companion && <QrCode aria-hidden size={13} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />}
+          {/* Not on a phone: its one-line bar keeps the room for the session's name. */}
+          {companion && <QrCode aria-hidden size={13} strokeWidth={1.9} className="hidden md:block" style={{ flex: "0 0 auto" }} />}
         </span>
       }
       title={says}
