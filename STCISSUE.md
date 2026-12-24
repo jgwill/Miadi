@@ -16693,3 +16693,916 @@ Asked on 2026-12-16 in a Claude Code seat on gaia (t8-connector-steer-2612160615
 
 - Connector 0.1.59 runs on gaia. `request_session_steer` requires `run_request`, and refuses one that is not approved (`packages/connector/src/tools.
 
+
+## issue #1309 - Film Companion: contextual hyperbooks for Chronicle films, newcomers and agents (Episodes 583/596)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-17T16:20:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1309
+
+### Current Reality
+## Creative intention
+Make a linear Chronicle film intelligible and explorable to a human or agent who did not participate in its originating session or ceremony. The film retains its authorship and linear rendition; the companion supplies on-demand context, branches, sources and invitations to continue. Working name: **Film Companion / contextual hyperbook** (not yet a canonical name).
+
+## Ground and continuity
+Pilot: miadi-chronicle://583, film `une-session-prend-sa-place`, v4 (six scenes, 202
+
+
+## issue #1310 - Idle worktrees move from /a/ws to /g/arch with a symlink and a retirement date
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-18T15:39:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1310
+
+### Current Reality
+## Context
+
+- On 2026-12-18 `/a` (226G NVMe) was at 94% used with 14G free. `/a/ws` held 109G of git worktrees: 214 worktrees, most idle for weeks (jgwill/Miadi alone held 96G in 140 folders).
+- `/g` (4.2T) is large and slow. `/g/arch` is where archives already live.
+- `/a/ws/CLAUDE.md` states the schema `/a/ws/<owner>/<repo>/<branch>`. Notes, scripts and `.git` files hold those absolute paths.
+- Each worktree carried its own `node_modules`, 1.4 to 3 GiB, hardlinked into the pnpm store. They can
+
+
+## issue #1312 - A boot cut short while tmux restores never makes tide close the sessions it had not yet brought back
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-18T16:27:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1312
+
+### Current Reality
+## Context
+
+On 2026-12-18 the tmux list of jgi on gaia showed 7 sessions. On 2026-12-16 at 21:25 it had 21.
+
+- 2026-12-17 10:01:24: the tmux server starts after a boot and tmux-resurrect begins restoring 21 sessions.
+- 10:02:32: tide's snapshot sees 4 sessions. 10:02:47: the machine goes down again.
+- 10:21: the next boot restores the same save. `tide agents restore` reads the 10:02:32 snapshot, finds it newer than the save, and closes 17 sessions as "closed after the last tmux save, before tmux
+
+
+## issue #1312 - A boot cut short while tmux restores never makes tide close the sessions it had not yet brought back
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-18T16:32:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1312
+
+### Current Reality
+## Context
+
+On 2026-12-18 the tmux list of jgi on gaia showed 7 sessions. On 2026-12-16 at 21:25 it had 21.
+
+- 2026-12-17 10:01:24: the tmux server starts after a boot and tmux-resurrect begins restoring 21 sessions.
+- 10:02:32: tide's snapshot sees 4 sessions. 10:02:47: the machine goes down again.
+- 10:21: the next boot restores the same save. `tide agents restore` reads the 10:02:32 snapshot, finds it newer than the save, and closes 17 sessions as "closed after the last tmux save, before tmux
+
+
+## issue #1313 - One cockpit reaches trusted Tide accounts on additional hosts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-19T03:14:43Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1313
+
+### Current Reality
+## Context
+
+On Gaia, the cockpit currently filters wheel `local_accounts` by its own host and uses a local account door. Gaia's miadi service account can already SSH noninteractively to `jgi@hu`; HU runs packaged Tide and its user daemon, and `tide operator terminals --format json` returns the requested `rispecs-miadi-llmops-notes-on-langfuse-new-feature-topics-2612180644` session stamped `jgi@hu`. The existing reference grammar and wheel identity model carry the host.
+
+## Desired State
+
+A signe
+
+
+## issue #1313 - One cockpit reaches trusted Tide accounts on additional hosts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-19T03:33:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1313
+
+### Current Reality
+- jgwill/miadi-orchestration-kit#260 (published worker enrollment instructions)
+- jgwill/medicine-wheel#208 (stable Termux device identity, open)
+- `foundations/distributed-systems-and-ubiquitous-computing/`
+
+## Delivery receipt
+
+- Gaia production build `lK_N6feDicDRXPvSGkzBe`, health 200. Source `1cfbb0f0`, follow-up `e2dd1106`, foundation release `e4520081`.
+- Exact HU session citation returns 302 to `/tide?...&account=jgi%40hu`. Live inventory returns the requested session, pane `%17`, with o
+
+
+## issue #1316 - A record the connector writes after a crash is read back, not lost behind a torn line
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-19T21:49:41Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1316
+
+### Current Reality
+## Context
+
+Seen live on gaia on 2026-12-19 with `@miadi/connector` 0.1.61.
+
+- gaia went down at 16:35 EST while `revise_intention` was appending. `/srv/miadi/connector/ledger.jsonl` ended in 1,890 NUL bytes with no newline.
+- At 16:40 the same revision was sent again. `Ledger.append` (`packages/connector/src/store.ts`) wrote it right after the NULs, on the same line (line 3216).
+- `Ledger.all` skips a line it cannot parse, so the record was invisible. `revise_intention` answered without an erro
+
+
+## issue #1319 - A draft left at a prompt comes back word for word: the shell hands tide its line, and each restore is verified
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-20T17:01:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1319
+
+### Current Reality
+## Context
+
+A person drafts a long `mctgo` line at a tmux shell prompt and leaves it unsent. tide keeps it and types it back after a reboot. On 2026-12-20 the draft `draft:f5b09b3112ea` came back damaged.
+
+What was measured:
+
+- The person's line is 3,050 characters (version 8, 2026-12-18). Version 9, read on 2026-12-19 when a 57-column device viewed the pane, is 4,703: the line cut in its middle, a shell prompt, and the whole line again. tide typed version 9 back 16 times, once per boot.
+- tide 
+
+
+## issue #1320 - tmux comes from our own fork, as plannotator-tui does, so tide can ask it what it now infers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-20T19:19:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1320
+
+### Current Reality
+## Context
+
+- `miadi-tmux` 3.7c-4 is the tmux a Miadi host runs. The kit builds it from the upstream 3.7c tarball and applies two patches of ours (jgwill/miadi-orchestration-kit, `packages/miadi/deb/prep/miadi-tmux.sh` and `prep/patches/tmux-3.7c/`):
+  - `0001`: a session name may contain colons and still be a target
+  - `0002`: `kill-server` is refused from a pane of the server it would end
+- No repository of ours holds tmux source. `miadisabelle/mia-tmux` does not exist.
+- `runtime/plannotator
+
+
+## issue #1320 - tmux comes from our own fork, as plannotator-tui does, so tide can ask it what it now infers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-20T19:21:18Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1320
+
+### Current Reality
+## Context
+
+- `miadi-tmux` 3.7c-4 is the tmux a Miadi host runs. The kit builds it from the upstream 3.7c tarball and applies two patches of ours (jgwill/miadi-orchestration-kit, `packages/miadi/deb/prep/miadi-tmux.sh` and `prep/patches/tmux-3.7c/`):
+  - `0001`: a session name may contain colons and still be a target
+  - `0002`: `kill-server` is refused from a pane of the server it would end
+- No repository of ours holds tmux source. `miadisabelle/mia-tmux` does not exist.
+- `runtime/plannotator
+
+
+## issue #1321 - A person or an agent is given witness over the accounts the owner names, on every host the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-21T16:48:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1321
+
+### Current Reality
+## Context
+
+The cockpit resolves each session to its owner and to what the reader holds (jgwill/Miadi#1165, `rispecs/community/10-trust-between-accounts.spec.md`). On 2026-12-21 Guillaume asked that a person who holds no Unix account on gaia, and their agent, observe `mia@gaia`, `mia@hu`, `jgi@gaia`, `jgi@hu`, `mia@eury` and `jgi@eury`, and not the other account he holds on gaia. He asked that this kind of relation be possible for other agents and other parts of the system. Measured that day:
+
+-
+
+
+## issue #1322 - stcgoal keeps the factory's structural tension charts, from an account of its own, with the person who holds each one
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-21T17:49:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1322
+
+### Current Reality
+## Context
+
+Guillaume, 2026-12-21: "stcgoal is an agent role like Mia which would be responsible for the whole layer of work for structural tension", with an account of its own that a factory's installation creates, and "some task that he’s going to do every day", part of it done with the human. He asked for this as phase 2, prepared as a specification. Phase 1 is jgwill/Miadi#1321: `stcgoal` and its agent Cosmo are given sight of the sessions of two people, account by account.
+
+True on that d
+
+
+## issue #1323 - Blue protocol — the follow-through step: FollowUps born from every registration, an attention sweep, and a shared closing document
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-21T19:07:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1323
+
+### Current Reality
+Parent: #1239 (Iggy's Portal). Builds on #1241 (Portal FollowUp lifecycle — built, live, closed 2026-12-09). Filed from Guillaume's direction of 2026-12-19 in the Screenwalks — Blue cycle thread.
+
+## The gap, verified
+
+The FollowUp lifecycle exists: an append-only log beside each registration (`captures/screenwalk-<id>/followups.jsonl`), the full state machine, claiming, verification with evidence. The pilot carried walk 2612040600's fu-1 to fu-5 through it.
+
+But Blue — the protocol that p
+
+
+## issue #1324 - A stored session is found by those who hold a relation toward its owner, as a live one is
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-21T19:41:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1324
+
+### Current Reality
+## Context
+
+The cockpit's live sessions follow the relation a person holds toward their owner, account by account (jgwill/Miadi#1165, jgwill/Miadi#1321). On 2026-12-21, while putting jgwill/Miadi#1321 in production, the stored sessions were read against the same rule:
+
+- `GET /api/session`, `/api/session/[id]` and `/api/session/search` answer by access tier. They do not ask what the reader holds toward the session's owner.
+- A stored session does not name the account it ran in, so `lib/session-c
+
+
+## issue #1321 - A person or an agent is given witness over the accounts the owner names, on every host the factory reads
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-21T19:53:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1321
+
+### Current Reality
+## Context
+
+The cockpit resolves each session to its owner and to what the reader holds (jgwill/Miadi#1165, `rispecs/community/10-trust-between-accounts.spec.md`). On 2026-12-21 Guillaume asked that a person who holds no Unix account on gaia, and their agent, observe `mia@gaia`, `mia@hu`, `jgi@gaia`, `jgi@hu`, `mia@eury` and `jgi@eury`, and not the other account he holds on gaia. He asked that this kind of relation be possible for other agents and other parts of the system. Measured that day:
+
+-
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T19:28:53Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1333 - A foundation teaches the media service, the port and the provider adapter, grounding the R2 adapter Jerry contributes
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T19:33:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1333
+
+### Current Reality
+## Context
+
+- On 2026-12-22 the factory's media layer gained its domain package, `@miadi/media-provider` 0.1.0 (jgwill/Miadi#1329), and its specification gained media services over providers and placement by production stage (jgwill/Miadi#1328). Both track jgwill/Miadi#1218.
+- The first remote adapter, `@miadi/media-provider-r2`, is asked of Jerry (Gerico1007) and his agent Sugi, from Jerry's R2 code (Gerico1007/gmtermux#221), through his fork of jgwill/Miadi, as Episode 596 (miadi-chronicle://5
+
+
+## issue #1333 - A foundation teaches the media service, the port and the provider adapter, grounding the R2 adapter Jerry contributes
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T19:45:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1333
+
+### Current Reality
+## Context
+
+- On 2026-12-22 the factory's media layer gained its domain package, `@miadi/media-provider` 0.1.0 (jgwill/Miadi#1329), and its specification gained media services over providers and placement by production stage (jgwill/Miadi#1328). Both track jgwill/Miadi#1218.
+- The first remote adapter, `@miadi/media-provider-r2`, is asked of Jerry (Gerico1007) and his agent Sugi, from Jerry's R2 code (Gerico1007/gmtermux#221), through his fork of jgwill/Miadi, as Episode 596 (miadi-chronicle://5
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T19:45:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1338 - One JSON file holds the models a session may start on, and Opus 5.6 is offered everywhere without a publish or a build
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T21:15:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1338
+
+### Current Reality
+## Context
+
+Claude Opus 5.6 and Sonnet 5.6 answer on gaia (`claude -p --model claude-opus-5-6` and `claude-sonnet-5-6`, 2026-12-22, Claude Code 2.1.356), and no list in the factory offers them. The models a session may start on are written in three places:
+
+- `scripts/fn_miadi.sh`: `MIADI_CODE_MODE_MODEL` and `MIADI_CODE_MODE_MODELS`, exported into every shell
+- `packages/chronicle-tui/src/models.ts`: `CODE_MODE_MODELS`, published to npm
+- `lib/tide-team-session.ts`: `SESSION_MODELS`, compiled i
+
+
+## issue #1338 - One JSON file holds the models a session may start on, and Opus 5.6 is offered everywhere without a publish or a build
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-22T21:53:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1338
+
+### Current Reality
+## Context
+
+Claude Opus 5.6 and Sonnet 5.6 answer on gaia (`claude -p --model claude-opus-5-6` and `claude-sonnet-5-6`, 2026-12-22, Claude Code 2.1.356), and no list in the factory offers them. The models a session may start on are written in three places:
+
+- `scripts/fn_miadi.sh`: `MIADI_CODE_MODE_MODEL` and `MIADI_CODE_MODE_MODELS`, exported into every shell
+- `packages/chronicle-tui/src/models.ts`: `CODE_MODE_MODELS`, published to npm
+- `lib/tide-team-session.ts`: `SESSION_MODELS`, compiled i
+
+
+## issue #1341 - Every intention reaches Asterion as a private chart with its steward and Missions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T02:34:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1341
+
+### Current Reality
+## Context
+
+- The connector keeps intentions in its ledger (`/srv/miadi/connector/ledger.jsonl`). `read_intention` builds each one's chart, with the steward on the chart entity and its Missions on `mission` and `missionHistory` (stc contract version 2).
+- Since miadisabelle/asterion#25 (2026-12-22), Asterion's chart pages show a chart's steward and Missions under *Held by*. None of Asterion's 1101 charts names a steward, because the only charts that do are intentions, and Asterion does not read 
+
+
+## issue #1341 - Every intention reaches Asterion as a private chart with its steward and Missions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T02:43:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1341
+
+### Current Reality
+## Context
+
+- The connector keeps intentions in its ledger (`/srv/miadi/connector/ledger.jsonl`). `read_intention` builds each one's chart, with the steward on the chart entity and its Missions on `mission` and `missionHistory` (stc contract version 2).
+- Since miadisabelle/asterion#25 (2026-12-22), Asterion's chart pages show a chart's steward and Missions under *Held by*. None of Asterion's 1101 charts names a steward, because the only charts that do are intentions, and Asterion does not read 
+
+
+## issue #1341 - Every intention reaches Asterion as a private chart with its steward and Missions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T02:44:50Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1341
+
+### Current Reality
+## Context
+
+- The connector keeps intentions in its ledger (`/srv/miadi/connector/ledger.jsonl`). `read_intention` builds each one's chart, with the steward on the chart entity and its Missions on `mission` and `missionHistory` (stc contract version 2).
+- Since miadisabelle/asterion#25 (2026-12-22), Asterion's chart pages show a chart's steward and Missions under *Held by*. None of Asterion's 1101 charts names a steward, because the only charts that do are intentions, and Asterion does not read 
+
+
+## issue #1344 - A person can decide a waiting Mission as done outside its request, and it reads closed
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T02:46:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1344
+
+### Current Reality
+## Context
+
+- A request waiting for a decision can be approved, approved with changes, sent back, or declined (`DECISIONS` in `packages/connector/src/approve.ts`). The approval page and the decisions card offer those four, and so does `decide_request`.
+- `run_request:5f38308f-2472-4cd6-bbc9-94610e3ed2bc` holds steps of `intention:71d4f20b-7c50-4eba-bcd3-5eb50c1cc1c3`. Each of those steps was done by the session that drafted the request, at Guillaume's request, before anyone decided it.
+  - Appro
+
+
+## issue #1344 - A person can decide a waiting Mission as done outside its request, and it reads closed
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T03:01:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1344
+
+### Current Reality
+## Context
+
+- A request waiting for a decision can be approved, approved with changes, sent back, or declined (`DECISIONS` in `packages/connector/src/approve.ts`). The approval page and the decisions card offer those four, and so does `decide_request`.
+- `run_request:5f38308f-2472-4cd6-bbc9-94610e3ed2bc` holds steps of `intention:71d4f20b-7c50-4eba-bcd3-5eb50c1cc1c3`. Each of those steps was done by the session that drafted the request, at Guillaume's request, before anyone decided it.
+  - Appro
+
+
+## issue #1347 - An agent can tell when to open a chapter and when to create an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T03:12:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1347
+
+### Current Reality
+## Context
+
+- Guillaume, take 261222212148 of Episode 587 (miadi-chronicle://587), in substance: the episodic memory schema does not say how an episode is made, nor what a chapter is. An agent should know when to go into another chapter and when to create a new episode.
+- The rule is written: `rispecs/episode-addressing/episode-addressing.spec.md` § Decision rule (August 2026). No tool shows it to the agent that creates an episode. A screenwalk of a chapter of Episode 596 (miadi-chronicle://596
+
+
+## issue #1336 - Agents read and write their prompts and write traces through the factory (llmops R1–R3, Scope A)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T03:35:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1336
+
+### Current Reality
+## Context
+
+- Guillaume decided Scope A on 2026-12-22, on the scout report of session t8-llmops-scout-261222-2612221206: three agent-facing endpoints, R1 read prompt, R2 write and label prompt, R3 write trace. No new interface in that window.
+- No route lets an agent read a prompt body by name, write a prompt version, or write a trace (scout F15). Agents send with Langfuse keys held on their seat (`llmops send --send`, `llmops env`).
+- `LangfuseWriter` (`packages/tracing-langfuse/src/writer.ts`)
+
+
+## issue #1350 - Circle memory asks carry their prompt version on provider generations
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T03:41:27Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1350
+
+### Current Reality
+## Context
+
+The circle memory ask passes the provider prompt's name and version via `traceMemoryAsk` to `LangfuseWriter.recordTrace`. The writer sets the sole observation's type to span, which leaves the provider's prompt link empty.
+
+## Desired State
+
+A prompt-backed ask has a generation observation with the resolved prompt name and version visible in Ceremony. Other calls retain span observations.
+
+## Action Steps
+
+- [ ] Select generation for a record carrying a prompt and test both observatio
+
+
+## issue #1361 - A visitor reads that an episode is proven, and nothing about the host that proved it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T08:03:18Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1361
+
+### Current Reality
+## Context
+
+- `GET /api/chronicle/episodes/{ref}` answers an episode's five-stage closing proof, and it is public by design (jgwill/Miadi#621).
+- Each proof carries what was observed on the host. Read without signing in on 2026-12-23, from two machines, the answer holds details of the host's inside that a visitor has no use for.
+- The connector answered the same proofs to its clients. Since `@miadi/connector` 0.1.67 it leaves those details out (jgwill/Miadi#1357).
+- The exact fields are not repe
+
+
+## issue #1363 - A refresh of :3335 builds the workspace packages that changed before it builds the site
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T08:14:38Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1363
+
+### Current Reality
+## Context
+
+`scripts/ops/miadi-refresh.sh` updates and installs dependencies, then runs `next build`. The site reads its workspace packages from `packages/*/dist`, which git ignores, and the refresh builds none of them.
+
+- On 2026-12-23 at 02:21 the first build of :3335 at `4229c629` failed (`exit: 1`, 2.32 min, in `~/.local/state/miadi-delivery/builds.jsonl`): `@miadi/episodic-memory-schema` and `@miadi/inquiry-weave` had changed in the merge and their `dist` had not. After both were built by h
+
+
+## issue #1361 - A visitor reads that an episode is proven, and nothing about the host that proved it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T08:17:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1361
+
+### Current Reality
+## Context
+
+- `GET /api/chronicle/episodes/{ref}` answers an episode's five-stage closing proof, and it is public by design (jgwill/Miadi#621).
+- Each proof carries what was observed on the host. Read without signing in on 2026-12-23, from two machines, the answer holds details of the host's inside that a visitor has no use for.
+- The connector answered the same proofs to its clients. Since `@miadi/connector` 0.1.67 it leaves those details out (jgwill/Miadi#1357).
+- The exact fields are not repe
+
+
+## issue #1367 - Each reader of an episode sees the parts meant for them, and a person with an account can ask to take part
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T11:54:15Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1367
+
+### Current Reality
+## Context
+
+A Chronicle episode has one switch today: `audience: public` or `audience: community` in its `episode.yaml` (jgwill/Miadi#712). The switch answers for the whole episode. A visitor sees all of a public episode or nothing of a closed one, and a person with an account sees all of both, with or without a seat in the episode's circles. Three folders are held back from everyone who cannot write: `captures/`, `ceremonies/` and `desk/`.
+
+Measured on 2026-12-23 over the 249 episode folders:
+
+
+## issue #1374 - A screenwalk review published for its link is on no public page of the review service
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T12:54:05Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1374
+
+### Current Reality
+## Context
+
+- Decision D11 of `rispecs/screenwalk-entry-door/09-screenwalk-review-type.spec.md`: the default visibility of a screenwalk review is `link`, and "a typed review is listed in no public feed or index".
+- Read on 2026-12-23: the review service does not keep to it everywhere. Where, and for how many reviews, is in Episode 587 (miadi-chronicle://587), `routing-261222/lane-k-progress.md`.
+- Found by a fresh session that tested `chronicle_screenwalk` and compared what the tool said with th
+
+
+## issue #1347 - An agent can tell when to open a chapter and when to create an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T14:39:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1347
+
+### Current Reality
+## Context
+
+- Guillaume, take 261222212148 of Episode 587 (miadi-chronicle://587), in substance: the episodic memory schema does not say how an episode is made, nor what a chapter is. An agent should know when to go into another chapter and when to create a new episode.
+- The rule is written: `rispecs/episode-addressing/episode-addressing.spec.md` § Decision rule (August 2026). No tool shows it to the agent that creates an episode. A screenwalk of a chapter of Episode 596 (miadi-chronicle://596
+
+
+## issue #1380 - Restore the GitHub Pages documentation build with narrow Jekyll exclusions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T14:43:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1380
+
+### Current Reality
+## Desired state
+The GitHub Pages build on main succeeds and https://docs.miadi.jgwill.com continues to publish agent-facing documentation, including llms.txt, llms-full.txt and package documentation.
+
+## Evidence
+Run https://github.com/jgwill/Miadi/actions/runs/51357570266 fails in Jekyll 3.10.0 / github-pages 232: a JSX object expression in packages/companion-ui/README.md is interpreted as an unterminated Liquid variable. Previous Pages fixes are recorded in #655 and #665.
+
+## Acceptance
+- Rep
+
+
+## issue #1380 - Restore GitHub Pages while keeping agent-facing documentation published
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T14:47:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1380
+
+### Current Reality
+## Desired state
+The GitHub Pages build on main succeeds and https://docs.miadi.jgwill.com continues to publish agent-facing documentation, including llms.txt, llms-full.txt and package documentation.
+
+## Evidence
+Run https://github.com/jgwill/Miadi/actions/runs/51357570266 fails in Jekyll 3.10.0 / github-pages 232: a JSX object expression in packages/companion-ui/README.md is interpreted as an unterminated Liquid variable. Previous Pages fixes are recorded in #655 and #665.
+
+## Acceptance
+- Rep
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T16:08:16Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1300 - A long text left unsent in an agent's box comes back whole after a restart, pasted text included
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T17:18:44Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1300
+
+### Current Reality
+## Context
+
+- tide keeps the words a person leaves unsent in an agent's box and types them back with the agent after a restart (ironsilk 0.9.121, jgwill/Miadi#1287).
+- Claude Code folds a long paste in the box into `[Pasted text #1 +44 lines]` and holds the text in memory until it is sent. A draft read from the pane held that placeholder, or nothing, and Guillaume asked on 2026-12-15 that the full text come back.
+- Measured on Claude Code 2.1.347: a plugin's `prompt.edit`, `prompt.change` and `$
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T18:12:33Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1381 - @miadi/llmops finds a session's decisions by the session that ran them
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T18:27:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1381
+
+### Current Reality
+## Context
+
+- Since 2026-12-23 a decision's ledger line names the agent session it ran in: `ran_in: { agent, session }`. `smcx decide` writes it from `@miadi/stateloom-cli` 0.1.11, `run_decision` from `@miadi/stateloom-mcp` 0.6.2, and so do the scripts of jgwill/miadi-orchestration-kit that keep a ledger and `issue-decision` of jgwill/etc-claude-code. The session's capture then holds one `session.decision` line for the run (jgwill/miadi-orchestration-kit#183).
+- `packages/llmops/src/decisions.ts
+
+
+## issue #1381 - @miadi/llmops finds a session's decisions by the session that ran them
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T18:36:16Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1381
+
+### Current Reality
+## Context
+
+- Since 2026-12-23 a decision's ledger line names the agent session it ran in: `ran_in: { agent, session }`. `smcx decide` writes it from `@miadi/stateloom-cli` 0.1.11, `run_decision` from `@miadi/stateloom-mcp` 0.6.2, and so do the scripts of jgwill/miadi-orchestration-kit that keep a ledger and `issue-decision` of jgwill/etc-claude-code. The session's capture then holds one `session.decision` line for the run (jgwill/miadi-orchestration-kit#183).
+- `packages/llmops/src/decisions.ts
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T18:37:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1218 - The factory serves media through one provider interface, with Cloudflare R2 and Dropbox as optional providers
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T18:51:36Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1218
+
+### Current Reality
+## Context
+
+- The factory holds media only as files inside episode folders. Raw captures (`.m4a`, `.mp4`, `.mov`, `.wav`) are gitignored in the Chronicle, so a take exists on the host that recorded it and nowhere else.
+- The Chronicle wheel serves 862 capture records (`GET /api/captures`, measured 2026-12-07). Each record's `uri` names the capture service on the recording host (for example `http://[::1]:8770/api/captures/audio/<file>`), which no other host and no person outside it can open.
+- Ep
+
+
+## issue #1390 - A person's client finds an episode's films and media through the connector, and delivers a finished piece to an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T19:44:42Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1390
+
+### Current Reality
+## Context
+
+- Guillaume asked for this in take 261223142537 of Episode 587 (miadi-chronicle://587): the clients that use `packages/connector` (ChatGPT, Claude, a client agent) may need a way to deliver media to and from episodes.
+- jgwill/Miadi#1218 built the storage and its door: `media.sanctuaireagentique.com` opens a stored piece for a person signed in to Miadi, by its digest (`/o/<sha256>`) or by the episode's number and the film's name (`/583/une-session-prend-sa-place`, `/583/une-session-p
+
+
+## issue #1390 - A person's client finds an episode's films and media through the connector, and delivers a finished piece to an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T19:54:04Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1390
+
+### Current Reality
+## Context
+
+- Guillaume asked for this in take 261223142537 of Episode 587 (miadi-chronicle://587): the clients that use `packages/connector` (ChatGPT, Claude, a client agent) may need a way to deliver media to and from episodes.
+- jgwill/Miadi#1218 built the storage and its door: `media.sanctuaireagentique.com` opens a stored piece for a person signed in to Miadi, by its digest (`/o/<sha256>`) or by the episode's number and the film's name (`/583/une-session-prend-sa-place`, `/583/une-session-p
+
+
+## issue #1390 - A person's client finds an episode's films and media through the connector, and delivers a finished piece to an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T20:25:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1390
+
+### Current Reality
+## Context
+
+- Guillaume asked for this in take 261223142537 of Episode 587 (miadi-chronicle://587): the clients that use `packages/connector` (ChatGPT, Claude, a client agent) may need a way to deliver media to and from episodes.
+- jgwill/Miadi#1218 built the storage and its door: `media.sanctuaireagentique.com` opens a stored piece for a person signed in to Miadi, by its digest (`/o/<sha256>`) or by the episode's number and the film's name (`/583/une-session-prend-sa-place`, `/583/une-session-p
+
+
+## issue #1390 - A person's client finds an episode's films and media through the connector, and delivers a finished piece to an episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-23T21:41:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1390
+
+### Current Reality
+## Context
+
+- Guillaume asked for this in take 261223142537 of Episode 587 (miadi-chronicle://587): the clients that use `packages/connector` (ChatGPT, Claude, a client agent) may need a way to deliver media to and from episodes.
+- jgwill/Miadi#1218 built the storage and its door: `media.sanctuaireagentique.com` opens a stored piece for a person signed in to Miadi, by its digest (`/o/<sha256>`) or by the episode's number and the film's name (`/583/une-session-prend-sa-place`, `/583/une-session-p
+
+
+## issue #1401 - Give personal and episode talking circles distinct memory spaces
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-24T03:05:33Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1401
+
+### Current Reality
+## Desired outcome
+
+From a person's own talking circle, a question recalls that person's authorized memory. From an episode's talking circle or Author's Desk, it recalls that episode's authorized memory. A participant or agent serving in both can tell which memory it is using. Continuations, shares and revocation respect the same boundary.
+
+## Current reality
+
+Miadi already applies ceremony read rules and hands the Wheel an allowed ceremony set. The person's main circle and the episode's main ci
+
+
+## issue #1401 - Give personal and episode talking circles distinct memory spaces
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-24T03:11:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1401
+
+### Current Reality
+## Desired outcome
+
+From a person's own talking circle, a question recalls that person's authorized memory. From an episode's talking circle or Author's Desk, it recalls that episode's authorized memory. A participant or agent serving in both can tell which memory it is using. Continuations, shares and revocation respect the same boundary.
+
+## Current reality
+
+Miadi already applies ceremony read rules and hands the Wheel an allowed ceremony set. The person's main circle and the episode's main ci
+
+
+## issue #1401 - Give personal and episode talking circles distinct memory spaces
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-24T03:25:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1401
+
+### Current Reality
+## Desired outcome
+
+From a person's own talking circle, a question recalls that person's authorized memory. From an episode's talking circle or Author's Desk, it recalls that episode's authorized memory. A participant or agent serving in both can tell which memory it is using. Continuations, shares and revocation respect the same boundary.
+
+## Current reality
+
+Miadi already applies ceremony read rules and hands the Wheel an allowed ceremony set. The person's main circle and the episode's main ci
+
+
+## issue #1404 - Miadi base images for video generation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-12-24T18:16:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/1404
+
+### Current Reality
+this could get better, the goal is having some base pictures for generating scenes of short animation film
+
