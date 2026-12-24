@@ -17,7 +17,7 @@ import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { readMarksFile, type Mark } from "@miadi/stateloom-protocol"
 import { chronicleRoot } from "./getManifest"
 
-export type DrawingKind = "machine" | "erd" | "sequence"
+export type DrawingKind = "machine" | "erd" | "sequence" | "decision"
 
 export interface EpisodeDrawing {
   /** File name inside `<episode>/diagrams/`. */
@@ -42,12 +42,15 @@ export interface EpisodeSystem {
   members: string[]
 }
 
-export interface EpisodeDrawings {
-  episode: string
-  /** Absolute path of `<episode>/diagrams/`. */
+export interface FolderDrawings {
+  /** Absolute path of the folder that holds them. */
   dir: string
   drawings: EpisodeDrawing[]
   systems: EpisodeSystem[]
+}
+
+export interface EpisodeDrawings extends FolderDrawings {
+  episode: string
 }
 
 /** A drawing's file name as this room and its marks route accept it. */
@@ -55,10 +58,14 @@ export const DRAWING_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(smdf|erdf|sqdf)\.json
 const SYSTEM_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.sysdf\.json$/
 const MAX_BYTES = 1_500_000
 
-export function drawingKind(file: string): DrawingKind | null {
-  const m = DRAWING_FILE.exec(file)
-  if (!m) return null
-  return m[1] === "smdf" ? "machine" : m[1] === "erdf" ? "erd" : "sequence"
+/** The same for a ceremony's drawings (lib/ceremony-drawings.ts), decision models included. */
+export const CEREMONY_DRAWING_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(smdf|erdf|sqdf|dmdf)\.json$/
+
+const KIND_OF: Record<string, DrawingKind> = { smdf: "machine", erdf: "erd", sqdf: "sequence", dmdf: "decision" }
+
+export function drawingKind(file: string, accepts: RegExp = DRAWING_FILE): DrawingKind | null {
+  const m = accepts.exec(file)
+  return m ? KIND_OF[m[1]!] ?? null : null
 }
 
 /** `wave.smdf.json` → `wave.smdf.marks.json`: the loom's own rule (Spec 83, `marksPathOf`). */
@@ -99,12 +106,17 @@ function unwrap(kind: DrawingKind, raw: unknown): unknown {
 
 function nameOf(def: unknown, file: string): string {
   const settings = (def as { settings?: { name?: unknown } } | null)?.settings
-  return typeof settings?.name === "string" && settings.name.trim() ? settings.name : file.replace(/\.(smdf|erdf|sqdf)\.json$/i, "")
+  return typeof settings?.name === "string" && settings.name.trim() ? settings.name : file.replace(/\.(smdf|erdf|sqdf|dmdf)\.json$/i, "")
 }
 
 export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
   const dir = episodeDiagramsDir(episode)
-  if (!dir) return null
+  const read = dir ? readDrawingsIn(dir) : null
+  return read ? { episode, ...read } : null
+}
+
+/** The drawings of one folder, with their marks and systems. Null when the folder is not there or is a link. */
+export function readDrawingsIn(dir: string, accepts: RegExp = DRAWING_FILE): FolderDrawings | null {
   let names: string[]
   try {
     if (fs.lstatSync(dir).isSymbolicLink()) return null
@@ -120,7 +132,7 @@ export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
       const members = (Array.isArray(def?.members) ? def.members : [])
         .map((m) => (typeof m?.path === "string" ? m.path : ""))
         // Members kept in the same folder: a path elsewhere is the loom's to open.
-        .filter((p) => DRAWING_FILE.test(p))
+        .filter((p) => accepts.test(p))
       const name = typeof def?.settings?.name === "string" ? def.settings.name : file.replace(/\.sysdf\.json$/i, "")
       systems.push({ file, path: path.join(/*turbopackIgnore: true*/ dir, file), name, members })
     } catch {
@@ -129,8 +141,8 @@ export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
   }
 
   const drawings: EpisodeDrawing[] = []
-  for (const file of names.filter((n) => DRAWING_FILE.test(n))) {
-    const kind = drawingKind(file)!
+  for (const file of names.filter((n) => accepts.test(n))) {
+    const kind = drawingKind(file, accepts)!
     try {
       const definition = unwrap(kind, readJson(path.join(/*turbopackIgnore: true*/ dir, file)))
       const system = systems.find((s) => s.members.includes(file))
@@ -156,5 +168,5 @@ export function readEpisodeDrawings(episode: string): EpisodeDrawings | null {
   }
   drawings.sort((a, b) => rank(a) - rank(b) || a.file.localeCompare(b.file))
 
-  return { episode, dir, drawings, systems }
+  return { dir, drawings, systems }
 }

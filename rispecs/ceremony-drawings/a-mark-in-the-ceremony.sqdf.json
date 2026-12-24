@@ -1,0 +1,101 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyDrawings",
+    "name": "AMarkInTheCeremony",
+    "description": "A person brings a drawing into the ceremony, marks it, and the companion of that ceremony develops it and answers. The episode's own companion hears nothing."
+  },
+  "participants": [
+    {
+      "name": "Person",
+      "actor": "Guillaume",
+      "description": "Reads the ceremony and may write."
+    },
+    {
+      "name": "Page",
+      "service": "/ceremony/<id>/drawings",
+      "description": "The board, given the ceremony's folder as its home."
+    },
+    {
+      "name": "Door",
+      "service": "/api/ceremony/<id>/drawings",
+      "description": "Asks who reads the ceremony before anything else."
+    },
+    {
+      "name": "Folder",
+      "service": "ceremonies/<id>/diagrams/",
+      "description": "The drawing, its marks, its origin."
+    },
+    {
+      "name": "Companion",
+      "actor": "Mia",
+      "description": "The conversation open in that ceremony."
+    },
+    {
+      "name": "EpisodeSeat",
+      "actor": "Mia",
+      "description": "The episode's own companion."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Person",
+      "to": "Page",
+      "label": "bring in miadi-chronicle://<episode>/diagrams/<file>"
+    },
+    {
+      "from": "Page",
+      "to": "Door",
+      "label": "POST { source }"
+    },
+    {
+      "from": "Door",
+      "to": "Folder",
+      "label": "the copy and its origin; a taken name is refused"
+    },
+    {
+      "from": "Person",
+      "to": "Page",
+      "label": "marks a state and asks"
+    },
+    {
+      "from": "Page",
+      "to": "Door",
+      "label": "POST marks?file=<file>"
+    },
+    {
+      "from": "Door",
+      "to": "Folder",
+      "label": "the mark, in the sidecar"
+    },
+    {
+      "from": "EpisodeSeat",
+      "to": "Folder",
+      "label": "reads the episode's drawings and the root ceremony's: nothing here"
+    },
+    {
+      "from": "Companion",
+      "to": "Folder",
+      "label": "reads this ceremony's drawings: one mark waits"
+    },
+    {
+      "from": "Companion",
+      "to": "Folder",
+      "label": "changes the drawing, writes the answer on the mark"
+    },
+    {
+      "from": "Page",
+      "to": "Door",
+      "label": "asks again while it is in view"
+    },
+    {
+      "from": "Door",
+      "to": "Page",
+      "label": "the changed drawing and the answer"
+    },
+    {
+      "from": "Companion",
+      "to": "Person",
+      "label": "the same answer, in the conversation, with a link to the drawing"
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyDrawings",
+    "name": "CeremonyDrawings",
+    "description": "What a ceremony's drawing is made of, where it came from, and the one seat that answers each mark. rispecs/ceremony-drawings/SPEC.md, D1 to D4."
+  },
+  "entities": [
+    {
+      "name": "Episode",
+      "description": "Its folder in the chronicle. Its own drawings are in diagrams/.",
+      "attributes": [
+        {
+          "name": "folder",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "audience",
+          "type": "enum:circle|public",
+          "description": "says nothing about a ceremony's drawings"
+        }
+      ]
+    },
+    {
+      "name": "Ceremony",
+      "description": "ceremonies/<id>/ in the episode. Private, whatever the episode's audience.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "key": "fk",
+          "references": "Episode.folder"
+        },
+        {
+          "name": "root",
+          "type": "boolean",
+          "description": "opened by the episode's circle door"
+        }
+      ]
+    },
+    {
+      "name": "Drawing",
+      "description": "ceremonies/<id>/diagrams/<name>.<kind>.json",
+      "attributes": [
+        {
+          "name": "file",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "ceremony",
+          "type": "uuid",
+          "key": "fk",
+          "references": "Ceremony.id"
+        },
+        {
+          "name": "kind",
+          "type": "enum:machine|erd|sequence|decision"
+        }
+      ]
+    },
+    {
+      "name": "Origin",
+      "description": "<name>.<kind>.origin.json, for a drawing that was copied in.",
+      "attributes": [
+        {
+          "name": "drawing",
+          "type": "string",
+          "key": "fk",
+          "references": "Drawing.file"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "description": "miadi-chronicle://<episode>/diagrams/<file>, or file:<path>"
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "description": "of the bytes copied; compared with the source on reading"
+        },
+        {
+          "name": "copied_at",
+          "type": "datetime"
+        },
+        {
+          "name": "copied_by",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Mark",
+      "description": "In <name>.<kind>.marks.json, the format of smcraft Spec 83.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "drawing",
+          "type": "string",
+          "key": "fk",
+          "references": "Drawing.file"
+        },
+        {
+          "name": "author",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "enum:open|answered|resolved"
+        }
+      ]
+    },
+    {
+      "name": "Conversation",
+      "description": "ceremonies/<id>/companion/<yyMMddHHmm>-<companion>/, one seat and one person.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "ceremony",
+          "type": "uuid",
+          "key": "fk",
+          "references": "Ceremony.id"
+        },
+        {
+          "name": "companion",
+          "type": "string"
+        },
+        {
+          "name": "opened_at",
+          "type": "datetime"
+        },
+        {
+          "name": "closed_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Reply",
+      "description": "The companion's answer, in its conversation.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "conversation",
+          "type": "string",
+          "key": "fk",
+          "references": "Conversation.id"
+        },
+        {
+          "name": "mark",
+          "type": "string",
+          "key": "fk",
+          "references": "Mark.id",
+          "nullable": true
+        },
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Episode",
+      "to": "Ceremony",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Ceremony",
+      "to": "Drawing",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Drawing",
+      "to": "Origin",
+      "cardinality": "1:1",
+      "label": "was copied from"
+    },
+    {
+      "from": "Drawing",
+      "to": "Mark",
+      "cardinality": "1:N",
+      "label": "carries"
+    },
+    {
+      "from": "Ceremony",
+      "to": "Conversation",
+      "cardinality": "1:N",
+      "label": "has open"
+    },
+    {
+      "from": "Conversation",
+      "to": "Mark",
+      "cardinality": "1:N",
+      "label": "answers alone"
+    },
+    {
+      "from": "Conversation",
+      "to": "Reply",
+      "cardinality": "1:N",
+      "label": "keeps"
+    },
+    {
+      "from": "Mark",
+      "to": "Reply",
+      "cardinality": "1:N",
+      "label": "is answered by"
+    }
+  ]
+}
