@@ -125,7 +125,8 @@ fi
 echo
 echo "10. Routes the code review found still open — now closed"
 for r in /api/database-intelligence/stats /api/session/list /api/ceremonial-diary \
-         /api/cache /api/chatbot/list /api/ceremony/list; do
+         /api/cache /api/chatbot/list /api/ceremony/list \
+         /api/ceremony/00000000-0000-4000-8000-000000000000/glance; do
   check 401 "public $r (no token)" "$PUBLIC$r"
 done
 
