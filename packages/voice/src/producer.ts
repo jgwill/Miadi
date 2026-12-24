@@ -107,6 +107,8 @@ interface PyEntry {
   pwd?: string;
   persona?: string;
   lang?: string;
+  /** The voice that spoke. Absent from an engine older than jgwill/Miadi#1410. */
+  voice?: string;
 }
 
 async function readLastEntry(root: string): Promise<PyEntry> {
@@ -232,7 +234,7 @@ export async function produce(
     // either is dropped, or a passenger could point the play URL at another
     // file (jgwill/Miadi#920, review F2).
     const { voice: _v, audio_url: _u, ...passengers } = opts.metadata ?? {};
-    const metadata: Record<string, unknown> = { voice, ...passengers };
+    const metadata: Record<string, unknown> = { voice: entry.voice ?? voice, ...passengers };
     if (putResult.url) metadata.audio_url = putResult.url;
 
     const record: VoiceMessage = {

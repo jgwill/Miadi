@@ -182,10 +182,10 @@ export class AssemblyVoiceAdapter implements ChannelAdapter {
       });
 
       const audioUrl = message.metadata?.audio_url as string | undefined;
-      const { lang, persona, voice } = resolveVoice({
-        persona: message.persona,
-        lang: message.lang,
-      });
+      const resolved = resolveVoice({ persona: message.persona, lang: message.lang });
+      const { lang, persona } = resolved;
+      // The voice that spoke, which is another than the persona's when it speaks on the host.
+      const voice = typeof message.metadata?.voice === "string" ? message.metadata.voice : resolved.voice;
 
       const eventId = await this.emitReady(req, message, audioUrl);
 

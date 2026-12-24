@@ -41,6 +41,11 @@ export const VOICE_MAP: VoiceMap = {
     mino: "en-CA-LiamNeural",
     atlas: "en-US-ChristopherNeural",
   },
+  // Spoken on the host first, and by the voice above when the host cannot. Mia keeps the voice
+  // she has been heard with since 2026-10-10 (jgwill/Miadi#1410).
+  persona_to_local_voice: {
+    mia: { en: "en_US-amy-medium", fr: "fr_FR-siwis-medium" },
+  },
   default_voices: {
     fr: "fr-FR-DeniseNeural",
     en: "en-US-AriaNeural",
@@ -64,6 +69,8 @@ export function isKnownPersona(persona: string): boolean {
  *   persona = explicit-and-known persona | default_persona_by_lang[lang]
  *   voice   = persona_to_voice[persona] | default_voices[lang]
  * This mirrors the Python resolution so the Node producer and the engine agree.
+ * The voice is the one asked of Edge-TTS. The engine speaks another when the persona names a
+ * local voice or Edge-TTS is refused, and says which in its entry (`metadata.voice`).
  * An unknown persona is normalized to the language default so the returned
  * persona always has a real voice — the ledgered record then names the persona
  * that actually spoke, not one the engine silently discarded.

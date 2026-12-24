@@ -59,8 +59,16 @@ DEFAULT_VOICES = {
 }
 
 
-# Local fallback engine: Piper (piper-tts), one voice per language. The models live
-# in MIADI_PIPER_VOICES_DIR, fetched with `python3 -m piper.download_voices <name>`.
+# A persona spoken on this host first, by the local voice it names for a language. Mia keeps the
+# voice she has been heard with since 2026-10-10 (jgwill/Miadi#1410). Keep in sync with
+# src/voice-map.ts.
+PERSONA_TO_LOCAL_VOICE = {
+    "mia": {"en": "en_US-amy-medium", "fr": "fr_FR-siwis-medium"},
+}
+
+# Local engine: Piper (piper-tts). It speaks a persona's local voice, and any persona when
+# Edge-TTS is refused, with one voice per language. The models live in
+# MIADI_PIPER_VOICES_DIR, fetched with `python3 -m piper.download_voices <name>`.
 PIPER_VOICES_DIR = Path(os.environ.get("MIADI_PIPER_VOICES_DIR", str(Path.home() / ".local/share/piper-voices")))
 PIPER_VOICE_BY_LANG = {
     "en": "en_US-amy-medium",
@@ -68,8 +76,8 @@ PIPER_VOICE_BY_LANG = {
 }
 
 
-def render_with_piper(text: str, lang: str, out_path: Path) -> str:
-    """Render text to out_path (mp3) with Piper and ffmpeg. Returns the voice used."""
+def render_with_piper(text: str, name: str, out_path: Path) -> str:
+    """Render text to out_path (mp3) with the Piper voice `name` and ffmpeg. Returns the voice used."""
     import shutil
     import subprocess
     import tempfile
@@ -77,7 +85,6 @@ def render_with_piper(text: str, lang: str, out_path: Path) -> str:
 
     from piper import PiperVoice
 
-    name = PIPER_VOICE_BY_LANG.get(lang, PIPER_VOICE_BY_LANG["en"])
     model = PiperVoice.load(str(PIPER_VOICES_DIR / f"{name}.onnx"))
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -116,6 +123,30 @@ def write_manifest(manifest):
     MESSAGES_FILE.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+async def speak(text: str, persona: str, lang: str, voice: str, out_path: Path) -> str:
+    """Render text to out_path (mp3). Returns the voice that spoke."""
+    own = PERSONA_TO_LOCAL_VOICE.get(persona, {}).get(lang)
+    if own:
+        try:
+            return render_with_piper(text, own, out_path)
+        except Exception as piper_error:
+            print(f"WARN local voice {own} failed ({type(piper_error).__name__}: {piper_error}); asking Edge-TTS", file=sys.stderr)
+    try:
+        await edge_tts.Communicate(text, voice).save(out_path)
+        return voice
+    except Exception as edge_error:
+        # Edge-TTS is refused at times by the speech service itself (HTTP 403 since
+        # 2026-10-10 with edge-tts 7.2.8, rany2/edge-tts#490). Render locally with Piper
+        # instead, still free and keyless. The original error is raised when Piper cannot run.
+        try:
+            spoke = render_with_piper(text, PIPER_VOICE_BY_LANG.get(lang, PIPER_VOICE_BY_LANG["en"]), out_path)
+        except Exception as piper_error:
+            print(f"piper fallback failed: {type(piper_error).__name__}: {piper_error}", file=sys.stderr)
+            raise edge_error
+        print(f"WARN edge-tts failed ({type(edge_error).__name__}); rendered locally with {spoke}", file=sys.stderr)
+        return spoke
+
+
 async def amain() -> int:
     args = parse_args()
     lang = args.lang or (PERSONA_TO_LANG[args.persona] if args.persona else "fr")
@@ -127,19 +158,7 @@ async def amain() -> int:
     filename = f"{now.strftime('%Y%m%d_%H%M%S')}_{lang}.mp3"
     out_path = AUDIO_DIR / filename
 
-    try:
-        communicate = edge_tts.Communicate(args.text, voice)
-        await communicate.save(out_path)
-    except Exception as edge_error:
-        # Edge-TTS is refused at times by the speech service itself (HTTP 403 since
-        # 2026-10-10, rany2/edge-tts#490). Render locally with Piper instead, still
-        # free and keyless. The original error is raised when Piper cannot run.
-        try:
-            voice = render_with_piper(args.text, lang, out_path)
-        except Exception as piper_error:
-            print(f"piper fallback failed: {type(piper_error).__name__}: {piper_error}", file=sys.stderr)
-            raise edge_error
-        print(f"WARN edge-tts failed ({type(edge_error).__name__}); rendered locally with {voice}", file=sys.stderr)
+    voice = await speak(args.text, persona, lang, voice, out_path)
 
     manifest = read_manifest()
     entry = {
@@ -148,6 +167,7 @@ async def amain() -> int:
         "text": args.text,
         "lang": lang,
         "persona": persona,
+        "voice": voice,
         "audio_file": f"{AUDIO_DIR.name}/{filename}",
         "pwd": os.getcwd(),
         "listened": False,

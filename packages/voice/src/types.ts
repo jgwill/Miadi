@@ -163,6 +163,8 @@ export type PersonaMap = Record<string, Persona>;
 export interface VoiceMap {
   persona_to_lang: Record<string, VoiceLang>;
   persona_to_voice: Record<string, string>;
+  /** Personas spoken on the host first, by the local voice they name for a language. */
+  persona_to_local_voice: Record<string, Partial<Record<VoiceLang, string>>>;
   default_voices: Record<VoiceLang, string>;
   default_persona_by_lang: Record<VoiceLang, string>;
 }
