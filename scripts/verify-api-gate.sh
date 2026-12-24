@@ -143,7 +143,7 @@ check 401 "public POST /api/tide/companion (no token)"    -X POST -H 'Content-Ty
 check 401 "public POST /api/tide/companion (reader token)" -X POST -H 'Content-Type: application/json' \
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/tide/companion"
 check 401 "public GET /api/tide/companion/running (no token)" "$PUBLIC/api/tide/companion/running?episode=1"
-check 401 "public GET /api/tide/companion/running (reader token)" -H "Authorization: Bearer $TOKEN" "$PUBLIC/api/tide/companion/running?episode=1"
+check 403 "public GET /api/tide/companion/running (reader token)" -H "Authorization: Bearer $TOKEN" "$PUBLIC/api/tide/companion/running?episode=1"
 check 401 "public PUT /api/stc/steering (reader token)"   -X PUT  -H 'Content-Type: application/json' \
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/stc/steering"
 
