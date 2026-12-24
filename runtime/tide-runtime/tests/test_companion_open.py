@@ -41,6 +41,8 @@ from tide_runtime.companion import (
 )
 from tide_runtime.tmux_session import tmux_session_exists
 
+LISTEN = companion.SEATS["mia"].listener
+
 FOLDER = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
 ROOT_CEREMONY = "3ebb6644-60a7-482f-9a24-a75b3831ccb3"
 
@@ -147,7 +149,9 @@ def _plan(tmp_path: Path, tmux, **kwargs):
 def test_mia_seat_names_the_session_as_the_issue_asks() -> None:
     assert SEATS["mia"].session_name(339) == "episode-339-mia-companion"
     assert SEATS["mia"].launcher == "miacompanionyolo"
-    assert SEATS["mia"].listener == "/mia-listen"
+    # By its full name: the short one is unknown to a seat whose suggestion list has not loaded (jgwill/Miadi#1197).
+    for one in SEATS.values():
+        assert one.listener == f"/{one.plugin}:{one.key}-listen"
 
 
 def test_another_seat_is_an_entry_not_a_command(tmp_path: Path) -> None:
@@ -224,7 +228,7 @@ def test_plan_starts_the_listener_when_the_seat_runs_without_one(tmp_path: Path)
     plan = _plan(tmp_path, _existing(), agent_of=_statuses("idle"),
                  presence=lambda seat, episode, pane_pid: {"state": "no"})
     assert plan.state == REARM_LISTENER
-    assert "/mia-listen" in plan.commands[-1]
+    assert LISTEN in plan.commands[-1]
 
 
 def test_plan_refuses_a_second_listener_on_the_same_episode(tmp_path: Path) -> None:
@@ -285,7 +289,7 @@ def test_a_resumed_companion_listens_and_gets_no_starter_prompt(tmp_path: Path) 
     result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
                                     presence=_listens_once_typed(tmux))
     assert tmux.calls[0][0] == "new-session"
-    assert tmux.typed() == ["/mia-listen"]
+    assert tmux.typed() == [LISTEN]
     assert result.warnings == []
 
 
@@ -392,7 +396,7 @@ def test_plan_archives_only_when_asked(tmp_path: Path) -> None:
 
 def _listens_once_typed(tmux: FakeTmux):
     """The listener heartbeat appears from this pane only after /mia-listen was typed."""
-    return lambda seat, episode, pane_pid: {"state": "listening" if "/mia-listen" in tmux.typed() else "no"}
+    return lambda seat, episode, pane_pid: {"state": "listening" if LISTEN in tmux.typed() else "no"}
 
 
 def test_create_types_nothing_before_the_prompt_is_ready(tmp_path: Path) -> None:
@@ -406,7 +410,7 @@ def test_create_types_nothing_before_the_prompt_is_ready(tmp_path: Path) -> None
 
     assert tmux.calls[0][0] == "new-session"
     assert tmux.calls[0][-1].startswith("bash -ic ")
-    assert tmux.typed() == ["/mia-listen", plan.starter_prompt]
+    assert tmux.typed() == [LISTEN, plan.starter_prompt]
     assert [step["step"] for step in result.steps] == [
         "created", "ready", "listener sent", "listening", "starter prompt sent"]
     assert result.steps[-1]["delivered"] is True
@@ -422,7 +426,7 @@ def test_queued_listener_is_awaited_until_its_heartbeat_comes_from_the_pane(tmp_
     beats = iter([{"state": "no"}] * 4 + [{"state": "listening"}] * 10)
     result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
                                     presence=lambda seat, episode, pane_pid: next(beats))
-    assert tmux.typed() == ["/mia-listen", plan.starter_prompt]
+    assert tmux.typed() == [LISTEN, plan.starter_prompt]
     assert "listening" in [step["step"] for step in result.steps]
     assert result.warnings == []
 
@@ -444,7 +448,7 @@ def test_rearm_waits_for_the_seat_to_finish_its_turn_before_typing(tmp_path: Pat
     agent_of = _statuses("busy", "busy", "shell", "busy", "shell")
     result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
                                     presence=_listens_once_typed(tmux))
-    assert tmux.typed() == ["/mia-listen"]
+    assert tmux.typed() == [LISTEN]
     assert [step["step"] for step in result.steps] == ["idle", "listener sent", "listening"]
     assert result.warnings == []
 
@@ -477,7 +481,7 @@ def test_nothing_happens_when_the_seat_already_listens(tmp_path: Path) -> None:
 
 def _beat(tmp_path: Path, **fields) -> CompanionSeat:
     (tmp_path / f"{FOLDER}.listening.json").write_text(json.dumps(fields))
-    return CompanionSeat(key="mia", launcher="miacompanionyolo", plugin="p", listener="/mia-listen",
+    return CompanionSeat(key="mia", launcher="miacompanionyolo", plugin="p", listener=LISTEN,
                          session_pattern="episode-{number}-{seat}-companion", presence_dir=lambda: tmp_path)
 
 
