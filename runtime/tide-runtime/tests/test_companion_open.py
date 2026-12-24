@@ -325,6 +325,25 @@ def test_last_seat_agent_reads_the_last_binding_line_whatever_the_tmux_server(tm
     assert found(elsewhere=lambda session_id: 42) is None, "it runs in the seat --archive renamed"
 
 
+def test_a_seat_that_ran_in_another_account_is_not_resumed_and_opening_does_not_stop(tmp_path: Path) -> None:
+    """Its transcript is in a home this account may not enter, where stat itself is refused
+    (jgwill/miadi-orchestration-kit#291)."""
+    session, folder = "episode-339-mia-companion", str(tmp_path / "episode")
+    transcript = "/home/other/.claude/projects/-episode/seat.jsonl"
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text(json.dumps({"session_id": "seat", "cwd": folder, "transcript_path": transcript, "argv": ["claude"],
+                                    "tmux": {"session": session, "window": 0, "pane": 0}}) + "\n")
+    real = Path.is_file
+
+    def is_file(path: Path, *args, **kwargs) -> bool:
+        if str(path) == transcript:
+            raise PermissionError(13, "Permission denied", transcript)
+        return real(path, *args, **kwargs)
+
+    with patch.object(Path, "is_file", is_file):
+        assert last_seat_agent(session, folder, path=bindings, home=tmp_path, elsewhere=lambda session_id: None) is None
+
+
 def test_another_agents_line_in_the_seats_pane_is_not_the_seat(tmp_path: Path) -> None:
     """Episode 587, 2026-12-16: the reader of the session inventory signed the pane of the seat that had closed."""
     session, folder = "episode-339-2612161103-orpheus-companion", tmp_path / ("deep-" * 45)

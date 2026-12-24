@@ -569,6 +569,15 @@ def _ran_in(record: dict, folder: str) -> bool:
     return not cwd or os.path.realpath(cwd) == os.path.realpath(folder)
 
 
+def _readable_file(path: Path) -> bool:
+    """Whether this account can read the file. The transcript of a seat that ran in another account is in that
+    account's home, where even asking whether it exists is refused (jgwill/miadi-orchestration-kit#291)."""
+    try:
+        return path.is_file() and os.access(path, os.R_OK)
+    except OSError:
+        return False
+
+
 def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home: Path | None = None,
                     elsewhere: Callable[[str], int | None] | None = None) -> dict | None:
     """The agent the seat's tmux session last held, on whichever tmux server and in whichever window, from its
@@ -603,7 +612,7 @@ def last_seat_agent(session: str, folder: str, *, path: Path | None = None, home
     session_id = str(last["session_id"])
     # The line names the transcript. Claude Code shortens the name of a long folder's project, as a conversation's.
     transcript = Path(str(last.get("transcript_path") or ""))
-    if transcript.name != f"{session_id}.jsonl" or not transcript.is_file():
+    if transcript.name != f"{session_id}.jsonl" or not _readable_file(transcript):
         project = re.sub(r"[^a-zA-Z0-9]", "-", os.path.realpath(folder))
         transcript = (home or Path.home()) / ".claude" / "projects" / project / f"{session_id}.jsonl"
     if not transcript.is_file():
