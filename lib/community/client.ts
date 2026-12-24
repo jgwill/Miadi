@@ -110,11 +110,13 @@ const AGAIN_MS = [1_000, 3_000, 8_000];
  * A read asked again when nobody answered: the network dropped it, or the wheel, which is on another host, was slow
  * (a status of 500 or more). A page opened at such a moment stayed on its error, or on "loading", until the person
  * reloaded it (jgwill/Miadi#1197). Only for a read: an act asked twice could be done twice.
+ * `onWait` is called before each wait, so the page can say that it asks again.
  */
-export async function readAgain<T>(read: () => Promise<ApiResult<T>>, waits: readonly number[] = AGAIN_MS): Promise<ApiResult<T>> {
+export async function readAgain<T>(read: () => Promise<ApiResult<T>>, waits: readonly number[] = AGAIN_MS, onWait?: () => void): Promise<ApiResult<T>> {
   for (let i = 0; ; i += 1) {
     const answer = await read().catch(() => ({ ok: false, status: 0, data: { error: "Miadi did not answer. Look at your connection, then open the page again." } as T & { error?: string } }));
     if (answer.ok || (answer.status > 0 && answer.status < 500) || i >= waits.length) return answer;
+    onWait?.();
     await new Promise((done) => setTimeout(done, waits[i]));
   }
 }

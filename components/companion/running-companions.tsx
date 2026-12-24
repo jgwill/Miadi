@@ -118,6 +118,13 @@ export interface RunningCompanionsProps {
   className?: string
 }
 
+/** The hour as the ceremony beside it is named, "14:43", when it is today; another day as every page says it. */
+function Since({ iso }: { iso: string }) {
+  const at = new Date(iso)
+  if (at.toDateString() !== new Date().toDateString()) return <WhenLabel iso={iso} />
+  return <time dateTime={iso} title={at.toLocaleString("en-GB")}>{at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time>
+}
+
 /** The ceremonies of the companions listed, so two of one day are told apart by their hour. */
 const heldIn = (companions: readonly RunningCompanion[]) => companions.flatMap((c) => (c.held ? [c.held] : []))
 
@@ -222,7 +229,7 @@ export function RunningCompanionCard({ companion, named, known = true, among = [
         <div className="min-w-0 flex-1">
           <p role="status" className="font-semibold leading-snug">{known ? sayRunState(companion) : sayLastState(companion)}</p>
           <p className="text-[13px] leading-snug text-muted-foreground">
-            <Facts facts={[where, people.length > 0 ? `with ${people.join(" and ")}` : null, at ? <>since <WhenLabel iso={at} /></> : null]} />
+            <Facts facts={[where, people.length > 0 ? `with ${people.join(" and ")}` : null, at ? <>since <Since iso={at} /></> : null]} />
           </p>
           {next && <p className="mt-1 leading-snug">{next}</p>}
         </div>

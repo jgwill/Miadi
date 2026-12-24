@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ import { RoomContext } from "@/components/ceremony/room-context";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
-import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Shapes, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, LoaderCircle, MessagesSquare, MoonStar, NotebookPen, Shapes, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -61,6 +61,9 @@ export default function CeremonyPage() {
   const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A read that nobody answered is asked again: the page says so while it waits (jgwill/Miadi#1197).
+  const [asking, setAsking] = useState(false);
+  const shown = useRef(false);
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
@@ -72,13 +75,19 @@ export default function CeremonyPage() {
   const [drawings, setDrawings] = useState(false);
 
   const load = useCallback(async () => {
-    const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`));
+    const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`), undefined, () => setAsking(true));
+    setAsking(false);
     if (r.status === 401) return setAnonymous(true);
-    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
+    if (!r.ok) {
+      // Once the ceremony is shown, it is read again only after an act the wheel has kept.
+      if (shown.current) toast.error("What you just did is kept, and this page could not be read again: it shows what was there before.");
+      return setError(r.data.error ?? `HTTP ${r.status}`);
+    }
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
     if (r.data.ceremony.id !== id) return router.replace(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
     setView(r.data);
+    shown.current = true;
     setError(null);
   }, [id, router]);
 
@@ -104,9 +113,14 @@ export default function CeremonyPage() {
 
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
-  // A read that fails after an act leaves on the page what it already shows (jgwill/Miadi#1197).
-  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
-  if (!view) return <PageShell crumbs={crumbs} title="Ceremony"><Loading lines={5} /></PageShell>;
+  // A read that fails after an act leaves on the page what it already shows, under a note that says so.
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} onAgain={load} asking={asking} /></PageShell>;
+  if (!view) return (
+    <PageShell crumbs={crumbs} title="Ceremony">
+      {asking && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden strokeWidth={1.9} className="h-4 w-4 motion-safe:animate-spin" />The wheel has not answered yet. This page asks it again by itself.</p>}
+      <Loading lines={5} />
+    </PageShell>
+  );
 
   const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;
   const name = (pid: string) => names[pid] ?? pid;
@@ -171,6 +185,8 @@ export default function CeremonyPage() {
       actions={<Badge variant={closed ? "secondary" : "default"} className="gap-1">{closed ? <CircleCheck aria-hidden className="h-3.5 w-3.5" /> : <CircleDot aria-hidden className="h-3.5 w-3.5" />}{closed ? "closed" : "open"}</Badge>}
     >
       <RoomNav label="In this ceremony" out={out} parts={parts} />
+
+      {error && <ErrorNote title="This page shows what was there before" message={`What you did is kept. The ceremony could not be read again since: ${error}`} onAgain={load} asking={asking} />}
 
       <RunningCompanionLines running={running} />
 

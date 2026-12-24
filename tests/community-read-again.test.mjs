@@ -15,8 +15,10 @@ const at = [0, 0, 0]
 
 test("a ceremony opened while the wheel is slow, or the network drops, comes when it answers", async () => {
   const { asked, read } = answers(504, "dropped", 200)
-  assert.deepEqual(await readAgain(read, at), { ok: true, status: 200, data: { it: "is here" } })
+  let said = 0
+  assert.deepEqual(await readAgain(read, at, () => { said += 1 }), { ok: true, status: 200, data: { it: "is here" } })
   assert.equal(asked.length, 3)
+  assert.equal(said, 2, "the page can say each time that it asks again")
 })
 
 test("an answer is an answer: a refusal is not asked again", async () => {
