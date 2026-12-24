@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -69,7 +69,8 @@ export default function CeremonyPage() {
   // Whether the page says that it is asking: at once after an act or "Ask again", and on opening only when
   // the first read was not answered (jgwill/Miadi#1197).
   const [asking, setAsking] = useState(false);
-  const shown = useRef(false);
+  // Where the last act was made ("speak", "diary", "closing", or a turn's id): what became of it is said there.
+  const [actedAt, setActedAt] = useState("");
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
@@ -81,26 +82,23 @@ export default function CeremonyPage() {
   const [drawings, setDrawings] = useState(false);
 
   const read = useCallback(async (again: boolean) => {
-    if (again || shown.current) setAsking(true);
+    if (again) setAsking(true);
     const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`), undefined, () => setAsking(true));
     setAsking(false);
     if (r.status === 401) return setAnonymous(true);
-    if (!r.ok) {
-      // Once the ceremony is shown, it is read again only after an act the wheel has kept, or from "Ask again".
-      if (shown.current && !again) toast.error("What you just did is kept, and this page could not be read again: it shows what was there before.");
-      return setError(r.data.error ?? `HTTP ${r.status}`);
-    }
+    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
     if (r.data.ceremony.id !== id) return router.replace(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
     setView(r.data);
-    shown.current = true;
     setError(null);
   }, [id, router]);
-  const load = useCallback(() => read(false), [read]);
+  /** Reads the ceremony again after an act the wheel has kept, made at this place of the page. A sign given to a turn
+   *  empties no box, so there the page speaks only when the wheel is late. */
+  const readAfter = useCallback((place: string) => { setActedAt(place); return read(["speak", "diary", "closing"].includes(place)); }, [read]);
   const askAgain = useCallback(() => void read(true), [read]);
 
-  useEffect(() => { shown.current = false; void load(); }, [load]);
+  useEffect(() => { void read(false); }, [read]);
 
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
@@ -109,7 +107,7 @@ export default function CeremonyPage() {
     if (h?.status === "sent") toast.success(`Approved. Sent to ${h.agent_name} to publish`);
     else if (h) toast.warning(`Approved. Not sent to ${h.agent_name}: ${h.detail}`);
     else toast.success("Witnessed");
-    await load();
+    await readAfter(beatId);
   }
   async function close() {
     setBusy("close");
@@ -117,7 +115,7 @@ export default function CeremonyPage() {
     setBusy(null);
     if (!r.ok) return toast.error(r.data.error ?? "Could not close");
     toast.success("The circle is closed");
-    await load();
+    await readAfter("closing");
   }
 
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
@@ -133,6 +131,12 @@ export default function CeremonyPage() {
 
   const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;
   const name = (pid: string) => names[pid] ?? pid;
+  // Said where the act was made, so nobody believes it lost and does it twice (jgwill/Miadi#1197).
+  const kept = (place: string) => {
+    if (actedAt !== place) return null;
+    if (error) return <ErrorNote title="This page shows what was there before" message="What you did is kept. This page could not read the ceremony again." onAgain={askAgain} asking={asking} />;
+    return asking ? <Asking>What you did is kept. This page is reading the ceremony again.</Asking> : null;
+  };
   // A Page post's approval is the facilitator's witness on that exact version; its receipt names the permalink (#642).
   const seats = new Set([...(circle?.members ?? []).filter((m) => m.role === "facilitator").map((m) => m.person_id)]);
   const permalinks = new Map<string, string>();
@@ -229,18 +233,16 @@ export default function CeremonyPage() {
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
                   footer={<>
                     <HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />
-                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} reactions={t.reactions ?? []} meId={me?.id} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
+                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} reactions={t.reactions ?? []} meId={me?.id} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={() => readAfter(t.id)} />
+                    {kept(t.id)}
                   </>}
                 />
               </li>
             ))}
           </ol>
         )}
-        {/* Where the new turn will stand, beside the box it was spoken from: the person is told here that it is kept. */}
-        {error
-          ? <ErrorNote title="This page shows what was there before" message={`What you did is kept. The ceremony could not be read again since: ${error}`} onAgain={askAgain} asking={asking} />
-          : asking && <Asking>What you did is kept. This page is reading the ceremony again.</Asking>}
-        {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
+        {kept("speak")}
+        {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={() => readAfter("speak")} people={people} /></div>}
       </section>
 
       {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} onRunning={setRunning} />}
@@ -267,7 +269,8 @@ export default function CeremonyPage() {
                 ))}
               </ul>
             )}
-            {can.diary && <DiaryComposer ceremonyId={id} onWritten={load} />}
+            {kept("diary")}
+            {can.diary && <DiaryComposer ceremonyId={id} onWritten={() => readAfter("diary")} />}
           </CardContent>
         </Card>
 
@@ -279,7 +282,8 @@ export default function CeremonyPage() {
             ) : can.close ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="learnings">What the circle learned (one line each, optional)</Label><Textarea id="learnings" rows={3} value={learnings} onChange={(e) => setLearnings(e.target.value)} /></div>
-                <Button onClick={close} disabled={busy === "close"}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
+                {kept("closing")}
+                <Button onClick={close} disabled={busy === "close" || (actedAt === "closing" && (asking || !!error))}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
               </>
             ) : null}
             {circle && <p className="text-xs text-muted-foreground">Circle: <Link href={`/circles/${encodeURIComponent(circle.id)}`} className="underline">{circle.name}</Link> · {circle.members.map((m) => m.name).join(", ")}</p>}
