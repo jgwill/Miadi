@@ -1864,6 +1864,21 @@ export default function TideLivePage() {
             </div>
           )}
 
+          {/* An account whose panes are all in the unknown group read as an empty cockpit: "Panes 3", and nothing
+              under it (the whole walk of jgwill/Miadi#1197). */}
+          {snapshot && !needle && !domainFilter && !showUnknown && visibleGroups.length === 0 && grouped.length > 0 && (
+            <div
+              role="status"
+              style={{
+                padding: "14px 16px", marginBottom: 16, borderRadius: 8,
+                border: "1px solid #2a2a2a", background: "#161616",
+                fontFamily: "monospace", fontSize: 12, color: "#959595", lineHeight: 1.6,
+              }}
+            >
+              {grouped.reduce((n, [, panes]) => n + panes.length, 0)} panes of no known domain are not listed. “show unknown” above lists them.
+            </div>
+          )}
+
           {/* No list was ever read: the fault takes the panel, so an empty column is never
               what a failing server looks like (jgwill/Miadi#1031). */}
           {!loading && !snapshot && error && (
