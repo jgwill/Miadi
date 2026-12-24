@@ -1,0 +1,28 @@
+{
+  "settings": {
+    "namespace": "miadi.circleMemory",
+    "name": "MiadiCircleMemory",
+    "description": "Miadi's caller and conversation contract in circle-memory-spaces.spec.md. The provider model is linked from the RISE specification.",
+    "reconcile": "propose"
+  },
+  "members": [
+    {
+      "path": "ask-from-a-circle.sqdf.json"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Caller",
+      "kind": "person",
+      "description": "A signed-in person or authorized agent"
+    },
+    {
+      "name": "Miadi",
+      "kind": "service"
+    },
+    {
+      "name": "Wheel",
+      "kind": "service"
+    }
+  ]
+}
