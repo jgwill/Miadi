@@ -17,7 +17,7 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from "reac
 import { ArrowDownToLine, ArrowUpRight, Check, CircleDashed, CircleDot, Copy, LoaderCircle, Moon, QrCode, Smartphone, SquareTerminal, TriangleAlert, type LucideIcon } from "lucide-react"
 import type { HandoffKey } from "@/app/chronicle/lib/handoff"
 import { WhenLabel } from "@/components/ceremony/ceremony-parts"
-import { placeName } from "@/lib/companion-places"
+import { placeNameAmong } from "@/lib/companion-places"
 import { isChanging, sayLastState, sayRunState, sayWhatNext, type CompanionRunState, type RunningCompanion, type RunningCompanionsAnswer } from "@/lib/running-companion-words"
 import { cn } from "@/lib/utils"
 import { OPENING_EVENT } from "./companion-transport"
@@ -118,10 +118,14 @@ export interface RunningCompanionsProps {
   className?: string
 }
 
+/** The ceremonies of the companions listed, so two of one day are told apart by their hour. */
+const heldIn = (companions: readonly RunningCompanion[]) => companions.flatMap((c) => (c.held ? [c.held] : []))
+
 /** Every companion the door named, one after the other. Nothing when none runs. */
 export function RunningCompanionList({ running, named = false, dark = false, className }: RunningCompanionsProps) {
   const { companions, answered, read } = running
   if (!read || (answered && companions.length === 0)) return null
+  const among = heldIn(companions)
   return (
     <div className={cn("space-y-3", dark && "dark", className)} data-running-companions={companions.length}>
       {!answered && (
@@ -131,7 +135,7 @@ export function RunningCompanionList({ running, named = false, dark = false, cla
         </p>
       )}
       {companions.map((c) => (
-        <RunningCompanionCard key={c.place} companion={c} named={named} known={answered} />
+        <RunningCompanionCard key={c.place} companion={c} named={named} known={answered} among={among} />
       ))}
     </div>
   )
@@ -167,7 +171,7 @@ export function RunningCompanionLines({ running, named = false }: { running: Run
           <RunGlyph state={known ? c.state : null} />
           <p className="min-w-0 flex-1 leading-snug">
             <span className="mr-2 font-semibold">{known ? sayRunState(c) : sayLastState(c)}</span>{" "}
-            {named && c.held && <span className="inline-block text-muted-foreground">{placeName(c.held)}</span>}
+            {named && c.held && <span className="inline-block text-muted-foreground">{placeNameAmong(c.held, heldIn(running.companions))}</span>}
           </p>
           {c.targets[0] && (
             <a href={c.targets[0].href} target="_blank" rel="noreferrer" title={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} aria-label={`Open the ${c.targets[0].label.toLowerCase()} of ${c.name} on this device`} className={cn("miadi-press inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 font-semibold", c.state === "away" || !known ? "text-muted-foreground" : GOLD)} style={ICON}>
@@ -186,7 +190,7 @@ export function RunningCompanionLines({ running, named = false }: { running: Run
 }
 
 /** `known` is false once the phone service stopped answering: the card then says the last state as a past one. */
-export function RunningCompanionCard({ companion, named, known = true }: { companion: RunningCompanion; named?: boolean; known?: boolean }) {
+export function RunningCompanionCard({ companion, named, known = true, among = [] }: { companion: RunningCompanion; named?: boolean; known?: boolean; among?: NonNullable<RunningCompanion["held"]>[] }) {
   const { state, targets, people, at, held, name } = companion
   const [choice, setChoice] = useState<HandoffKey | null>(null)
   // The code of a companion that is away waits behind its button: the others show theirs at once.
@@ -196,7 +200,7 @@ export function RunningCompanionCard({ companion, named, known = true }: { compa
   const target = targets.find((t) => t.key === choice) ?? targets[0]
   const codeShown = shown ?? state !== "away"
   const next = known ? sayWhatNext(companion) : ""
-  const where = named ? (held ? placeName(held) : companion.own ? "this episode's own" : null) : null
+  const where = named ? (held ? placeNameAmong(held, among) : companion.own ? "this episode's own" : null) : null
 
   async function copy() {
     if (!target) return
