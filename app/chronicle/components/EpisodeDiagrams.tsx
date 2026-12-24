@@ -1175,9 +1175,14 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const loomHref = places.canvasUrl ? `${places.canvasUrl.replace(/\/$/, "")}/?doc=${encodeURIComponent(drawing.path)}` : null
   const systemOf = systems.find((s) => s.members.includes(drawing.file))
   const seatDoor = home && !home.closed && writer.mayWrite && presence === "away" ? (
-    <a href={home.door} className="miadi-ask miadi-press" style={{ ...askStyle, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
+    <a
+      href={home.door}
+      className="miadi-ask miadi-press"
+      title={home.companion ? `On the ceremony's page: the seat where ${home.companion.name} is woken` : "On the ceremony's page: where a companion is opened"}
+      style={{ ...askStyle, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
+    >
       <Armchair size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-      {home.companion ? `Go to ${home.companion.name}` : "Open a companion"}
+      {home.companion ? `Wake ${home.companion.name}` : "Open a companion"}
     </a>
   ) : null
   const askButton = seatDoor ?? ((presence === "away" && opener) || asking ? (
