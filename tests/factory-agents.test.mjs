@@ -78,7 +78,11 @@ test("GET /api/factory/agents: seat holders first, no prompt, sources without th
   const body = JSON.parse(text)
   assert.equal(body.agents[0].key, "mia")
   assert.equal(body.agents[0].seat, true)
-  assert.ok(body.agents.slice(1).every((a) => a.seat === false))
+  // Orpheus holds the second seat: its glyph, its role and what it can do come from the data folder.
+  const { key, name, glyph, role, seat, capabilities } = body.agents[1]
+  assert.deepEqual([key, name, glyph, role, seat], ["orpheus", "Orpheus", "◆", "Companion for Music", true])
+  assert.ok(capabilities.includes("MelodyTranscription") && capabilities.includes("ScoreRendering"))
+  assert.ok(body.agents.slice(2).every((a) => a.seat === false))
   assert.ok(body.agents.some((a) => a.key === "synth" && a.glyph === "🧵" && a.role === "Terminal Orchestrator"))
   assert.ok(!body.agents.some((a) => a.key === "broken"))
   // The repo's GlyphMap and personas were read too.

@@ -337,8 +337,9 @@ episode's `ceremonies/` and then from the wheel. An episode that has none is ref
 episode. There, and for Orpheus in every ceremony, the seat is that of a conversation: the one open there with
 that companion (with `--person`, that person's), or a new one, which `--person <name>` starts: `--run` writes
 its `conversation.json` as the phone page does. The plan names the ceremony, the conversation, and whether the
-seat takes a participation there: Orpheus has no node on the medicine wheel, so it takes none, and the plan
-says so.
+seat takes a participation there. Orpheus takes part under its own name once the host names its node on the
+medicine wheel (`MIADI_ORPHEUS_PERSON`, in `/etc/miadi/miadi.env` or the environment). Until then it takes no
+participation, and the plan says so.
 
 The first two parts do not wait for tmux to finish its restore. `restore-at-start.sh` starts
 `tide agents restore --lead` beside tmux-resurrect: each duty, scheduled seat and first-wave session
