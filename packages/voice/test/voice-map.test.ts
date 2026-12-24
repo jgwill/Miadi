@@ -67,6 +67,14 @@ test("the Python engine speaks every persona of the voice map with the same voic
   }
 });
 
+test("the Python engine names the same local voices", () => {
+  const script = readFileSync(join(process.cwd(), "scripts/tts-generate.py"), "utf8");
+  for (const [persona, voices] of Object.entries(VOICE_MAP.persona_to_local_voice)) {
+    const own = Object.entries(voices).map(([lang, voice]) => `"${lang}": "${voice}"`).join(", ");
+    assert.ok(script.includes(`"${persona}": {${own}}`), `${persona} has other local voices there`);
+  }
+});
+
 test("isKnownPersona reflects the voice map", () => {
   assert.equal(isKnownPersona("nyro"), true);
   assert.equal(isKnownPersona("salix"), true);

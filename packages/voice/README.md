@@ -12,7 +12,10 @@ it through a service:
 - `@miadi/voice-client`: HTTP access to the voice routes, with the token tiers.
 - `@miadi/voice-mcp`: an MCP server that lets an agent play, find and publish voice.
 
-Edge-TTS is free and needs no API key.
+Edge-TTS is free and needs no API key. A persona can also name a local voice, spoken on the host by
+Piper before Edge-TTS is asked (`persona_to_local_voice`: Mia). When Edge-TTS is refused, Piper speaks
+for every persona, with one voice for each language. `metadata.voice` of a message is the voice that
+spoke: `en-US-BrianNeural`, or `piper:en_US-amy-medium`.
 
 ## Install
 
@@ -22,7 +25,14 @@ npm i @miadi/voice
 
 The package ships TypeScript source (`src/index.ts`) and a Python script, so it runs inside a
 server that compiles TypeScript (in Next.js, add it to `transpilePackages`). Producing audio
-needs Python 3 with the `edge-tts` package.
+needs Python 3 with the `edge-tts` package, 7.4.2 or later: the speech service refuses 7.2.8 (HTTP 403).
+To speak on the host it needs `piper-tts`, `ffmpeg`, and the voices `en_US-amy-medium` and
+`fr_FR-siwis-medium` in `MIADI_PIPER_VOICES_DIR` (default `~/.local/share/piper-voices`):
+
+```bash
+/usr/bin/python3 -m pip install --user "edge-tts>=7.4.2" piper-tts
+cd ~/.local/share/piper-voices && /usr/bin/python3 -m piper.download_voices en_US-amy-medium fr_FR-siwis-medium
+```
 
 ## Surface
 
