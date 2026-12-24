@@ -25,8 +25,11 @@ export type CompanionPlan = {
    * Null when the episode has none, which the plan refuses.
    */
   ceremony?: { id: string; root?: boolean; named?: boolean; circle?: string } | null
-  /** Whether the seat is written among the ceremony's participants in its own name, and why when it is not. */
-  participation?: { held: boolean; why?: string } | null
+  /**
+   * Whether the seat is written among the ceremony's participants in its own name, and why when it is not. `as` is the
+   * companion's name when it is another agent than the account its seat runs in (Orpheus).
+   */
+  participation?: { held: boolean; why?: string; as?: string } | null
   /** Why the plan does nothing, where its state alone does not say it. */
   refusal?: string
   executed?: boolean
@@ -93,7 +96,8 @@ export function httpCompanionTransport(url: string, init: { headers?: Record<str
 
 /**
  * The seats tide opens today (`SEATS` in ironsilk's `companion.py`). Mia's holds a participation in the ceremony.
- * Orpheus has no node on the medicine wheel, so its plan says that it takes none (`participation.why`).
+ * Orpheus's holds one in its own name once the host names its node (`MIADI_ORPHEUS_PERSON`). Until then its plan says
+ * that it takes none (`participation.why`).
  */
 export const COMPANION_SEATS: readonly string[] = ["mia", "orpheus"]
 
@@ -181,6 +185,16 @@ export function sayPlan(p: CompanionPlan, seat = p.seat?.key ?? "mia"): string {
 function sentence(text: string): string {
   const t = text.trim()
   return t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : ""
+}
+
+/** Whether the seat takes part in the ceremony in its own name, in words. Null when there is nothing to say (Mia's does, as the account she signs with). */
+export function sayParticipation(p: CompanionPlan): { held: boolean; said: string } | null {
+  if (!p.participation || p.state === NO_ROOT_CEREMONY) return null
+  const { held, why, as } = p.participation
+  if (!held) return why ? { held, said: why } : null
+  // A plan that does nothing puts nobody in the ceremony. The seat that already listens there is in it.
+  if (!as || (p.state !== LISTENING && NOTHING_TO_RUN.includes(p.state ?? ""))) return null
+  return { held, said: `${as} takes part under its own name.` }
 }
 
 /**

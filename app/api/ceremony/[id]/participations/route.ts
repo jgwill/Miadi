@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PARTICIPATION_ORIGIN_NAMES, PARTICIPATION_ROLE_NAMES, isParticipationOriginName, isParticipationRoleName } from "@medicine-wheel/ontology-core";
-import type { AuditAction, AuditEntityType } from "@medicine-wheel/community-identity";
+import { personFromNode, type AuditAction, type AuditEntityType } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { canReadCeremony } from "@/lib/ceremony-access";
@@ -42,7 +42,8 @@ export async function GET(request: Request, context: RouteContext) {
  * participation with `origin: 'moved'` and `moved_from`.
  *
  * `speaks_as` is the caller unless named. Naming another node is an admin's
- * act, because it says whose voice a session carries.
+ * act, because it says whose voice a session carries. That node is an active
+ * person or agent: the wheel keeps any id it is given (jgwill/Miadi#1197).
  */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "create_beats" });
@@ -85,6 +86,10 @@ export async function POST(request: Request, context: RouteContext) {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (speaksAs !== me.id) {
+      const named = personFromNode(await wheel().nodes.get(speaksAs));
+      if (named?.status !== "active") return NextResponse.json({ error: `speaks_as names no active person or agent: ${speaksAs}` }, { status: 400 });
+    }
     const participation = await wheel().participations.create({
       ceremony_id: id,
       session: session as { session_id: string },
