@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from tide_runtime import agent_restore
-from tide_runtime.agent_restore import (RestoreStep, confirm_started, execute, read_lead, relaunched_since,
+from tide_runtime.agent_restore import (STAYS_SECONDS, RestoreStep, confirm_started, execute, read_lead, relaunched_since,
                                         retype_relaunch, shell_waiting)
 
 from tests.test_restore_lead import Clock, _lead, _stub
@@ -67,7 +67,17 @@ def _confirm(steps, commands, *, waits=lambda pane_id: True, retype=None, wait: 
 def test_an_agent_that_runs_in_its_pane_is_confirmed_without_typing_again() -> None:
     step = _step()
     clock, recorded, _, typed = _confirm([step], lambda pane_id, now: "claude" if now >= 1 else "bash")
-    assert step.done == "relaunched" and typed == [] and recorded == [] and clock.now < 2
+    assert step.done == "relaunched" and typed == [] and recorded == []
+    assert clock.now < 2 + STAYS_SECONDS
+
+
+def test_an_agent_that_shows_refuses_its_command_line_and_ends_is_not_counted_as_back() -> None:
+    # codex on 2026-12-25: "Cannot confirm --add-dir in the current workspace before resuming."
+    step, other = _step(), _step("%14", "b51f2f6b")
+    _, recorded, _, typed = _confirm([step, other], lambda pane_id, now: "claude" if pane_id == "%14" or now < 2 else "bash")
+    assert typed == [] and other.done == "relaunched"
+    assert step.done == "failed: the agent ended as it started"
+    assert recorded == [("%13", "failed: the agent ended as it started")]
 
 
 def test_a_line_the_shell_lost_is_typed_once_more_and_counted_when_the_agent_runs() -> None:

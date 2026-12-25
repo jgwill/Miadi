@@ -1095,6 +1095,7 @@ SHELL_SETTLE_SECONDS = 1.5
 AGENT_COMMANDS = {"claude", "codex", "node", "gemini"}  # a pane running one is not a shell still starting
 SHELL_READY_WAIT_SECONDS = 240.0  # how long a restore waits, at most, for its shells before typing anyway
 CONFIRM_WAIT_SECONDS = 20.0  # how long a relaunched agent gets to show in its pane, before one retype
+STAYS_SECONDS = 6.0  # an agent that refuses its command line shows for a moment, says why and ends
 
 
 def pane_shell_waiting(pane_id: str) -> bool:
@@ -1132,7 +1133,9 @@ def confirm_started(steps: list[RestoreStep], *, current_command: Callable[[str]
                     wait: float = CONFIRM_WAIT_SECONDS) -> None:
     """Each agent relaunched shows in its pane, or its shell waits at the prompt again and the line is typed
     once more; one that still does not show ends ``failed: the agent did not start``, which the restore's
-    state keeps for the next restore (``pending_terminals``)."""
+    state keeps for the next restore (``pending_terminals``). One that shows and ends within
+    ``STAYS_SECONDS`` is not back either: ``failed: the agent ended as it started``. On 2026-12-25 a codex
+    that refused a flag was counted as running."""
     def started(step: RestoreStep) -> bool:
         try:
             return current_command(step.pane_id) not in SHELLS
@@ -1141,6 +1144,7 @@ def confirm_started(steps: list[RestoreStep], *, current_command: Callable[[str]
 
     pending = [step for step in steps if step.action in AGENT_ACTIONS and step.pane_id
                and step.done.startswith("relaunched")]
+    relaunched = list(pending)
     for attempt in (1, 2):
         by = clock() + wait
         while True:
@@ -1163,7 +1167,14 @@ def confirm_started(steps: list[RestoreStep], *, current_command: Callable[[str]
                 step.done = "failed: the agent did not start"
                 record(step)
         if not pending:
-            return
+            break
+    relaunched = [step for step in relaunched if step.done.startswith("relaunched")]
+    if relaunched:
+        sleep(STAYS_SECONDS)
+    for step in relaunched:
+        if not started(step):
+            step.done = "failed: the agent ended as it started"
+            record(step)
 
 
 def session_commands(target: str) -> list[str]:
