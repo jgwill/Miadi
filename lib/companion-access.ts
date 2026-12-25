@@ -29,7 +29,7 @@ type Ceremony = Awaited<ReturnType<ReturnType<typeof wheel>["ceremonies"]["list"
  * a seat would open it. A conversation begun later opens whole. A person named in a conversation reads it from the hour
  * written beside their name, or from its start when none is.
  */
-export const SEAT_READS_FROM = "2026-12-26T00:00:00.000Z";
+export const SEAT_READS_FROM = "2026-12-25T23:50:00.000Z";
 
 export interface CompanionPermissions {
   id: string;
