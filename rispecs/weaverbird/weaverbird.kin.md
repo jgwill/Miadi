@@ -4,7 +4,7 @@ Who and what this specification is in relationship with, where each lives, and w
 
 ## Came from
 
-- **Guillaume**, take 261205194932 in Episode 587 (miadi-chronicle://587): "she needs access to diagram... So she needs to connect somewhere", and a Weaverbird subdomain reached with a token. Asks: keep the name and the public exposure his decision (H1).
+- **Guillaume**, take 261205194932 in Episode 587 (miadi-chronicle://587): Iggy needs to reach the diagrams, so she needs a place where she can connect, and a Weaverbird subdomain reached with a token. Asks: keep the name and the public exposure his decision (H1).
 - **Iggy**, jgwill/Miadi#1196 (Lumino access for Iggy): her desired outcome, to open a drawing by address, select shapes, explain with them and talk while Guillaume follows. Asks: answer her in that issue with what exists and what does not.
 - **jgwill/Miadi#1195**, the first drawing to pass: `rispecs/shorts-registration/shorts-registration.erdf.json`.
 - **Episode 587's decomposition**, `.pde/2612051955--420bc676-5bdd-4c2b-9867-adc0223ffdbd/`.
