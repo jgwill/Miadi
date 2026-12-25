@@ -31,13 +31,19 @@
 # the original path and leaves out that database's -wal/-shm/-journal. A database
 # that cannot be snapshotted is archived raw and named in the run's .info.txt.
 #
+# Unreadable paths. A folder or a file this account cannot read is left out, and the archive
+# is made (jgwill/Miadi#1412). The log, the archive's .info.txt, _backup/left-out.txt inside the
+# archive and `status` name each one. More than MIADI_BACKUP_MAX_LEFT_OUT of them, or a source
+# that cannot be read at all, stops the run: an archive with little in it must not push out
+# a good one. No permission is changed.
+#
 # Settings. MIADI_BACKUP_DEST (a folder on another disk) and MIADI_BACKUP_REMOTE (a Dropbox
 # folder) are this host's own: sudo miadi-config set NAME VALUE. They are kept in
 # /etc/miadi/miadi.env, not here: this repository is public. A value in the environment
 # wins. `verify` and `restore` of an archive given by path need neither.
 # Others, with defaults below: MIADI_BACKUP_SOURCES, MIADI_BACKUP_DEST, MIADI_BACKUP_REMOTE,
 # MIADI_BACKUP_KEEP_LOCAL, MIADI_BACKUP_KEEP_REMOTE, MIADI_BACKUP_MAX_AGE_H,
-# MIADI_BACKUP_DROXUL, MIADI_BACKUP_PYTHON.
+# MIADI_BACKUP_MAX_LEFT_OUT, MIADI_BACKUP_DROXUL, MIADI_BACKUP_PYTHON.
 #
 # Restore procedure: DISASTER-RECOVERY.md beside this script. A copy is inside every
 # archive at _backup/DISASTER-RECOVERY.md and beside the archives on /g and in Dropbox.
@@ -57,6 +63,7 @@ KEEP_LOCAL="${MIADI_BACKUP_KEEP_LOCAL:-7}"
 KEEP_REMOTE="${MIADI_BACKUP_KEEP_REMOTE:-4}"
 REMOTE="${MIADI_BACKUP_REMOTE:-}"
 MAX_AGE_H="${MIADI_BACKUP_MAX_AGE_H:-36}"
+MAX_LEFT_OUT="${MIADI_BACKUP_MAX_LEFT_OUT:-20}"
 PYTHON="${MIADI_BACKUP_PYTHON:-/usr/bin/python3}"
 RUNBOOK="$SCRIPT_DIR/DISASTER-RECOVERY.md"
 STATE="$DEST/.state"
@@ -171,6 +178,8 @@ for source in sources:
             try:
                 with open(src, "rb") as fh:
                     header = fh.read(100)
+            except PermissionError:
+                continue  # left out of the archive, and named in left-out.txt
             except OSError as e:
                 raw.append((src, f"unreadable: {e}"))
                 continue
@@ -235,6 +244,13 @@ print(f"{len(snapped)} snapshotted, {len(raw)} copied raw")
 PY
 }
 
+# unreadable — every folder and file under the sources that this account cannot read.
+# A folder counts as one: nothing below it can be listed.
+unreadable() {
+    find "${SOURCES[@]}" \( -type d ! \( -readable -executable \) -prune -o -type f ! -readable \) \
+        -print 2>/dev/null | sort
+}
+
 cmd_local() {
     JOB=local
     local t0=$SECONDS src
@@ -242,6 +258,7 @@ cmd_local() {
 
     for src in "${SOURCES[@]}"; do
         [[ "$src" == /* && -d "$src" ]] || die "source $src is missing or not absolute"
+        [[ -r "$src" && -x "$src" ]] || die "source $src cannot be read by $(id -un)"
         [[ "$DEST/" != "$src/"* ]] || die "$DEST is inside source $src"
     done
     command -v pigz >/dev/null || die "pigz is not installed"
@@ -254,7 +271,10 @@ cmd_local() {
 
     # Room for the whole source size plus 10 %: most of it is media and does not shrink.
     local src_bytes avail
-    src_bytes=$(du -sb "${SOURCES[@]}" | awk '{ s += $1 } END { printf "%.0f", s }')
+    # du answers with an error for a folder it may not read, and for a file that goes away
+    # while it counts. Its total stands without them.
+    src_bytes=$({ du -sb "${SOURCES[@]}" 2>/dev/null || true; } | awk '{ s += $1 } END { printf "%.0f", s }')
+    (( src_bytes > 0 )) || die "the size of ${SOURCES[*]} could not be read"
     avail=$(df -B1 --output=avail "$DEST" | tail -n1 | tr -d ' ')
     (( avail > src_bytes * 11 / 10 )) \
         || die "$DEST has $(numfmt --to=iec "$avail") free, needs $(numfmt --to=iec $(( src_bytes * 11 / 10 )))"
@@ -285,6 +305,18 @@ cmd_local() {
     local -a members=() snaps=()
     for src in "${SOURCES[@]}"; do members+=("${src#/}"); done
     mapfile -t snaps < <(cd "$STAGE" && find sqlite -type f | sort)
+
+    # Read just before tar, so that both see the same folders.
+    local -a left_out=()
+    mapfile -t left_out < <(unreadable)
+    (( ${#left_out[@]} <= MAX_LEFT_OUT )) \
+        || die "$(id -un) cannot read ${#left_out[@]} paths (limit $MAX_LEFT_OUT), such as ${left_out[0]}"
+    : > "$STAGE/_backup/left-out.txt"
+    for src in ${left_out[@]+"${left_out[@]}"}; do
+        log "WARNING: left out, $(id -un) cannot read it: $src"
+        printf '%s\n' "${src#/}" >> "$STAGE/exclude.list"
+        printf 'left_out\t%s\n' "$src" >> "$STAGE/_backup/left-out.txt"
+    done
 
     log "archiving ${SOURCES[*]} ($(numfmt --to=iec "$src_bytes")) into ${archive##*/}"
     local rc=0 tar_note
@@ -326,11 +358,14 @@ cmd_local() {
         echo "members=$listed"
         echo "sha256=$sha"
         echo "tar=$tar_note"
+        echo "left_out=${#left_out[@]}"
         echo "seconds=$(( SECONDS - t0 ))"
         echo "miadi_commit=$commit"
         echo "restore=DISASTER-RECOVERY.md beside this file, and _backup/ inside the archive"
         echo "# sqlite: snapshot = consistent copy at the original path; raw = file copied as-is"
         cat "$STAGE/_backup/sqlite.txt"
+        echo "# left_out = not in the archive: the backup's account could not read it"
+        cat "$STAGE/_backup/left-out.txt"
     } > "$archive.info.txt"
     # Written last, once everything it vouches for is on the disk: it is what marks the
     # archive as verified. Written aside and renamed, so a reset leaves it whole or absent.
@@ -351,7 +386,8 @@ cmd_local() {
     done
 
     record local result=ok archive="$archive" bytes="$size" members="$listed" \
-        sha256="$sha" tar="$tar_note" sqlite="$sqlite_summary" seconds=$(( SECONDS - t0 ))
+        sha256="$sha" tar="$tar_note" sqlite="$sqlite_summary" seconds=$(( SECONDS - t0 )) \
+        left_out="${#left_out[@]}" ${left_out[@]+"${left_out[@]/#/left_out_path=}"}
     log "local done: ${archive##*/}, $(numfmt --to=iec "$size"), $listed members, $(( SECONDS - t0 ))s"
     JOB=""
 }
@@ -450,7 +486,14 @@ cmd_status() {
         echo "STALE: newest local archive is ${age_h} h old (limit ${MAX_AGE_H} h)"
         return 1
     fi
-    echo "OK: newest local archive is ${age_h} h old"
+    local without
+    without=$(awk -F= '$1 == "left_out" { print $2 }' "$newest.info.txt" 2>/dev/null || true)
+    if [[ "${without:-0}" == 0 ]]; then
+        echo "OK: newest local archive is ${age_h} h old"
+    else
+        echo "OK: newest local archive is ${age_h} h old, without $without path(s) this account cannot read:"
+        awk -F'\t' '$1 == "left_out" { print "   " $2 }' "$newest.info.txt"
+    fi
 }
 
 cmd_verify() {

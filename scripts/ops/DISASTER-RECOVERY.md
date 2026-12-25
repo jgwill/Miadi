@@ -23,10 +23,10 @@ Beside each archive:
 
 - `<archive>.sha256` is written last. An archive without it, or with an empty one, never finished verification. Do not restore from it. `status` lists it as UNVERIFIED, and `miadi-data-backup.sh reseal <archive>` reads the archive whole and writes its sidecars again when it is sound.
 - `<archive>.manifest.txt.gz` is the `tar -tv` listing of every member. Find a file without opening the archive: `zgrep 'miadi-chronicle/2026-09' <archive>.manifest.txt.gz`.
-- `<archive>.info.txt` records sizes, member count, sha256, the Miadi commit, and which SQLite files were snapshotted or copied raw.
+- `<archive>.info.txt` records sizes, member count, sha256, the Miadi commit, and which SQLite files were snapshotted or copied raw. Its `left_out` lines name what the backup's account could not read. Those paths are **not in the archive**, and `_backup/left-out.txt` inside it says the same. This script makes no other copy of them.
 
 Inside each archive, paths are relative to `/`: `srv/miadi/...`, `srv/git/...`, and
-`_backup/` (this file, `BACKUP-INFO.txt`, `sqlite.txt`).
+`_backup/` (this file, `BACKUP-INFO.txt`, `sqlite.txt`, `left-out.txt`).
 
 SQLite databases (SwarmClaw's, in WAL mode) are stored as consistent snapshots at
 their original paths, without `-wal` or `-shm` files. They need no extra step.
