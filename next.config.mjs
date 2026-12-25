@@ -49,6 +49,20 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  poweredByHeader: false, // jgwill/Miadi#515
+  async headers() {
+    // Keep same-origin viewer frames working. Leave sandbox and referrer
+    // policies to the routes that serve the content (jgwill/Miadi#1435).
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+    ]
+  },
   async redirects() {
     return [
       // The engineer / ceremony / story readings of one event are perspectives,
