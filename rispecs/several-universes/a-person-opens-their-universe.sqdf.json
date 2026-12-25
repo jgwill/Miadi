@@ -1,0 +1,125 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "APersonOpensTheirUniverse",
+    "description": "From an empty page to episode 1. Jerry is the example Guillaume gave."
+  },
+  "participants": [
+    {
+      "name": "Owner",
+      "actor": "Owner",
+      "description": "Jerry, signed in."
+    },
+    {
+      "name": "Page",
+      "service": "the universes page",
+      "description": "/universes in the factory."
+    },
+    {
+      "name": "Steward",
+      "actor": "Steward",
+      "description": "A person who administers the host."
+    },
+    {
+      "name": "Universe",
+      "object": "universe",
+      "holds": [
+        "Universe",
+        "Series",
+        "Repository",
+        "MemoryStore"
+      ],
+      "description": "The universe being made."
+    },
+    {
+      "name": "FactoryWheel",
+      "service": "people and their places",
+      "holds": [
+        "Person",
+        "Place"
+      ],
+      "description": "The factory's own wheel, where people are."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Owner",
+      "to": "Page",
+      "label": "writes a title, a first series and who may read",
+      "carries": "Universe"
+    },
+    {
+      "from": "Page",
+      "to": "Owner",
+      "label": "shows its address, and what the host's administrators can read",
+      "reply": true
+    },
+    {
+      "from": "Page",
+      "to": "Steward",
+      "label": "asks for the host part, with the command written out"
+    },
+    {
+      "from": "Steward",
+      "to": "Universe",
+      "label": "runs the command: folder, repository, memory store",
+      "event": "HostPartDone",
+      "machine": "UniverseLifecycle",
+      "carries": "Repository",
+      "state": "Prepared"
+    },
+    {
+      "from": "Page",
+      "to": "FactoryWheel",
+      "label": "records the owner's place",
+      "carries": "Place"
+    },
+    {
+      "from": "Owner",
+      "to": "Universe",
+      "label": "opens it",
+      "event": "OwnerOpened",
+      "machine": "UniverseLifecycle",
+      "state": "Open"
+    },
+    {
+      "from": "Owner",
+      "to": "Page",
+      "label": "creates episode 1 of the first series",
+      "carries": "Episode"
+    },
+    {
+      "from": "Page",
+      "to": "Universe",
+      "label": "writes the episode in this universe's folder and memory, nowhere else",
+      "carries": "Episode"
+    },
+    {
+      "from": "Page",
+      "to": "Owner",
+      "label": "miadi-universe://their-id/1",
+      "reply": true
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "opt",
+      "label": "the owner invites someone",
+      "after": 9,
+      "messages": [
+        {
+          "from": "Owner",
+          "to": "Page",
+          "label": "gives a person a place, as maker or reader",
+          "carries": "Place"
+        },
+        {
+          "from": "Page",
+          "to": "FactoryWheel",
+          "label": "records it with the owner's words",
+          "carries": "Place"
+        }
+      ]
+    }
+  ]
+}

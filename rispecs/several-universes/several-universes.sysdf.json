@@ -1,0 +1,42 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "SeveralUniverses",
+    "description": "The system of rispecs/several-universes. Its specification is SPEC.md beside it."
+  },
+  "members": [
+    {
+      "path": "several-universes.erdf.json",
+      "notes": "role: data"
+    },
+    {
+      "path": "universe-lifecycle.smdf.json",
+      "notes": "role: behaviour"
+    },
+    {
+      "path": "a-person-opens-their-universe.sqdf.json",
+      "notes": "role: usage, creation"
+    },
+    {
+      "path": "an-address-finds-its-universe.sqdf.json",
+      "notes": "role: usage, resolution"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Owner",
+      "kind": "person",
+      "description": "Answers for a universe"
+    },
+    {
+      "name": "Steward",
+      "kind": "person",
+      "description": "Administers the host"
+    },
+    {
+      "name": "Reader",
+      "kind": "person",
+      "description": "Follows an address. An agent reads as itself, with its own place."
+    }
+  ]
+}
