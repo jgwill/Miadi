@@ -1,1 +1,310 @@
-[]
+- id: SFS01
+  field: serial-form-and-cataloguing
+  title: 'IFLA Library Reference Model: A Conceptual Model for Bibliographic Information (2017, corrected through December 2021, issued 2024-07)'
+  authors: Pat Riva, Patrick Le Bœuf, Maja Žumer (IFLA)
+  year: 2017
+  url: https://repository.ifla.org/rest/api/core/bitstreams/7d23aa55-1f85-490f-b500-6170285585a6/content
+  doi: null
+  supports: A serial work is held together by the publisher's and editor's intention that its issues belong to one identifiable whole, it can change without losing its identity, no work exists before its first expression, and Earthsea is given as an example of a recordable thing while fictional places are not places.
+  verified: true
+  via: full text (sections 4.2, 5.7, 5.8)
+- id: SFS02
+  field: serial-form-and-cataloguing
+  title: 'Issue 684: modelling of Series in LRMoo, with the proposal document ''Modeling of serials, series in LRMoo'''
+  authors: Pat Riva, Maja Žumer, Trond Aalberg; CIDOC CRM SIG
+  year: 2026
+  url: https://cidoc-crm.org/node/8961
+  doi: null
+  supports: The library ontology is replacing its serial work class with a container that has members, an editor and a responsible agent, is normally documented only once it has a member, and lets one member sit in two containers; the group approved the container class in October 2026.
+  verified: true
+  via: documentation page and proposal document (https://cidoc-crm.org/sites/default/files/LRMoo%20implications.pdf)
+- id: SFS03
+  field: serial-form-and-cataloguing
+  title: The FIAF Moving Image Cataloguing Manual
+  authors: Natasha Fairbairn, Maria Assunta Pimpinelli, Thelma Ross; ed. Linda Tadic (FIAF)
+  year: 2016
+  url: https://www.fiafnet.org/images/tinyUpload/E-Resources/Commission-And-PIP-Resources/CDC-resources/20160920_Fiaf_Manual-WEB.pdf
+  doi: null
+  supports: Film archives give the series one work record and each episode its own work record, say film and television series are not aggregates, follow the word used on the source (part, chapter, episode), and mark a title made by the cataloguer as supplied.
+  verified: true
+  via: full text (A.2.5, A.2.6, D.1, E.7)
+- id: SFS04
+  field: serial-form-and-cataloguing
+  title: EIDR 2.7 Data Fields Reference, v2.3
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2024
+  url: https://www.eidr.org/documents/EIDR%20Data%20Fields%20Reference.pdf
+  doi: null
+  supports: An episode has exactly one parent, which is a series or a season; a season may be 'Pro Forma', created only for convenience; a franchise is one class of Compilation; and an episode number can name the body that gave it.
+  verified: true
+  via: full text, archived copy on web.archive.org (the live address returned 404)
+- id: SFS05
+  field: serial-form-and-cataloguing
+  title: Introduction to the EIDR Data Model, v1.0b
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2020
+  url: https://www.eidr.org/documents/Introduction%20to%20the%20EIDR%20Data%20Model.pdf
+  doi: null
+  supports: Registration runs from the top (series, then season if there is one, then episodes), and what EIDR calls a season is called a series in the UK.
+  verified: true
+  via: full text, archived copy on web.archive.org (the live address returned 404)
+- id: SFS06
+  field: serial-form-and-cataloguing
+  title: Best Practices and Use Cases for Episodic Records, v34
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2020
+  url: https://www.eidr.org/documents/Best%20Practices%20and%20Use%20Cases%20for%20Episodic%20Records.pdf
+  doi: null
+  supports: A remake, reboot, spin-off or revival is a new series, a rename or a pause with a continuing story is not, a doubtful case follows the producer, and a crossover episode belongs to the series under which it was first broadcast.
+  verified: true
+  via: full text, archived copy on web.archive.org
+- id: SFS07
+  field: serial-form-and-cataloguing
+  title: ISAN User Guide, version 2.4
+  authors: ISAN International Agency
+  year: 2016
+  url: https://www.isan.org/docs/isan_user_guide.pdf
+  doi: null
+  supports: In 2016 ISAN gave no number to a season, which was only a field on each episode, and identified a serial by the first digits shared by its episodes.
+  verified: true
+  via: full text (section 3.4)
+- id: SFS08
+  field: serial-form-and-cataloguing
+  title: Using ISAN with IMF (draft)
+  authors: ISAN International Agency
+  year: 2023
+  url: https://www.isan.org/docs/using_isan_with_imf.pdf
+  doi: null
+  supports: ISAN is adding season records to replace the season field it used before.
+  verified: true
+  via: full text (section 1, footnote 1)
+- id: SFS09
+  field: serial-form-and-cataloguing
+  title: 'ISAN support centre: registration best practices'
+  authors: ISAN International Agency
+  year: null
+  url: https://support.isan.org/hc/en-us/articles/360017848432-Registration-best-practices
+  doi: null
+  supports: The number for a series is delivered only after its first group or episode is registered, and an episode can be attached to several groups with alternate numbering.
+  verified: false
+  via: snippet (the page returned 403)
+- id: SFS10
+  field: serial-form-and-cataloguing
+  title: 'Ontology for Media Creation, Part 6: Creative Works, version 2.8'
+  authors: Motion Picture Laboratories (MovieLabs)
+  year: 2024
+  url: https://mc.movielabs.com/omc/Creative-Work/ML_Ontology_Pt6_Creative_Works_v2.8.pdf
+  doi: null
+  supports: Franchises and universes are not series, a series is a creative work in its own right, and one episode can carry several numbers, each with the domain that gave it.
+  verified: true
+  via: full text (sections 2.2 to 2.4)
+- id: SFS11
+  field: serial-form-and-cataloguing
+  title: A Creative Works Ontology for the Film and Television Industry
+  authors: Motion Picture Laboratories (MovieLabs)
+  year: 2018
+  url: https://movielabs.com/cwontology/A-Creative-Works-Ontology-for-the-Film-and-Television-Industry-Final-2018-9-24.pdf
+  doi: null
+  supports: Universe, brand and franchise are types of group whose definitions are 'still fuzzy', and groups have no hierarchy because their memberships overlap.
+  verified: true
+  via: full text (section on Group)
+- id: SFS12
+  field: serial-form-and-cataloguing
+  title: Programmes Ontology 1.1
+  authors: Yves Raimond and others, funded by the BBC
+  year: 2009
+  url: https://iptc.org/std/other/bbc-ontologies/po.html
+  doi: null
+  supports: Brand, series and episode are all programmes, and position is the place of a series or episode within the programme that contains it.
+  verified: true
+  via: documentation page
+- id: SFS13
+  field: serial-form-and-cataloguing
+  title: Designing a URL structure for BBC programmes
+  authors: Michael Smethurst
+  year: 2014
+  url: https://smethur.st/posts/176135860
+  doi: null
+  supports: 'A first-hand account: levels above the episode are optional and change over time, a brand was created for Sherlock only when its second series arrived, multiple parents were allowed for and never used, and franchises were a separate kind of collection.'
+  verified: true
+  via: full text
+- id: SFS14
+  field: serial-form-and-cataloguing
+  title: Wikidata property P1434, takes place in fictional universe (property page, data and constraints)
+  authors: Wikidata contributors
+  year: 2026
+  url: https://www.wikidata.org/wiki/Property_talk:P1434
+  doi: null
+  supports: A work is linked to an item for its fictional universe, and that item may not be a media franchise, a film series or a video game series.
+  verified: true
+  via: documentation page and entity data
+- id: SFS15
+  field: serial-form-and-cataloguing
+  title: Wikidata property P1545, series ordinal (entity data)
+  authors: Wikidata contributors
+  year: 2026
+  url: https://www.wikidata.org/wiki/Property:P1545
+  doi: null
+  supports: The number of an item in a series is recorded on the statement that places it in that series, not on the item itself.
+  verified: true
+  via: entity data
+- id: SFS16
+  field: serial-form-and-cataloguing
+  title: 'Library of Congress Subject Headings: Middle Earth (Imaginary place), sh85085022'
+  authors: Library of Congress
+  year: null
+  url: https://id.loc.gov/authorities/subjects/sh85085022
+  doi: null
+  supports: A fictional world is recorded as a subject heading under Imaginary places, apart from the works set in it.
+  verified: true
+  via: authority record data
+- id: SFS17
+  field: serial-form-and-cataloguing
+  title: 'ISBD: International Standard Bibliographic Description, Consolidated Edition'
+  authors: IFLA
+  year: 2011
+  url: https://bne.es/sites/default/files/repositorio-archivos/isbd-cons_20110321.pdf
+  doi: null
+  supports: A serial can start a new sequence of numbering and remain the same serial, normally with a designation such as 'new series'.
+  verified: true
+  via: full text (A.2.6.2, 3.3.7)
+- id: SFS18
+  field: serial-form-and-cataloguing
+  title: ISSN Manual, MARC 21 version
+  authors: ISSN International Centre
+  year: 2025
+  url: https://www.issn.org/wp-content/uploads/2025/05/Manual-ISSN_ENG-marc21_May2025.pdf
+  doi: null
+  supports: A new number follows a major change of title, a change of medium or a dependent title becoming independent, doubt is resolved as a minor change, and a cluster number now groups serials related as former and later.
+  verified: true
+  via: full text (sections 6 and 7)
+- id: SFS19
+  field: serial-form-and-cataloguing
+  title: 'GCD Formatting Documentation: New Series'
+  authors: Grand Comics Database
+  year: 2024
+  url: https://docs.comics.org/wiki/New_Series
+  doi: null
+  supports: A series that restarts at numbers it has already used becomes a new series, and one that jumps forward to an older numbering does not.
+  verified: true
+  via: documentation page, archived copy on web.archive.org
+- id: SFS20
+  field: serial-form-and-cataloguing
+  title: 'GCD Formatting Documentation: Tracking (Series Bond)'
+  authors: Grand Comics Database
+  year: 2024
+  url: https://docs.comics.org/wiki/Tracking
+  doi: null
+  supports: Two series records can be joined by a typed link that says the numbering continues or was reset.
+  verified: true
+  via: documentation page, archived copy on web.archive.org
+- id: SFS21
+  field: serial-form-and-cataloguing
+  title: 'Contribution Guidelines: Series'
+  authors: League of Comic Geeks
+  year: 2026
+  url: https://intercom.help/comicgeeks/en/articles/9444185-contribution-guidelines-series
+  doi: null
+  supports: A second database agrees that a restart makes a new series and that legacy numbering does not reopen an old one.
+  verified: true
+  via: documentation page
+- id: SFS22
+  field: serial-form-and-cataloguing
+  title: Understanding Marvel's legacy numbering
+  authors: John Jackson Miller (Comichron)
+  year: 2017
+  url: https://comichron.com/faq/legacynumberingatmarvel.html
+  doi: null
+  supports: Legacy numbers were chosen by the publisher and are not a count of the issues, and one title carried an error of one issue.
+  verified: true
+  via: full text
+- id: SFS23
+  field: serial-form-and-cataloguing
+  title: How Legacy Numbering Has Changed Over Time
+  authors: John Jackson Miller (Comichron)
+  year: 2017
+  url: https://comichron.com/faq/legacynumbering.html
+  doi: null
+  supports: Restarts at number 1 were driven by sales, and indexes attach running numbers that are not printed on the issue.
+  verified: true
+  via: full text
+- id: SFS24
+  field: serial-form-and-cataloguing
+  title: A conceptual model for video games and interactive media
+  authors: Jacob Jett, Simone Sacchi, Jin Ha Lee, Rachel Ivy Clarke
+  year: 2015
+  url: https://www.ideals.illinois.edu/items/74053/bitstreams/195613/data.pdf
+  doi: 10.1002/asi.23409
+  supports: Series groups games by concept, franchise connects a game to other kinds of media, and the authors leave open whether a larger grouping is a series of series or a franchise.
+  verified: true
+  via: full text, author copy
+- id: SFS25
+  field: serial-form-and-cataloguing
+  title: 'IGDB API documentation: Collection, Collection Membership, Franchise'
+  authors: IGDB
+  year: 2026
+  url: https://api-docs.igdb.com/
+  doi: null
+  supports: A game's membership in a series is a record of its own with a type, and a game has one main franchise and may have others.
+  verified: true
+  via: documentation page
+- id: SFS26
+  field: serial-form-and-cataloguing
+  title: A Podcaster's Guide to RSS
+  authors: Apple
+  year: 2026
+  url: https://help.apple.com/itc/podcasts_connect/en.lproj/itcb54353390.html
+  doi: null
+  supports: The season number stays hidden while there is one season and appears when a second is added, and numbers are kept out of the title.
+  verified: true
+  via: documentation page
+- id: SFS27
+  field: serial-form-and-cataloguing
+  title: 'From Recursive Progression to Systemic Self-Observation: Elements of a Theory of Seriality, in ''Dossier: New Perspectives on Seriality'', The Velvet Light Trap 79'
+  authors: Frank Kelleter
+  year: 2017
+  url: https://www.jfki.fu-berlin.de/faculty/culture/persons/team/Kelleter/publications/Kelleter_-FROM-RECURSIVE-PROGRESSION-TO-SYSTEMIC-SELF-OBSERVATION.pdf
+  doi: 10.7560/vlt7907
+  supports: A running series is made while it is being received, so its unity is produced as it goes and not planned once.
+  verified: true
+  via: full text
+- id: SFS28
+  field: serial-form-and-cataloguing
+  title: 'Technology and Economic Exploitation: The Serial as a Form of Narrative Presentation, Wide Angle 10(4); read in the Danish translation by Lene Baggesgaard, Passage 79 (2018)'
+  authors: Roger Hagedorn
+  year: 1988
+  url: https://tidsskrift.dk/passage/article/download/127523/173800/269310
+  doi: null
+  supports: In a serial an episode leaves questions that a later one answers, and in a series closed episodes share characters and a basic situation.
+  verified: true
+  via: full text in translation
+- id: SFS29
+  field: serial-form-and-cataloguing
+  title: 'Complex TV: The Poetics of Contemporary Television Storytelling, pre-publication edition, Introduction'
+  authors: Jason Mittell
+  year: 2012
+  url: http://mcpress.media-commons.org/complextelevision/introduction/
+  doi: null
+  supports: A television serial creates a sustained narrative world with consistent characters and a chain of events over time.
+  verified: true
+  via: full text of the introduction
+- id: SFS30
+  field: serial-form-and-cataloguing
+  title: 'Traversing the ''Whoniverse'': Doctor Who''s Hyperdiegesis and Transmedia Discontinuity/Diachrony, in World Building: Transmedia, Fans, Industries, ed. Marta Boni, from p. 343'
+  authors: Matt Hills
+  year: 2017
+  url: https://library.oapen.org/handle/20.500.12657/25975
+  doi: 10.1515/9789048525317
+  supports: A fictional world was built over fifty years by makers and fans although its series contradict each other and one was cancelled and restarted.
+  verified: true
+  via: full text
+- id: SFS31
+  field: serial-form-and-cataloguing
+  title: Ncuti Gatwa's Doctor Who is officially 'season one' of a brand new era, says Russell T Davies
+  authors: PinkNews
+  year: 2023
+  url: https://www.thepinknews.com/2023/11/07/ncuti-gatwa-doctor-who-season-one-russell-t-davies
+  doi: null
+  supports: Doctor Who began again at one in 2005 and again in 2024 under the same title.
+  verified: true
+  via: full text (press)

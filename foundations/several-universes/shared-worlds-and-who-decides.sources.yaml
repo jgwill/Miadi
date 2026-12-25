@@ -1,1 +1,417 @@
-[]
+# Sources for shared-worlds-and-who-decides.md. verified is true only when the document was opened and the claim found in it.
+- id: SWS01
+  field: shared-worlds-and-who-decides
+  title: My Character Would Never Say That! Actually, it's Kinda Cool You Had Them Say That
+  authors: Melinda M. Snodgrass
+  year: 2018
+  url: https://www.wildcardsworld.com/my-character-would-never-say-that-actually-its-kinda-cool-you-had-them-say-that/
+  doi: null
+  supports: Thieves' World had one limiting rule (no killing another writer's named character) and characters were
+    harmed in every other way. Wild Cards added approval by the character's creator and pay for allowing use.
+  verified: true
+  via: full text (web archive copy)
+- id: SWS02
+  field: shared-worlds-and-who-decides
+  title: Someone Is Angry On the Internet
+  authors: George R. R. Martin
+  year: 2010
+  url: https://georgerrmartin.com/notablog/2010/05/07/someone-is-angry-on-the-internet/
+  doi: null
+  supports: A shared world is 'a tightly controlled environment', and Martin approves or refuses what others do
+    with their characters in Wild Cards.
+  verified: true
+  via: full text
+- id: SWS03
+  field: shared-worlds-and-who-decides
+  title: From Game to Book or, the Birth of a Shared World
+  authors: George R. R. Martin
+  year: 2011
+  url: https://reactormag.com/2-from-game-to-book-or-the-birth-of-a-shared-world/
+  doi: null
+  supports: The editors of Thieves' World and Liavek helped Martin write a Master Agreement before the first Wild
+    Cards book.
+  verified: true
+  via: full text (web archive copy)
+- id: SWS04
+  field: shared-worlds-and-who-decides
+  title: Shared Worlds, The Encyclopedia of Science Fiction
+  authors: John Clute and David Langford (entry signed JC/DRL)
+  year: null
+  url: https://sf-encyclopedia.com/entry/shared_worlds
+  doi: null
+  supports: A shared world is governed by a 'bible', a set of rules usually shaped first by the owner or creator,
+    and most franchised worlds are written by authors who own nothing of them.
+  verified: true
+  via: full text
+- id: SWS05
+  field: shared-worlds-and-who-decides
+  title: Eric on Canon
+  authors: Eric Flint and others, Eric Flint's 1632 & Beyond blog
+  year: 2025
+  url: https://blog.1632magazine.com/eric-on-canon
+  doi: null
+  supports: Magazine stories are provisional canon, chosen by editors. Flint read and approved a story only when
+    it moved to a paper or press edition.
+  verified: true
+  via: full text
+- id: SWS06
+  field: shared-worlds-and-who-decides
+  title: Ring of Fire Press to Close
+  authors: Locus Magazine
+  year: 2022
+  url: https://locusmag.com/2022/09/ring-of-fire-press-to-close-2
+  doi: null
+  supports: After Eric Flint's death his company ceased all operations, and authors' rights were to be returned
+    with the help of a volunteer.
+  verified: true
+  via: full text
+- id: SWS07
+  field: shared-worlds-and-who-decides
+  title: FAQ, Eric Flint's 1632 & Beyond
+  authors: Flint's Shards Inc.
+  year: null
+  url: https://1632magazine.com/faq/
+  doi: null
+  supports: A new company publishes under a contract with Flint's heir, has a named board, reserves main characters
+    for the novels, lends other characters for one renewable year, and could not honour old subscriptions.
+  verified: true
+  via: documentation page
+- id: SWS08
+  field: shared-worlds-and-who-decides
+  title: Grantville Gazette, Volume 10 (submission terms)
+  authors: Eric Flint, editor
+  year: null
+  url: https://1632magazine.com/volumes/gg-010/
+  doi: null
+  supports: The author retains copyright, and still needs Flint's permission to publish the story outside Baen even
+    after the rights have reverted.
+  verified: true
+  via: full text of the terms
+- id: SWS09
+  field: shared-worlds-and-who-decides
+  title: Deletions Guide
+  authors: SCP Foundation wiki staff
+  year: 2026
+  url: https://scp-wiki.wikidot.com/deletions-guide
+  doi: null
+  supports: Works are removed at a score of -10 after a 24-hour timer and three staff witnesses, votes by the authors
+    are excluded, authors may delete their own work at any time, or have it anonymized, and deletion is never a
+    punishment.
+  verified: true
+  via: documentation page (last edited 2026-10-12)
+- id: SWS10
+  field: shared-worlds-and-who-decides
+  title: Licensing Guide
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/licensing-guide
+  doi: null
+  supports: Works and shared elements are under CC BY-SA 3.0 and 'cannot be un-released'. Adaptations must credit
+    the author and carry the same licence.
+  verified: true
+  via: documentation page
+- id: SWS11
+  field: shared-worlds-and-who-decides
+  title: Site Rules
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/site-rules
+  doi: null
+  supports: Edits beyond small corrections need the permission of the author, the current curator or the Curation
+    team. Generative AI text is banned.
+  verified: true
+  via: documentation page
+- id: SWS12
+  field: shared-worlds-and-who-decides
+  title: '[DISCUSSION] On The Preservation of Important Works'
+  authors: Prismal and other SCP staff and members
+  year: 2025
+  url: https://05command.wikidot.com/forum/t-17018475/discussion-on-the-preservation-of-important-works
+  doi: null
+  supports: A member's departure removed works that others had built on. Staff noted that the licence would let
+    them keep a work despite its author, and proposed rewrites instead.
+  verified: true
+  via: full text (first page of the thread)
+- id: SWS13
+  field: shared-worlds-and-who-decides
+  title: Bright Works Message
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/bright-works-message
+  doi: null
+  supports: Staff removed most pages by a former administrator banned in 2022, and write that the decision took
+    far too long.
+  verified: true
+  via: documentation page
+- id: SWS14
+  field: shared-worlds-and-who-decides
+  title: Let Me X-plain (history of the SCP licence and trademark disputes)
+  authors: Confic Magazine
+  year: 2023
+  url: https://www.conficmagazine.com/post/let-me-x-plain
+  doi: null
+  supports: The Russian branch had chosen a non-commercial licence that did not fit the parent site's, and was removed
+    from its front page in 2017. A third party's trademark on the name was cancelled in Russia in 2022.
+  verified: true
+  via: full text (web archive copy). Secondary, opinionated, one author
+- id: SWS15
+  field: shared-worlds-and-who-decides
+  title: RPC Authority, in SCP Foundation, Know Your Meme
+  authors: Know Your Meme editors
+  year: null
+  url: https://knowyourmeme.com/memes/sites/scp-foundation
+  doi: null
+  supports: The RPC Authority wiki was created in June 2018 as a split from the SCP wiki after the dispute over
+    its Pride logo.
+  verified: true
+  via: full text. Secondary, user-edited
+- id: SWS16
+  field: shared-worlds-and-who-decides
+  title: Terms of Service, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/tos
+  doi: null
+  supports: The host claims no ownership of the content. Its licence to show a work ends within a reasonable time
+    after the maker removes it.
+  verified: true
+  via: full text
+- id: SWS17
+  field: shared-worlds-and-who-decides
+  title: Orphaning FAQ, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/faq/orphaning?language_id=en
+  doi: null
+  supports: Orphaning detaches a work from its maker's account for good while the work stays readable and existing
+    links keep working.
+  verified: true
+  via: documentation page (web archive copy)
+- id: SWS18
+  field: shared-worlds-and-who-decides
+  title: Fannish Next-of-Kin FAQ, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/faq/fannish-next-of-kin?language_id=en
+  doi: null
+  supports: One named person, agreed in advance by both, receives control of an account after death or incapacity,
+    if the owner does not answer a message in ten days. Without one the account stays as it was.
+  verified: true
+  via: documentation page (web archive copy)
+- id: SWS19
+  field: shared-worlds-and-who-decides
+  title: 'An Archive of Their Own: A Case Study of Feminist HCI and Values in Design'
+  authors: Casey Fiesler, Shannon Morrison, Amy S. Bruckman
+  year: 2016
+  url: https://cmci.colorado.edu/~cafi5706/CHI2016_AO3_Fiesler.pdf
+  doi: 10.1145/2858036.2858409
+  supports: Orphaning was designed to settle a conflict between a maker's control and the community's history.
+  verified: true
+  via: full text (web archive copy), section on competing values
+- id: SWS20
+  field: shared-worlds-and-who-decides
+  title: Wikivoyage and Wikitravel
+  authors: Wikivoyage contributors
+  year: null
+  url: https://en.wikivoyage.org/wiki/Wikivoyage:Wikivoyage_and_Wikitravel
+  doi: null
+  supports: Editors left Wikitravel in 2006 and 2012 over advertising and technical neglect, copying the freely
+    licensed content to a new site.
+  verified: true
+  via: documentation page. Written by the side that left
+- id: SWS21
+  field: shared-worlds-and-who-decides
+  title: A victory for Wikivoyage and free knowledge
+  authors: Wikimedia Foundation
+  year: 2013
+  url: https://diff.wikimedia.org/2013/02/15/a-victory-for-wikivoyage-and-free-knowledge/
+  doi: null
+  supports: The host's owner sued two volunteers over the split, the claims were dismissed or abandoned, and a settlement
+    of 14 February 2013 released the new site.
+  verified: true
+  via: full text. Written by one party
+- id: SWS22
+  field: shared-worlds-and-who-decides
+  title: 'Minecraft Wiki: Moving from Fandom'
+  authors: Minecraft Wiki editors
+  year: null
+  url: https://minecraft.wiki/w/Minecraft_Wiki:Moving_from_Fandom
+  doi: null
+  supports: The community moved to a new host. The old wiki and the old addresses stay with the old host, contributors
+    can claim their past edits, and language editions chose for themselves.
+  verified: true
+  via: documentation page. Written by the side that left
+- id: SWS23
+  field: shared-worlds-and-who-decides
+  title: OGL 1.0a & Creative Commons
+  authors: D&D Beyond, Wizards of the Coast
+  year: 2023
+  url: https://www.dndbeyond.com/posts/1439-ogl-1-0a-creative-commons
+  doi: null
+  supports: After makers objected to changed licence terms, the owner put its core rules under a Creative Commons
+    licence it 'cannot alter or revoke'.
+  verified: true
+  via: full text
+- id: SWS24
+  field: shared-worlds-and-who-decides
+  title: No More Kindle Worlds (with Amazon's notice to authors)
+  authors: an author's blog, name on the page
+  year: 2018
+  url: https://www.goodreads.com/author_blog_posts/16812567-no-more-kindle-worlds
+  doi: null
+  supports: When the programme closed, rights returned to authors, who still could not republish without the world
+    licensor's permission.
+  verified: true
+  via: full text
+- id: SWS25
+  field: shared-worlds-and-who-decides
+  title: 'Rethinking the ''Value'' of Entertainment Franchises: An Interview with Derek Johnson, parts one to three'
+  authors: Henry Jenkins and Derek Johnson
+  year: 2014
+  url: https://henryjenkins.org/blog/2014/01/rethinking-the-value-of-entertainment-franchises-an-interview-with-derek-johnson-part-two.html
+  doi: null
+  supports: Makers hired into a franchise hold limited and temporary authority. Teams resist coordination because
+    each wants its own identity, and central control is not always the better choice.
+  verified: true
+  via: full text of the interview. His 2013 book was not opened
+- id: SWS26
+  field: shared-worlds-and-who-decides
+  title: Confronting the Challenges of Participatory Culture (part one)
+  authors: Henry Jenkins
+  year: 2006
+  url: https://henryjenkins.org/blog/2006/10/confronting_the_challenges_of.html
+  doi: null
+  supports: A participatory culture has low barriers to making, informal mentorship, and members who believe their
+    contributions matter.
+  verified: true
+  via: full text
+- id: SWS27
+  field: shared-worlds-and-who-decides
+  title: Fandom and/as Labor [editorial]
+  authors: Mel Stanfill and Megan Condis
+  year: 2014
+  url: https://doi.org/10.3983/twc.2014.0593
+  doi: 10.3983/twc.2014.0593
+  supports: Fan work creates value, so one must ask how the value is shared and whether the work is exploited labour.
+  verified: true
+  via: full text (mirror copy)
+- id: SWS28
+  field: shared-worlds-and-who-decides
+  title: Berne Convention for the Protection of Literary and Artistic Works, article 6bis
+  authors: World Intellectual Property Organization
+  year: 1979
+  url: https://www.wipo.int/wipolex/en/text/283698
+  doi: null
+  supports: Even after a transfer of economic rights, the author may claim authorship and object to changes that
+    harm their honour or reputation.
+  verified: true
+  via: full text
+- id: SWS29
+  field: shared-worlds-and-who-decides
+  title: Copyright Act, R.S.C. 1985, c. C-42, sections 2, 13, 14.1, 14.2, 28.1, 28.2
+  authors: Parliament of Canada
+  year: 2024
+  url: https://laws-lois.justice.gc.ca/eng/acts/C-42/
+  doi: null
+  supports: Defines joint authorship, requires a signed writing to transfer copyright, and gives authors moral rights
+    that may be waived but not assigned and that pass on death to a person the author names.
+  verified: true
+  via: full text (web archive copy, last amended 2024-11-07)
+- id: SWS30
+  field: shared-worlds-and-who-decides
+  title: 'Sound Advice: Legal considerations when co-writing a song'
+  authors: SOCAN Words and Music
+  year: 2021
+  url: https://www.socanmagazine.ca/sound-advice/sound-advice-legal-considerations-when-co-writing-a-song/
+  doi: null
+  supports: Without a contrary agreement co-writers own the whole song together, and Canadian law suggests none
+    can license it alone, so a written agreement is recommended.
+  verified: true
+  via: full text (web archive copy). Its statement of the copyright term is out of date
+- id: SWS31
+  field: shared-worlds-and-who-decides
+  title: Band Partnership Agreement Fact Sheet
+  authors: Arts Law Centre of Australia, for the Australian Music Industry Network
+  year: 2024
+  url: https://artslaw.com.au/wp-content/uploads/2024/06/01_Band_Partnership_Agreement_Factsheet-1.pdf
+  doi: null
+  supports: A band should agree before income arrives on the name, the songs, leaving, expulsion, winding up and
+    disputes. A leaving member keeps rights in the songs they wrote.
+  verified: true
+  via: full text. Australian law
+- id: SWS32
+  field: shared-worlds-and-who-decides
+  title: Rock and Roll Bands, (In)complete Contracts, and Creativity
+  authors: Cedric Ceulemans, Victor Ginsburgh, Patrick Legros
+  year: 2011
+  url: https://research.dial.uclouvain.be/bitstreams/e3e1a100-10ec-4a02-a540-8f41cfaf20d3/download
+  doi: 10.1257/aer.101.3.217
+  supports: Bands that spread songwriting credit more evenly had more hits, which the authors read as informal agreements
+    to share equally.
+  verified: true
+  via: full text of the 2010 discussion paper
+- id: SWS33
+  field: shared-worlds-and-who-decides
+  title: CIPPIC v Sahni (T-1717-24), project page
+  authors: Canadian Internet Policy and Public Interest Clinic
+  year: null
+  url: https://www.cippic.ca/our-work/cippic-v-sahni
+  doi: null
+  supports: A Federal Court application asks whether an AI system can be a co-author. The clinic argues that an
+    author must be human.
+  verified: true
+  via: documentation page. Written by the applicant
+- id: SWS34
+  field: shared-worlds-and-who-decides
+  title: A Review of Design Principles for Community-based Natural Resource Management
+  authors: Michael Cox, Gwen Arnold, Sergio Villamayor Tomas
+  year: 2010
+  url: https://www.ecologyandsociety.org/vol15/iss4/art38/
+  doi: 10.5751/ES-03704-150438
+  supports: Across 91 studies Ostrom's principles are well supported. The strongest is that monitors are, or answer
+    to, the members. Nested layers are the weakest.
+  verified: true
+  via: full text (hosted copy)
+- id: SWS35
+  field: shared-worlds-and-who-decides
+  title: The Knowledge Commons Framework, chapter 1 of Governing Medical Knowledge Commons
+  authors: Katherine J. Strandburg, Brett M. Frischmann, Michael J. Madison
+  year: 2017
+  url: https://www.cambridge.org/core/product/A4C612B5F93B7F4845AF16D32FC2FD05/core-reader
+  doi: 10.1017/9781316544587
+  supports: 'Shared knowledge differs from shared pasture or water: it must be created first, its boundaries are
+    built, and the community and its resource shape each other.'
+  verified: true
+  via: full text
+- id: SWS36
+  field: shared-worlds-and-who-decides
+  title: Conclusion, Governing Knowledge Commons
+  authors: Michael J. Madison, Katherine J. Strandburg, Brett M. Frischmann
+  year: 2014
+  url: https://academic.oup.com/book/36261/chapter/316321229
+  doi: 10.1093/acprof:oso/9780199972036.001.0001
+  supports: It is too early to derive design principles for knowledge commons from the cases studied.
+  verified: false
+  via: abstract
+- id: SWS37
+  field: shared-worlds-and-who-decides
+  title: Laboratories of Oligarchy? How the Iron Law Extends to Peer Production
+  authors: Aaron Shaw and Benjamin Mako Hill
+  year: 2014
+  url: https://arxiv.org/pdf/1407.0323
+  doi: 10.1111/jcom.12082
+  supports: In 683 wikis, growth went with a small early group holding formal authority and using it to restrict
+    experienced members.
+  verified: true
+  via: full text of the conference version. The journal article was not opened
+- id: SWS38
+  field: shared-worlds-and-who-decides
+  title: 'Effective Voice: Beyond Exit and Affect in Online Communities'
+  authors: Seth Frey and Nathan Schneider
+  year: 2021
+  url: https://arxiv.org/pdf/2009.12470
+  doi: 10.1177/14614448211044025
+  supports: Speech that brings about a binding effect through a transparent process is rare online, and leaving
+    is harder socially than technically.
+  verified: true
+  via: full text (preprint)
