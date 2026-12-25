@@ -57,7 +57,7 @@
     "@miadi/orpheus-core": "workspace:^",
     "@miadi/orpheus-measure": "workspace:^",
     "@miadi/orpheus-react": "workspace:^",
-    "@miadi/ava8-score-editor": "^1.2.0"
+    "@miadi/orpheus-score-editor": "^1.2.0"
   },
   "devDependencies": {
     "@types/node": "^22",

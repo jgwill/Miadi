@@ -1103,9 +1103,6 @@ importers:
 
   packages/jeremyai:
     dependencies:
-      '@miadi/ava8-score-editor':
-        specifier: ^1.2.0
-        version: 1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@miadi/orpheus':
         specifier: workspace:^
         version: link:../orpheus
@@ -1124,6 +1121,9 @@ importers:
       '@miadi/orpheus-react':
         specifier: workspace:^
         version: link:../orpheus-react
+      '@miadi/orpheus-score-editor':
+        specifier: ^1.2.0
+        version: 1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -3788,12 +3788,6 @@ packages:
     peerDependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@miadi/ava8-score-editor@1.2.0':
-    resolution: {integrity: sha512-zxrURwMwICUuY9SaqLM26VDVplouap9bM2sMcNkGLmDRRqKIe4YUvncpmkGqARhhxMbMIsROPxlNIoyEdKsgQA==}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
-
   '@miadi/episodic-memory-schema@0.20.0':
     resolution: {integrity: sha512-zC6XJ4gHg/dsdn4IRdrd/4rYozFYG2QBaw1gHgamiCPJNoLvhX6LAjT4P0KcCBN/xihvAjMDWuGIhv5sScEo5g==}
     engines: {node: '>=18.17'}
@@ -3824,6 +3818,12 @@ packages:
     peerDependencies:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
+
+  '@miadi/orpheus-score-editor@1.2.0':
+    resolution: {integrity: sha512-Ah6RiYDHAmC0C8v/MDlRyC+rBhyWNplW6PzzipKW4E7qc7zFQoNGKL9yZFCT8fBB6Nc5LBcHAbmKuOmh6OmEOA==}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
 
   '@miadi/stateloom-canvas@0.1.12':
     resolution: {integrity: sha512-2MM9Id9sALVDByelPOQW1mU1pZTx6024M9UO5UZMt2a20wjFIMptsepHQ7vXmQOu5eptEKH0XykGOH/WWXWSRw==}
@@ -12062,12 +12062,6 @@ snapshots:
     dependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@miadi/ava8-score-editor@1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
-    dependencies:
-      abcjs: 6.6.4
-      react: 19.3.0
-      react-dom: 19.3.0(react@19.3.0)
-
   '@miadi/episodic-memory-schema@0.20.0': {}
 
   '@miadi/inquiry-weave@0.20.2':
@@ -12090,6 +12084,12 @@ snapshots:
     dependencies:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
+
+  '@miadi/orpheus-score-editor@1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      abcjs: 6.6.4
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
 
   '@miadi/stateloom-canvas@0.1.12(react@19.2.8)':
     dependencies:
