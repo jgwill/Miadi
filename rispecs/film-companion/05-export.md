@@ -40,7 +40,7 @@ These steps are premised on how a door behaves toward a given caller. Each is ru
 | V4 | The same agent's sign-in may contribute. An earlier session's could not [S24] | step 8, the packet |
 | V5 | The render of the 596 film has the digest its sheet gives | step 6 |
 | V15 | A door answers whether everyone named in a record may open a given address. The doors read so far answer for the person who asks. Until one is found, the approval record says it | an offer to a `named` audience with a source that is not public |
-| V13 | For a companion not yet offered, the file door and `read_episode_file` answer a visitor, a signed-in person outside the approval and an agent as if the folder did not exist. V6 to V12, V14 and V16 are the kit's | step 5, and before any `companion/` folder is placed in an episode |
+| V13 | For a companion not yet offered, the file door and `read_episode_file` answer a visitor, a signed-in person outside the approval and an agent as if the folder did not exist. V6 to V12, V14 and V16 to V18 are the kit's | step 5, and before any `companion/` folder is placed in an episode |
 
 ## Where it is remembered
 

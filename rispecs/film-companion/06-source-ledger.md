@@ -41,6 +41,7 @@
 | S31 | `film.py`, the tool that writes a film's sheet, functions `write_sheet` and `v_sheet`. Its branch is not pushed (jgwill/miadi-orchestration-kit#255), so it was read on the host that keeps it | the default sentence of a sheet, and the `--watched-by` field that replaces it | high |
 | S32 | WHATWG HTML, "determining navigation params policy container", read on 2026-12-22 | a `srcdoc` document receives a copy of its parent's policy | high for the text. No engine was tried with a compiled story |
 | S33 | a second reading of both pull requests, by an agent that had written neither, kept in Episode 587 (miadi-chronicle://587) and received on 2026-12-22 | ten findings, each checked again here in the files before anything changed | high for what the two texts said |
+| S34 | a second reading of `efe85b7e` here and `0966242` in the kit, by an agent that had written neither text, asked by Guillaume and received on 2026-12-24 as a steering correction in two parts | fifteen points, four of them for this family, each checked in the files before anything changed | high for what the two texts said |
 
 Not read, though jgwill/Miadi#1309 cites it: Clark and Brennan (1991) on grounding. No sentence here rests on it.
 
@@ -84,5 +85,7 @@ Each was numbered when seen. *Used* says where. *Parked* and *dropped* give the 
 | OB32 | A `srcdoc` document is held by the page's policy as well as by its own, so the page's must allow what the story needs | used: 04, I4 |
 | OB33 | In the cue files of both pilots no time has more than three decimals | used: 03, 10, the schema, PA4 of the kit |
 | OB34 | The two texts of 2026-12-22 gave a manifest and a receipt by extracts alone, and named no file as the reader's | used: 10, the schema, the examples |
+| OB35 | The policy of I4 refuses the evaluation of text as code, and did not say so. The engine inside the kit's story format evaluates some of what it reads, and the kit now writes its passages without it (OB38 of the kit's ledger) | used: 04, I4 |
+| OB36 | A build without an audience answer could pass RA6 and never RA1, RA3 or RA5, and no rule said what its reader's form leaves out | used: 10 |
 
-Balance: 34 observed, 29 used, 4 parked, 1 dropped.
+Balance: 36 observed, 31 used, 4 parked, 1 dropped.

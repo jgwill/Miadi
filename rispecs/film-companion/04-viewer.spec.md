@@ -92,7 +92,7 @@ The position is kept as a decimal number of seconds. A returned position is exac
 | **I1** The film plays in the page, never in the frame | the frame has no session with which to fetch an audience-limited film |
 | **I2** The frame has `sandbox="allow-scripts"` and nothing more | its document then has an opaque origin, and cannot read the page, its cookies or its token |
 | **I3** The page keeps the flags, not the frame | web storage throws a `SecurityError` in a document with an opaque origin [S20] [OB16]. Chapbook saves there by default [S22] |
-| **I4** The frame's document forbids every network request by policy: `default-src 'none'`, with inline style and script allowed for that document alone. A `srcdoc` document also inherits the page's own policy [S32] [OB32], so the page's allows inline style and script and adds only the film | a passage has nothing to fetch |
+| **I4** The frame's document forbids every network request by policy: `default-src 'none'`, with inline style and script allowed for that document alone, and never the evaluation of text as code [OB35]. A `srcdoc` document also inherits the page's own policy [S32] [OB32], so the page's allows inline style and script and adds only the film | a passage has nothing to fetch |
 | **I5** The frame sends ids, never addresses | the page looks the id up in the manifest and opens only a source listed there |
 | **I6** The page accepts a message only when its source is that frame's window | the origin of an opaque document is the string `null` and proves nothing |
 

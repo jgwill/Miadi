@@ -23,8 +23,8 @@ Every view a reader sees is computed from the reader's form: the page, the map, 
 
 | | rule |
 |---|---|
-| **AF1** | A passage's `sources` are those its words and its claim rest on. If the audience may not open one of them, nothing is built: C11 refuses |
-| **AF2** | A passage's `further` lists what a reader could also open, and its words rest on none of it. An entry the audience may not open is left out. A `further` that becomes empty is removed |
+| **AF1** | A passage's `sources` are those its words and its claim rest on. If the audience may not open one of them, nothing is built: C11 refuses. When nobody answered, C11 is `not_taken`, the passage keeps them, and the build stays with its authors (OF1) |
+| **AF2** | A passage's `further` lists what a reader could also open, and its words rest on none of it. An entry the audience may not open is left out. When nobody answered, an entry stays only if its source is `public`, or `community` in a `community` companion: every other one is left out. A `further` that becomes empty is removed |
 | **AF3** | A source left out disappears whole: its entry, and its id in every `further`. Its title, its address and its `words` appear in no text, or LN7 refuses |
 | **AF4** | `access` keeps the audience and loses `approval` and `consent`. A source loses its `audience`. `cues` loses its path and its format |
 | **AF5** | Everything else is copied as it is. Two makers with the same manifest and the same audience answer obtain the same bytes |
@@ -50,7 +50,7 @@ Two `named` audiences are never taken as equal because the word is the same. No 
 |---|---|---|
 | **the film folder**, given with `--film` | the film, the cue file | nobody. The tools read it |
 | **the work folder**, where `companion.json` is | the manifest being written, and `builds/<companion_version>/` | its authors and the build |
-| `builds/<version>/authors/` | `companion.json` as it was built, `companion.twee`, `audience.json`, `receipt.json` | the build |
+| `builds/<version>/authors/` | `companion.json` as it was built, `companion.twee`, `audience.json` when there is an answer, `receipt.json` | the build |
 | `builds/<version>/reader/` | `companion.html`, `companion.reader.json`, `companion.vtt`, and the film when it was asked for | the build |
 
 - `cues.path` is relative to the film folder, and never to the folder of the manifest. It is resolved with its links followed, and C12 refuses one that ends outside.
@@ -82,11 +82,11 @@ The kit's side writes the receipt. This side compares, by itself, with the files
 
 | | accepted when |
 |---|---|
-| **RA1** | the receipt, the audience answer and both forms are valid against their schemas |
+| **RA1** | the receipt, both forms, and the audience answer when there is one, are valid against their schemas |
 | **RA2** | `authors/companion.json` has the digest `companion.manifest_sha256`, and its id, version, film and cues are those of the receipt |
-| **RA3** | the reader's form, made again from that manifest and that answer, has the digest `companion.reader_form_sha256`. So do `companion.reader.json` and the form inside the page |
+| **RA3** | the reader's form, made again from that manifest and that answer, or by AF2 without one, has the digest `companion.reader_form_sha256`. So do `companion.reader.json` and the form inside the page |
 | **RA4** | `outputs` lists the Twee and each file of `reader/` with its digest and size, and `reader/` holds nothing else |
-| **RA5** | `authors/audience.json` has the digest `audience.answer_sha256`, and names this manifest, this film and this audience |
+| **RA5** | `authors/audience.json` has the digest `audience.answer_sha256`, and names this manifest, this film and this audience, when there is one. Without one, `answer_sha256` is `null` and C11 is `not_taken` |
 | **RA6** | LN1 to LN8, C1 to C13 and PA1 to PA5 are each there once and `passed`. C11 alone may be `not_taken` |
 | **RA7** | no test is `failed` |
 

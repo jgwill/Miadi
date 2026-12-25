@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-22, read at jgwill/Miadi `4c5c003e`. **Specified. Nothing is built.** What exists is this folder and an interactive mockup with example data.
+As of 2026-12-24. The repository was read at `4c5c003e` on 2026-12-22. **Specified. Nothing is built.** What exists is this folder and an interactive mockup with example data.
 
 ## By phase
 
@@ -67,7 +67,7 @@ Run on 2026-12-22, before the pull request. A second agent, which had not writte
 | an offered version could go back to draft, and a superseded one could not be withdrawn | both corrected in `CompanionLifecycle` |
 | the readers of a comment and of an inquiry were given as one group | 07 gives each its own [S13] [S28] |
 
-The numbered observations balance: 34 observed, 29 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
+The numbered observations balance: 36 observed, 31 used, 4 parked, 1 dropped ([`06-source-ledger.md`](./06-source-ledger.md)). Every `[S…]` and `[OB…]` used is defined, checked by a script. No secret, private address or walk content is in the folder. The corrected text was read again by its authoring session and not by the second agent.
 
 ## Second reading
 
@@ -98,6 +98,26 @@ The numbered observations balance: 34 observed, 29 used, 4 parked, 1 dropped ([`
 | nine manifests or answers broken on purpose, for C3, C5, C6, C7, C8, C9, C11 twice, and LN7 | each refused by the check it was made for, and by no other |
 
 That script is not the kit's code. C1, C2, C4, C10, C12, C13 and RA4 were not tried on files.
+
+## Third reading, 2026-12-24
+
+Asked by Guillaume, after the kit's family gave its story format a name. An agent that had written neither text read both families and returned fifteen points [S34]. Four are for this folder. Each was checked in the files by the authoring session, and all four held. The others are in the `STATUS.md` of the kit's family. H1 to H4 stay open.
+
+| | found | now |
+|---|---|---|
+| 4 | the kit's receipt gained a required field, and nothing here said so | a dated line in the kin file. No file here changes shape |
+| 5 | 05 did not know the kit's checks V17 and V18 | "V6 to V12, V14 and V16 to V18" (05) |
+| 7 | I4 did not say that the evaluation of text as code is refused | it says so (04) [OB35] |
+| 15 | a build without an audience answer could pass RA6 and never RA1, RA3 or RA5 | the three rules say what holds without an answer. AF1 and AF2 say what the reader's form keeps: the sources a passage rests on, and in `further` only what the source's own audience opens to everyone the companion is for (10) [OB36] |
+
+Tried on the example, with the scratch script of 2026-12-22: without an answer, AF2 gives the same reader's form as with it, because every source its audience may open is `public`.
+
+| check, after these corrections | result |
+|---|---|
+| `check_system` | 0 error, 0 warning, 6 members, every scenario path accepted |
+| `rispecs_layout_check.py` on the repository | 45 folders, 3 errors, 117 warnings, 6 infos: unchanged, none on this folder |
+| sources and observations | every code used is defined. 36 observed, 31 used, 4 parked, 1 dropped |
+| the example, the digests, the files broken on purpose | the results of 2026-12-22, unchanged |
 
 ## Corrections
 
