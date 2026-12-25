@@ -5,11 +5,12 @@
 | file | what it holds |
 |---|---|
 | [`01-rules-for-one-guest-mockup.html`](./01-rules-for-one-guest-mockup.html) | the page: Guillaume's rules for one guest, as they would see and change them. It opens on a phone. Every line in it is an example |
-| [`SPEC.md`](./SPEC.md) | what exists today, the rule, what holds when two rules meet, the six cases with their runs, what is learned, the trace, the phases, and five questions |
+| [`SPEC.md`](./SPEC.md) | what exists today, the rule, what holds when two rules meet, the six cases with their runs, what is learned, the trace, the phases, and five questions, three of them answered |
 | [`saying.spec.md`](./saying.spec.md) | how a rule is said, read back, changed and ended |
 | [`following.spec.md`](./following.spec.md) | the one answer, each way out that asks it, and what each of the two repositories holds |
-| `sharing-rules.sysdf.json` | the system of drawings: the data, the life of a rule, two scenarios, the decision |
-| `sharing-answer.dmdf.json`, `sharing-answer.cases.json` | the decision model, and the six cases with their eleven controls |
+| [`keeping.spec.md`](./keeping.spec.md) | where a private conversation is kept, who can read it, its backup, and how a part of it goes into an episode |
+| `sharing-rules.sysdf.json` | the system of drawings: the data, the life of a rule, three scenarios, the decision |
+| `sharing-answer.dmdf.json`, `sharing-answer.cases.json` | the decision model, and the six cases with their controls, twenty in all |
 | [`sharing-rules.kin.md`](./sharing-rules.kin.md) | what this comes from, what it relies on, who holds the decisions |
 | [`STATUS.md`](./STATUS.md) | what is built (nothing), what waits, the order of the build |
 

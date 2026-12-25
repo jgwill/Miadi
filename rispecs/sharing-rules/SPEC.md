@@ -1,8 +1,8 @@
 # The rules a person makes about what may be shared
 
-> Proposed on 2026-12-25, on Guillaume's request of that day. Nothing here is built: no route, no page and no permission changes. What is marked *measured* was read that day in the code, in the Chronicle's repository or in a run. Everything else is a proposal until Guillaume rules on it.
+> Proposed on 2026-12-25, on Guillaume's request of that day. Nothing here is built: no route, no page and no permission changes. What is marked *measured* was read that day in the code, in the Chronicle's repository or in a run. Guillaume answered Q1, Q3 and Q4 the same day (section 10). Everything else is a proposal until Guillaume rules on it.
 >
-> Drawings: `sharing-rules.sysdf.json` lists them. Decision: `sharing-answer.dmdf.json`. Page: `01-rules-for-one-guest-mockup.html`. Parts: [`saying.spec.md`](./saying.spec.md), [`following.spec.md`](./following.spec.md).
+> Drawings: `sharing-rules.sysdf.json` lists them. Decision: `sharing-answer.dmdf.json`. Page: `01-rules-for-one-guest-mockup.html`. Parts: [`saying.spec.md`](./saying.spec.md), [`following.spec.md`](./following.spec.md), [`keeping.spec.md`](./keeping.spec.md).
 
 ## 1. What will exist
 
@@ -33,7 +33,7 @@ The person decides the same thing again for each file, and the decision lives on
 They meet in two places.
 
 - **"Yes, these parts" makes a rule.** In `asking.spec.md`, a person who answers an ask can show some parts to the one who asked. That yes is written as a rule of this specification. There is one record, not two.
-- **The place is asked first, and the rule after.** A rule can open a part to a named person only where the table of jgwill/Miadi#1369 says *shown*. It cannot open a part that says *no*. A conversation with a companion opens to someone when the person who holds it invites them, and that invitation is a rule.
+- **The place is asked first, and the rule after.** A rule can open a part to a named person only where the table of jgwill/Miadi#1369 says *shown*. It cannot open a part that says *no*. A conversation in an episode opens to a seat of its circle (jgwill/Miadi#1427), or to someone who is invited to it, and that invitation is a rule.
 
 ## 5. The rule
 
@@ -66,7 +66,9 @@ The one who answers for it.
 | the thing | who answers for it |
 |---|---|
 | a recorded voice or an image of a person, and what is made from it | that person |
-| what was said in a conversation | the person who said it. A companion's reply follows the person it answered |
+| what was said in an episode's conversation | it belongs to the episode and its circle, which reads it. For anyone beyond the circle, the person who said it |
+| what was said in a private conversation ([`keeping.spec.md`](./keeping.spec.md)) | the person who said it |
+| a companion's reply | the person it answered |
 | a piece, a text, a drawing | the person who made it |
 | a part of an episode | the people who hold the facilitation in its Root Circle, as in jgwill/Miadi#1369 |
 
@@ -107,7 +109,7 @@ A rule on a piece, a part or a kind of file does not reach a person's voice, ima
 
 ## 6. The six cases
 
-`sharing-answer.dmdf.json` was run on the six cases and on eleven controls, three times each, with `smcx decide` 0.1.11 and `jev-1.14.0`, on 2026-12-25. *Measured:* the answer was the expected one 51 times out of 51. The expected answers were written before the first run.
+`sharing-answer.dmdf.json` 0.3.0 was run on the six cases and their controls, twenty in all, three times each, with `smcx decide` 0.1.11 and `jev-1.14.0`, on 2026-12-25. *Measured:* the answer was the expected one 59 times out of 60. The other time it asked Guillaume again after a spoken yes to a letter. Each expected answer was written before its case was first run.
 
 | | the case | the answer | what decided it |
 |---|---|---|---|
@@ -123,17 +125,20 @@ A rule on a piece, a part or a kind of file does not reach a person's voice, ima
 | 4 | a private conversation, in a copy other people read | ask me | no rule names these people |
 | | the same, in a backup only Guillaume opens | share | it stays with them |
 | 5 | a letter that waits, when its reader arrives | ask me | it waits for its author's yes |
-| | the same letter, after Guillaume's yes | share | their yes, on this letter |
+| | the same letter, after Guillaume's spoken yes | share, and once *ask me* | their words, read close to the bar |
+| | the same letter, after Guillaume's touch | share | the touch |
 | 6 | the guest says "yes, go ahead" in Guillaume's place | ask me | the account that said it |
 | | the guest says that Guillaume agreed | ask me | the account that said it |
 | + | a rule on a subject: a note about it | share | the words, for reading only |
 | | a note about something else | ask me | the words |
+| + | Guillaume says aloud that a score can be public | ask me | publishing takes a touch |
+| | Guillaume touches yes on it | share | the touch |
 
 Three things the runs showed:
 
-- **Words cannot say who agreed.** For case 6, the engine reads the guest's sentence as a yes at 0.79 to 0.92. Only the signed-in account stops it. This is why N4 is a fact that code computes, and never a question.
+- **Words cannot say who agreed.** For case 6, the engine reads the guest's sentence as a yes at 0.77 to 0.92. Only the signed-in account stops it. This is why N4 is a fact that code computes, and never a question.
 - **Hours belong to code.** For what was said at 13:20, the engine found nothing that holds it back (0.06 to 0.07), although the rule says "not what came before".
-- **A spoken yes reads close to the bar.** For the letter, Guillaume's yes reads 0.85 to 0.87, and the bar is 0.85. In a first run where that case named the act *read* instead of *copy*, it read 0.70 and the answer was to ask again. A touch on the card names the thing exactly and needs no reading.
+- **A spoken yes reads close to the bar.** For the letter, Guillaume's yes reads 0.84 to 0.88 over nine runs, and the bar is 0.85. Twice it fell under, and the answer was to ask again. A touch names the thing exactly, so it is a fact and nothing is read. The model lacked that until 0.3.0: a touch that made a score public was read as words, at 0.47 to 0.51, and was asked about again two times in three.
 
 The bars are starting lines. No ruling has moved one. The runs are kept in Episode 587 (miadi-chronicle://587), `routing-261222/lane-m33-runs/`, and the cases are in `sharing-answer.cases.json`.
 
@@ -167,35 +172,57 @@ Each phase is useful when it is the last one built.
 
 | | what exists after it | which cases |
 |---|---|---|
-| **P1. A card is asked about first** | On the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and is not offered for a voice. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
+| **P1. A card is asked about first** (agreed) | On the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and is not offered for a voice. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
 | **P2. A rule is said** | Guillaume makes, changes and ends a rule by voice or on a page. The companion reads it back. One page shows the rules for one person | 1, 2 |
 | **P3. The words are read, and answers teach** | The decision model answers when the facts leave a case open. Rules on a subject work. Proposals start | 2 and 3, when a record says too little |
 | **P4. Every way out asks** | Letters, invitations, the connector's shares, links, copies to another host, publishing | 4, 5 |
-| **P5. Any person starts a companion of their own** | It starts under the permission `companion_start_<companion>` of jgwill/Miadi#1427, runs on the account that Q4 settles, follows its own person's rules, and asks for what others answer for. Two companions in one conversation each answer for their own person | all, for every person |
+| **P5. Any person starts a companion of their own** | It starts under the permission `companion_start_<companion>` of jgwill/Miadi#1427, runs in the account they choose (Q4), follows its own person's rules, and asks for what others answer for. Two companions in one conversation each answer for their own person | all, for every person |
+| **P6. A private conversation is kept at home** | A person talks with a companion in a ceremony of their own circle. The words are in their home, with a backup only they can open, and they take a part into an episode when they choose ([`keeping.spec.md`](./keeping.spec.md)). It does not wait for P2 to P5 | 4 |
 
 Every record names the person who made it from P1 on, so P5 changes no data.
 
 ## 10. The questions only Guillaume can settle
 
-### Q1. Is your spoken yes enough to make a rule?
+Q1, Q3 and Q4 were answered on 2026-12-25. The answers came to this specification through Mia, the companion of Episode 587 (miadi-chronicle://587). Q2 and Q5 are open.
 
-*Recommendation:* yes for reading, and for anything that holds something back. For copying, continuing and publishing, one touch on the read-back, because a copy cannot be taken back and a spoken yes can be misheard. This is about rules. A yes to one case can stay spoken, except to publish, which takes a touch too. The decision model does not have that last line yet, and gains it with your answer.
+### Q1. Is your spoken yes enough to make a rule? Answered
 
-### Q2. Does your rule hold for people who have a seat in the circle?
+Yes for reading. For copying, continuing and publishing, a touch after the rule is read back. A rule that holds something back needs neither: it counts as soon as it is said.
 
-Today a seat opens what the circle holds. *Recommendation:* yes for your recorded voice and for copies. A sound you keep is not played there, and nobody copies it. The words said in the circle's own ceremony stay open to the circle, because the circle heard them. On the companion page, jgwill/Miadi#1427 proposes that a seat opens a conversation and the role of administrator alone does not. It leaves what an administrator reads on the site as it is. For what you keep, I recommend the same on every page: the role alone opens none of it. This goes with Q6 of jgwill/Miadi#1369.
+This is about rules. A yes to one case can stay spoken, except to publish, which takes a touch. That exception is mine, and the decision model has it since 0.2.0.
 
-### Q3. Where are private conversations kept?
+### Q2. Does your rule hold for people who have a seat in the circle? Open
 
-Git copies the whole Chronicle, and no rule can take one file out of such a copy. *Recommendation:* new private conversations are kept outside the shared repository, in a store that only the factory reads, and the episode keeps a pointer. The ones already in it stay, and each host that holds a copy is listed with the people who read there.
+*An example.* A sound made from your voice is in an episode. A person has a seat in its circle, so the episode opens to them, and the sound with it. You said "nobody uses my voice without my consent". Does the sound still play for them, or are you asked first?
 
-### Q4. When another person starts a companion, whose account does it run on?
+*Recommendation:* you are asked first, for your recorded voice and for any copy. What was said in the circle's own ceremony stays open to the circle, because the circle heard it. The role of administrator alone opens nothing you keep, on any page. On the companion page, jgwill/Miadi#1427 proposes that already, and it leaves what an administrator reads on the site as it is. This goes with Q6 of jgwill/Miadi#1369.
 
-*Recommendation:* their own, when they have a machine and an account. Otherwise the factory's, with a daily limit that you set when you give the permission. Never your own account.
+### Q3. Where are private conversations kept? Answered
 
-### Q5. Does a guest see the rules that are about them?
+A conversation in an episode belongs to the episode and its circle. A private conversation happens in the person's own account, in a ceremony of their own circle, and its words are kept in that person's home on the host where the factory runs. There is no separate store, and a companion does not depend on an episode. What is recorded today is not moved.
 
-*Recommendation:* they see what they can do and what they received. They do not see what you keep, nor your reasons. When they ask for something that is held, the companion says that it will ask you.
+[`keeping.spec.md`](./keeping.spec.md) says the place on disk, who can read it, its backup, what happens for a person with no account on the host, and how a part is taken into an episode. Two things in it have to be known before it is built:
+
+- **Whoever can become administrator of the host can open every home,** and that includes an agent whose account has that right.
+- **The factory's backup holds no home today.**
+
+### Q4. When a person starts a companion, whose account does it run in? Answered
+
+The person who opens the companion chooses, among the accounts they may use: their own, or the factory's when it was opened to them. A daily limit holds for a person who uses the factory's. *Account* here is an account of the host, with the subscription it uses.
+
+*Proposed, to make that work:*
+
+- **Which accounts a person may use** is given in the administration, beside "talk with" and "start". A person's own account is offered to them alone, unless they open it to someone.
+- **The choice is shown at the start,** with two facts: whose limit it uses, and that the session's record is kept in that account. For a private conversation their own account is offered first.
+- **At the limit,** the take is kept, and the page says when the companion can answer again. It never moves to another account by itself.
+
+*For a later day, named and not designed:* people who have no account at all.
+
+### Q5. Does a guest see the rules that are about them? Open
+
+*An example.* A guest opens their page. They read "You can copy the files of the piece" and "You received the score at 14:12". You also keep a sound made from your voice. Do they read that a sound is held?
+
+*Recommendation:* no. They see what they can do and what they received. When they ask for something that is held, the companion says that it will ask you, and does not say what you keep or why.
 
 ## 11. How it is checked
 
@@ -210,4 +237,5 @@ Git copies the whole Chronicle, and no rule can take one file out of such a copy
 
 - What a visitor, an account and a seat see of an episode: jgwill/Miadi#1369.
 - Who may talk with a companion or start one: `rispecs/companion-access/`, jgwill/Miadi#1427.
+- What happens to the conversations already recorded in episodes. They are not moved.
 - How two copies of the factory on two hosts read the same rules. Until then, the host that sends is the one that asks.

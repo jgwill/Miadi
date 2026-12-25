@@ -4,7 +4,7 @@
     "name": "SharingAnswer",
     "description": "May this thing go to this person, for this act? The answer is share, ask or keep. The person who answers for the thing rules, and their rules are read before anything goes.",
     "notes": "Drawn on 2026-12-25 for jgwill/Miadi#1426. The facts are computed by code from typed records and signed-in accounts. The engine reads words only, and it receives a description of the thing, never the thing. Every bar is a starting line: no ruling has moved one.",
-    "version": "0.1.0"
+    "version": "0.3.0"
   },
   "binding": {
     "model": "jev-1.14.0",
@@ -22,6 +22,7 @@
     { "name": "yes_by", "description": "Who agreed to this very case, from the account signed in when they said it: \"owner\", \"other\" or \"none\"." },
     { "name": "waits", "description": "\"yes\" when the thing is written and waits for its author's yes, a letter for instance. Else \"no\"." },
     { "name": "before_arrival", "description": "\"yes\" when the thing was said or made in a conversation before the hour from which this person reads it. Else \"no\"." },
+    { "name": "touched", "description": "\"yes\" when the one who answers for it touched yes on this very thing, for this person and this act, on a page they opened signed in as themself. Else \"no\". A spoken yes is never a touch." },
     { "name": "already_reads", "description": "\"yes\" when the place that holds the thing already opens to this person (a seat, or a part shown to them). Else \"no\"." }
   ],
   "knowledge": [
@@ -92,6 +93,7 @@
         "kind": "table", "hit": "first",
         "rules": [
           { "when": "it stays with the one who answers for it", "if": "reach == \"own\"", "then": "share" },
+          { "when": "the one who answers for it touched yes on this very case", "if": "touched == \"yes\"", "then": "share" },
           { "when": "it waits for its author's yes", "if": "waits == \"yes\"", "then": "ask" },
           { "when": "it is from before this person arrived", "if": "before_arrival == \"yes\"", "then": "keep" },
           { "when": "a rule keeps it", "if": "match == \"keep\"", "then": "keep" },
@@ -102,7 +104,7 @@
         ],
         "failure": { "then": "ask", "description": "A fact is missing. The person is asked." }
       },
-      "requires": ["reach", "waits", "before_arrival", "match", "already_reads", "act"],
+      "requires": ["reach", "touched", "waits", "before_arrival", "match", "already_reads", "act"],
       "knowledge": ["PlaceRule"],
       "authority": ["PersonsRules"],
       "outcomes": ["share", "ask", "keep", "read_the_words"]
@@ -112,7 +114,7 @@
       "logic": {
         "kind": "table", "hit": "first",
         "rules": [
-          { "when": "the one who answers for it said yes to this very case", "if": "yes_by == \"owner\" and yes_is_for_this.yes >= sure_at", "then": "share" },
+          { "when": "the one who answers for it said yes to this very case, and it does not make it public", "if": "yes_by == \"owner\" and yes_is_for_this.yes >= sure_at and act != \"publish\"", "then": "share" },
           { "when": "the facts share it", "if": "by_facts.outcome == \"share\"", "then": "share" },
           { "when": "the facts keep it", "if": "by_facts.outcome == \"keep\"", "then": "keep" },
           { "when": "the facts ask", "if": "by_facts.outcome == \"ask\"", "then": "ask" },

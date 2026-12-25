@@ -9,7 +9,7 @@ One function in jgwill/Miadi answers for every surface: **may this thing go to t
 It works in three steps, and stops at the first that settles the case.
 
 1. **The place.** Does the place that holds the thing already open to this person? `ceremonyReader` and the seats, `companionAccess` for a conversation with a companion (jgwill/Miadi#1427, not merged on 2026-12-25), and the parts of jgwill/Miadi#1369 say so. No second rule about places is written here.
-2. **The facts.** The rules of everyone who answers for the thing are matched by code: who, what, act, until, from which hour. The table `by_facts` of the decision model gives the answer, or says that the words have to be read.
+2. **The facts.** The rules of everyone who answers for the thing are matched by code: who, what, act, until, from which hour. A touch of the person who answers for the thing, on this very case, settles it here. The table `by_facts` of the decision model gives the answer, or says that the words have to be read.
 3. **The words.** Only then the decision engine reads. It can stop an act that the facts allow. It opens something in two cases only, and only when it is sure (0.85): the yes that the person spoke is about this very thing, or a rule on a subject covers the thing, for reading.
 
 When a thing goes to several people, the question is asked for each of them, and each gets their own answer.
@@ -30,6 +30,7 @@ When a thing goes to several people, the question is asked for each of them, and
 | **a shelf report, a connector's record, a link of the media door** | each has its own share | the door that makes the share. The share stays where it is, and names the rule or the yes that allowed it | read or copy |
 | **a file to a guest's computer** | an agent sends it by the means it has | the agent, through the command of section 4, before it sends | copy |
 | **a copy of the Chronicle on another host** | nothing asks | the step that adds a host, for everyone who reads there (section 3) | copy |
+| **a part of a private conversation, taken into an episode** | not possible | the companion page in the person's own account, before it writes there ([`keeping.spec.md`](./keeping.spec.md), section 6) | copy |
 | **a companion of another person that continues the work** | not possible | the start of that companion, for the piece it opens | continue |
 | **a public page, a post, an episode made public** | a person who may write does it | the door that publishes. Only a rule that names this thing and this act, or a yes, lets it through | publish |
 
@@ -43,7 +44,7 @@ A list of these ways out lives in the code. A test fails when a new one does not
 |---|---|---|
 | a backup | only the one who answers for it | share, with no question. A backup is wanted |
 | a copy that other people read | each of them | asked for each of them, and the strictest answer holds for the copy |
-| a copy of the whole Chronicle, made by Git | everyone who reads that host | it cannot be answered file by file. It is asked once for the host, before the first copy, with the list of who reads there. Q3 is about what the repository holds |
+| a copy of the whole Chronicle, made by Git | everyone who reads that host | it cannot be answered file by file. It is asked once for the host, before the first copy, with the list of who reads there. A private conversation is not in it: it is kept in its person's home ([`keeping.spec.md`](./keeping.spec.md)) |
 
 The question is who can open the copy, and not which machine it is on.
 

@@ -100,6 +100,16 @@
         { "name": "at", "type": "string" },
         { "name": "can_be_taken_back", "type": "boolean", "description": "false once a copy is on something the person cannot reach" }
       ]
+    },
+    {
+      "name": "Conversation",
+      "description": "Exists today in an episode, as conversation.json. Proposed: also in a person's home, for a ceremony of their own circle (keeping.spec.md). The factory's records name it by its ceremony only.",
+      "attributes": [
+        { "name": "ceremony_id", "type": "string", "key": "pk" },
+        { "name": "person_id", "type": "string", "key": "fk" },
+        { "name": "kept_in", "type": "string" },
+        { "name": "account", "type": "string" }
+      ]
     }
   ],
   "relationships": [
@@ -110,6 +120,7 @@
     { "from": "Case", "to": "PersonsWord", "cardinality": "1:1", "label": "is settled by" },
     { "from": "Case", "to": "TraceLine", "cardinality": "1:N", "label": "leaves" },
     { "from": "PersonsWord", "to": "Proposal", "cardinality": "N:M", "label": "suggest" },
-    { "from": "Proposal", "to": "Rule", "cardinality": "1:1", "label": "becomes, once confirmed" }
+    { "from": "Proposal", "to": "Rule", "cardinality": "1:1", "label": "becomes, once confirmed" },
+    { "from": "Person", "to": "Conversation", "cardinality": "1:N", "label": "holds, with a companion" }
   ]
 }

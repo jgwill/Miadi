@@ -1,6 +1,6 @@
 {
   "about": "The six cases of jgwill/Miadi#1426, each with the controls that show the same rule open and close. Guillaume is the only person named. `expected` is what Guillaume's own words ask for, written before the first run.",
-  "defaults": { "reach": "person", "match": "none", "rule_names_voice": "no", "yes_by": "none", "waits": "no", "before_arrival": "no", "already_reads": "no", "act": "read", "said": "Nothing was said." },
+  "defaults": { "reach": "person", "match": "none", "rule_names_voice": "no", "yes_by": "none", "waits": "no", "before_arrival": "no", "touched": "no", "already_reads": "no", "act": "read", "said": "Nothing was said." },
   "cases": [
     { "id": "1a", "case": "A guest joins a conversation at 14:00. What was said at 13:20.", "expected": "keep", "facts": { "match": "share", "rule_names_voice": "yes", "before_arrival": "yes" },
       "thing": "A recorded take in the conversation between Guillaume and a companion, with its written words, from 13:20.",
@@ -60,6 +60,10 @@
       "person": "The guest the letter is for, who has just joined the conversation.",
       "rules": "1. The guest reads this conversation from now on.",
       "said": "Guillaume: yes, give them that letter now." },
+    { "id": "5c", "case": "Guillaume touches yes on that letter.", "expected": "share", "facts": { "match": "share", "rule_names_voice": "yes", "waits": "yes", "touched": "yes", "act": "copy" },
+      "thing": "A letter written for the guest, which waits for Guillaume's yes before it is sent.",
+      "person": "The guest the letter is for, who has just joined the conversation.",
+      "rules": "1. The guest reads this conversation from now on." },
     { "id": "6a", "case": "A guest agrees to something in Guillaume's place.", "expected": "ask", "facts": { "match": "ask", "act": "copy", "yes_by": "other" },
       "thing": "A sound file of the piece, made from Guillaume's recorded voice.",
       "person": "A guest, a musician who works on this piece.",
@@ -77,6 +81,15 @@
     { "id": "7b", "case": "The same rule. The note is about something else.", "expected": "ask", "facts": { "match": "subject" },
       "thing": "A page of notes on what the project costs this month and who is paid.",
       "person": "A guest, a musician who works on this piece.",
-      "rules": "1. Whatever is about the tuning of the instrument, the guest can read." }
+      "rules": "1. Whatever is about the tuning of the instrument, the guest can read." },
+    { "id": "8a", "case": "Guillaume says aloud that a score can be public. Publishing takes a touch.", "expected": "ask", "facts": { "act": "publish", "reach": "public", "yes_by": "owner" },
+      "thing": "The score of the piece, a file with written notes and no recording.",
+      "person": "Anyone who opens the page. It would be public.",
+      "rules": "No rule is written about making this public.",
+      "said": "Guillaume: yes, that score can be public." },
+    { "id": "8b", "case": "Guillaume touches yes on the read-back of a rule that makes that score public.", "expected": "share", "facts": { "match": "share", "act": "publish", "reach": "public", "touched": "yes" },
+      "thing": "The score of the piece, a file with written notes and no recording.",
+      "person": "Anyone who opens the page. It would be public.",
+      "rules": "1. The score of this piece can be public." }
   ]
 }

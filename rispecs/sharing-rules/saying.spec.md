@@ -36,7 +36,7 @@ What the page or the companion checks on a yes:
 
 - The account signed in is the one of the person who answers for the thing. On the companion page that is the login of the take or of the touch. A yes from any other account is kept as that person's words, and changes nothing.
 - The yes answers the read-back that was given, by its number. A yes said later about something else does not confirm it.
-- For the acts that cannot be taken back, a touch (Q1).
+- For copying, continuing and publishing, the yes is a touch, given after the read-back. For reading, a spoken yes is enough (Q1).
 
 **An agent does not confirm.** No tool writes a confirmation, as no tool writes the standing permission to steer (jgwill/Miadi#1306). One thing is different here: an agent may work with a token that answers as its person. So a token alone is not enough. A confirmation comes from the page the person opened and signed in to, from a touch on the companion page, or from a take their own login recorded, and the rule keeps which one. This stops an agent that acts by mistake or by zeal. It does not stop a program that controls the machine, and nothing in this specification does.
 
