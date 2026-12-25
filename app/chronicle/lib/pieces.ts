@@ -1,0 +1,83 @@
+/**
+ * The finished pieces of one episode, for its page and for the Chronicle's FILM and MUSIC (jgwill/Miadi#1430).
+ * What a record says is read by `readEpisodePieces` in @miadi/episodic-memory-schema. This file reads the two
+ * records from the episode's folder and adds where each stored version plays.
+ *
+ * A stored file plays through the media door at `/media/o/<digest>` on the app's own host, where the door reads
+ * the sign-in cookie (jgwill/Miadi#1218). It refuses a visitor, so a visitor is shown no piece and no count.
+ */
+
+import fs from "node:fs/promises"
+import path from "node:path"
+import { JSON_SCHEMA, load } from "js-yaml"
+import { mediaDigest, readEpisodePieces, type EpisodePiece, type EpisodePieceVersion } from "@miadi/episodic-memory-schema"
+
+export interface PieceVersionView extends EpisodePieceVersion {
+  /** Where it plays. Absent when the version is not stored. */
+  src?: string
+}
+
+export interface PieceView extends Omit<EpisodePiece, "versions"> {
+  versions: PieceVersionView[]
+  /** Its short address on the media host, `<door>/<episode number>/<name>`, when that address opens it. */
+  href?: string
+  /** The episode that holds it, on a page that shows several. */
+  episode?: { name: string; number?: number; title?: string }
+}
+
+/** The kinds that have a page of their own. A sound stays in the episode's Voice card. */
+export type ShelfKind = "film" | "music"
+
+/** A name the media door reads in a short address (`PIECE_NAME` in packages/media-door/src/pages.ts). */
+const PIECE_NAME = /^[a-z0-9][a-z0-9-]{0,79}$/
+
+/** The `media:` value of an `episode.yaml`, or undefined when there is none or it does not parse. */
+export function mediaValue(rawYaml: string | undefined): unknown {
+  if (!rawYaml || !/^media:/m.test(rawYaml)) return undefined
+  try {
+    return (load(rawYaml, { schema: JSON_SCHEMA }) as { media?: unknown } | null)?.media
+  } catch {
+    return undefined
+  }
+}
+
+/** The film records under `film/`. A linked folder is not one of them, and one that does not parse is left out alone. */
+async function filmRecords(dir: string): Promise<unknown[]> {
+  const films = path.join(dir, "film")
+  const folders = await fs.readdir(/*turbopackIgnore: true*/ films, { withFileTypes: true }).catch(() => [])
+  const records = await Promise.all(
+    folders
+      .filter((folder) => folder.isDirectory())
+      .map((folder) => folder.name)
+      .sort()
+      .map(async (folder) => {
+        const file = path.join(films, folder, "film.json")
+        try {
+          if (!(await fs.lstat(/*turbopackIgnore: true*/ file)).isFile()) return []
+          return [JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ file, "utf8")) as unknown]
+        } catch {
+          return []
+        }
+      }),
+  )
+  return records.flat()
+}
+
+function pieceView(piece: EpisodePiece, episodeNumber: number | undefined, sharedNames: ReadonlySet<string>): PieceView {
+  const door = (process.env.MIADI_MEDIA_DOOR_URL ?? "https://media.sanctuaireagentique.com").replace(/\/+$/, "")
+  const versions = piece.versions.map((version): PieceVersionView => {
+    const digest = mediaDigest(version.address)
+    return digest ? { ...version, src: `/media/o/${digest}?raw=1` } : version
+  })
+  // The short address opens the version in force, and opens nothing when two pieces carry the name.
+  const opens = versions.some((v) => v.inForce && v.src) && piece.name !== undefined && PIECE_NAME.test(piece.name) && !sharedNames.has(piece.name)
+  return { ...piece, versions, ...(opens && episodeNumber !== undefined ? { href: `${door}/${episodeNumber}/${piece.name}` } : {}) }
+}
+
+/** Every finished piece the episode in `dir` holds, whoever may see it: the caller decides that. */
+export async function readPiecesOf(dir: string, rawYaml: string | undefined, episodeNumber?: number): Promise<PieceView[]> {
+  const pieces = readEpisodePieces({ films: await filmRecords(dir), media: mediaValue(rawYaml) })
+  const names = pieces.map((piece) => piece.name)
+  const shared = new Set(names.filter((name, i): name is string => name !== undefined && names.indexOf(name) !== i))
+  return pieces.map((piece) => pieceView(piece, episodeNumber, shared))
+}
