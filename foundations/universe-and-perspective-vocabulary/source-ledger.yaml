@@ -5,6 +5,7 @@ meta:
   verification_status: mixed  # live-web-verified lanes; entries marked verified: false were not opened
   question: avadisabelle/coaia-narrative#56
   extended: 2026-11-30  # 17 local sources for universes-domains-and-the-engineer.md; no new research lane
+  extended_again: 2026-12-24  # 18 web sources and 2 local for universe-series-season-episode.md (jgwill/Miadi#1264)
 sources:
   - id: "Tolkien1947"
     field: narratology
@@ -647,3 +648,141 @@ sources:
     verified: true
     verification_note: "read 2026-11-30 in /a/src/story-architect-foundational-package, read only"
     supports: "EF12 to EF17: \"story's universe\" in the creator sense, one story per document with its world elements, nothing above a story, no world from NCP, the telling, the absorption design"
+  - id: "Jenkins2007"
+    field: transmedia
+    title: "Henry Jenkins, \"Transmedia Storytelling 101\""
+    url: "http://henryjenkins.org/blog/2007/03/transmedia_storytelling_101.html"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF1: worlds that sustain several characters and their stories"
+  - id: "KlastrupTosca2004"
+    field: transmedia
+    title: "Klastrup and Tosca, \"Transmedial worlds: rethinking cyberworld design\", Cyberworlds 2004"
+    url: "https://doi.org/10.1109/CW.2004.67"
+    verified: false
+    verification_note: "citation and abstract seen in search results only, 2026-12-24"
+    supports: "UF2: a transmedial world as an abstract content system"
+  - id: "Wikipedia-SharedUniverse"
+    field: transmedia
+    title: "\"Shared universe\""
+    url: "https://en.wikipedia.org/wiki/Shared_universe"
+    verified: true
+    verification_note: "page read, secondary source, 2026-12-24"
+    supports: "UF3: several makers contribute works that stand alone"
+  - id: "Wikidata-P1434"
+    field: library-data
+    title: "Wikidata property P1434"
+    url: "https://www.wikidata.org/wiki/Property:P1434"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF4: a work describes a fictional universe"
+  - id: "Wikidata-P179"
+    field: library-data
+    title: "Wikidata property P179, part of the series"
+    url: "https://www.wikidata.org/wiki/Property:P179"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF4: a work is part of a series"
+  - id: "EIDR-HowWeWork"
+    field: film-television
+    title: "EIDR, \"How we work\""
+    url: "https://www.eidr.org/how-we-work"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF5: Series, Season, Episode, Edit, Manifestation"
+  - id: "ISAN-EIDR-Mapping"
+    field: film-television
+    title: "ISAN and EIDR metadata schema mapping (PDF)"
+    url: "https://www.isan.org/docs/ISAN-EIDR_Metadata_Schema_Mapping.pdf"
+    verified: true
+    verification_note: "text extracted and searched, 2026-12-24"
+    supports: "UF6: ISAN does not identify seasons"
+  - id: "SchemaOrg-Episode"
+    field: library-data
+    title: "schema.org Episode, with CreativeWorkSeason and CreativeWorkSeries"
+    url: "https://schema.org/Episode"
+    verified: true
+    verification_note: "the three pages read, 2026-12-24"
+    supports: "UF5, UF6: an episode is part of a season or a series"
+  - id: "Amazon-ContentTypes"
+    field: film-television
+    title: "Prime Video delivery guide, content types"
+    url: "https://videocentral.amazon.com/support/delivery-experience/delivery-overview/content-types"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF5: series, seasons, episodes"
+  - id: "ONIX-148"
+    field: publishing
+    title: "EDItEUR, ONIX code list 148, collection type"
+    url: "https://ns.editeur.org/onix/en/148"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF7: publisher collection and ascribed collection"
+  - id: "IGDB-API"
+    field: games
+    title: "IGDB API documentation, collections and franchises"
+    url: "https://api-docs.igdb.com/"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF8: a series and a franchise are two records"
+  - id: "Epic-Season"
+    field: games
+    title: "Fortnite documentation, \"season\""
+    url: "https://dev.epicgames.com/documentation/fortnite/season"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF10: chapters made up of seasons"
+  - id: "Wikipedia-TelevisionShow"
+    field: film-television
+    title: "\"Television show\""
+    url: "https://en.wikipedia.org/wiki/Television_show"
+    verified: true
+    verification_note: "page read, the section is marked as needing sources, 2026-12-24"
+    supports: "UF9: the British use of series"
+  - id: "Wikipedia-HolmesCanon"
+    field: canon
+    title: "\"Canon of Sherlock Holmes\""
+    url: "https://en.wikipedia.org/wiki/Canon_of_Sherlock_Holmes"
+    verified: true
+    verification_note: "page read, secondary source, 2026-12-24"
+    supports: "UF12: the word credited to Knox"
+  - id: "Knox1912"
+    field: canon
+    title: "Ronald Knox, \"Studies in the Literature of Sherlock Holmes\""
+    url: "https://www.arthur-conan-doyle.com/wiki/Studies_in_the_Literature_of_Sherlock_Holmes"
+    verified: true
+    verification_note: "page read: read in 1911, printed in 1912, the word canon is not in the page, 2026-12-24"
+    supports: "UF12"
+  - id: "Lucasfilm2014"
+    field: canon
+    title: "\"The Legendary Star Wars Expanded Universe Turns a New Page\", 2014-04-25"
+    url: "https://www.starwars.com/news/the-legendary-star-wars-expanded-universe-turns-a-new-page"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF13: an owner sets the canon and keeps the rest in print"
+  - id: "SCP-CanonHub"
+    field: canon
+    title: "SCP Foundation, Canon Hub"
+    url: "https://scp-wiki.wikidot.com/canon-hub"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF14: several canons in one universe"
+  - id: "Marvel2020"
+    field: transmedia
+    title: "\"The Origin Story of Earth-616 As Told by Its Creator, Writer David Thorpe\", 2020-11-19"
+    url: "https://www.marvel.com/articles/comics/the-origin-story-of-earth-616-as-told-by-its-creator-writer-david-thorpe"
+    verified: true
+    verification_note: "page read, 2026-12-24"
+    supports: "UF16: the universes of a multiverse hold versions of the same characters"
+  - id: "chronicle-manifests-261224"
+    field: factory-measure
+    title: "episode.yaml files of the Miadi Chronicle: series and season lines, and the git root one level above the series folder"
+    verified: true
+    verification_note: "measured 2026-12-24"
+    supports: "UF15: 247 series lines, all miadi-chronicle, and one season"
+  - id: "episode-addressing-261222"
+    field: factory-measure
+    title: "jgwill/Miadi rispecs/episode-addressing/episode-addressing.spec.md"
+    verified: true
+    verification_note: "read 2026-12-24"
+    supports: "UF11: an episode and a chapter are told apart by the goal they serve"
