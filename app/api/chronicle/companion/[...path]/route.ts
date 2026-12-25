@@ -1,12 +1,16 @@
-import { statSync } from "node:fs"
+import { readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
-import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
+import { companionRepliesDir, readCompanionReplies, readRootCeremony } from "@miadi/companion-ui/node"
+import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { canReadCeremony } from "@/lib/ceremony-access"
+import { companionPermissionsOf, loginOf } from "@/lib/companion-access"
+import { episodeOpensTo } from "@/lib/companion-place"
 import { exchangeOf } from "@/lib/ceremony-exchange"
-import { identityOf } from "@/lib/identity"
+import { identityOf, type Identity } from "@/lib/identity"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 import { requestReadsExchange } from "@/lib/private-exchange"
 import { wheel } from "@/lib/wheel"
@@ -34,13 +38,18 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   caller may read; a JSON body that names an episode must name the same one, and a reply
  *   named by id must be one the companion keeps for that episode;
  * - `ceremony=<id>` on the thread, a take or its parts names a ceremony of that episode, whose
- *   conversation is read and written instead of the episode's whole one (jgwill/Miadi#1197);
+ *   conversation is read and written instead of the episode's whole one (jgwill/Miadi#1197), by
+ *   whoever may read that ceremony (`lib/ceremony-access.ts`);
  * - `ceremony=<id>` on a reply names the ceremony it was said in: a reply of a conversation held there is
  *   heard by whoever reads that ceremony, and by nobody else (rispecs/ceremony-drawings);
  * - a reply's voice is heard by people signed in, in a public episode too (jgwill/Miadi#1367);
- * - everything else needs a writer, as marks do (`app/api/chronicle/diagrams/marks`): the
- *   writes, and the thread, since it carries the person's takes (lib/episodeCompanion.ts
- *   keeps takes for a writer only).
+ * - the thread and what goes with it are read by a writer, and by a person whose seat opens the
+ *   conversation; to record or write there, that person needs the permission to talk with its
+ *   companion, and their recording starts one that is away only with the permission to start it
+ *   (`lib/companion-access.ts`, jgwill/Miadi#1427).
+ *
+ * The caller is named to the service in `x-miadi-login`: the person signed in here, else the login
+ * of a request `lib/api-gate.ts` takes as the tailnet's.
  *
  * Bodies and audio stream both ways (a take is minutes of audio; a voice is played by
  * byte range).
@@ -63,6 +72,11 @@ const WRITE = [/^takes$/, /^takes\/part$/, /^takes\/diagnostic$/, /^recorder$/, 
 const JSON_BODY = new Set(["recorder", "takes/diagnostic"])
 /** Routes that need no episode: they are not about one. */
 const ANY_EPISODE = new Set(["health", "episodes"])
+
+/** Posted by someone who listens: a reply's voice is made when it is first played. Everything else posted says something. */
+const HEARS = new RegExp(`^replies/(${ID})/voice$`)
+/** What the service answers for the episode's own conversation, whichever ceremony is named beside it. */
+const OWN_ONLY = new Set(["replies"])
 
 /** The request headers the service reads. */
 const PASS_IN = ["content-type", "range", "accept"]
@@ -109,6 +123,27 @@ function matchOf(list: RegExp[], p: string): RegExpExecArray | null {
   return null
 }
 
+/** The companions of the conversations kept for this ceremony; the episode's own companion when it is the root one, or names none. */
+function companionsHere(episode: string, ceremony: string | null): string[] {
+  const own = COMPANION_SEATS.slice(0, 1)
+  if (!ceremony) return own
+  try {
+    const { dir } = resolveEpisodeDir(episode, { root: chronicleRoot() })
+    if (readRootCeremony(dir)?.id === ceremony) return own
+    const held = readdirSync(path.join(dir, "ceremonies", ceremony, "companion"), { withFileTypes: true })
+    const named = held.flatMap((one) => (one.isDirectory() ? COMPANION_SEATS.filter((id) => new RegExp(`^\\d{10}-${id}$`).test(one.name)) : []))
+    return named.length ? [...new Set(named)] : own
+  } catch {
+    return own
+  }
+}
+
+/** Who asks, as this server knows them. */
+function loginFor(req: NextRequest, identity: Identity | null): string {
+  if (identity && !identity.system) return loginOf(identity.person)
+  return isTrustedTailnetRequest(req) ? (req.headers.get("tailscale-user-login")?.trim() ?? "") : ""
+}
+
 /** A reply the companion keeps for this episode: its files on this host, else its thread. */
 async function replyInEpisode(base: string, episode: string, id: string, client: string): Promise<boolean> {
   if (readCompanionReplies(companionRepliesDir(), episode).some((r) => r.id === id)) return true
@@ -122,6 +157,20 @@ async function replyInEpisode(base: string, episode: string, id: string, client:
   } catch {
     return false
   }
+}
+
+/**
+ * Does the conversation a request is about open to its caller? A named ceremony opens by its own rule, for a writer
+ * too. The episode's own conversation opens to a writer, and to a seat in its Root Circle.
+ */
+async function conversationOpens({ route, episode, ceremony, identity, writer }: { route: string; episode: string | null; ceremony: string | null; identity: Identity | null; writer: boolean }): Promise<boolean> {
+  if (ceremony !== null && !(writer && !identity)) {
+    const held = identity && (await wheel().ceremonies.get(ceremony))
+    if (!held || !(await canReadCeremony(identity, held))) return false
+    if (writer || !OWN_ONLY.has(route)) return !ANY_EPISODE.has(route) || writer
+  }
+  if (writer) return true
+  return episode !== null && !ANY_EPISODE.has(route) && (await episodeOpensTo(identity, episode))
 }
 
 /** A reply said in a conversation of this ceremony, asked for by someone who reads it: its exchange names it. */
@@ -159,21 +208,42 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     if (denied) return denied
   }
   if (heard && !(await requestReadsExchange(req))) return refuse(401, "what a companion and a person say to each other is heard by people signed in")
-  if (!heard && !(await writes(req))) {
-    const denied = await requireApiAccess(req, { write: true })
-    if (denied) return denied
-  }
-
   const ceremony = req.nextUrl.searchParams.get("ceremony")
   if (ceremony !== null && !(episode && inEpisode(ceremony, episode))) return refuse(404, "no such ceremony in this episode")
+
+  const identity = await identityOf(req).catch(() => null)
+  const writer = heard ? false : await writes(req)
+  // Whether the service may start the companion for what is sent. A writer's take always could.
+  let mayStart = true
+  if (!heard) {
+    let opens: boolean
+    try {
+      opens = await conversationOpens({ route, episode, ceremony, identity, writer })
+    } catch {
+      return refuse(502, "the medicine wheel did not answer, so who may read this is not known")
+    }
+    if (!opens) {
+      const denied = identity ? null : await requireApiAccess(req, { write: true })
+      return denied ?? refuse(403, "this conversation is private: it opens to the people seated in its circle")
+    }
+    if (!writer && identity && episode) {
+      const here = companionsHere(episode, ceremony)
+      const held = (await companionPermissionsOf(identity)).filter(({ id }) => here.includes(id))
+      const refused = held.find((one) => !one.use)
+      if (written && !HEARS.test(route) && refused) return refuse(403, `you read this conversation. To answer in it, ask an administrator for "Talk with ${refused.name}"`)
+      mayStart = held.every((one) => one.start)
+    }
+  }
 
   // Never empty: an empty or absent header is what the service reads as its own host.
   const client = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "miadi-episode-room"
 
   // A reply named by id belongs to the room's episode.
   const replyId = (heard ?? written)?.[1]
-  if (replyId && episode && !(await replyInEpisode(base, episode, replyId, client)) && !(ceremony && (await replyInCeremony(req, episode, ceremony, replyId)))) {
-    return refuse(404, "no such reply in this episode")
+  if (replyId && episode) {
+    // Whoever came through a ceremony reaches the replies said there. The episode's own are for a writer, and for a seat in its Root Circle.
+    const own = heard !== null || writer || ceremony === null
+    if (!(own && (await replyInEpisode(base, episode, replyId, client))) && !(ceremony && (await replyInCeremony(req, episode, ceremony, replyId)))) return refuse(404, "no such reply in this episode")
   }
 
   // A JSON body that names an episode names the room's.
@@ -195,6 +265,8 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
 
   const target = new URL(`api/${parts.map(encodeURIComponent).join("/")}`, base)
   target.search = req.nextUrl.search
+  // The service starts a companion that is away for a take, unless it is told not to.
+  if (!mayStart && (route === "takes" || route === "takes/part")) target.searchParams.set("start", "0")
 
   const headers = new Headers()
   for (const name of PASS_IN) {
@@ -202,8 +274,8 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     if (value) headers.set(name, value)
   }
   headers.set("x-forwarded-for", client)
-  const login = req.headers.get("tailscale-user-login")
-  if (login) headers.set("tailscale-user-login", login)
+  const login = loginFor(req, identity)
+  if (login) headers.set("x-miadi-login", encodeURIComponent(login))
 
   let upstream: Response
   try {
