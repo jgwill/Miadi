@@ -15,6 +15,7 @@ import { NextResponse } from "next/server"
 import { requireMiadiAuth } from "@/lib/api-gate"
 import { personAccess } from "@/lib/api-access"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
+import { landDoorFiles } from "@/lib/chronicle-landing"
 import { findJob, readJob } from "@/lib/media-generation"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
@@ -35,6 +36,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const denied = requireMiadiAuth(request, { write: true })
     if (denied && (await personAccess(request))?.tier !== "write") return denied
   }
-  const answer = await readJob(located.record.job.job_id, { root }, { poll })
-  return reply(answer.body, answer.status)
+  const wrote: string[] = []
+  const answer = await readJob(located.record.job.job_id, { root, wrote: (file: string) => void wrote.push(file) }, { poll })
+  const landing = await landDoorFiles({ door: "GET /api/media-generation/jobs/{id}?poll=1", files: wrote, what: `media job ${located.record.job.job_id}` })
+  return reply(landing ? { ...answer.body, landing } : answer.body, answer.status)
 }

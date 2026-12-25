@@ -11,6 +11,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   ATTENTION_ANSWER_MAX_CHARS,
+  ATTENTION_FILE,
+  ATTENTION_RECEIPT_FILE,
   AttentionServiceError,
   EpisodeResolutionError,
   answerChronicleAttention,
@@ -21,8 +23,9 @@ import { mayWrite, personAccess } from "@/lib/api-access";
 import { requireMiadiAuth } from "@/lib/api-gate";
 import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
 import { ADDRESS_ATTENTION_PERMISSION } from "@/lib/community/permissions";
-import { may } from "@/lib/identity";
+import { identityOf, may } from "@/lib/identity";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
+import { landDoorWrite } from "@/lib/chronicle-landing";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -145,7 +148,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** Record one explicit answer, then report both file and wheel truth. */
+/**
+ * Record one explicit answer, land the two files it wrote, then report file, wheel and landing.
+ * `land: false` leaves them in the checkout for a caller that commits its own work.
+ */
 export async function POST(request: NextRequest) {
   const denied = await requireAnswer(request);
   if (denied) return denied;
@@ -155,6 +161,7 @@ export async function POST(request: NextRequest) {
     id?: unknown;
     answer?: unknown;
     expectedState?: unknown;
+    land?: unknown;
   };
   try {
     body = await request.json();
@@ -210,7 +217,15 @@ export async function POST(request: NextRequest) {
         mwUrl: configuredWheelUrl(),
       },
     );
-    return noStore({ ok: true, result });
+    const landing = await landDoorWrite({
+      door: "POST /api/chronicle/attention",
+      episode: result.episode,
+      files: [ATTENTION_FILE, ATTENTION_RECEIPT_FILE],
+      what: `attention ${id} answered`,
+      by: (await identityOf(request).catch(() => null))?.person.name,
+      land: body.land,
+    });
+    return noStore({ ok: true, result, landing });
   } catch (error) {
     return errorResponse(error);
   }

@@ -1,8 +1,8 @@
 // POST /api/ncp/desk/<episode>/pages[?author=<key>]   multipart: page=<image>
 //      a handwritten page photographed at the desk (an iPhone's HEIC is kept and
 //      converted to page.jpg): kept under the episode's
-//      captures/<id>/ (uncommitted, like a voice take) and transcribed, so the
-//      author corrects the transcription and saves it as a card's words.
+//      captures/<id>/, committed there, and transcribed, so the author corrects
+//      the transcription and saves it as a card's words.
 // GET  /api/ncp/desk/<episode>/pages?id=<id>[&author=<key>]
 //      the photo itself, for the desk.
 //
@@ -21,6 +21,7 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { apiKey } from "@/app/ncp/lib/agent-turn"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
+import { landDoorWrite } from "@/lib/chronicle-landing"
 import { createMessage } from "@/lib/llm-gateway"
 
 export const dynamic = "force-dynamic"
@@ -162,7 +163,14 @@ export async function POST(request: Request, { params }: Context) {
       )}\n`,
       { mode: 0o664 },
     )
-    return noStore({ id, address, transcription, reason }, 201)
+    const landing = await landDoorWrite({
+      door: "POST /api/ncp/desk/{episode}/pages",
+      episode: episode.name,
+      files: [filename, ...(original ? [original.filename] : []), ...(transcription ? [`transcription_${id}_PAGE.txt`] : []), "capture.json"].map((name) => `captures/${id}/${name}`),
+      what: `page ${id}`,
+      by: caller.person?.name ?? caller.key,
+    })
+    return noStore({ id, address, transcription, reason, landing }, 201)
   } catch (error) {
     return deskErrorResponse(error)
   }

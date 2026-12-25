@@ -3,6 +3,7 @@
 // Carry the desk's three acts through the NCP studio onto a belt, and keep the
 // result beside the desk (`desk/<key>.crossing.json`) so a question taken from
 // one of its notes can cite it by address. Ref: jgwill/Miadi#780.
+import { landDoorWrite } from "@/lib/chronicle-landing"
 import { runCrossing } from "@/app/ncp/desk/lib/crossing"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, readDesk, resolveDeskEpisode, writeCrossing } from "@/app/ncp/desk/lib/desk-store"
@@ -21,7 +22,8 @@ export async function POST(request: Request, { params }: Context) {
     if (!desk) throw new DeskError(404, "There is no desk here yet.")
     const crossing = runCrossing(desk, revision, new Date().toISOString())
     writeCrossing(episode, caller.key, crossing)
-    return noStore(crossing)
+    const landing = await landDoorWrite({ door: "POST /api/ncp/desk/{episode}/crossing", episode: episode.name, files: [`desk/${caller.key}.crossing.json`], what: `${caller.key}'s desk crossed to a belt`, by: caller.person?.name ?? caller.key })
+    return noStore({ ...crossing, landing })
   } catch (error) {
     return deskErrorResponse(error)
   }

@@ -65,7 +65,8 @@ import { openInquiry, type OpenedIssue, type OpenInquiryResult } from "./open.js
 import { EpisodeServiceError, resolveDoorContext } from "./mint.js"
 import { episodeAudience, type VisitorFiles } from "./audience.js"
 import { resumeSavedResearch } from "./research.js"
-import type { LandPathsResult } from "./git-landing.js"
+import { landOwed, landWritten, type LandPathsResult } from "./git-landing.js"
+import { listUncommitted, type UncommittedFile } from "./uncommitted.js"
 
 export interface CliStreams {
   stdout: { write(chunk: string): unknown }
@@ -154,6 +155,14 @@ Commands:
            --verify asks the wheel whether the episode is really on it: the
            wheel and forgewright page doors are client-routed and answer 200
            for any name, so only GET /api/nodes/<id> can be believed.
+  land-files --door <who wrote them> --subject <text> [--by <name>] [--body <text>] [--json] -- <file>...
+           Commits exactly these files of the chronicle and pushes them, after
+           what earlier landings owe. A raw recording is never committed. What
+           cannot be landed now is kept as owed, the next landing by any door
+           takes it, and the exit code is 1. With no file: tries what is owed.
+  uncommitted [--json]
+           What the chronicle checkout holds that is not committed, since when,
+           and the door or session that wrote it. Commits nothing.
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
@@ -208,6 +217,9 @@ const VALUE_FLAGS = new Set([
   "set",
   "because",
   "confirm",
+  "door",
+  "by",
+  "subject",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -290,6 +302,8 @@ interface CommandContext {
   now: () => Date
   json: boolean
   out: CliStreams["stdout"]
+  /** What `land-files` was given after `--`. */
+  operands?: string[]
 }
 
 function emit(context: CommandContext, payload: unknown, human: string[]): void {
@@ -1479,6 +1493,55 @@ async function commandResearch(context: CommandContext): Promise<number> {
   return result.complete || result.steps.saved.state === "would-save" || context.flags.get("dry-run") === true ? 0 : 1
 }
 
+/** `land-files -- <file>...`: what a script or a service wrote, landed by the one mechanism (jgwill/Miadi#1229). */
+async function commandLandFiles(context: CommandContext): Promise<number> {
+  const files = context.operands ?? []
+  if (files.length === 0) {
+    const result = await landOwed(context.env.chronicleRoot)
+    emit(context, result, [
+      ...result.finished.map((one) => `landed: ${one.door} (${one.at}): ${one.paths.join(" ")}`),
+      ...result.left.map((one) => `owed: ${one.door} (${one.at}): ${one.paths.join(" ")}`),
+      ...(result.observed ? [`  ${result.observed}`] : []),
+      ...(!result.finished.length && !result.left.length && !result.observed ? ["nothing is owed"] : []),
+    ])
+    return result.left.length || result.observed ? 1 : 0
+  }
+  const door = stringFlag(context.flags, "door")?.trim()
+  const subject = stringFlag(context.flags, "subject")?.trim()
+  if (!door || !subject) throw new UsageError("land-files needs --door <who wrote them> and --subject <text>")
+  const landing = await landWritten({
+    chronicleRoot: context.env.chronicleRoot,
+    files: files.map((file) => resolve(file)),
+    door,
+    by: stringFlag(context.flags, "by"),
+    subject,
+    body: stringFlag(context.flags, "body") ?? `Written by ${door}.\n\nRef: jgwill/Miadi#1229`,
+  })
+  const kept = "keptOut" in landing && landing.keptOut ? landing.keptOut.map((path) => `  never committed: ${path}`) : []
+  emit(context, landing, [landing.state === "landed" ? `landed${landing.sha ? ` ${landing.sha}` : ""}` : `${landing.state}: ${landing.observed}`, ...kept])
+  return landing.state === "landed" ? 0 : 1
+}
+
+function uncommittedLine(file: UncommittedFile): string {
+  const since = file.since ? file.since.slice(0, 16).replace("T", " ") : "deleted         "
+  return `  ${since}  ${file.state.padEnd(8)}${file.staged ? " staged" : ""}  ${(file.account ?? "").padEnd(4)}  ${file.path}`
+}
+
+async function commandUncommitted(context: CommandContext): Promise<number> {
+  const report = await listUncommitted(context.env.chronicleRoot)
+  const claimed = new Map<string, UncommittedFile[]>()
+  for (const file of report.files) if (file.door) claimed.set(file.door, [...(claimed.get(file.door) ?? []), file])
+  const nobody = report.files.filter((file) => !file.door)
+  emit(context, report, [
+    `${report.files.length} uncommitted in ${report.gitRoot}, ${report.unpushed ?? "?"} commits to push (times in UTC)`,
+    ...[...claimed].flatMap(([door, files]) => [`owed by ${door}${files[0].owed?.observed ? `: ${files[0].owed.observed}` : ""}`, ...files.map(uncommittedLine)]),
+    ...(nobody.length ? ["claimed by no door", ...nobody.map(uncommittedLine)] : []),
+    ...report.toPush.map((one) => `committed, to push: ${one.door} (${one.at}): ${one.paths.join(" ")}`),
+    ...report.unread.map((folder) => `not readable from this account: ${folder}`),
+  ])
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   issue: commandIssue,
@@ -1497,6 +1560,8 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   stories: commandStories,
   skill: commandSkill,
   research: commandResearch,
+  "land-files": commandLandFiles,
+  uncommitted: commandUncommitted,
 }
 
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
@@ -1516,6 +1581,12 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
     ) {
       positional = argv[1]
       effectiveArgv = [argv[0], ...argv.slice(2)]
+    }
+    // `land-files` names its files after `--`, so a name that begins with a dash is a name.
+    let operands: string[] | undefined
+    if (argv[0] === "land-files" && argv.includes("--")) {
+      operands = argv.slice(argv.indexOf("--") + 1)
+      effectiveArgv = argv.slice(0, argv.indexOf("--"))
     }
     const { command, flags } = parseArgs(effectiveArgv)
     if (positional !== undefined) flags.set("subcommand", positional)
@@ -1540,6 +1611,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       now: options.now ?? (() => new Date()),
       json: flags.get("json") === true,
       out: stdout,
+      operands,
     }
     return await handler(context)
   } catch (error) {

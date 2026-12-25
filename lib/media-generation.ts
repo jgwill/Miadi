@@ -119,6 +119,8 @@ export interface MediaDoorDeps {
    * test never writes the host's ledger.
    */
   eventsDir?: string
+  /** Told the path of each record written in the episode, so the door commits it. The media itself never is. */
+  wrote?: (file: string) => void
 }
 
 /** The service a provider's recorded events are attributed to in the ledger. */
@@ -196,6 +198,12 @@ function writeAtomic(file: string, content: string | Uint8Array): void {
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
   fs.writeFileSync(tmp, content, { mode: 0o664 })
   fs.renameSync(tmp, file)
+}
+
+/** Writes a record and tells the door its path, so the door can commit it (jgwill/Miadi#1229). */
+function writeRecord(deps: MediaDoorDeps, file: string, content: string): void {
+  writeAtomic(file, content)
+  deps.wrote?.(file)
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
@@ -444,7 +452,7 @@ async function keepTake(episode: MediaEpisode, job: GenerationJob, prompt: Promp
   const dir = path.join(captures, tlid)
   fs.mkdirSync(dir, { recursive: true, mode: 0o2775 })
   writeAtomic(path.join(dir, filename), materialized.content.bytes)
-  writeAtomic(path.join(dir, ".gitignore"), `# The media of a generated take travels by custody, never by git.\n/${filename}\n`)
+  writeRecord(deps, path.join(dir, ".gitignore"), `# The media of a generated take travels by custody, never by git.\n/${filename}\n`)
   const record: TakeRecord & { tlid_moved_by_s?: number } = {
     schema: TAKE_SCHEMA,
     episode: { path: episode.name, number: episode.number },
@@ -466,7 +474,7 @@ async function keepTake(episode: MediaEpisode, job: GenerationJob, prompt: Promp
     storedAt: received_at.toISOString(),
     ...(moved ? { tlid_moved_by_s: moved } : {}),
   }
-  writeAtomic(path.join(dir, "capture.json"), json({ ...record, source: origin }))
+  writeRecord(deps, path.join(dir, "capture.json"), json({ ...record, source: origin }))
   return final
 }
 
@@ -548,13 +556,13 @@ export async function submitJob(input: SubmitInput, deps: MediaDoorDeps): Promis
   }
   const release = await acquireLock(lockDirOf(deps), jobId)
   try {
-    writeAtomic(file, json(record))
+    writeRecord(deps, file, json(record))
     let submitted
     try {
       submitted = await media.submit(request, { now, job_id: jobId })
     } catch (error) {
       record.job = { ...record.job, provider_metadata: { submit: UNKNOWN, error: (error as Error).message } }
-      writeAtomic(file, json(record))
+      writeRecord(deps, file, json(record))
       return refuse(502, "provider_unreachable", `Whether ${provider.name} made the generation is unknown: ${(error as Error).message}. The job is kept as sent.`, jobView({ episode, record }))
     }
     if (!submitted.ok) {
@@ -571,7 +579,7 @@ export async function submitJob(input: SubmitInput, deps: MediaDoorDeps): Promis
         record.job = { ...record.job, provider_metadata: { ...(record.job.provider_metadata ?? {}), take_not_kept: (error as Error).message } }
       }
     }
-    writeAtomic(file, json(record))
+    writeRecord(deps, file, json(record))
     return answer(201, jobView({ episode, record }))
   } finally {
     release()
@@ -636,7 +644,7 @@ export async function recordManualJob(input: ManualInput, deps: MediaDoorDeps): 
   const release = await acquireLock(lockDirOf(deps), job.job_id)
   try {
     record.take = (await keepTake(episode, job, prompt, result, deps, `uploaded by ${by}`)).address
-    writeAtomic(file, json(record))
+    writeRecord(deps, file, json(record))
     return answer(201, jobView({ episode, record }))
   } finally {
     release()
@@ -679,7 +687,7 @@ export async function readJob(jobId: string, deps: MediaDoorDeps, options: { pol
       record.take = (await keepTake(located.episode, outcome.job, record.prompt, outcome.result, deps, "polled from the provider")).address
     }
     if (outcome.applied) record.job = outcome.job
-    writeAtomic(located.file, json(record))
+    writeRecord(deps, located.file, json(record))
     return answer(200, { ...jobView({ episode: located.episode, record }), polled: true })
   } finally {
     release()
@@ -765,7 +773,7 @@ export async function receiveWebhook(request: WebhookRequest, deps: MediaDoorDep
     }
     if (outcome.applied) record.job = outcome.job
     record.deliveries = [...record.deliveries, { signature_sha256: digest, received_at: now.toISOString(), state }].slice(-KEPT_DELIVERIES)
-    writeAtomic(located.file, json(record))
+    writeRecord(deps, located.file, json(record))
     return answer(200, {
       state,
       reference: record.job.reference,
