@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>My rules for one guest: a mockup</title>
+<!-- jgwill/Miadi#1426, rispecs/sharing-rules/SPEC.md. Every line is an example. It opens from a clone, makes no request, and shows its first state without script. -->
+<style>:root{color-scheme:dark;--ground:#151515;--panel:#1c1c1c;--card:#242424;--line:#404040;--soft:#2a2a2a;--text:#f9f9f9;--dim:#d0d0d0;--faint:#a3a3a3;--gold:#d4a843;--gold-up:#e8c471;--sans:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:1040px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:1.75rem;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:1.0625rem;margin:0 0 8px}
+p{margin:0 0 8px;max-width:62ch}
+ul,ol{list-style:none;margin:0;padding:0}
+.example{color:var(--faint);font-size:.875rem;border-bottom:1px solid var(--soft);padding-bottom:12px;margin-bottom:20px;max-width:none}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.facts{display:flex;flex-wrap:wrap;color:var(--faint);font-size:.875rem;line-height:1.4;margin:0}
+.facts>*+*::before{content:"·";margin:0 .45rem}
+.facts.line{display:block}
+.faint{color:var(--faint);font-size:.9375rem}
+section{margin-bottom:28px}
+.rule{margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.rule.open{border-color:var(--gold)}
+.row{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.row svg{flex:0 0 auto;color:var(--dim)}
+.body{display:flex;flex-direction:column;flex:1;min-width:0}
+.name{overflow-wrap:anywhere;line-height:1.35}
+.turn{display:flex;transition:transform .15s}.turn svg{color:var(--gold)}
+.open .turn{transform:rotate(180deg)}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.row:hover{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+button:focus-visible,.note:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.unfold{padding:4px 12px 14px;border-top:1px solid var(--line)}
+blockquote{margin:12px 0 4px;font-size:1.0625rem;line-height:1.45}
+blockquote::before{content:"“"}blockquote::after{content:"”"}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 16px;font-size:.9375rem}
+dt{color:var(--faint)}dd{margin:0}
+.label{margin:14px 0 6px;font-size:.9375rem;color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--dim);font:inherit;font-size:.9375rem;transition:background .15s,transform .15s}
+.seg button svg{flex:0 0 auto}
+.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-up);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+.back{margin-top:16px;padding:12px;border-radius:10px;background:var(--panel);border:1px solid var(--gold)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.go,.alt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 14px;border-radius:10px;font:inherit;font-weight:600;transition:background .15s,transform .15s}
+.go{border:1px solid var(--gold);background:var(--gold);color:#151515}.go:hover{background:var(--gold-up)}
+.alt{border:1px solid var(--line);background:var(--panel);color:var(--text)}.alt:hover,.seg button:hover{background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+.go:active,.alt:active,.seg button:active{transform:scale(.94)}
+.wait{padding:16px;border:1px solid var(--gold);border-radius:10px;background:var(--panel)}
+.wait.done{border-color:var(--line)}
+.lead{display:flex;gap:10px;align-items:center;font-size:1.1875rem;line-height:1.3;margin-bottom:6px}.lead svg{flex:0 0 auto;color:var(--gold)}
+.wait h2{color:var(--dim);font-weight:600}
+.prop{padding:16px;border:1px dashed var(--line);border-radius:10px}
+.rest{color:var(--dim)}
+.got li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--soft)}
+.got time{font:.875rem/1.55 var(--mono);color:var(--faint)}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);max-width:none;margin-bottom:20px}.note svg{flex:0 0 auto;margin-top:4px;color:var(--gold)}
+.say{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--ground);border-top:1px solid var(--line)}
+.say>*{max-width:1008px;margin:0 auto}.wide{display:flex;width:100%}
+@media(min-width:900px){main{padding-top:28px}.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:36px;align-items:start}.main{grid-column:1;grid-row:1/span 3}.side{grid-column:2}.wide{width:auto;min-width:260px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.go:active,.alt:active,.seg button:active{transform:none}}
+</style></head>
+<body><main id="page"><p class="example">Example. No person, file or rule here is real, and nothing is saved.</p>
+<header><div><h1>A guest</h1><p class="facts"><span>musician</span><span>in the conversation since 14:00 today</span></p></div>
+<div class="seg view" role="group" aria-label="Whose page"><button type="button" data-do="view" data-value="you" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>What I see</span></button><button type="button" data-do="view" data-value="they" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><span>What they see</span></button></div></header>
+
+<div class="cols"><div class="side first"><section class="wait" aria-labelledby="h-wait"><h2 id="h-wait">Waits for me</h2><p class="lead"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>A sound made from my voice</span></p><p>They asked to hear the piece at 14:22. The companion gave them the score and held this sound back. They do not have it, and were not told about it.</p><div class="acts"><button type="button" class="go" data-do="yes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Let them hear it</span></button><button type="button" class="alt" data-do="no"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Keep it</span></button></div></section></div><div class="main"><section aria-labelledby="h-share"><h2 id="h-share">They can</h2><ul><li class="rule"><button type="button" class="row" data-do="open" data-id="r1" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><span class="body"><span class="name">This conversation, from 14:00 today</span><span class="facts"><span>Read</span><span>until I end it</span></span></span><span class="turn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></li><li class="rule"><button type="button" class="row" data-do="open" data-id="r2" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span class="body"><span class="name">The files of the piece</span><span class="facts"><span>Copy</span><span>until I end it</span></span></span><span class="turn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></li><li class="rule"><button type="button" class="row" data-do="open" data-id="r3" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><span class="body"><span class="name">What is about the tuning of the instrument</span><span class="facts"><span>Read</span><span>until I end it</span></span></span><span class="turn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></li></ul></section><section aria-labelledby="h-ask"><h2 id="h-ask">Ask me first</h2><ul><li class="rule"><button type="button" class="row" data-do="open" data-id="r4" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span class="body"><span class="name">A sound made from my recorded voice</span><span class="facts"><span>for everyone</span><span>until I end it</span></span></span><span class="turn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></li><li class="rule"><div class="row still"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span class="body"><span class="name">A letter written for them</span><span class="facts"><span>always asked</span><span>3 wait for my yes</span></span></span></div></li></ul></section><section aria-labelledby="h-keep"><h2 id="h-keep">Stays with me</h2><ul><li class="rule"><button type="button" class="row" data-do="open" data-id="r5" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="body"><span class="name">What the project costs</span><span class="facts"><span>for everyone</span><span>until I end it</span></span></span><span class="turn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></li></ul></section><p class="rest">For anything no rule names, I am asked, and nothing goes until I answer.</p></div><div class="side"><section class="prop" aria-labelledby="h-prop"><h2 id="h-prop">From my answers</h2><p>I let them hear a drum take twice this week. Shall they hear every drum take of this piece without asking?</p><p class="faint">It opens 5 takes today. It counts for nothing until I say yes.</p><div class="acts"><button type="button" class="alt" data-do="prop-yes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Make it a rule</span></button><button type="button" class="alt" data-do="prop-no"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>No</span></button></div></section><section aria-labelledby="h-got"><h2 id="h-got">What they received</h2><ol class="got"><li><time>14:20</time><span class="body"><span class="name">Two parts of the score</span><span class="facts line"><span>copied</span><span>The files of the piece</span></span></span></li><li><time>14:16</time><span class="body"><span class="name">Notes on the tuning</span><span class="facts line"><span>opened</span><span>What is about the tuning of the instrument</span></span></span></li><li><time>14:12</time><span class="body"><span class="name">The score</span><span class="facts line"><span>copied</span><span>The files of the piece</span></span></span></li></ol></section></div></div><div class="say"><button type="button" class="go wide" data-do="say"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>Say a rule</span></button></div></main>
+<script>const ICONS = {"arrow-left":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","circle-dashed":"<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","mic":"<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","download":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>","git-branch":"<line x1=\"6\" x2=\"6\" y1=\"3\" y2=\"15\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","music":"<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>","mail":"<rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>","undo-2":"<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>","circle-stop":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\"/>"};
+const svg = (n, s = 17) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const ACT = {
+  read: { icon: "eye", one: "Read", can: "read or hear" },
+  copy: { icon: "download", one: "Copy", can: "copy to their computer" },
+  continue: { icon: "git-branch", one: "Continue", can: "continue" },
+  publish: { icon: "globe", one: "Publish", can: "make public" },
+};
+const ANSWER = {
+  share: { icon: "circle-check", head: "They can", one: "They can" },
+  ask: { icon: "hand", head: "Ask me first", one: "Ask me" },
+  keep: { icon: "lock", head: "Stays with me", one: "Keep it" },
+};
+const UNTIL = { end: "until I end it", today: "until tonight", ceremony: "until this ceremony closes" };
+const low = (t) => t[0].toLowerCase() + t.slice(1);
+const START = () => ({
+  view: "you", open: "", saying: false, note: "",
+  waiting: { state: "waiting" }, proposal: "waiting", letters: 3,
+  rules: [
+    { id: "r1", answer: "share", act: "read", until: "end", what: "This conversation, from 14:00 today", talk: true, words: "They can read from when they arrived. Not what we said before.", said: "by voice, today at 14:00", opens: "12 messages, all since 14:00", stays: "Everything said before 14:00", had: "", version: 1 },
+    { id: "r2", answer: "share", act: "copy", until: "end", what: "The files of the piece", words: "The files of this piece can go to their computer.", said: "by voice, confirmed with a touch, today at 14:09", opens: "4 files, the score among them", stays: "The 2 sounds made from my voice", had: "3 files on their computer", version: 1 },
+    { id: "r3", answer: "share", act: "read", until: "end", what: "What is about the tuning of the instrument", words: "Whatever is about the tuning, they can read.", said: "on this page, today at 14:15", opens: "2 pages of notes", stays: "The notes on anything else", had: "", version: 1 },
+    { id: "r4", answer: "ask", act: "read", until: "end", what: "A sound made from my recorded voice", all: true, words: "Nobody uses my voice without my consent.", said: "by voice, in August. It holds for everyone", opens: "Nothing. Each sound is asked about", stays: "2 sounds of this piece", had: "", version: 1 },
+    { id: "r5", answer: "keep", act: "read", until: "end", what: "What the project costs", all: true, words: "Money stays with me.", said: "by voice, last week. It holds for everyone", opens: "Nothing, and nobody asks me again", stays: "1 page of notes", had: "", version: 1 },
+  ],
+  got: [
+    { at: "14:20", what: "Two parts of the score", how: "copy", why: "The files of the piece" },
+    { at: "14:16", what: "Notes on the tuning", how: "read", why: "What is about the tuning of the instrument" },
+    { at: "14:12", what: "The score", how: "copy", why: "The files of the piece" },
+  ],
+});
+const sentence = (r) => r.answer === "share" ? `They can ${ACT[r.act].can} ${low(r.what)}, ${UNTIL[r.until]}.` : r.answer === "ask" ? `I am asked each time, before they get ${low(r.what)}.` : `${r.what} stays with me, and nobody asks me again.`;
+const seg = (id, field, now, options) => `<div class="seg" role="group" aria-label="${field}">${options.map(([v, icon, label]) => `<button type="button" data-do="set" data-id="${id}" data-field="${field}" data-value="${v}" aria-pressed="${v === now}">${svg(icon, 16)}<span>${label}</span></button>`).join("")}</div>`;
+function ruleRow(s, r) {
+  const open = s.open === r.id, d = open && s.draft ? s.draft : r, changed = open && s.draft && ["answer", "act", "until"].some((k) => s.draft[k] !== r[k]);
+  return `<li class="rule${open ? " open" : ""}"><button type="button" class="row" data-do="open" data-id="${r.id}" aria-expanded="${open}">${svg(r.answer === "share" ? ACT[r.act].icon : ANSWER[r.answer].icon)}<span class="body"><span class="name">${r.what}</span><span class="facts">${r.answer === "share" ? `<span>${ACT[r.act].one}</span>` : ""}${r.all ? "<span>for everyone</span>" : ""}<span>${UNTIL[r.until]}</span>${r.version > 1 ? `<span>changed ${r.version - 1 === 1 ? "once" : r.version - 1 + " times"}</span>` : ""}</span></span><span class="turn">${svg("chevron-down")}</span></button>${open ? `<div class="unfold">
+<blockquote>${r.words}</blockquote><p class="faint">Said ${r.said}.</p>
+<dl><dt>Opens today</dt><dd>${r.opens}</dd><dt>Does not open</dt><dd>${r.stays}</dd></dl>
+${s.ending ? `<div class="back" role="status"><p><strong>End this rule?</strong> ${r.answer === "share" ? "From then on I am asked each time." : "From then on I am asked each time, as when no rule exists."}${r.had ? ` They have ${r.had}, and nobody can take those back. The companion can write to them, and I read the message first.` : ""}</p><div class="acts"><button type="button" class="go" data-do="end" data-id="${r.id}">${svg("circle-stop", 16)}<span>End it</span></button><button type="button" class="alt" data-do="noend">${svg("x", 16)}<span>Leave it</span></button></div></div>`
+: `<p class="label">What I answer</p>${seg(r.id, "answer", d.answer, Object.entries(ANSWER).map(([k, a]) => [k, a.icon, a.one]))}
+${d.answer === "share" ? `<p class="label">What they can do</p>${seg(r.id, "act", d.act, Object.entries(ACT).filter(([k]) => !(r.talk && k === "publish")).map(([k, a]) => [k, a.icon, a.one]))}${r.talk ? `<p class="faint">A conversation with a companion is never public.</p>` : ""}
+<p class="label">Until when</p>${seg(r.id, "until", d.until, [["end", "circle-check", "I end it"], ["today", "clock", "Tonight"], ["ceremony", "circle-dashed", "Ceremony closes"]])}` : ""}
+${changed ? `<div class="back" role="status"><p>${sentence(d)}${d.answer === "share" && d.act === "publish" ? " Anyone could open it." : ""}${r.all ? " This changes the rule for everyone." : ""}</p><div class="acts"><button type="button" class="go" data-do="save" data-id="${r.id}">${svg("check", 16)}<span>Confirm</span></button><button type="button" class="alt" data-do="cancel" data-id="${r.id}">${svg("x", 16)}<span>Cancel</span></button></div></div>` : `<div class="acts"><button type="button" class="alt" data-do="askend">${svg("circle-stop", 16)}<span>End this rule</span></button></div>`}`}</div>` : ""}</li>`;
+}
+const block = (key, s) => {
+  const list = s.rules.filter((r) => r.answer === key);
+  const letters = key === "ask" ? `<li class="rule"><div class="row still">${svg("mail")}<span class="body"><span class="name">A letter written for them</span><span class="facts"><span>always asked</span><span>${s.letters} wait for my yes</span></span></span></div></li>` : "";
+  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${ANSWER[key].head}</h2><ul>${list.map((r) => ruleRow(s, r)).join("")}${letters}</ul>${!list.length && !letters ? `<p class="faint">No rule here.</p>` : ""}</section>`;
+};
+const got = (s, theirs) => `<section aria-labelledby="h-got"><h2 id="h-got">${theirs ? "What you received" : "What they received"}</h2><ol class="got">${s.got.map((g) => `<li><time>${g.at}</time><span class="body"><span class="name">${theirs ? (g.theirs ?? g.what) : g.what}</span><span class="facts line"><span>${g.mine ? "not opened yet" : g.how === "copy" ? "copied" : "opened"}</span>${theirs ? "" : `<span>${g.why}</span>`}</span></span></li>`).join("")}</ol></section>`;
+function waiting(s) {
+  if (s.waiting.state === "waiting") return `<section class="wait" aria-labelledby="h-wait"><h2 id="h-wait">Waits for me</h2><p class="lead">${svg("music", 19)}<span>A sound made from my voice</span></p><p>They asked to hear the piece at 14:22. The companion gave them the score and held this sound back. They do not have it, and were not told about it.</p><div class="acts"><button type="button" class="go" data-do="yes">${svg("check", 16)}<span>Let them hear it</span></button><button type="button" class="alt" data-do="no">${svg("lock", 16)}<span>Keep it</span></button></div></section>`;
+  return `<section class="wait done" aria-labelledby="h-wait"><h2 id="h-wait">Nothing waits</h2><p>${s.waiting.state === "yes" ? "They can hear that sound now, and only that one. My rule on my voice did not change." : "That sound stays with me. The companion does not ask about it again for them."}</p><div class="acts"><button type="button" class="alt" data-do="undo">${svg("undo-2", 16)}<span>Undo</span></button></div></section>`;
+}
+function proposal(s) {
+  if (s.proposal !== "waiting") return s.proposal === "no" ? `<section class="prop"><h2>From my answers</h2><p class="faint">Not made, and not proposed again.</p></section>` : "";
+  return `<section class="prop" aria-labelledby="h-prop"><h2 id="h-prop">From my answers</h2><p>I let them hear a drum take twice this week. Shall they hear every drum take of this piece without asking?</p><p class="faint">It opens 5 takes today. It counts for nothing until I say yes.</p><div class="acts"><button type="button" class="alt" data-do="prop-yes">${svg("check", 16)}<span>Make it a rule</span></button><button type="button" class="alt" data-do="prop-no">${svg("x", 16)}<span>No</span></button></div></section>`;
+}
+const say = (s) => `<div class="say">${s.saying ? `<div class="heard" role="status"><p class="faint">I said, by voice:</p><blockquote>They can hear the rough mix, but not keep it.</blockquote><p><strong>Read back:</strong> They can read or hear the rough mix, until I end it. They cannot copy it. That is 1 sound today. It holds no sound of my voice.</p><div class="acts"><button type="button" class="go" data-do="say-yes">${svg("check", 16)}<span>Yes, that is it</span></button><button type="button" class="alt" data-do="say-no">${svg("x", 16)}<span>No</span></button></div></div>` : `<button type="button" class="go wide" data-do="say">${svg("mic")}<span>Say a rule</span></button>`}</div>`;
+function theirs(s) {
+  const can = s.rules.filter((r) => r.answer === "share");
+  return `<div class="cols"><div class="main"><section aria-labelledby="h-can"><h2 id="h-can">What you can do</h2><ul>${can.map((r) => `<li class="rule"><div class="row still">${svg(ACT[r.act].icon)}<span class="body"><span class="name">${r.what}</span><span class="facts"><span>${ACT[r.act].one}</span></span></span></div></li>`).join("")}</ul><p class="rest">For anything else, ask. The companion brings it to Guillaume.</p></section></div><div class="side">${got(s, true)}</div></div>`;
+}
+function render(s) {
+  const you = s.view === "you";
+  return `<p class="example">Example. No person, file or rule here is real, and nothing is saved.</p>
+<header><div><h1>${you ? "A guest" : "What I share with you"}</h1><p class="facts">${you ? "<span>musician</span><span>in the conversation since 14:00 today</span>" : "<span>from Guillaume</span><span>since 14:00 today</span>"}</p></div>
+<div class="seg view" role="group" aria-label="Whose page"><button type="button" data-do="view" data-value="you" aria-pressed="${you}">${svg("user", 16)}<span>What I see</span></button><button type="button" data-do="view" data-value="they" aria-pressed="${!you}">${svg("eye", 16)}<span>What they see</span></button></div></header>
+${s.note ? `<p class="note" role="status">${svg("check", 16)}<span>${s.note}</span></p>` : ""}
+${you ? `<div class="cols"><div class="side first">${waiting(s)}</div><div class="main">${block("share", s)}${block("ask", s)}${block("keep", s)}<p class="rest">For anything no rule names, I am asked, and nothing goes until I answer.</p></div><div class="side">${proposal(s)}${got(s)}</div></div>${say(s)}` : theirs(s)}`;
+}
+let S = START();
+const root = document.getElementById("page");
+const now = () => new Date().toTimeString().slice(0, 5);
+const DO = {
+  view: (b) => { S.view = b.dataset.value; S.open = ""; S.draft = null; S.note = ""; },
+  open: (b) => { const same = S.open === b.dataset.id; S.open = same ? "" : b.dataset.id; S.ending = false; S.note = ""; S.draft = same ? null : { ...S.rules.find((r) => r.id === b.dataset.id) }; },
+  set: (b) => { S.draft[b.dataset.field] = b.dataset.value; },
+  cancel: () => { S.draft = { ...S.rules.find((r) => r.id === S.open) }; },
+  save: (b) => { S.rules = S.rules.map((r) => (r.id === b.dataset.id ? { ...r, ...S.draft, version: r.version + 1 } : r)); S.note = "Changed. " + sentence(S.draft); S.open = ""; S.draft = null; },
+  askend: () => { S.ending = true; },
+  noend: () => { S.ending = false; },
+  end: (b) => { const r = S.rules.find((x) => x.id === b.dataset.id); S.rules = S.rules.filter((x) => x !== r); S.note = `Ended: ${low(r.what)}. I am asked each time now.`; S.open = ""; S.draft = null; S.ending = false; },
+  yes: () => { S.waiting.state = "yes"; S.got.unshift({ at: now(), what: "One sound made from my voice", theirs: "One sound of the piece", how: "read", why: "my yes, for this one", mine: true }); },
+  no: () => { S.waiting.state = "no"; },
+  undo: () => { S.waiting.state = "waiting"; S.got = S.got.filter((g) => !g.mine); },
+  "prop-yes": () => { S.proposal = "yes"; S.rules.splice(3, 0, { id: "r6", answer: "share", act: "read", until: "end", what: "The drum takes of this piece", words: "Let them hear that one. Yes, that one too.", said: "in two answers this week, confirmed on this page", opens: "5 takes", stays: "The 2 sounds made from my voice", had: "", version: 1 }); S.note = "Made. They can hear every drum take of this piece."; },
+  "prop-no": () => { S.proposal = "no"; },
+  say: () => { S.saying = true; S.note = ""; },
+  "say-no": () => { S.saying = false; S.note = "Not made. Nothing was opened."; },
+  "say-yes": () => { S.saying = false; S.rules.splice(3, 0, { id: "r7", answer: "share", act: "read", until: "end", what: "The rough mix", words: "They can hear the rough mix, but not keep it.", said: "by voice, confirmed with a touch, just now", opens: "1 sound", stays: "A copy of it", had: "", version: 1 }); S.note = "Made. They can hear the rough mix."; },
+};
+root.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-do]"); if (!b) return;
+  const key = ["do", "id", "field", "value"].map((k) => b.dataset[k] ?? "").join("|");
+  DO[b.dataset.do](b); root.innerHTML = render(S);
+  const back = [...root.querySelectorAll("button[data-do]")].find((x) => ["do", "id", "field", "value"].map((k) => x.dataset[k] ?? "").join("|") === key);
+  (back ?? root.querySelector(".note, .heard button, .back button, .wait button") ?? root.querySelector("button"))?.focus?.({ preventScroll: true });
+});
+</script></body></html>

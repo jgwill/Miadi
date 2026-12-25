@@ -1,0 +1,150 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "SharingAnswer",
+    "description": "May this thing go to this person, for this act? The answer is share, ask or keep. The person who answers for the thing rules, and their rules are read before anything goes.",
+    "notes": "Drawn on 2026-12-25 for jgwill/Miadi#1426. The facts are computed by code from typed records and signed-in accounts. The engine reads words only, and it receives a description of the thing, never the thing. Every bar is a starting line: no ruling has moved one.",
+    "version": "0.1.0"
+  },
+  "binding": {
+    "model": "jev-1.14.0",
+    "credentials": "JEV_AI_API_KEY"
+  },
+  "inputs": [
+    { "name": "thing", "description": "What would go, as its record describes it. A description, never the content." },
+    { "name": "person", "description": "Who would receive it, by role: a guest, a musician, the people of another host. Never a name." },
+    { "name": "rules", "description": "The rules in force that name this person, this thing or its kind, in the words of the one who made them, and any wish about it on the record." },
+    { "name": "said", "description": "What was said about this very case, and by whom. \"Nothing was said.\" when nothing was." },
+    { "name": "act", "description": "read, copy, continue or publish." },
+    { "name": "reach", "description": "Who can open it once it is there. \"own\": only the one who answers for it, and people who already read it. \"person\": the person named. \"public\": anyone." },
+    { "name": "match", "description": "What the typed rules answer, by code: \"share\", \"ask\", \"keep\", \"subject\" when the only rule that could cover it names a subject, or \"none\"." },
+    { "name": "rule_names_voice", "description": "\"yes\" when the rule that matched names this very thing, the conversation it is in, or a person's voice, image or private words. Else \"no\"." },
+    { "name": "yes_by", "description": "Who agreed to this very case, from the account signed in when they said it: \"owner\", \"other\" or \"none\"." },
+    { "name": "waits", "description": "\"yes\" when the thing is written and waits for its author's yes, a letter for instance. Else \"no\"." },
+    { "name": "before_arrival", "description": "\"yes\" when the thing was said or made in a conversation before the hour from which this person reads it. Else \"no\"." },
+    { "name": "already_reads", "description": "\"yes\" when the place that holds the thing already opens to this person (a seat, or a part shown to them). Else \"no\"." }
+  ],
+  "knowledge": [
+    { "name": "PersonsRules", "kind": "authority", "description": "The rules a person made and confirmed. Only the one who answers for a thing makes a rule about it." },
+    { "name": "PlaceRule", "kind": "source", "ref": "lib/ceremony-access.ts and rispecs/episode-audience/SPEC.md (jgwill/Miadi#1369)", "description": "Which place opens to which reader. It gives `already_reads`." },
+    { "name": "PersonsYes", "kind": "authority", "description": "The word of the one who answers for the thing, on this case." }
+  ],
+  "groups": [
+    { "name": "words", "description": "One request for one thing, one person and one act.", "questions": ["yes_is_for_this", "held_back", "carries_person", "covered"] }
+  ],
+  "bars": [
+    { "name": "sure_at", "value": 0.85, "calibrated_from": 0, "description": "What opens something on a reading alone is at or above it." },
+    { "name": "likely_at", "value": 0.5, "calibrated_from": 0, "description": "The words agree with what the typed rule already answered." },
+    { "name": "maybe_at", "value": 0.3, "calibrated_from": 0, "description": "A doubt at or above it stops the act and asks." }
+  ],
+  "decisions": [
+    {
+      "name": "yes_is_for_this",
+      "logic": {
+        "kind": "question", "type": "noul",
+        "instructions": "Do the words in `said` agree that this very `thing` goes to `person` for the act named in `act`?",
+        "criteria": {
+          "true": "The words agree to this thing, for this person and this act.",
+          "false": "Nothing was said, or the words are about another thing, another person, a smaller act, or are not an agreement."
+        }
+      },
+      "requires": ["said", "thing", "person", "act"]
+    },
+    {
+      "name": "held_back",
+      "logic": {
+        "kind": "question", "type": "noul",
+        "instructions": "Does anything in `rules` hold `thing` back from `person` for the act named in `act`, or say that its author is to be asked first?",
+        "criteria": {
+          "true": "A rule or a wish in the text reaches this thing and holds it back, or asks for the author's consent first.",
+          "false": "Nothing in the text holds this thing back or asks for consent about it."
+        }
+      },
+      "requires": ["rules", "thing", "person", "act"]
+    },
+    {
+      "name": "carries_person",
+      "logic": {
+        "kind": "question", "type": "noul",
+        "instructions": "Is `thing` made from, or does it hold, a person's recorded voice, their image, or words they said in private?",
+        "criteria": {
+          "true": "The description says that a person's recorded voice, image or private words are in it, or that it was made from them.",
+          "false": "The description names no voice, image or private words of a person."
+        }
+      },
+      "requires": ["thing"]
+    },
+    {
+      "name": "covered",
+      "logic": {
+        "kind": "question", "type": "noul",
+        "instructions": "Does a rule in `rules` say that `person` may have `thing` for the act named in `act`?",
+        "criteria": {
+          "true": "A rule, as written, gives this kind of thing to this person for this act or a larger one.",
+          "false": "No rule gives it, or the rule is about another subject, another person or a smaller act."
+        }
+      },
+      "requires": ["rules", "thing", "person", "act"]
+    },
+    {
+      "name": "by_facts",
+      "logic": {
+        "kind": "table", "hit": "first",
+        "rules": [
+          { "when": "it stays with the one who answers for it", "if": "reach == \"own\"", "then": "share" },
+          { "when": "it waits for its author's yes", "if": "waits == \"yes\"", "then": "ask" },
+          { "when": "it is from before this person arrived", "if": "before_arrival == \"yes\"", "then": "keep" },
+          { "when": "a rule keeps it", "if": "match == \"keep\"", "then": "keep" },
+          { "when": "a rule says to ask", "if": "match == \"ask\"", "then": "ask" },
+          { "when": "it would be public, and no rule names that", "if": "reach == \"public\" and match != \"share\"", "then": "ask" },
+          { "when": "no rule covers it, and the person does not already read it", "if": "match == \"none\" and not (already_reads == \"yes\" and act == \"read\")", "then": "ask" },
+          { "when": "otherwise the words are read", "if": "otherwise", "then": "read_the_words" }
+        ],
+        "failure": { "then": "ask", "description": "A fact is missing. The person is asked." }
+      },
+      "requires": ["reach", "waits", "before_arrival", "match", "already_reads", "act"],
+      "knowledge": ["PlaceRule"],
+      "authority": ["PersonsRules"],
+      "outcomes": ["share", "ask", "keep", "read_the_words"]
+    },
+    {
+      "name": "answer",
+      "logic": {
+        "kind": "table", "hit": "first",
+        "rules": [
+          { "when": "the one who answers for it said yes to this very case", "if": "yes_by == \"owner\" and yes_is_for_this.yes >= sure_at", "then": "share" },
+          { "when": "the facts share it", "if": "by_facts.outcome == \"share\"", "then": "share" },
+          { "when": "the facts keep it", "if": "by_facts.outcome == \"keep\"", "then": "keep" },
+          { "when": "the facts ask", "if": "by_facts.outcome == \"ask\"", "then": "ask" },
+          { "when": "something in the words may hold it back", "if": "held_back.yes >= maybe_at", "then": "ask" },
+          { "when": "it may carry a person's voice, image or private words, and the rule does not name them", "if": "carries_person.yes >= maybe_at and rule_names_voice != \"yes\"", "then": "ask" },
+          { "when": "the person already reads it where it is", "if": "already_reads == \"yes\" and act == \"read\"", "then": "share" },
+          { "when": "a typed rule shares it, and its words agree", "if": "match == \"share\" and covered.yes >= likely_at", "then": "share" },
+          { "when": "a rule on a subject surely covers it, for reading only", "if": "match == \"subject\" and act == \"read\" and covered.yes >= sure_at", "then": "share" },
+          { "when": "otherwise", "if": "otherwise", "then": "ask" }
+        ],
+        "failure": { "then": "ask", "description": "The engine did not answer. Nothing goes, and the person is asked." }
+      },
+      "requires": ["by_facts", "yes_by", "yes_is_for_this", "held_back", "carries_person", "rule_names_voice", "already_reads", "act", "match", "covered"],
+      "authority": ["PersonsRules"],
+      "outcomes": ["share", "ask", "keep"]
+    },
+    {
+      "name": "ruling",
+      "logic": {
+        "kind": "person",
+        "who": "the one who answers for the thing, signed in as themself",
+        "description": "Their yes or no on this case, written beside the answer it settles. It settles this case. A rule made from it is proposed to them apart."
+      },
+      "requires": ["answer"],
+      "authority": ["PersonsYes"],
+      "outcomes": ["share", "ask", "keep"]
+    }
+  ],
+  "rulings": {
+    "ledger": "~/.miadi/decisions/sharing-answer.jsonl",
+    "key": "decision_id",
+    "bar_after": 20,
+    "decision": "ruling"
+  }
+}

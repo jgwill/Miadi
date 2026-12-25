@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "ASoundGoesOnACard",
+    "description": "Case 3. A guest asks to hear a piece. One of its sounds is made from Guillaume's recorded voice, and nobody uses that without their consent. The companion answers with a card, and the card is asked about before the guest sees it."
+  },
+  "participants": [
+    { "name": "Guest", "actor": "Guest", "description": "Signed in as themself on the companion page." },
+    { "name": "Companion", "actor": "Companion", "description": "The agent's seat in the conversation." },
+    { "name": "Page", "service": "the companion page", "description": "phone-capture, in jgwill/miadi-orchestration-kit." },
+    { "name": "Miadi", "service": "POST /api/sharing/answer", "description": "Proposed. The one place that answers." },
+    { "name": "Guillaume", "actor": "Guillaume", "description": "Answers for their recorded voice." }
+  ],
+  "messages": [
+    { "from": "Guest", "to": "Companion", "label": "can I hear that piece?" },
+    { "from": "Companion", "to": "Page", "label": "a reply with two cards: the score, and the sound" },
+    { "from": "Page", "to": "Miadi", "label": "each card, for each person who reads this conversation, act read", "carries": "Case" },
+    { "from": "Miadi", "to": "Page", "label": "score: share, rule 1. Sound: ask, rule 2", "carries": "Answer", "reply": true },
+    { "from": "Page", "to": "Guest", "label": "the reply and the score. The sound is not named" },
+    { "from": "Page", "to": "Guillaume", "label": "the same reply, and the sound marked: the guest does not have this one" },
+    { "from": "Guillaume", "to": "Page", "label": "touches: let them hear it. It settles this case, and makes no rule", "carries": "PersonsWord" },
+    { "from": "Page", "to": "Miadi", "label": "the yes, with the account that gave it", "carries": "PersonsWord" },
+    { "from": "Miadi", "to": "Page", "label": "share, by their yes", "carries": "Answer", "reply": true },
+    { "from": "Page", "to": "Guest", "label": "the sound, on the same reply" },
+    { "from": "Page", "to": "Miadi", "label": "opened by the guest", "carries": "TraceLine" }
+  ],
+  "fragments": [
+    {
+      "kind": "alt", "label": "Miadi does not answer", "after": 3,
+      "messages": [ { "from": "Page", "to": "Guillaume", "label": "nothing new was shown to the guest. Ask again, or answer here once Miadi is back" } ]
+    }
+  ]
+}

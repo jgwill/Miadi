@@ -1,0 +1,20 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "SharingRules",
+    "description": "The system of rispecs/sharing-rules: what a rule is, how it lives, two scenarios and the decision. Its specification is SPEC.md beside it.",
+    "notes": "Specified, not built. jgwill/Miadi#1426."
+  },
+  "members": [
+    { "path": "sharing-rules.erdf.json", "notes": "role: data. The rule and its versions, the case, the answer, the person's word, the proposal and the trace." },
+    { "path": "rule-lifecycle.smdf.json", "notes": "role: rule-lifecycle. One rule, from heard to ended." },
+    { "path": "a-rule-is-said.sqdf.json", "notes": "role: a-rule-is-said. By voice, with the read-back." },
+    { "path": "a-sound-goes-on-a-card.sqdf.json", "notes": "role: a-sound-goes-on-a-card. Case 3, as it would go." },
+    { "path": "sharing-answer.dmdf.json", "notes": "role: decision. Run on the six cases and their controls, 51 of 51 as expected on 2026-12-25." }
+  ],
+  "actors": [
+    { "name": "Guillaume", "kind": "person", "description": "Makes the rules about what they answer for." },
+    { "name": "Guest", "kind": "person", "description": "Another person in the conversation, with their own account." },
+    { "name": "Companion", "kind": "agent", "description": "Asks before it acts. It makes no rule." }
+  ]
+}
