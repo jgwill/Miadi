@@ -448,6 +448,26 @@ function makeStandalone(svg: SVGSVGElement): void {
 }
 
 /**
+ * abcjs makes the small signs smaller (the 8 of a clef, the note of the tempo) with
+ * a CSS `transform` around a CSS `transform-origin`. Browsers read both. Inkscape
+ * and rsvg read the first only, and draw the sign somewhere else on the page. The
+ * same placing is written as an SVG `transform`, which all of them read.
+ */
+function placeSmallSigns(svg: SVGSVGElement): void {
+  for (const el of Array.from(svg.querySelectorAll('[style*="transform-origin"]'))) {
+    const style = el.getAttribute('style') ?? ''
+    const scale = /transform\s*:\s*scale\(\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*\)/.exec(style)
+    const origin = /transform-origin\s*:\s*([-\d.e]+)px\s+([-\d.e]+)px/.exec(style)
+    if (!scale || !origin) continue
+    const [sx, sy, x, y] = [scale[1], scale[2], origin[1], origin[2]].map(Number) as [number, number, number, number]
+    el.setAttribute('transform', `matrix(${sx} 0 0 ${sy} ${x * (1 - sx)} ${y * (1 - sy)})`)
+    const rest = style.split(';').filter((rule) => rule.trim() && !/^\s*transform(-origin)?\s*:/i.test(rule)).join(';')
+    if (rest) el.setAttribute('style', rest)
+    else el.removeAttribute('style')
+  }
+}
+
+/**
  * Serialise an `<svg>` node into a valid standalone document.
  *
  * `outerHTML` emits `xmlns:xlink` but **not** `xmlns="http://www.w3.org/2000/svg"`,
@@ -505,7 +525,10 @@ export function finishExport(
   if (!svg) {
     throw new Ava8AbcjsError('abcjs rendered no <svg> for this tune.')
   }
-  if (opts.standalone ?? true) makeStandalone(svg)
+  if (opts.standalone ?? true) {
+    makeStandalone(svg)
+    placeSmallSigns(svg)
+  }
   return serializeSvg(svg, view)
 }
 

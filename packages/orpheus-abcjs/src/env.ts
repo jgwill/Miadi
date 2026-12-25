@@ -7,6 +7,7 @@
  */
 
 import { MissingDomError } from './errors.js'
+import { measureTextIn } from './text-size.js'
 
 interface GlobalLike {
   window?: (Window & typeof globalThis) | undefined
@@ -120,8 +121,10 @@ export async function createJsdomView(cause?: unknown): Promise<DomView> {
   if (typeof JSDOM !== 'function') {
     throw new MissingDomError('The installed `jsdom` does not export `JSDOM`.', { cause })
   }
-  cachedJsdomView = new JSDOM('<!doctype html><html><body></body></html>').window
-  return cachedJsdomView
+  const view = new JSDOM('<!doctype html><html><body></body></html>').window
+  measureTextIn(view)
+  cachedJsdomView = view
+  return view
 }
 
 function needsDom(err: unknown): boolean {

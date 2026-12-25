@@ -12,6 +12,7 @@ import {
   renderTunebook,
   renderTunebookToSvgStrings,
 } from "../dist/index.js"
+import { textBox } from "../dist/text-size.js"
 import { captureConsoleWarn, captureConsoleWarnAsync, createFakeAbcjs } from "./helpers/fake-abcjs.mjs"
 
 const spiral = getGlyph("spiral").abcNotation
@@ -577,6 +578,57 @@ test("abcjsRenderParams fixes the reconciled defaults — variant A wins every c
   assert.equal(fixed.staffwidth, 740, "not variant B's 500")
   assert.equal(fixed.scale, 1, "not variant B's 0.8")
   assert.equal("responsive" in fixed, false)
+})
+
+/** The left end of the first staff: where its first line starts. */
+const staffLeft = (svg) => Number(/class="[^"]*abcjs-top-line[^"]*"[^>]*d="M\s*([\d.]+)|d="M\s*([\d.]+)[^"]*"[^>]*class="[^"]*abcjs-top-line/.exec(svg)?.slice(1).find(Boolean))
+const named = (name) => ["X:1", "M:4/4", "L:1/4", `V:1 name="${name}"`, "V:2 name=\"B\"", "K:C", "[V:1]CDEF|", "[V:2]CDEF|", ""].join("\n")
+
+test("without a browser, the name of a part gets the room it takes, and the staff starts after it", async () => {
+  const one = await renderScoreToSvgString(named("Cello"))
+  const other = await renderScoreToSvgString(named("Violoncello and low strings"))
+  const nameAt = Number(/<text[^>]*abcjs-voice-name[^>]*>/.exec(one)[0].match(/\sx="([\d.]+)"/)[1])
+  const size = Number(/<text[^>]*abcjs-voice-name[^>]*>/.exec(one)[0].match(/font-size="([\d.]+)"/)[1])
+  // "Cello" in Times bold is 2.222 times its font size
+  assert.ok(staffLeft(one) >= nameAt + 2.222 * size, `the staff starts at ${staffLeft(one)}, over the name that starts at ${nameAt}`)
+  assert.ok(staffLeft(other) > staffLeft(one) + 5 * size, "a longer name pushes the staff farther")
+})
+
+test("the box of a text follows its letters, its lines, its font and its anchor", () => {
+  const { document } = new JSDOM("<!doctype html><svg></svg>").window
+  const text = (attrs, ...lines) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "text")
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value)
+    for (const line of lines) {
+      const span = document.createElementNS("http://www.w3.org/2000/svg", "tspan")
+      span.setAttribute("x", "0")
+      span.textContent = line
+      el.append(span)
+    }
+    return textBox(el)
+  }
+  const times = { "font-size": 10, "font-family": "Times New Roman", "font-weight": "bold" }
+  assert.equal(Math.round(text(times, "Cello").width * 100), 2222)
+  assert.equal(Math.round(text({ ...times, "font-family": "Helvetica" }, "Cello").width * 100), 2445)
+  assert.equal(text({ ...times }, "Élan").width, text(times, "Elan").width)
+  const two = text(times, "Cello", "Low G")
+  assert.equal(two.width, Math.max(text(times, "Cello").width, text(times, "Low G").width))
+  assert.ok(two.height > text(times, "Cello").height + 10)
+  assert.equal(text({ ...times, x: 100, "text-anchor": "end" }, "Cello").x, 100 - text(times, "Cello").width)
+})
+
+test("a small sign is placed in a way that every reader of SVG follows, not only browsers", async () => {
+  const svg = await renderScoreToSvgString("X:1\nM:4/4\nL:1/4\nQ:1/4=60\nK:C clef=treble-8\nCDEF|\n")
+  const { document } = new JSDOM(svg, { contentType: "image/svg+xml" }).window
+  assert.equal(document.querySelectorAll('svg [style*="transform-origin"]').length, 0)
+  const signs = [...document.querySelectorAll("path[transform]")]
+  assert.deepEqual([...new Set(signs.map((el) => el.getAttribute("data-name")))].sort(), ["8", "noteheads.quarter"])
+  for (const el of signs) {
+    // scaled around its own starting point, which therefore does not move
+    const [, a, d, e, f] = /matrix\(([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(el.getAttribute("transform")).map(Number)
+    const [, x, y] = /^M\s*([\d.]+)[ ,]([\d.]+)/i.exec(el.getAttribute("d")).map(Number)
+    assert.ok(Math.abs(a * x + e - x) < 12 && Math.abs(d * y + f - y) < 12, `${el.getAttribute("data-name")} moved from ${x}, ${y} to ${a * x + e}, ${d * y + f}`)
+  }
 })
 
 test("renderScoreToSvgString accepts a document the caller already owns", async () => {
