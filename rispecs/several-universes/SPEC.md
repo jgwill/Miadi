@@ -197,6 +197,7 @@ stateDiagram-v2
 - **V10.** A second series is always named: `miadi-universe://<universe>/<series>/1`. The first series may be left out, and which one is first never changes. So no address changes when a second series is opened.
 - **V11.** `miadi-chronicle://587` keeps its meaning for good: an episode of the Miadi Chronicle. It stays the address people write for it.
 - **V12.** The universe is the authority of the address, the part after `//`. The URI standard describes that part as where "governance of the name space defined by the remainder of the URI is delegated" (RFC 3986, §3.2). It is why this is a new scheme and not a longer `miadi-chronicle://`, where a first segment already means an episode one passes through.
+- **V17.** A universe has an id, which never changes, and a title, which its owner changes when they want. No address, folder, git remote or wheel record holds the title. Pages read it from `universe.yaml` each time. A series has the same two.
 - **V13.** On the web: `/universes`, `/universes/<universe>`, `/universes/<universe>/<n>`. `/chronicle/…` stays as it is.
 
 ### One way to know which universe
@@ -244,6 +245,27 @@ sequenceDiagram
 
 It is proven when the list of episodes, their addresses and their readers are the same before and after, compared by a script over every episode.
 
+### Its name: the recommendation
+
+Guillaume asked for one on 2026-12-24, expecting that a rename would be hard. It would be. **Rename nothing.**
+
+- The series stays the Miadi Chronicle, and `miadi-chronicle://` stays its address.
+- The universe that holds it gets the id `miadi` and the title "Miadi". That adds one name and replaces none. The repository holds more than the Chronicle, the composition studio among them, and the shorter name covers all of it.
+- If another title comes later, one line of `universe.yaml` changes (V17). The id is the one thing to be sure of, because addresses keep it.
+
+What a real rename of `miadi-chronicle` would touch, measured on 2026-12-24:
+
+| where | files that hold the name | among them, with an address `miadi-chronicle:` |
+|---|---|---|
+| the episodes themselves | 2,342 | 1,093, holding 2,650 addresses of an episode by its number |
+| jgwill/Miadi | 770 | 544 |
+| jgwill/miadi-orchestration-kit | 279 | 183 |
+| jgwill/medicine-wheel | 71 | not counted |
+
+On the wheel, 229 of the 1,143 records it returned hold the name, and 165 have an id that begins with `chronicle:`. The folder's path is also in six service files and in the settings of one host.
+
+Three things no script could finish: addresses already sent in letters, messages and published pages, git history, and the records an agent or a person signed at their date, which are not rewritten here. The old name would have to go on working for good, so a rename would end with two names for one series.
+
 ## In which order it could be built
 
 Each step leaves the factory working, and the first two change nothing a person sees.
@@ -280,7 +302,7 @@ For Guillaume, then for Jerry and Sugi. Each has what this specification does un
 
 | code | question | meanwhile |
 |---|---|---|
-| Q1 | What is the first universe called, the one that holds the Miadi Chronicle? | id `miadi`, title open |
+| Q1 | Is the id `miadi` right for the first universe? It cannot change later. Its title can. | id `miadi`, title "Miadi" ([why](#its-name-the-recommendation)) |
 | Q2 | Does a second series begin again at episode 1? | yes (V10) |
 | Q3 | Who may create a universe: every person signed in, or those who were given it? | those who were given it |
 | Q4 | Does the public name stay "Multiverse"? In comics that word means versions of the same characters. | a working name |

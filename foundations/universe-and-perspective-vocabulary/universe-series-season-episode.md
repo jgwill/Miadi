@@ -103,7 +103,7 @@ A specification can hold all three if ownership says who answers for the univers
 
 | code | question | what is written meanwhile |
 |---|---|---|
-| UQ1 | What is your first universe called, the one that holds the Miadi Chronicle? | the id `miadi`, with the title left open |
+| UQ1 | What is your first universe called, the one that holds the Miadi Chronicle? On 2026-12-24 he asked for a recommendation. | the id `miadi` and the title "Miadi", with nothing renamed. The reasons and the measure are in `SPEC.md`, "Its name: the recommendation" |
 | UQ2 | Can an episode live in two universes? | it lives in one, and another cites it by address |
 | UQ3 | Is "Multiverse" the public name? | a working name. Pages and code say "universes" |
 | UQ4 | Does a second series in the same universe begin again at episode 1? | yes, as film and television do, and as you described a new series |
