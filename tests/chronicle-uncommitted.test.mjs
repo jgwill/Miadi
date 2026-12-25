@@ -69,3 +69,17 @@ test("a commit that is not shared yet is read in the same rows, under its episod
   assert.equal(groups.slugWords(`miadi-chronicle/${EPISODE}`), "the list")
   assert.equal(groups.slugWords("miadi-chronicle/output"), "")
 })
+
+test("a file a door could not commit is listed with the reason, and the host's folders are not in it", async () => {
+  const { landWritten } = await import("../packages/inquiry-weave/dist/index.js")
+  await writeFile(join(repos.gitRoot, ".git", "MERGE_HEAD"), `${git(repos.gitRoot, "rev-parse", "HEAD")}\n`)
+  const landing = await landWritten({ chronicleRoot: repos.chronicleRoot, files: [join(repos.chronicleRoot, EPISODE, "notes.md")], door: "a test door", by: "Ada", subject: "ep903: notes", body: "" })
+  assert.equal(landing.state, "owed")
+  const text = await (await get(READER)).text()
+  const [file] = JSON.parse(text).files.filter((f) => f.door)
+  assert.deepEqual([file.door, file.by], ["a test door", "Ada"])
+  assert.match(file.owed.observed, /MERGE_HEAD is present under the checkout/)
+  assert.ok(!text.includes(repos.gitRoot), "no place on the host")
+  assert.equal(groups.reasonWords(file.owed.observed), "A merge is unfinished in the checkout. Whoever started it has to finish it first.")
+  assert.equal(groups.reasonWords("origin did not answer"), "origin did not answer")
+})

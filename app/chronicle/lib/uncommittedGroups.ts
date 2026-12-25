@@ -45,6 +45,14 @@ export function pushFiles(toPush: UncommittedReport["toPush"]): UncommittedFile[
 /** An episode's folder in words, without its date and number. */
 export const slugWords = (folder: string) => (/-episode-\d+-(.+)$/.exec(folder)?.[1] ?? "").replaceAll("-", " ")
 
+/** What git said, in words that name what a person can do. Anything else is given as it was said. */
+export function reasonWords(observed: string): string {
+  const [, marker] = /^(MERGE_HEAD|CHERRY_PICK_HEAD|rebase-merge|rebase-apply) is present/.exec(observed) ?? []
+  if (!marker) return observed
+  const what = marker === "MERGE_HEAD" ? "A merge" : marker === "CHERRY_PICK_HEAD" ? "A cherry-pick" : "A rebase"
+  return `${what} is unfinished in the checkout. Whoever started it has to finish it first.`
+}
+
 /** How long ago, in the largest unit that says something. */
 export function agoWords(since: string | undefined, now: number): string {
   if (!since) return ""

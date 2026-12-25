@@ -21,9 +21,14 @@ export async function GET(request: Request) {
   const denied = await requireApiAccess(request)
   if (denied) return denied
   try {
-    // Where the checkout lives on the host is not part of the answer.
-    const { gitRoot: _gitRoot, ...report } = await listUncommitted(chronicleRoot())
-    return reply(report)
+    // Where the checkout lives on the host is not part of the answer, nor of what git said about it.
+    const { gitRoot, ...report } = await listUncommitted(chronicleRoot())
+    const said = (observed?: string) => observed?.replaceAll(gitRoot, "the checkout")
+    return reply({
+      ...report,
+      files: report.files.map((file) => (file.owed ? { ...file, owed: { ...file.owed, observed: said(file.owed.observed) } } : file)),
+      toPush: report.toPush.map((one) => ({ ...one, observed: said(one.observed) })),
+    })
   } catch (error) {
     console.error("[chronicle/uncommitted]", error)
     return reply({ error: "not_read", message: "The chronicle's git checkout could not be read." }, 500)

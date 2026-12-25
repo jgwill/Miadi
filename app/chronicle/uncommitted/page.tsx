@@ -14,7 +14,7 @@ import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { Card } from "../components/Card"
 import { ICON_BUTTON, ROW, ROW_CLASS } from "../components/Reference"
 import { FONT_MONO, PALETTE } from "../lib/theme"
-import { agoWords, groupFiles, pushFiles, slugWords, splitClaimed, type UncommittedAnswer, type UncommittedGroup } from "../lib/uncommittedGroups"
+import { agoWords, groupFiles, pushFiles, reasonWords, slugWords, splitClaimed, type UncommittedAnswer, type UncommittedGroup } from "../lib/uncommittedGroups"
 
 type Listed = UncommittedGroup["files"][number]
 const STATE: Record<Listed["state"] | "committed", { icon: LucideIcon; word: string; words: string }> = {
@@ -49,7 +49,7 @@ function FileLine({ file, now, shared }: { file: Listed; now: number; shared: bo
         {file.door && (
           <span style={{ display: "flex", gap: 6, marginTop: 3, fontSize: 12, lineHeight: 1.45, color: PALETTE.textDim }}>
             <span style={{ paddingTop: 1 }}>{file.owed?.observed ? <TriangleAlert {...ICON} size={13} /> : <CircleDashed {...ICON} size={13} />}</span>
-            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{file.owed?.observed ?? "its first try has not ended"}</span>
+            <span title={file.owed?.observed} style={{ minWidth: 0, overflowWrap: "anywhere" }}>{file.owed?.observed ? reasonWords(file.owed.observed) : shared ? "no try to commit it has ended yet" : "no try to send it has ended yet"}</span>
           </span>
         )}
       </span>
@@ -61,7 +61,7 @@ function FileLine({ file, now, shared }: { file: Listed; now: number; shared: bo
 function Group({ group, now, open = false, shared = true }: { group: UncommittedGroup; now: number; open?: boolean; shared?: boolean }) {
   const [shown, setShown] = useState(open)
   const inConflict = group.files.some((file) => file.state === "conflict")
-  const name = group.number === null ? `${group.folder}/` : `Episode ${group.number}`
+  const name = group.number === null ? (group.folder ? `${group.folder}/` : "the root of the checkout") : `Episode ${group.number}`
   const label = `${shown ? "Close" : "Show"} the ${count(group.files.length, "file")} of ${name}`
   return (
     <div className={ROW_CLASS} style={{ border: `1px solid ${shown ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, minWidth: 0 }}>
@@ -71,12 +71,12 @@ function Group({ group, now, open = false, shared = true }: { group: Uncommitted
           <span style={{ minWidth: 0, flex: 1 }}>
             <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13, color: PALETTE.textDim }}>
               <span style={group.number === null ? { fontFamily: FONT_MONO } : { fontSize: 13.5, fontWeight: 700, color: PALETTE.text }}>{name}</span>
-              {group.number !== null && <span style={{ color: PALETTE.faint }}> {slugWords(group.folder)}</span>}
+              {group.number !== null && <span style={{ color: PALETTE.textDim3 }}> {slugWords(group.folder)}</span>}
             </span>
-            <span className="miadi-facts" style={{ ...FACTS, display: "block" }}>
+            <span className="miadi-facts" style={{ ...FACTS, display: "block", color: PALETTE.textDim3 }}>
               <span>{count(group.files.length, "file")}</span>
               {group.oldest && <span title={when(group.oldest)}>since {day(group.oldest)}</span>}
-              {inConflict && <span style={{ color: RED }}>in conflict</span>}
+              {inConflict && <span style={{ color: RED }}><TriangleAlert {...ICON} size={12} style={{ ...ICON.style, display: "inline", verticalAlign: "-2px" }} /> in conflict</span>}
             </span>
           </span>
         </button>
@@ -146,7 +146,8 @@ export default function UncommittedPage() {
 
         {state.denied && (
           <Card title="Not for this account" icon={<CircleSlash {...ICON} />}>
-            <p style={SAID}>Reading this list needs read access to this Miadi. <Link href="/me?next=/chronicle/uncommitted" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: PALETTE.accent }}><LogIn {...ICON} /> Sign in</Link></p>
+            <p style={SAID}>Reading this list needs read access to this Miadi.</p>
+            <Link href="/me?next=/chronicle/uncommitted" className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 10px", marginTop: 8, border: `1px solid ${PALETTE.border}`, borderRadius: 9, textDecoration: "none", color: PALETTE.accent }}><LogIn {...ICON} /> Sign in</Link>
           </Card>
         )}
         {state.error && <Card title="Not read" icon={<TriangleAlert {...ICON} color={RED} />}><p style={{ ...SAID, overflowWrap: "anywhere" }}>The list could not be read: {state.error}</p></Card>}
@@ -154,15 +155,15 @@ export default function UncommittedPage() {
         {report && (
           <>
             {shown.owed.length > 0 && (
-              <Listing title={`Written by a door, not committed yet: ${shown.owed.length}`} icon={<TriangleAlert {...ICON} color={PALETTE.accent} />} now={now} open groups={shown.groups.owed}
-                said="A door of the factory wrote these and holds them. The next commit the factory makes takes them." />
+              <Listing title={`Held by a door: ${shown.owed.length}`} icon={report.landing ? <LoaderCircle {...ICON} className="animate-spin motion-reduce:animate-none" /> : <TriangleAlert {...ICON} color={RED} />} now={now} open groups={shown.groups.owed}
+                said={report.landing ? "Doors of the factory wrote these. A commit is under way now: read this again in a moment." : "Doors of the factory wrote these and could not commit them yet. Each new commit tries them again. What stopped a try stands under its file."} />
             )}
             {(shown.pushes.length > 0 || Boolean(report.unpushed)) && (
-              <Listing title="Committed here, not shared yet" icon={<GitCommitHorizontal {...ICON} color={PALETTE.accent} />} now={now} shared={false} groups={shown.groups.pushes}
-                said={`${report.unpushed === null ? "Some commits have" : count(report.unpushed, "commit has", "commits have")} not reached the other hosts. The factory sends them with its next commit.`} />
+              <Listing title="Committed on this host" icon={<GitCommitHorizontal {...ICON} />} now={now} shared={false} groups={shown.groups.pushes}
+                said={report.unpushed === 0 ? "These were sent to the other hosts. The factory notes it with its next commit." : `Not sent to the other hosts yet: ${report.unpushed === null ? "git does not say how many commits" : count(report.unpushed, "commit")}. The factory's next commit tries to send everything.`} />
             )}
-            <Listing title={`Claimed by nobody: ${shown.unclaimed.length}`} icon={shown.unclaimed.length ? <CircleDashed {...ICON} /> : <CircleCheck {...ICON} />} now={now} groups={shown.groups.unclaimed}
-              said={shown.unclaimed.length ? "No door says it wrote these, so nothing commits them. They stay for the person or the session who did." : "No file is here without a door that wrote it."} />
+            <Listing title={`Claimed by nobody: ${shown.unclaimed.length}`} icon={shown.unclaimed.length || report.unread.length ? <CircleDashed {...ICON} /> : <CircleCheck {...ICON} />} now={now} groups={shown.groups.unclaimed}
+              said={shown.unclaimed.length ? "No door says it wrote these, so nothing commits them. They stay for the person or the session who did." : "No other file is waiting in the folders the app can read."} />
 
             {report.unread.length > 0 && (
               <Card title={`Not readable from here: ${report.unread.length}`} icon={<FolderLock {...ICON} />}>
