@@ -10,7 +10,7 @@ import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest, readerIsSignedIn } from "@/lib/chronicle-audience"
 import { readerReadsExchange, readingVoices } from "@/lib/private-exchange"
-import { readerMayOpenCompanion } from "@/lib/companion-place"
+import { readerMayOpenCompanion, readerStartsHere } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
@@ -223,11 +223,14 @@ export default async function EpisodeRoomPage({
   // The card carries the latest exchange; the conversation page carries the rest.
   const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
   const presence = readCompanionPresence(companionStateDir(), room.name)
+  // A person given the permission to start a companion finds the opener where their seat opens the episode (jgwill/Miadi#1427).
+  const startable = admin ? COMPANION_SEATS : readsExchange ? await readerStartsHere(room.name) : []
   const companion =
-    readsExchange && (thread.turns.length > 0 || admin)
+    readsExchange && (thread.turns.length > 0 || startable.length > 0)
       ? {
           thread: { ...thread, turns: thread.turns.slice(-2) },
           mayWrite: admin,
+          startable,
           // The phone page asks nobody to sign in: its address is for a person who may open a companion.
           links: admin && (await readerMayOpenCompanion()) ? await companionLinks(episode, room.number, thread) : [],
           seats: COMPANION_SEATS,

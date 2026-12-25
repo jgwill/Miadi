@@ -5,7 +5,7 @@ import { circleFromNode } from "@medicine-wheel/community-identity"
 import { resolveEpisode } from "@miadi/inquiry-weave"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { ceremonyReader } from "@/lib/ceremony-access"
-import { mayOpenCompanion } from "@/lib/companion-place"
+import { episodeOpensTo, startableCompanions } from "@/lib/companion-place"
 import { identityOf, wheelFailure } from "@/lib/identity"
 import { companionsOfEpisode, withTargets } from "@/lib/running-companions"
 import { companionOfSessionName, type RunningCompanion, type RunningCompanionsAnswer } from "@/lib/running-companion-words"
@@ -30,7 +30,8 @@ export const dynamic = "force-dynamic"
  */
 export async function GET(request: NextRequest) {
   const identity = await identityOf(request)
-  if (!(await mayOpenCompanion(request))) {
+  const starts = await startableCompanions(request)
+  if (starts.companions.length === 0) {
     return NextResponse.json({ error: "The companions that run are read by a person who may open one" }, { status: identity ? 403 : 401, headers: NO_STORE })
   }
   const asked = (["ceremony", "circle", "episode", "session"] as const).flatMap((scope) => {
@@ -42,8 +43,9 @@ export async function GET(request: NextRequest) {
   try {
     const reads = identity ? ceremonyReader(identity) : null
     // In the episode's room and in the cockpit, the episode's own companion is a door of its own, whoever
-    // sits in its root ceremony: it is named there without the ceremony.
-    const ownStands = scope === "episode" || scope === "session"
+    // sits in its root ceremony: it is named there without the ceremony. A person who was given the permission to
+    // start a companion sees it where their seat opens the episode (jgwill/Miadi#1427).
+    const roomDoor = scope === "episode" || scope === "session"
 
     let episodes: string[]
     let only: (one: RunningCompanion) => boolean = () => true
@@ -69,11 +71,13 @@ export async function GET(request: NextRequest) {
     const read = await Promise.all(
       episodes.map(async (ref) => {
         const at = await folderOf(ref)
-        return at ? companionsOfEpisode(at.folder, at.number, at.dir) : null
+        if (!at) return null
+        const [found, ownStands] = await Promise.all([companionsOfEpisode(at.folder, at.number, at.dir), roomDoor && (starts.by === "role" || episodeOpensTo(identity, at.folder))])
+        return { ...found, companions: found.companions.map((one) => ({ one, ownStands })) }
       }),
     )
     if (scope === "episode" && read[0] === null) return missing(`No episode ${value}`)
-    const companions = await Promise.all(read.flatMap((r) => r?.companions ?? []).filter(only).map((one) => shownTo(one, reads, ownStands)))
+    const companions = await Promise.all(read.flatMap((r) => r?.companions ?? []).filter(({ one }) => only(one)).map(({ one, ownStands }) => shownTo(one, reads, ownStands)))
     const answer: RunningCompanionsAnswer = { companions: companions.filter((one) => one !== null), answered: read.every((r) => r === null || r.answered) }
     return NextResponse.json(answer, { headers: NO_STORE })
   } catch (err) {
@@ -97,7 +101,7 @@ async function folderOf(ref: string): Promise<{ folder: string; dir: string; num
 async function shownTo(one: RunningCompanion, reads: ReturnType<typeof ceremonyReader> | null, ownStands: boolean): Promise<RunningCompanion | null> {
   const ceremony = one.ceremony ? await wheel().ceremonies.get(one.ceremony) : null
   if (!ceremony || !reads || !(await reads(ceremony))) {
-    if (!one.own || (one.ceremony && !ownStands)) return null
+    if (!one.own || !ownStands) return null
     const { ceremony: _unread, ...rest } = one
     return withTargets(rest)
   }

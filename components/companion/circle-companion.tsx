@@ -19,7 +19,7 @@ import { episodeWheelHref } from "@/lib/episode-wheel"
 import { companionTransport } from "./companion-transport"
 import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
 import { RunningCompanionList, useRunningCompanions } from "./running-companions"
-import { useMayOpenCompanion } from "./use-companion-door"
+import { useStartableCompanions } from "./use-companion-door"
 
 export interface CircleCompanionProps {
   circleId: string
@@ -42,7 +42,8 @@ export function circlePlaces(ceremonies: CircleCompanionProps["ceremonies"]): Co
 }
 
 export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, onShown, onRunning }: CircleCompanionProps) {
-  const mayOpen = useMayOpenCompanion()
+  const seats = useStartableCompanions()
+  const mayOpen = seats.length > 0
   const models = useSessionModels()
   const open = circlePlaces(ceremonies)
   const first = open[0]
@@ -72,7 +73,7 @@ export function CircleCompanion({ circleId, ceremonies, mayOpenCeremony, about, 
       </CardHeader>
       <CardContent className="space-y-4">
         <RunningCompanionList running={running} named />
-        {opens && <CompanionOpener transport={companionTransport} episode={first!.episode} ceremony={first!.id} scope="in this circle" places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} />}
+        {opens && <CompanionOpener transport={companionTransport} episode={first!.episode} ceremony={first!.id} scope="in this circle" places={places} seats={seats} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} />}
       </CardContent>
     </Card>
   )

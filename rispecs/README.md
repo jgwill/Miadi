@@ -38,6 +38,14 @@ Contains:
 
 Real-time ceremonial interface transforming development work into immersive story scenes read from three perspectives. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
 
+### 🔑 [companion-access/](./companion-access/)
+**Who opens a companion's conversation, who talks with one, who starts one** — ✅ Built (jgwill/Miadi#1427)
+
+One answer for a person and an episode, read by the site and by the companion's page: a seat in the Root
+Circle opens, and talking with a companion or starting one are permissions given in `/admin`.
+
+- **Spec**: `SPEC.md`, with `companion-access.kin.md` and `STATUS.md`
+
 ### 🎯 [stcgoal-factory-role/](./stcgoal-factory-role/)
 **stcgoal: the factory role that keeps the structural tension work** — 📋 Specified, not built
 

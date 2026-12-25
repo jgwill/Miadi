@@ -411,7 +411,7 @@ export function EpisodeRoomView({
         <EpisodeDiagrams
           episode={room.name}
           {...diagrams}
-          opener={companion?.mayWrite ? (onOpened) => <EpisodeCompanionOpener episode={room.name} seats={companion.seats} onOpened={onOpened} /> : undefined}
+          opener={companion?.startable.length ? (onOpened) => <EpisodeCompanionOpener episode={room.name} seats={companion.startable} onOpened={onOpened} /> : undefined}
         />
       )}
 
