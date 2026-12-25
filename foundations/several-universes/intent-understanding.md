@@ -2,7 +2,7 @@
 
 ## Who asked, and for what
 
-Guillaume, on 2026-12-24, in Episode 587 (miadi-chronicle://587), take 261224203358: "I would be capable of creating a new series and give it a title", and "I'm calling this switching from one universe to the other". The same evening, after reading a first version made by one agent in one pass, he asked for the research itself: several agents, their findings kept in this folder, the package published, and the specifications related to it.
+Guillaume, on 2026-12-24, in Episode 587 (miadi-chronicle://587), take 261224203358. He wants to start a series of his own choosing, with its title, and to go from one universe to another. The same evening, after reading a first version made by one agent in one pass, he asked for the research itself: several agents, their findings kept in this folder, the package published, and the specifications related to it.
 
 ## Who it is for
 

@@ -1,7 +1,7 @@
 # Follow-up: how one universe relates to another
 
 Date: 2026-12-24
-Written by the coordinating agent (Claude Opus 5.6), from Guillaume's take 261224215058 in Episode 587 (miadi-chronicle://587): "when I look at a TV show from different series sometime characters come in from another universe", and "as part of my episode I might go see some of Jerry's episode content and somehow there's going to be an influence".
+Written by the coordinating agent (Claude Opus 5.6), from Guillaume's take 261224215058 in Episode 587 (miadi-chronicle://587). It asks how universes relate: a character can come into a story from another one, and an episode can be shaped by an episode of someone else that its maker went to see.
 Sources: 9 (`relations-between-universes.sources.yaml`), 8 opened. Two measurements in the wheel's code and data.
 
 Already known, and not repeated: a series can be set in the world of another universe (`serial-form-and-cataloguing.md`, SF1, SF2, SF11), and a maker is asked before their character is used (`shared-worlds-and-who-decides.md`, SW3).

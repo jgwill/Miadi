@@ -89,8 +89,8 @@ marked as a reading, and the questions only he can answer listed once.
 ### Why now
 
 On 2026-12-24 at 20:33 Guillaume asked for the factory to hold several universes, so that another creator, Jerry
-for example, has their own, with its own title and its own episode 1. He asked for the research first, "just to be
-capable of naming what we're talking about", and for specifications with diagrams that start from it.
+for example, has their own, with its own title and its own episode 1. He asked for the research first, so that each
+level has a name everyone uses the same way, and for specifications with diagrams that start from it.
 
 ### Current reality
 
