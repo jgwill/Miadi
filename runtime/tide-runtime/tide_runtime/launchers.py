@@ -318,6 +318,7 @@ class ResumeRule:
     # text imports one (hermes-agent's launcher stub of 2026-12 has no word ``hermes``).
     entry_modules: frozenset[str] = frozenset()
     bare: bool = False  # a binding line with no command line still resumes, with the program alone
+    new_only: frozenset[str] = frozenset()  # with a value: kept for a new session, dropped on a resume
 
     def program_start(self, argv: list[str]) -> int | None:
         """The index of the word that stands for the program, or None."""
@@ -332,7 +333,7 @@ class ResumeRule:
                     return index
         return None
 
-    def _parse(self, args: list[str]) -> tuple[list[str], list[str]] | None:
+    def _parse(self, args: list[str], *, resuming: bool = False) -> tuple[list[str], list[str]] | None:
         """The flags kept, in order with the command ``commands`` admits, and every positional
         word; None when the words say this is not a session the rule resumes."""
         kept: list[str] = []
@@ -344,9 +345,10 @@ class ResumeRule:
                 break
             name = arg.partition("=")[0] if arg.startswith("--") else arg
             followed = index + 1 < len(args) and not args[index + 1].startswith("-")
-            if name in self.drop or (name != arg and name in self.drop_values | self.optional_values):
+            drop_values = self.drop_values | self.new_only if resuming else self.drop_values
+            if name in self.drop or (name != arg and name in drop_values | self.optional_values):
                 index += 1
-            elif name in self.drop_values:
+            elif name in drop_values:
                 index += 2
             elif name in self.optional_values:
                 index += 2 if followed else 1
@@ -379,7 +381,7 @@ class ResumeRule:
             start = self.program_start(argv)
             if start is None:
                 return None
-            parsed = self._parse(argv[start + 1:])
+            parsed = self._parse(argv[start + 1:], resuming=True)
             if parsed is None:
                 return None
             kept = parsed[0]
@@ -438,6 +440,9 @@ RESUME_RULES: dict[str, ResumeRule] = {
                                 "agents", "mcp-server"}),
         # The codex plugin writes no command line on the lines of a resume or an end.
         bare=True,
+        # codex 0.180 ends a resume with "Cannot confirm --add-dir in the current workspace" unless the
+        # session already holds that directory, and always when a permission flag stands beside it.
+        new_only=frozenset({"--add-dir"}),
     ),
     "hermes": ResumeRule(
         program="hermes",

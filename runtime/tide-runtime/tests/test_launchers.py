@@ -173,6 +173,14 @@ def test_codex_resumes_with_its_subcommand_keeping_model_and_config_and_dropping
     assert resume_argv(agent, [])[0] == ["codex", "resume", "--dangerously-bypass-approvals-and-sandbox", CODEX_ID]
 
 
+def test_a_codex_resume_leaves_add_dir_out_and_a_new_session_keeps_it() -> None:
+    # Guillaume's session of 2026-12-23 stayed down after the reboot of 2026-12-25: codex refused the flag.
+    argv = [*CODEX, "--yolo", "--add-dir", "/a/src/Miadi", "--add-dir=/opt/eury"]
+    assert resume_argv({"kind": "codex", "session_id": CODEX_ID, "argv": argv}, [])[0] == [
+        "codex", "resume", "--yolo", CODEX_ID]
+    assert RESUME_RULES["codex"].start(argv) == ["codex", *argv[1:]]
+
+
 def test_a_codex_line_without_a_command_line_still_resumes_its_session() -> None:
     # The lines of a resume and of an end carry no argv: the session id is enough for `codex resume`.
     argv, how = resume_argv({"kind": "codex", "session_id": CODEX_ID, "argv": []}, [])
