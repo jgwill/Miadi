@@ -250,7 +250,7 @@ export async function listOwed(gitDir: string): Promise<OwedLanding[]> {
 export async function noteOwed(gitDir: string, record: OwedLanding, observed: string): Promise<void> {
   const file = join(owedDir(gitDir), `${record.id}.json`)
   if (!(await stat(file).catch(() => null))) return
-  await writeOwed(gitDir, { ...record, tries: record.tries + 1, last: { at: new Date().toISOString(), observed: observed.slice(0, 1000) } })
+  await writeOwed(gitDir, { ...record, tries: record.tries + 1, last: { at: new Date().toISOString(), observed: observed.replace(/\s+/g, " ").trim().slice(0, 1000) } })
 }
 
 export async function settleOwed(gitDir: string, record: Pick<OwedLanding, "id">): Promise<void> {

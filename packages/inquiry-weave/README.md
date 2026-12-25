@@ -296,6 +296,9 @@ inquiry-weave lineage  --from <ref> --to <ref> --relation <sentence>
 inquiry-weave catalog  [--series <name>] [--json]
 inquiry-weave stories  [--stories-root <dir>] [--json]
 inquiry-weave resolve  <miadi-chronicle:...> [--verify] [--json]
+inquiry-weave land-files --door <who wrote them> --subject <text> [--by <name>] [--body <text>]
+                       [--json] -- <file>...
+inquiry-weave uncommitted [--json]
 ```
 
 Exit codes are `0` success, `1` operational failure, and `2` usage or identity
@@ -305,6 +308,17 @@ resolution failure.
 `598/chapter-02`, and with a heading after it, `598/chapter-02#<heading>`. Its `path`
 is then the chapter's own text. A last number of three digits is an episode reached
 through another, `092/126` (DSL SPEC §15).
+
+## Files a tool wrote in the Chronicle
+
+`land-files` commits exactly the files it is given and pushes them on `main`. One landing runs at a time in a
+checkout, for every process and account of the host. A refused push is merged and pushed again, and a merge that
+conflicts is taken back. Raw recordings and ignored files are left out. What cannot be landed is kept as owed in the
+checkout's git folder, with the reason, and the next landing takes it first. The exit code is then `1`. With no file,
+the command only tries what is owed. `landWritten` is the same act for a program.
+
+`uncommitted` lists what the checkout holds that is not committed, the oldest first: since when, the account, and the
+door or session that wrote it when one is known. It changes nothing. `listUncommitted` returns the same list.
 
 ## Private recordings
 
