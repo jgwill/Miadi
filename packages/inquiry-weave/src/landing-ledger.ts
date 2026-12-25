@@ -15,7 +15,7 @@
  * names of its files behind, and the next landing takes them.
  */
 
-import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
+import { chmod, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { hostname } from "node:os"
 import { join } from "node:path"
 
@@ -52,6 +52,11 @@ export class LandingBusyError extends Error {
     )
     this.name = "LandingBusyError"
   }
+}
+
+/** Two accounts land in one checkout: a folder made here is its group's to write in, whatever this account's umask is. */
+async function sharedDir(dir: string): Promise<void> {
+  if (await mkdir(dir, { recursive: true })) await chmod(dir, 0o2775)
 }
 
 const codeOf = (error: unknown) => (error as NodeJS.ErrnoException)?.code
@@ -103,6 +108,7 @@ async function createOnly(file: string, content: string): Promise<boolean> {
     throw error
   }
   try {
+    await handle.chmod(0o664)
     await handle.writeFile(content)
   } finally {
     await handle.close()
@@ -136,7 +142,7 @@ export async function takeLandingLock(
   const waitMs = options.waitMs ?? LOCK_WAIT_MS
   const staleMs = options.staleMs ?? LOCK_STALE_MS
   const dir = join(gitDir, LANDING_DIR)
-  await mkdir(dir, { recursive: true, mode: 0o2775 })
+  await sharedDir(dir)
   const file = join(dir, LOCK_FILE)
   const mine = `${JSON.stringify({ pid: process.pid, host: hostname(), at: new Date().toISOString(), token: Math.random().toString(36).slice(2) })}\n`
   const started = Date.now()
@@ -196,13 +202,15 @@ const owedDir = (gitDir: string) => join(gitDir, LANDING_DIR, OWED_DIR)
 async function writeOwed(gitDir: string, record: OwedLanding): Promise<void> {
   const file = join(owedDir(gitDir), `${record.id}.json`)
   const temporary = `${file}.${process.pid}.tmp`
-  await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`, { encoding: "utf8", mode: 0o664 })
+  await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`, { encoding: "utf8" })
+  await chmod(temporary, 0o664)
   await rename(temporary, file)
 }
 
 /** Writes down what a door wrote, before anything tries to land it. */
 export async function keepOwed(gitDir: string, input: OwedInput): Promise<OwedLanding> {
-  await mkdir(owedDir(gitDir), { recursive: true, mode: 0o2775 })
+  await sharedDir(join(gitDir, LANDING_DIR))
+  await sharedDir(owedDir(gitDir))
   const at = new Date().toISOString()
   const record: OwedLanding = {
     schema: OWED_SCHEMA,

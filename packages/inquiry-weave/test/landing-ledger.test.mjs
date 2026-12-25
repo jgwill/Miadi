@@ -189,6 +189,16 @@ test("a lock whose process is gone is taken over; one that is held is waited for
   assert.deepEqual((await readdir(dir)).filter((name) => name !== "owed"), [])
 })
 
+test("the landing's folders are the group's to write in, whatever the umask", async (t) => {
+  const c = await chronicle(t)
+  const before = process.umask(0o077)
+  t.after(() => process.umask(before))
+  await (await takeLandingLock(c.gitDir))()
+  await keepOwed(c.gitDir, { door: "d", paths: [at("x.json")], subject: "s", body: "b" })
+  const { statSync } = await import("node:fs")
+  for (const dir of ["miadi-landing", "miadi-landing/owed"]) assert.equal(statSync(join(c.gitDir, dir)).mode & 0o7777, 0o2775, dir)
+})
+
 test("an owed record that names a path outside the checkout is never read", async (t) => {
   const c = await chronicle(t)
   const good = await keepOwed(c.gitDir, { door: "d", paths: [at("x.json")], subject: "s", body: "b" })

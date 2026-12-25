@@ -95,7 +95,7 @@ test("a menu takes the columns what the viewer sees in it needs", () => {
   assert.equal(columnsOf(admin, "factory"), 3)
   assert.equal(columnsOf(admin, "admin"), 2)
   assert.equal(columnsOf(admin, "community"), 1)
-  // Uncommitted files (jgwill/Miadi#1229) made Factory seven destinations for a reader.
+  // Uncommitted files (jgwill/Miadi#1229) made Factory five destinations for a reader.
   assert.equal(columnsOf(person({ tier: "read" }), "factory"), 2)
   // Teachings (Episode 573) made Learn five destinations for a signed-in person, so it takes two columns.
   assert.equal(columnsOf(person({ tier: "read" }), "learn"), 2)
