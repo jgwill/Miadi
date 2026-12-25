@@ -8,9 +8,9 @@ meta:
   note: Joined from the source files beside each field page. An entry is verified when the agent opened the source
     and found the claim in it.
   counts:
-    sources: 171
-    verified: 164
-    unverified: 7
+    sources: 180
+    verified: 172
+    unverified: 8
 sources:
 - id: SFS01
   field: serial-form-and-cataloguing
@@ -1887,3 +1887,97 @@ sources:
   supports: A UUID needs no central registration.
   verified: true
   via: full text
+- id: RUS01
+  field: relations-between-universes
+  title: IFLA Library Reference Model, relationships LRM-R21 (is inspiration for) and LRM-R22 (is a transformation
+    of)
+  authors: Riva, P.; Le Bœuf, P.; Žumer, M.
+  year: 2017
+  url: https://repository.ifla.org/handle/20.500.14598/40
+  doi: null
+  supports: Being inspired by a work and transforming a work are two relations.
+  verified: true
+  via: full text
+- id: RUS02
+  field: relations-between-universes
+  title: Wikidata properties P941, P737, P144, P1080, P1441 and P2860
+  authors: Wikidata contributors
+  year: 2026
+  url: https://www.wikidata.org/w/api.php?action=wbgetentities&ids=P941|P737|P144|P1080|P1441|P2860&props=labels|descriptions&languages=en&format=json
+  doi: null
+  supports: Inspired by, influenced by, based on and cites work are separate. So are the narrative a character is
+    from and the works it is present in.
+  verified: true
+  via: property records
+- id: RUS03
+  field: relations-between-universes
+  title: 'Problems of citation analysis: A study of uncited and seldom-cited influences'
+  authors: MacRoberts, M. H.; MacRoberts, B. R.
+  year: 2010
+  url: https://doi.org/10.1002/asi.21228
+  doi: 10.1002/asi.21228
+  supports: In articles of biogeography, most of the influence is not cited.
+  verified: false
+  via: abstract, through OpenAlex
+- id: RUS04
+  field: relations-between-universes
+  title: WIPO Copyright Treaty, article 2
+  authors: World Intellectual Property Organization
+  year: 1996
+  url: https://www.wipo.int/wipolex/en/text/295166
+  doi: null
+  supports: Copyright protection extends to expressions and not to ideas.
+  verified: true
+  via: full text
+- id: RUS05
+  field: relations-between-universes
+  title: JLA/Avengers
+  authors: Wikipedia contributors
+  year: 2026
+  url: https://en.wikipedia.org/wiki/JLA/Avengers
+  doi: null
+  supports: A crossover planned for 1983 was stopped by editorial disputes after 21 pages, and the later one is
+    canon for both publishers.
+  verified: true
+  via: secondary source
+- id: RUS06
+  field: relations-between-universes
+  title: Webmention, W3C Recommendation
+  authors: Parecki, A. (editor)
+  year: 2017
+  url: https://www.w3.org/TR/webmention/
+  doi: null
+  supports: The receiver verifies the link at its source, may moderate it, and deletes or marks it when the source
+    is gone.
+  verified: true
+  via: full text
+- id: RUS07
+  field: relations-between-universes
+  title: 'FEP-044f: Consent-respecting quote posts (draft)'
+  authors: Claire
+  year: 2025
+  url: https://codeberg.org/fediverse/fep/raw/branch/main/fep/044f/fep-044f.md
+  doi: null
+  supports: An approval is a separate revocable object held by the quoted author, which does not embed the content.
+  verified: true
+  via: full text
+- id: RUS08
+  field: relations-between-universes
+  title: Defining N-ary Relations on the Semantic Web, W3C Working Group Note
+  authors: Noy, N.; Rector, A. (editors)
+  year: 2006
+  url: https://www.w3.org/TR/swbp-n-aryRelations/
+  doi: null
+  supports: A relation with properties of its own is represented as a class.
+  verified: true
+  via: full text
+- id: RUS09
+  field: relations-between-universes
+  title: AT Protocol lexicon com.atproto.repo.strongRef
+  authors: Bluesky
+  year: 2026
+  url: https://raw.githubusercontent.com/bluesky-social/atproto/main/lexicons/com/atproto/repo/strongRef.json
+  doi: null
+  supports: A reference made of an address and a fingerprint of the content.
+  verified: true
+  via: source file
