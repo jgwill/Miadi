@@ -33,6 +33,18 @@ export function splitClaimed(files: UncommittedFile[]): { owed: UncommittedFile[
   return { owed: files.filter((file) => file.door), unclaimed: files.filter((file) => !file.door) }
 }
 
+/** Landings whose files are committed and not pushed, as files, so they are read in the same rows. */
+export function pushFiles(toPush: UncommittedReport["toPush"]): UncommittedFile[] {
+  return toPush.flatMap(({ paths, at, door, by, observed }) => paths.map((path) => {
+    const episode = path.split("/").find((part) => /-episode-\d+/.test(part))
+    const number = Number(/-episode-0*(\d+)/.exec(episode ?? "")?.[1])
+    return { path, ...(episode ? { episode, number } : {}), state: "changed" as const, staged: false, since: at, door, ...(by ? { by } : {}), owed: { id: at, at, tries: 1, observed } }
+  }))
+}
+
+/** An episode's folder in words, without its date and number. */
+export const slugWords = (folder: string) => (/-episode-\d+-(.+)$/.exec(folder)?.[1] ?? "").replaceAll("-", " ")
+
 /** How long ago, in the largest unit that says something. */
 export function agoWords(since: string | undefined, now: number): string {
   if (!since) return ""

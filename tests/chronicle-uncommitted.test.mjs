@@ -60,3 +60,12 @@ test("files are grouped by episode, the others by their folder, the oldest first
   assert.equal(groups.agoWords("2026-12-21T00:00:00Z", Date.parse("2026-12-24T00:00:00Z")), "3 days")
   assert.equal(groups.agoWords("2026-12-24T00:00:00Z", Date.parse("2026-12-24T00:20:00Z")), "20 min")
 })
+
+test("a commit that is not shared yet is read in the same rows, under its episode", () => {
+  const path = `miadi-chronicle/${EPISODE}/captures/1/capture.json`
+  const listed = groups.pushFiles([{ door: "phone service", at: "2026-12-24T00:00:00Z", paths: [path, "miadi-chronicle/CATALOG.md"], observed: "origin did not answer" }])
+  assert.deepEqual(listed.map((f) => [f.path, f.number, f.door, f.owed.observed]), [[path, 903, "phone service", "origin did not answer"], ["miadi-chronicle/CATALOG.md", undefined, "phone service", "origin did not answer"]])
+  assert.deepEqual(groups.groupFiles(listed).map((g) => g.number).sort(), [903, null])
+  assert.equal(groups.slugWords(`miadi-chronicle/${EPISODE}`), "the list")
+  assert.equal(groups.slugWords("miadi-chronicle/output"), "")
+})
