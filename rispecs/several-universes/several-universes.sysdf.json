@@ -24,6 +24,10 @@
     {
       "path": "a-universe-moves.sqdf.json",
       "notes": "role: usage, moving"
+    },
+    {
+      "path": "relations-between-universes.erdf.json",
+      "notes": "role: data, relations"
     }
   ],
   "actors": [

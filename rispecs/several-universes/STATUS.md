@@ -3,9 +3,9 @@
 | what | state | date |
 |---|---|---|
 | The words and their sources | on main, `foundations/universe-and-perspective-vocabulary/universe-series-season-episode.md` | 2026-12-24 |
-| The research | on main and published in `@miadi/foundations` 0.1.34, `foundations/several-universes/` (jgwill/Miadi#1417) | 2026-12-24 |
+| The research | on main and published in `@miadi/foundations` 0.1.35, `foundations/several-universes/` (jgwill/Miadi#1417, jgwill/Miadi#1419) | 2026-12-24 |
 | `SPEC.md`, first version | written before the research. It is in the history of this file's folder | 2026-12-24 |
-| `SPEC.md`, second version, with five drawings | proposed, open to Guillaume, Jerry and Sugi (jgwill/Miadi#1416) | 2026-12-24 |
+| `SPEC.md`, second version, with six drawings, and how universes relate (V28 to V33) | proposed, open to Guillaume, Jerry and Sugi (jgwill/Miadi#1416) | 2026-12-24 |
 | The drawings against each other | checked with `@miadi/stateloom-protocol` 0.1.19: no error and no warning | 2026-12-24 |
 | The findings the rules cite | each one exists in the foundation, checked by a script | 2026-12-24 |
-| A1 to A8 | not built. No episode, address, service or setting was changed | |
+| A1 to A9 | not built. No episode, address, service or setting was changed | |

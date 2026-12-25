@@ -3,14 +3,14 @@
 A person makes a universe of their own in the factory, names its first series, opens its episode 1, and goes from one universe to another. The people they invite read it and make in it, and keep what they make. Nobody else sees it.
 
 > RISE specification. **Proposed, nothing is built.** Asked by Guillaume on 2026-12-24 (Episode 587, miadi-chronicle://587). Issue: jgwill/Miadi#1264.
-> Second version, the same evening. The first was written before the research, and fifteen changes came from it (CH1 to CH15).
-> Research: the foundation [`several-universes`](../../foundations/several-universes/README.md). The codes SF, SW, SI, PR, KW and RA after a rule name the findings it rests on. A rule marked *choice* rests on none.
+> Second version, the same evening. The first was written before the research, and sixteen changes came from it (CH1 to CH16). The last one answers how universes relate to one another.
+> Research: the foundation [`several-universes`](../../foundations/several-universes/README.md). The codes SF, SW, SI, PR, KW, RA and RU after a rule name the findings it rests on. A rule marked *choice* rests on none.
 > Words: [`universe-series-season-episode.md`](../../foundations/universe-and-perspective-vocabulary/universe-series-season-episode.md).
 > The other half, how an agent's session knows its universe: `rise://jgwill/miadi-orchestration-kit/rispecs/several-universes/SPEC.md`.
-> Drawings: [`several-universes.sysdf.json`](./several-universes.sysdf.json) lists the five of them. The diagrams below are rendered from those files.
+> Drawings: [`several-universes.sysdf.json`](./several-universes.sysdf.json) lists the six of them. The diagrams below are rendered from those files.
 > Relatives: [`several-universes.kin.md`](./several-universes.kin.md). State: [`STATUS.md`](./STATUS.md).
 
-If you read one part, read [What a person does](#what-a-person-does) and [Questions](#questions).
+If you read one part, read [What a person does](#what-a-person-does), [How one universe relates to another](#how-one-universe-relates-to-another) and [Questions](#questions).
 
 ## The words
 
@@ -48,6 +48,7 @@ That last line is the start of the design. The two levels exist on disk: the rep
 4. An act is always done in one universe, and one series, that were named. Neither is ever guessed.
 5. Whoever makes something in another person's universe knows beforehand what they keep, and keeps it when they leave.
 6. The owner can take their universe to another machine, with the names and the places of the people who made it.
+7. An episode can say that another universe shaped it, or receive a character from one, and each side keeps what belongs to it.
 
 ## What a universe is made of
 
@@ -227,7 +228,7 @@ sequenceDiagram
 
 ## The rules
 
-Codes V1 to V17 keep the subject they had in the first version. V18 to V27 are new.
+Codes V1 to V17 keep the subject they had in the first version. V18 to V33 are new.
 
 ### People
 
@@ -262,7 +263,7 @@ Codes V1 to V17 keep the subject they had in the first version. V18 to V27 are n
 
 - **V7. One store for each universe**, and not one store with a universe written on each record. The store is not enough: what surrounds it carries the universe's id too, and any read or write with no universe named is an error. (SI1 to SI4, KW14)
 - **V24. Back up, restore, take away.** One universe is backed up and restored alone, and this is rehearsed. The owner can take a complete copy at any time, in open formats. It is also what saves them if the host is lost. (SI5, SI16)
-- **V8. One home, several links.** An episode lives in one universe. Another cites it by address. A series can say that it is *set in the world of* another universe, when the owner of that one agrees. Until the owner lets the name be known (`name_known`), someone with no place sees "an episode in a universe not open to you", and the person who cites it is warned. (SF11, SF1, SF2, SW3, PR8, PR9)
+- **V8. One home, several links.** An episode lives in one universe. Another cites it by address. A series can say that it is *set in the world of* another universe, when the owner of that one agrees. Until the owner lets the name be known (`name_known`), someone with no place sees "an episode in a universe not open to you", and the person who cites it is warned. The four links are in V28. (SF11, SF1, SF2, SW3, PR8, PR9)
 
 ### Names and addresses
 
@@ -316,8 +317,95 @@ sequenceDiagram
 
 ### On another machine
 
-- **V15. What a universe is, whole:** its repository with its history, its memory store, its places with their terms, the names of the people it credits, and its former names. The export holds all of them, and says what it leaves behind: the transcripts of agents' sessions stay with the accounts that ran them. (SI10, SI12, SW10, PR21)
+- **V15. What a universe is, whole:** its repository with its history, its memory store, its places with their terms, the names of the people it credits, its former names, its half of each relation with another universe, and the agreements it gave. The export holds all of them, and says what it leaves behind: the transcripts of agents' sessions stay with the accounts that ran them. (SI10, SI12, SW10, PR21)
 - **V16. One home at a time.** Only the home writes and gives out numbers. A move goes in this order: the makers are told, with a way to take their work first. The copy is made. Both sides count the same. The owner makes the switch. The old home refuses writing from then on, and says where the universe went. If the new machine already has a universe of that name, the id goes on working and the owner chooses another name there. (SI11, SI14, SI15, SW8)
+
+## How one universe relates to another
+
+Guillaume, 2026-12-24 (take 261224215058): characters come into a show from another universe, and *"as part of my episode I might go see some of Jerry's episode content and somehow there's going to be an influence"*.
+
+| relation | what it says | who states it | whose yes it needs |
+|---|---|---|---|
+| **cites** | a reader is sent there | a maker of our episode | nobody's |
+| **was influenced by** | it shaped what we made | a maker of our episode, in their words | nobody's. It is true or not |
+| **is visited by** | a character, a place or an object of theirs appears in ours | a maker of our episode | the one who made it, and the owner of its universe |
+| **is set in the world of** | our series takes place in their world | the owner of our universe | the owner of theirs |
+
+```mermaid
+erDiagram
+    OurEpisode ||--o{ RelationRecord : "states"
+    TheirUniverse ||--o{ RelationRecord : "is named by its id in"
+    TheirUniverse ||--o{ Figure : "is home to"
+    TheirUniverse ||--o{ Agreement : "keeps"
+    Figure ||--o{ Agreement : "visits under"
+    Agreement ||--|| RelationRecord : "allows"
+    OurEpisode {
+        string folder PK
+        string universe_id "Ours."
+    }
+    RelationRecord {
+        string id PK
+        string kind "cites | influenced_by | visited_by | set_in"
+        string our_episode FK
+        string their_id "The other universe's id, with the episode or the figure. Never a title."
+        string version_seen "Which version of it we saw."
+        string words "What the maker says about it."
+        string stated_by "A maker of our episode."
+        string state "proposed | active | paused | ended, the wheel's own words"
+        string agreement_id FK "Where a yes is needed."
+    }
+    TheirUniverse {
+        string id PK
+        boolean name_known
+    }
+    Figure {
+        string id PK
+        string home FK "One home, which a visit does not change."
+        string made_by "It still belongs to them."
+    }
+    Agreement {
+        string id PK
+        string relation_id FK
+        string given_by "The maker of the figure, and the owner."
+        string may_read "What our side may read to do it: the figure's page."
+        boolean shown_on_their_side
+        datetime until
+        datetime withdrawn_at
+    }
+```
+
+"Ours" is the side that was influenced or visited. "Theirs" is the other one.
+
+- **V28. Four relations, and not one word for all.** Two episodes can have several of them at once. Most influence is never cited, so a citation cannot stand for it. (RU1, RU2, RU12)
+- **V29. An influence is stated, and waits for nobody.** The maker who was influenced says it, in their words, about their own work. It can be kept for the makers only. When our episode takes text, music or images from theirs, it is no longer only an influence, and the terms of the other side apply (V18). Its words say what changed in our work. When the other work is not open to our readers, they do not tell what it contains, and the page reminds the maker before saving. (RU2, RU3, PR8)
+- **V30. A visit waits for a yes.** The episode is shown to readers once the maker of the character and the owner of its universe agree. The character still belongs to those who made it, and keeps one home. What happens to it during the visit changes nothing at home, unless its owner says so. For material that answers to a community, V22 comes first, and an agreement between two owners is not enough. (RU4, RU5, SW2, SW3)
+- **V31. Each side writes in its own store.** Ours holds the relation: its kind, their id, the version we saw, our words and its state. Theirs holds the agreement: what it allows, who gave it and until when, with no title in it. Neither writes in the other. A request to visit, or word of an influence, arrives as a message, and their side records it itself. (RU6 to RU8, RU10)
+
+  On the wheel, the relation is a node beside our episode, joined to it by an edge of our own store. The wheel refuses an edge whose other end is in another store, and an ordinary edge replaces the one before it for the same pair, so an edge cannot carry this. Our half can be written with the wheel as it is. (RU11, RU12)
+
+- **V32. What each reader sees**, worked out when the page is shown and never copied:
+
+  | the reader has a place | an influence | a visit |
+  |---|---|---|
+  | in both | both names, and the words | the character, and its home |
+  | in ours only | our words. The other's name if its owner lets it be known, and otherwise "an episode in a universe not open to you" (V8) | the character in our episode. The name of its home if the agreement allows it |
+  | in theirs only | nothing, until their owner accepts to show it and ours lets its name be known | the same. Whoever gave the agreement always sees it |
+  | in neither | nothing (V3) | nothing (V3) |
+
+  When our episode is `public`, everyone is shown what the second line says.
+
+  The other side is never told automatically, because a notice reveals that our universe exists. Telling them is an act of ours, and the page says so before it is done. Asking for a visit is such an act. (RU8, PR4, PR8)
+
+- **V33. When one side changes:**
+
+  | what happens | the relation |
+  |---|---|
+  | one universe moves | it goes on, because it holds an id and not an address. Each side takes its own half. When the other's home cannot be reached, the page shows the last known state with its date |
+  | one universe rests | it stands. A request for a new visit waits |
+  | the other work is taken away (V19) | it says when, and shows no title |
+  | the agreement is withdrawn | no new episode can use the character. An episode already made stays with the readers it had, and is not opened to more. The terms can say otherwise. *Choice* |
+
+  A withdrawal is respected between people of good will. On a machine someone else administers, it is not a lock. (RU7, RU9)
 
 ## How the Chronicle becomes the first one
 
@@ -362,6 +450,7 @@ Each step leaves the factory working, and the first two change nothing a person 
 | A6 | `/universes`, creation and going from one to another | `app/` |
 | A7 | sessions, skills and companions know their universe | jgwill/miadi-orchestration-kit |
 | A8 | the export and the move to another machine | with jgwill/Miadi#1098 |
+| A9 | influences first, which need only our side. Then visits, with the agreement and the page of a character | `@miadi/inquiry-weave`, `app/`. An edge to a node of another store is a question for jgwill/medicine-wheel |
 
 No second universe opens before A4 and A5 are proven. The first text of the terms is written with Jerry, not for them.
 
@@ -381,6 +470,9 @@ Two things the code will ask for:
 - **T7.** One universe is restored from a backup while the others go on.
 - **T8.** A maker leaves by each of the three choices, and the address answers each time.
 - **T9.** A universe is given another name. Every address with the old one opens the same episode.
+- **T10.** One episode cites another universe's episode and says it was influenced by it. Both relations are there afterwards, and nothing was written in the other store.
+- **T11.** An influence names a work that our readers cannot open. Before it is saved, the maker is reminded. The page then shows their words, and neither the title nor the address of the other work.
+- **T12.** A visit is asked, agreed and withdrawn, and one side is moved in between. At each step, four readers (a place in both, in ours, in theirs, in neither) see what V32 says.
 
 ## Questions
 
@@ -397,5 +489,8 @@ For Guillaume, then for Jerry and Sugi. Each has what this specification does un
 | Q7 | Sugi: an agent that controls no computer reaches a universe through the factory's connector only. What do you need to see there to know which universe you are in? | the kit's specification proposes one line at the start of a conversation, and the name in each answer |
 | Q8 | Guillaume and Jerry: when someone makes music or a film in your universe, what do they keep, and who keeps the title if you part? | each work belongs to those who made it, and the title stays with the owner (V1, V18) |
 | Q9 | Guillaume and Jerry: who would follow you, if you could no longer answer for it? | nobody is assumed. Without a name, the universe rests and stays readable (V20) |
+
+| Q10 | Guillaume and Jerry: when an agreement for a visit is withdrawn, does the episode already made stay with the readers it had? | yes (V33) |
+| Q11 | Guillaume and Jerry: may the readers of one universe see that an episode of the other was influenced by it? | only when both owners say so (V32) |
 
 Nothing here is legal advice. In Canada, whether one co-author can license a joint work alone is not settled (SW11), so an agreement about real works calls for a lawyer or a notary.
