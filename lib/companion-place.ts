@@ -8,21 +8,58 @@
 import { episodeOf } from "@medicine-wheel/client";
 import { resolveEpisode } from "@miadi/inquiry-weave";
 import { headers } from "next/headers";
-import type { Identity } from "@/lib/identity";
+import { COMPANION_SEATS } from "@miadi/companion-ui/seat";
+import { identityOf, type Identity } from "@/lib/identity";
 import { mayWrite } from "@/lib/api-access";
 import { isTrustedTailnetRequest } from "@/lib/api-gate";
 import { canReadCeremony } from "@/lib/ceremony-access";
+import { companionAccess } from "@/lib/companion-access";
 import { isRootCeremony } from "@/lib/companion-places";
+import { companionPermission } from "@/lib/community/permissions";
 import { factorySeatDenied } from "@/lib/session-gate";
 import { wheel } from "@/lib/wheel";
 
+/** The companions this caller may start, and how they hold it. */
+export interface StartableCompanions {
+  companions: readonly string[];
+  /**
+   * `role`: a writer who holds the factory's own account, for every companion and every episode, as always.
+   * `given`: the permission was given to this person (jgwill/Miadi#1427). It holds where an episode opens to them.
+   */
+  by: "role" | "given";
+}
+
 /**
- * May this caller open a companion's seat? A companion is a session in the factory's own account, so what the
- * person holds there is asked too (jgwill/Miadi#1165). The addresses of a companion's phone page follow the
- * same answer, because that page asks nobody to sign in.
+ * Which companions may this caller start? A companion is a session in the factory's own account, so what a
+ * person holds there is asked of whoever has the permission through their role (jgwill/Miadi#1165). The
+ * permission given to a person is that trust, for one companion and nothing else in the account.
  */
+export async function startableCompanions(request: Request): Promise<StartableCompanions> {
+  if ((isTrustedTailnetRequest(request) || (await mayWrite(request))) && !(await factorySeatDenied(request, "write"))) return { companions: COMPANION_SEATS, by: "role" };
+  const identity = await identityOf(request).catch(() => null);
+  return { companions: COMPANION_SEATS.filter((id) => identity?.grants?.includes(companionPermission("start", id))), by: "given" };
+}
+
+/** May this caller open a companion's seat, whichever it is? The addresses of a companion's phone page follow the same answer. */
 export async function mayOpenCompanion(request: Request): Promise<boolean> {
-  return (isTrustedTailnetRequest(request) || (await mayWrite(request))) && !(await factorySeatDenied(request, "write"));
+  return (await startableCompanions(request)).companions.length > 0;
+}
+
+/** Whether a seat opens this episode to a person who holds a permission by name: a seat in its Root Circle. */
+export async function episodeOpensTo(identity: Identity | null, episode: string): Promise<boolean> {
+  return identity !== null && (await companionAccess(identity, { episode })).episodes[episode]?.why === "seat";
+}
+
+/** The companions the reader of an episode's page may start in it. */
+export async function readerStartsHere(episode: string): Promise<readonly string[]> {
+  try {
+    const incoming = await headers();
+    const request = new Request(`https://${incoming.get("host") ?? "localhost"}/`, { headers: new Headers(incoming) });
+    const { companions, by } = await startableCompanions(request);
+    return by === "role" || (companions.length > 0 && (await episodeOpensTo(await identityOf(request), episode))) ? companions : [];
+  } catch {
+    return [];
+  }
 }
 
 /** The same answer for the reader of a page, which has no request but its headers. */

@@ -40,7 +40,7 @@ import { companionPaneHref } from "@/lib/companion-places"
 import { companionTransport } from "./companion-transport"
 import type { RunningCompanionsAnswer } from "@/lib/running-companion-words"
 import { RunningCompanionList, useRunningCompanions } from "./running-companions"
-import { useCompanionPlaces, useMayOpenCompanion } from "./use-companion-door"
+import { useCompanionPlaces, useStartableCompanions } from "./use-companion-door"
 
 interface Participation {
   id: string
@@ -87,7 +87,8 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
   const [said, setSaid] = useState<ExchangeAnswer | null>(null)
   const [reading, setReading] = useState(false)
   const [fault, setFault] = useState<string | null>(null)
-  const mayOpen = useMayOpenCompanion()
+  const seats = useStartableCompanions()
+  const mayOpen = seats.length > 0
   const places = useCompanionPlaces(mayOpen ? episode : null, circleId)
   const models = useSessionModels()
   const running = useRunningCompanions(mayOpen ? { ceremony: ceremonyId } : null)
@@ -170,7 +171,7 @@ export function CeremonyCompanion({ ceremonyId, episode, circleId, names, closed
         )}
 
         {opens && (
-          <CompanionOpener transport={companionTransport} episode={episode} ceremony={ceremonyId} places={places} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} onOpened={() => void load(FIRST)} />
+          <CompanionOpener transport={companionTransport} episode={episode} ceremony={ceremonyId} places={places} seats={seats} paneHref={companionPaneHref} models={models} theme={COMPANION_THEME} onOpened={() => void load(FIRST)} />
         )}
 
         {fault && <p role="alert" className="flex items-start gap-2 text-sm text-red-700 dark:text-[#ff7b72]"><TriangleAlert aria-hidden size={16} strokeWidth={1.9} className="mt-0.5" style={ICON} />{fault}</p>}
