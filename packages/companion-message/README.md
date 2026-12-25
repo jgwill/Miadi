@@ -100,6 +100,8 @@ extras.forget(id)                 // the host stored the recording
 
 What the person adds is kept in their browser (IndexedDB) and sent to the host as they add it, so a reload, a lost network or a closed page loses nothing. `extras.restored` settles once an earlier visit's message is back. The element fires `extras-change` with `{ message, empty, said }`.
 
+Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`.
+
 With a bundler, `import "@miadi/companion-message/extras"` defines the element. On a server the import does nothing.
 
 ## The menu
