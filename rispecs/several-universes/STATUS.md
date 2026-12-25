@@ -2,7 +2,10 @@
 
 | what | state | date |
 |---|---|---|
-| The words and their sources | written, in the foundation | 2026-12-24 |
-| `SPEC.md` and its four drawings | proposed, open to Guillaume, Jerry and Sugi | 2026-12-24 |
+| The words and their sources | on main, `foundations/universe-and-perspective-vocabulary/universe-series-season-episode.md` | 2026-12-24 |
+| The research | on main and published in `@miadi/foundations` 0.1.34, `foundations/several-universes/` (jgwill/Miadi#1417) | 2026-12-24 |
+| `SPEC.md`, first version | written before the research. It is in the history of this file's folder | 2026-12-24 |
+| `SPEC.md`, second version, with five drawings | proposed, open to Guillaume, Jerry and Sugi (jgwill/Miadi#1416) | 2026-12-24 |
 | The drawings against each other | checked with `@miadi/stateloom-protocol` 0.1.19: no error and no warning | 2026-12-24 |
+| The findings the rules cite | each one exists in the foundation, checked by a script | 2026-12-24 |
 | A1 to A8 | not built. No episode, address, service or setting was changed | |

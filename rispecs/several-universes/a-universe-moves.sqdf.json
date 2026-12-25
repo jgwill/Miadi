@@ -1,0 +1,96 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "AUniverseMoves",
+    "description": "A universe goes to another machine. Until the last step, stopping loses nothing. Message 4, message 7 and the option are the events MoveStarted, MoveProven and MoveAbandoned of UniverseLifecycle. They are written in words, because the checker replays a scenario from Drafted and this one begins with a universe that is open."
+  },
+  "participants": [
+    {
+      "name": "Owner",
+      "actor": "Owner",
+      "description": "The owner who answers for the universe."
+    },
+    {
+      "name": "Makers",
+      "actor": "Makers",
+      "description": "Everyone with a place as maker."
+    },
+    {
+      "name": "OldHome",
+      "service": "the installation that writes in it today",
+      "holds": [
+        "Universe",
+        "Repository",
+        "MemoryStore",
+        "Place",
+        "Credit"
+      ]
+    },
+    {
+      "name": "NewHome",
+      "service": "the owner's other machine",
+      "holds": [
+        "Installation"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "Owner",
+      "to": "OldHome",
+      "label": "asks to move"
+    },
+    {
+      "from": "OldHome",
+      "to": "Owner",
+      "label": "shows what goes and what stays behind",
+      "reply": true
+    },
+    {
+      "from": "OldHome",
+      "to": "Makers",
+      "label": "tells them, with a way to take their work first"
+    },
+    {
+      "from": "Owner",
+      "to": "OldHome",
+      "label": "types the universe's name to begin"
+    },
+    {
+      "from": "OldHome",
+      "to": "NewHome",
+      "label": "files, history, memory, places, terms, credits, former names",
+      "carries": "Universe"
+    },
+    {
+      "from": "NewHome",
+      "to": "Owner",
+      "label": "counts the same on both sides",
+      "reply": true
+    },
+    {
+      "from": "Owner",
+      "to": "NewHome",
+      "label": "makes it the home"
+    },
+    {
+      "from": "NewHome",
+      "to": "OldHome",
+      "label": "from now on it refuses writing, and says where the universe went"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "opt",
+      "label": "the counts differ, or the owner stops",
+      "after": 6,
+      "messages": [
+        {
+          "from": "Owner",
+          "to": "OldHome",
+          "label": "goes on where it was"
+        }
+      ]
+    }
+  ]
+}

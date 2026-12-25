@@ -20,6 +20,10 @@
     {
       "path": "an-address-finds-its-universe.sqdf.json",
       "notes": "role: usage, resolution"
+    },
+    {
+      "path": "a-universe-moves.sqdf.json",
+      "notes": "role: usage, moving"
     }
   ],
   "actors": [
@@ -27,6 +31,16 @@
       "name": "Owner",
       "kind": "person",
       "description": "Answers for a universe"
+    },
+    {
+      "name": "Makers",
+      "kind": "person",
+      "description": "Make work in a universe, and keep it"
+    },
+    {
+      "name": "Invited",
+      "kind": "person",
+      "description": "Is offered a place, reads the terms and accepts"
     },
     {
       "name": "Steward",

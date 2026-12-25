@@ -39,13 +39,18 @@
         "Place"
       ],
       "description": "The factory's own wheel, where people are."
+    },
+    {
+      "name": "Invited",
+      "actor": "Invited",
+      "description": "Someone the owner invites."
     }
   ],
   "messages": [
     {
       "from": "Owner",
       "to": "Page",
-      "label": "writes a title, a first series and who may read",
+      "label": "writes a title, a name, a first series and who may read",
       "carries": "Universe"
     },
     {
@@ -97,7 +102,7 @@
     {
       "from": "Page",
       "to": "Owner",
-      "label": "miadi-universe://their-id/1",
+      "label": "miadi-universe://their-name/1",
       "reply": true
     }
   ],
@@ -110,13 +115,24 @@
         {
           "from": "Owner",
           "to": "Page",
-          "label": "gives a person a place, as maker or reader",
+          "label": "offers a place, as maker or reader",
           "carries": "Place"
         },
         {
           "from": "Page",
+          "to": "Invited",
+          "label": "the terms: what they keep, who can read, what happens when they leave"
+        },
+        {
+          "from": "Invited",
+          "to": "Page",
+          "label": "accepts",
+          "reply": true
+        },
+        {
+          "from": "Page",
           "to": "FactoryWheel",
-          "label": "records it with the owner's words",
+          "label": "records the place, its words and its date",
           "carries": "Place"
         }
       ]

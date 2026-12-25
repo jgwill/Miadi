@@ -39,7 +39,17 @@
           "name": "id",
           "type": "string",
           "key": "pk",
-          "description": "Lower case letters, digits and hyphens, starting with a letter. Never changes: addresses use it."
+          "description": "A UUID, made by the machine. Never changes. Every record uses it."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The readable word addresses use: lower case letters, digits and hyphens. Can change."
+        },
+        {
+          "name": "former_names",
+          "type": "string",
+          "description": "Kept, and never given to another universe."
         },
         {
           "name": "title",
@@ -47,9 +57,22 @@
           "description": "The owner's words. Can change."
         },
         {
-          "name": "owner",
+          "name": "answered_by",
           "type": "string",
-          "references": "Person.id"
+          "references": "Person.id",
+          "description": "The owner who answers for it."
+        },
+        {
+          "name": "successor",
+          "type": "string",
+          "references": "Person.id",
+          "nullable": true,
+          "description": "Who follows them, once both have accepted."
+        },
+        {
+          "name": "name_known",
+          "type": "boolean",
+          "description": "Whether someone with no place may be shown its name."
         },
         {
           "name": "home",
@@ -98,12 +121,58 @@
         {
           "name": "words",
           "type": "string",
-          "description": "The relation, in the words of the one who stated it."
+          "description": "The relation, in the words of the one who gave it."
         },
         {
-          "name": "stated_by",
+          "name": "given_by",
           "type": "string",
           "references": "Person.id"
+        },
+        {
+          "name": "terms",
+          "type": "string",
+          "description": "What the person read when they accepted."
+        },
+        {
+          "name": "accepted_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "ended_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ],
+      "weak": true
+    },
+    {
+      "name": "Credit",
+      "description": "Exists today in part, as the participants of an episode. Who made the work, under the name they chose.",
+      "attributes": [
+        {
+          "name": "episode",
+          "type": "string",
+          "key": "pk",
+          "references": "Episode.folder"
+        },
+        {
+          "name": "person_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Person.id"
+        },
+        {
+          "name": "name_shown",
+          "type": "string",
+          "description": "The name the maker chose, or none."
+        },
+        {
+          "name": "answered_by",
+          "type": "string",
+          "references": "Person.id",
+          "nullable": true,
+          "description": "For an agent: the person who answers for what it made."
         }
       ],
       "weak": true
@@ -129,7 +198,25 @@
         {
           "name": "position",
           "type": "integer",
-          "description": "1 for the first series, whose name an address may leave out."
+          "description": "1 for the first series."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "running | resting | ended"
+        },
+        {
+          "name": "continues",
+          "type": "string",
+          "references": "Series.id",
+          "nullable": true
+        },
+        {
+          "name": "set_in",
+          "type": "string",
+          "references": "Universe.id",
+          "nullable": true,
+          "description": "Another universe whose world it is set in."
         }
       ],
       "weak": true
@@ -223,6 +310,24 @@
       "to": "Universe",
       "cardinality": "1:N",
       "label": "answers for"
+    },
+    {
+      "from": "Person",
+      "to": "Credit",
+      "cardinality": "1:N",
+      "label": "made"
+    },
+    {
+      "from": "Episode",
+      "to": "Credit",
+      "cardinality": "1:N",
+      "label": "was made by"
+    },
+    {
+      "from": "Universe",
+      "to": "Series",
+      "cardinality": "1:N",
+      "label": "is the world of"
     },
     {
       "from": "Person",

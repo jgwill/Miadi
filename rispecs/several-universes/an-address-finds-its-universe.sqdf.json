@@ -37,7 +37,7 @@
     {
       "from": "Reader",
       "to": "Resolver",
-      "label": "miadi-universe://their-id/1"
+      "label": "miadi-universe://their-name/1"
     },
     {
       "from": "Resolver",
@@ -73,7 +73,7 @@
         {
           "from": "Resolver",
           "to": "Reader",
-          "label": "the same answer as an address that names nothing",
+          "label": "the same words as for an address that does not exist",
           "reply": true
         }
       ]
@@ -87,6 +87,19 @@
           "from": "Resolver",
           "to": "Reader",
           "label": "refuses, and lists the universes this person may write in",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the session and the folder name two universes, or several series exist and none is named",
+      "after": 1,
+      "messages": [
+        {
+          "from": "Resolver",
+          "to": "Reader",
+          "label": "refuses to write, and names both",
           "reply": true
         }
       ]

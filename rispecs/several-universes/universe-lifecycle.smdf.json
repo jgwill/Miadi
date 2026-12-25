@@ -25,11 +25,11 @@
           },
           {
             "id": "MoveStarted",
-            "description": "The owner asked for another installation to become its home. Nothing is written in it meanwhile."
+            "description": "The owner asked for another installation to become its home, and the makers were told. Nothing is written in it meanwhile."
           },
           {
             "id": "MoveProven",
-            "description": "The new home counted the same episodes and the same memory. It writes from now on."
+            "description": "The new home counted the same episodes, memory, places and names. It writes from now on. The old one refuses, and says where the universe went."
           },
           {
             "id": "MoveAbandoned",
