@@ -8,6 +8,10 @@ and a loader that lets abcjs arrive from wherever your runtime can reach it.
 
 No React, no Next.js, no UI kit. It runs in a browser, and with the optional
 `jsdom` it runs headless in node — which is what `orpheus render` is built on.
+jsdom cannot measure text, so there the room for part names, chords and words is
+computed from the letter widths of Helvetica and Times. An exported SVG places its
+small signs (the 8 of a clef, the note of a tempo) so that Inkscape and rsvg draw
+them where a browser does.
 
 Everything musical that does not need abcjs lives one layer down in
 [`@miadi/orpheus-core`](https://www.npmjs.com/package/@miadi/orpheus-core): the ABC
