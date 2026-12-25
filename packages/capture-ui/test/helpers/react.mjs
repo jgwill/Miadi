@@ -3,7 +3,7 @@
  *
  * `./dom.mjs` must already have run — it is imported here so that any test file
  * importing this helper gets the DOM published first, whatever its own import
- * order looks like. (Same bench as `packages/ava8-react/test/helpers/react.mjs`.)
+ * order looks like. (Same bench as `packages/orpheus-react/test/helpers/react.mjs`.)
  */
 
 import './dom.mjs'

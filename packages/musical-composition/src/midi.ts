@@ -1,11 +1,11 @@
 /**
  * A MIDI take as a composition holds it: the notes in seconds, read from the
- * Standard MIDI File through `@miadi/ava8-measure`, with what the capturing
+ * Standard MIDI File through `@miadi/orpheus-measure`, with what the capturing
  * surface knew at take time (its key, the voice file it was sung into, the
  * chords it named, Songbird's view of the phrase).
  */
 
-import { pitchName, read, tickToSeconds } from "@miadi/ava8-measure/midi"
+import { pitchName, read, tickToSeconds } from "@miadi/orpheus-measure/midi"
 
 /** One note of a take, in seconds. */
 export interface MidiNote {

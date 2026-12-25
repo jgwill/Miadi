@@ -1,11 +1,11 @@
 // Ported from miadisabelle/gmtermux tests/songbird-capture.test.js (#51): the
 // duration-weighted histogram and the key of a transcription. `detectKey` is
-// @miadi/ava8-measure's `keyOf`; the event builder is @miadi/ava8-core's and
+// @miadi/orpheus-measure's `keyOf`; the event builder is @miadi/orpheus-core's and
 // is tested there.
 import test from "node:test"
 import assert from "node:assert/strict"
 
-import { keyOf } from "@miadi/ava8-measure/voice"
+import { keyOf } from "@miadi/orpheus-measure/voice"
 import { NOTE_NAMES, centsOffPitch, histogramOfNotes, keyFromNotes, micErrorMessage, pickRecorderFormat } from "../dist/index.js"
 
 const sung = (midi, start, duration) => ({ midi, start, duration })

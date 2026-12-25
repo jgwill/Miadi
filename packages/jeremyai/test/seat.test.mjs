@@ -63,7 +63,7 @@ test('the record is frozen, so a later edit is an edit and not a mutation', () =
 test('abc-to-midi is an EDGE WITH A SECOND PROVIDER, never an absence', () => {
   // It is not in the "capabilities a host may lack" record — Miadi HAS it.
   assert.ok(!Object.keys(CAPABILITY_EDGES).includes('abc-to-midi'))
-  assert.equal(IN_PROCESS['abc-to-midi'], '@miadi/ava8-abcjs#abcToMidiBytes')
+  assert.equal(IN_PROCESS['abc-to-midi'], '@miadi/orpheus-abcjs#abcToMidiBytes')
   // It IS an edge, out of the source, with two providers.
   assert.deepEqual(ALTERNATIVE_EDGES['abc-to-midi'], { from: 'abc', to: 'midi' })
   assert.equal(ABC_TO_MIDI_PROVIDERS.length, 2)

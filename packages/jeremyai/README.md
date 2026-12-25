@@ -4,7 +4,7 @@
 lineage and consent, and drive the audio toolchain Miadi does not carry. ESM
 only, **node only**.
 
-In the Miadi stack, this package belongs to the studio, on top of the ava8 music packages. It
+In the Miadi stack, this package belongs to the studio, on top of the orpheus music packages. It
 takes a melody written in ABC notation to audio and to an engraved score, and it records who
 the melody came from, who taught whom, and what has been permitted.
 
@@ -28,9 +28,9 @@ without it and had to be rebuilt.
 
 | step | who does it |
 |---|---|
-| ABC → MIDI | **`@miadi/ava8-abcjs`** — `abcToMidiBytes`, in-process. See the diff below for when it is the wrong choice |
-| ABC → score | **`@miadi/ava8-abcjs`** — `renderScoreToSvgString` |
-| the melody record + storage | **`@miadi/ava8` `./server`** — `Melody`, `MelodyStore`, `melodyFileName` |
+| ABC → MIDI | **`@miadi/orpheus-abcjs`** — `abcToMidiBytes`, in-process. See the diff below for when it is the wrong choice |
+| ABC → score | **`@miadi/orpheus-abcjs`** — `renderScoreToSvgString` |
+| the melody record + storage | **`@miadi/orpheus` `./server`** — `Melody`, `MelodyStore`, `melodyFileName` |
 | serving | **a deploy target.** Outside this package |
 
 The ABC path runs headless in bare node: `runWithDom` reaches for JSDOM only when a
@@ -130,7 +130,7 @@ otherwise.
 
 ## Where the soundfont list came from
 
-`@miadi/ava8-atelier` does **not** carry one; its surface is register plans, spectral verdicts, modes, the GM drum map, provenance
+`@miadi/orpheus-atelier` does **not** carry one; its surface is register plans, spectral verdicts, modes, the GM drum map, provenance
 and the consent ledger. `SOUNDFONT_SEARCH` here is transcribed from the
 atelier's shell pipeline, which was its only home. It is a documented fallback
 search, not a silent assumption: `MIADI_SOUNDFONT` wins, `JAMAI_SOUNDFONT` and
@@ -140,7 +140,7 @@ nothing is found the refusal prints every path it tried, in order.
 ## Not browser-safe, on purpose
 
 The default entry point reaches `node:child_process` and `node:fs`, because the
-seat it fills **is** the process boundary. `@miadi/ava8-core` stays pure and is
+seat it fills **is** the process boundary. `@miadi/orpheus-core` stays pure and is
 tested for it; this is the opposite half and says so. The declaration alone —
 types, capability edges, the measured diff — imports with no node builtin at all
 through the `./render` subpath, and a test asserts that.
@@ -163,13 +163,13 @@ folder needs rebuilding.
 
 ## Two container-of-record shapes exist
 
-`@miadi/ava8`'s `fileStore` writes **one JSON per melody** via `melodyFileName()`;
+`@miadi/orpheus`'s `fileStore` writes **one JSON per melody** via `melodyFileName()`;
 the earlier publishing tool keeps a **single `melodies.json`**. This package names both and
 settles neither; that is a migration decision still to be made.
 
 ## Non-goals
 
-- does not render ABC in-process — `@miadi/ava8-abcjs` does, and `abc2midi` is
+- does not render ABC in-process — `@miadi/orpheus-abcjs` does, and `abc2midi` is
   reached only as its second provider, for ABC that carries `%%MIDI` directives
 - does not serve
 - does not replace the earlier publishing tool before parity

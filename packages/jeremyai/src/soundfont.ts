@@ -7,7 +7,7 @@
  * surface is register plans, spectral verdicts, modes, the GM drum map,
  * provenance and the consent ledger. The list below is transcribed from
  * `atelier_render.sh`, which is the only place it existed, and this module is
- * its first home in a package. If ava8-atelier ever grows one, this becomes a
+ * its first home in a package. If orpheus-atelier ever grows one, this becomes a
  * re-export and the duplicate dies.
  *
  * The list is a documented FALLBACK SEARCH, not a silent assumption: when

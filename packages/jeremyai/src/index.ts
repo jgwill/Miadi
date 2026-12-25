@@ -11,16 +11,16 @@
  * `@miadi/ava8@0.3.1` already publishes the `Melody` record, three `MelodyStore`
  * implementations, `melodyFileName`, and ABC→MIDI / ABC→score in-process. This
  * package extends that record rather than minting a second one, and adds only
- * what exists nowhere in ava8: lineage, consent, renditions, and a publish verb.
+ * what exists nowhere in orpheus: lineage, consent, renditions, and a publish verb.
  *
  * ON THE CONTESTED VOCABULARY. This package does not decide whether `Melody` is
  * an artefact KIND or a LABEL — that is miadisabelle/gmtermux#46, and William and
- * Jerry rule it. It reuses the `Melody` record ava8 already publishes rather than
+ * Jerry rule it. It reuses the `Melody` record orpheus already publishes rather than
  * forking the spelling, so whichever way #46 lands there is one name to move.
  *
  * NOT BROWSER-SAFE, ON PURPOSE. As of 0.2.0 this entry point reaches
  * `node:child_process` and `node:fs` through `./adapter` and `./toolchain`,
- * because the seat it fills IS the process boundary. `@miadi/ava8-core` stays
+ * because the seat it fills IS the process boundary. `@miadi/orpheus-core` stays
  * pure and is tested for it; this package is the opposite half and says so.
  * The contract alone — types, capability edges, the measured diff — remains
  * importable with no node builtin at all through the `./render` subpath.
@@ -40,14 +40,14 @@ export * from "./adapter.js";
  * `@miadi/ava8@0.3.1`'s published melody record, mirrored here STRUCTURALLY —
  * not forked.
  *
- * The real declaration is `@miadi/ava8/server`'s `Melody` (`packages/ava8/src/
- * server/store.ts:21`), and `@miadi/ava8` is a declared dependency of this
+ * The real declaration is `@miadi/orpheus/server`'s `Melody` (`packages/orpheus/src/
+ * server/store.ts:21`), and `@miadi/orpheus` is a declared dependency of this
  * package for exactly that reason. It is mirrored rather than imported only
- * because ava8's `dist/` is not built in this tree, and a stub that cannot
+ * because orpheus's `dist/` is not built in this tree, and a stub that cannot
  * type-check teaches nothing.
  *
- * THE SWAP, when ava8 is built:
- *   import type { Melody } from "@miadi/ava8/server";
+ * THE SWAP, when orpheus is built:
+ *   import type { Melody } from "@miadi/orpheus/server";
  * and delete this block. The shape below must stay byte-compatible until then —
  * `MELODY_MIRRORS` records what it is mirroring so the divergence is loud if it
  * ever happens.
@@ -71,7 +71,7 @@ export const ENV_PUBLIC_BASE_LEGACY = "JAMAI_PUBLIC_BASE" as const;
 /**
  * The transition form's catalog filename.
  *
- * NOTE THE DIVERGENCE, rather than discovering it later: `@miadi/ava8`'s
+ * NOTE THE DIVERGENCE, rather than discovering it later: `@miadi/orpheus`'s
  * `fileStore` persists one JSON file per melody via `melodyFileName()`, while
  * `Gerico1007/jamai-melody` keeps a single `melodies.json`. Two container-of-record
  * shapes. This constant names the transition form's; which one survives is a
@@ -127,11 +127,11 @@ export interface ConsentDecision {
 }
 
 /**
- * One entry in the resonator's catalog — `@miadi/ava8`'s published `Melody`
+ * One entry in the resonator's catalog — `@miadi/orpheus`'s published `Melody`
  * (`name`, `abc`, `updatedAt?`) plus what only this layer carries.
  *
- * `name` is the display title, exactly as ava8 means it. `slug` is derived from
- * it via ava8's own `melodyFileName()` rather than invented here.
+ * `name` is the display title, exactly as orpheus means it. `slug` is derived from
+ * it via orpheus's own `melodyFileName()` rather than invented here.
  */
 export interface CatalogEntry extends Melody {
   readonly slug: string;
@@ -167,7 +167,7 @@ export interface CatalogDraft {
 }
 
 /**
- * The publish contract. An implementation renders ABC through `@miadi/ava8`,
+ * The publish contract. An implementation renders ABC through `@miadi/orpheus`,
  * seams out to `AudioRenderer` for sound, writes into the artifact folder, and
  * reindexes the catalog.
  *
@@ -182,14 +182,14 @@ export interface Resonator {
 
 /**
  * NON-GOALS, stated so they are not drifted into:
- *  - Does not render ABC. `@miadi/ava8-abcjs` already does, in-process.
+ *  - Does not render ABC. `@miadi/orpheus-abcjs` already does, in-process.
  *  - Does not serve. Serving stays a deploy target, per #39.
  *  - Does not replace the transition form before parity — the
  *    `@miadi/plan-insight` rule, inherited.
  *  - Does not decide whether `Melody` is an artefact kind or a label.
  */
 export const NON_GOALS = Object.freeze([
-  "does not render ABC — @miadi/ava8-abcjs does",
+  "does not render ABC — @miadi/orpheus-abcjs does",
   "does not serve",
   "does not replace the transition form before parity",
   "does not decide the artefact-type question",

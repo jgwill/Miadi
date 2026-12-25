@@ -24,7 +24,7 @@ The code it will carry is live in the Miadi app (see *Seeds*).
    ceremony headline and link for each.
 3. **The surface.** The React panel that asks at a chosen reach and shows the answer, the
    closest words, and links to other ceremonies. React stays a peer dependency behind a
-   `./react` subpath, as `@miadi/ava8-react` and `@miadi/annotate-ui` do, so a server route
+   `./react` subpath, as `@miadi/orpheus-react` and `@miadi/annotate-ui` do, so a server route
    installs no React.
 4. **Later, when they are built:** the read and confirm side of conclusions written back to
    the wheel (see *Next surfaces*).

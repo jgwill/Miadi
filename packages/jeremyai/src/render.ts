@@ -91,7 +91,7 @@ export interface CapabilityEdge {
 
 /**
  * The chain, expressible because each capability names both ends:
- *   abc --(ava8)--> midi --(midi-to-audio)--> audio-pcm --(audio-encode)--> audio-compressed
+ *   abc --(orpheus)--> midi --(midi-to-audio)--> audio-pcm --(audio-encode)--> audio-compressed
  */
 export const CAPABILITY_EDGES: Readonly<Record<AudioCapability, CapabilityEdge>> =
   Object.freeze({
@@ -104,8 +104,8 @@ export const CAPABILITY_EDGES: Readonly<Record<AudioCapability, CapabilityEdge>>
  * Verified against `@miadi/ava8-abcjs@0.3.1` on 2026-08-08.
  */
 export const IN_PROCESS = Object.freeze({
-  "abc-to-midi": "@miadi/ava8-abcjs#abcToMidiBytes",
-  "abc-to-score": "@miadi/ava8-abcjs#renderScoreToSvgString",
+  "abc-to-midi": "@miadi/orpheus-abcjs#abcToMidiBytes",
+  "abc-to-score": "@miadi/orpheus-abcjs#renderScoreToSvgString",
 } as const);
 
 /**
@@ -152,7 +152,7 @@ export interface EdgeProvider {
  */
 export const ABC_TO_MIDI_PROVIDERS: readonly EdgeProvider[] = Object.freeze([
   Object.freeze({
-    id: "@miadi/ava8-abcjs#abcToMidiBytes",
+    id: "@miadi/orpheus-abcjs#abcToMidiBytes",
     kind: "in-process",
     holds: Object.freeze([
       "%%MIDI channel",
@@ -227,10 +227,10 @@ export interface Rendition {
 }
 
 export interface AudioRenderRequest {
-  /** A Standard MIDI File, as `@miadi/ava8-abcjs`'s `abcToMidiBytes` returns it. */
+  /** A Standard MIDI File, as `@miadi/orpheus-abcjs`'s `abcToMidiBytes` returns it. */
   readonly midi: Uint8Array;
   /**
-   * Absolute path to a local `.sf2`. NOT a URL — `@miadi/ava8-abcjs`'s
+   * Absolute path to a local `.sf2`. NOT a URL — `@miadi/orpheus-abcjs`'s
    * `defaultSoundFontUrl` is a URL for the browser player, and fluidsynth needs
    * a path. Two published meanings for one word; this field is the path one.
    */

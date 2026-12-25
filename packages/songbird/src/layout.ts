@@ -6,7 +6,7 @@
  * the same layout. From gmtermux `web/lib/songbird-take-card.js` (#52).
  */
 
-import { NOTE_NAMES } from "@miadi/ava8-measure/voice"
+import { NOTE_NAMES } from "@miadi/orpheus-measure/voice"
 
 export const ROW_H = 26
 export const LABEL_PAD = 48

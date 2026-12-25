@@ -15,9 +15,9 @@ Pointers into this repo's issues and other repos live here (jgwill/Miadi#685).
   tuner reads comes from gmtermux's Songbird page (`processAudio`, miadisabelle/gmtermux#50):
   `LiveRead.holding` is what that page counted in its key histogram, and it switched to byte data
   after 15 reads in the same way.
-- Consumes `@miadi/ava8-core` (MIDI writer, quantiser) and `@miadi/ava8-measure/voice`
+- Consumes `@miadi/orpheus-core` (MIDI writer, quantiser) and `@miadi/orpheus-measure/voice`
   (`keyOf`, `NOTE_NAMES`). The transcription itself (`pitchFrames`, `segmentNotes`) is the
-  host's `analyze`, which a server answers with `@miadi/ava8-measure/voice` over
+  host's `analyze`, which a server answers with `@miadi/orpheus-measure/voice` over
   `@miadi/capture-service`'s `decodeMonoF32`.
 - Domain law: `packages/musical-composition/README.md`, "Songbird belongs here".
 

@@ -5,6 +5,10 @@ import { createNoteSteadier, listenToPitch, readLiveNote, rmsOf } from "../dist/
 
 const sine = (hz, sampleRate = 44100, length = 4096, amplitude = 0.4) =>
   Float32Array.from({ length }, (_, i) => amplitude * Math.sin((2 * Math.PI * hz * i) / sampleRate))
+/** Wait for what the listener was to do, up to five seconds: one pitch read takes 30 ms and more on a busy host. */
+const until = async (happened) => {
+  for (const end = Date.now() + 5000; !happened() && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 5))
+}
 const note = (name) => ({ name, midi: 0, cents: 0, hz: 0 })
 
 test("a window of A4 reads as A4, silence and out-of-range pitch as nothing", () => {
@@ -47,7 +51,7 @@ test("listenToPitch reads the stream every interval and stops cleanly", async ()
   }
   const heard = []
   const listener = listenToPitch({}, (n) => heard.push(n.name), { intervalMs: 5, createAudioContext: () => fake })
-  await new Promise((resolve) => setTimeout(resolve, 60))
+  await until(() => heard.length)
   listener.stop()
   listener.stop()
   assert.deepEqual(heard, ["A4"])
@@ -90,9 +94,9 @@ test("onRead receives every read: the level, a quiet voice under the lane's gate
   const reads = []
   const joined = []
   const listener = listenToPitch({}, (n) => joined.push(n.name), { intervalMs: 5, onRead: (r) => reads.push(r), createAudioContext: () => fakeContext(analyser) })
-  await new Promise((resolve) => setTimeout(resolve, 40))
+  await until(() => reads.length)
   amplitude = 0.4
-  await new Promise((resolve) => setTimeout(resolve, 60))
+  await until(() => reads.filter((r) => r.note).length >= 4)
   listener.stop()
   const quiet = reads[0]
   assert.ok(quiet.rms > 0.002 && quiet.rms < 0.005, `a hum at ${quiet.rms}`)
@@ -117,7 +121,7 @@ test("a browser whose float data is all zeros is read through its byte data afte
   }
   const heard = []
   const listener = listenToPitch({}, (n) => heard.push(n.name), { intervalMs: 2, createAudioContext: () => fakeContext(analyser) })
-  await new Promise((resolve) => setTimeout(resolve, 120))
+  await until(() => heard.length)
   listener.stop()
   assert.deepEqual(heard, ["A4"])
 })

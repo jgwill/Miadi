@@ -161,9 +161,9 @@ Start with `@miadi/capture` for take lifecycle and provenance. Add `capture-clie
 
 Start with `@miadi/voice` for voice production. Add `voice-client` for HTTP publishing from other processes and `voice-mcp` for MCP access.
 
-### Ava8 and music
+### Music
 
-Start with `@miadi/ava8-core` for headless ABC/MIDI/music primitives. Add `ava8-abcjs` for rendering/playback/SVG/MIDI via ABCJS, `ava8-react` for React UI, and umbrella `ava8` for CLI/server/subpath convenience. Use `musical-composition-to-episode` when legacy musical compositions need chronicle provenance.
+Start with `@miadi/orpheus-core` for headless ABC/MIDI/music primitives. Add `orpheus-abcjs` for rendering/playback/SVG/MIDI via ABCJS, `orpheus-react` for React UI, and umbrella `orpheus` for CLI/server/subpath convenience. Use `musical-composition-to-episode` when legacy musical compositions need chronicle provenance.
 
 ### Memory, inquiry, chronicle
 
@@ -171,7 +171,7 @@ Start with `@miadi/episodic-memory-schema` for data shape. Add `inquiry-weave` f
 
 ### Movement
 
-Use `@miadi/osc` for the OSC wire. Add `movement-conductor` to turn sensor streams into nine-channel frames for Wekinator, a recorded take, and meters, and `termux-motion` to send from an Android phone. `ava8-atelier` and `ava8-measure` hold rendered scores and movement analysis to a stated claim.
+Use `@miadi/osc` for the OSC wire. Add `movement-conductor` to turn sensor streams into nine-channel frames for Wekinator, a recorded take, and meters, and `termux-motion` to send from an Android phone. `orpheus-atelier` and `orpheus-measure` hold rendered scores and movement analysis to a stated claim.
 
 ### Episode vessels and attention
 
@@ -201,7 +201,7 @@ Use `@miadi/node-service-kit` for small phone/server Node services. Use `hermes-
 When exact exports are unknown, use namespace imports and let the consumer inspect installed types or README examples:
 
 ```js
-import * as ava8Core from '@miadi/ava8-core';
+import * as orpheusCore from '@miadi/orpheus-core';
 import * as voiceClient from '@miadi/voice-client';
 
 const hooksCore = require('@miadi/hooks-core');

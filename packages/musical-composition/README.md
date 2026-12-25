@@ -67,7 +67,7 @@ await store.attachMidiTake("chanson-d-ete", "261010140100.mid", { sectionIndex: 
   ffprobe-based checks where ffprobe exists. `ensureClipCurrent` repairs a stale copy.
 - **Texts:** `attachTranscription` writes a recording's words under fixed names
   (`transcription_<recording>_<LANG>.txt`), so a retry replaces them.
-- **MIDI takes** are read through `@miadi/ava8-measure` into notes in seconds. A take
+- **MIDI takes** are read through `@miadi/orpheus-measure` into notes in seconds. A take
   goes into a section (seeding its chords only when it has none) or the list. The
   reading differs from gmtermux's in four cases, and is the correct reading in all four:
   - a note that never closes is kept;

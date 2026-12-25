@@ -59,7 +59,7 @@ through `ScoreReplaySource`.
 answers the atelier needs: the real new-value rate, per-second magnitudes,
 onsets, an unwrapped heading, compass sextants, and stillness spans.
 
-**Every measure is `@miadi/ava8-measure/movement`'s**, ported from the Python
+**Every measure is `@miadi/orpheus-measure/movement`'s**, ported from the Python
 and verified against it on nine real captures. This module implements none of
 them; it is an adapter, re-exports the whole measure set, and owns exactly one
 thing — the timebase.

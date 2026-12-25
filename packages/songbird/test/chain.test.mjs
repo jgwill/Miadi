@@ -5,7 +5,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 
-import { read } from "@miadi/ava8-measure/midi"
+import { read } from "@miadi/orpheus-measure/midi"
 import { acceptReplacement, attachTake, httpSongbirdTransport, runTakeChain } from "../dist/index.js"
 
 const PHRASE = [
