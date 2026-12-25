@@ -1,0 +1,30 @@
+- id: RAS01
+  field: reading-across-universes
+  title: "Claude Code documentation: Permissions, warning on Read and Edit deny rules"
+  authors: Anthropic
+  year: 2026
+  url: https://code.claude.com/docs/en/permissions.md
+  doi: null
+  supports: "Deny rules cover the built-in file tools and recognized file commands, and not a script that opens files itself."
+  verified: true
+  via: documentation page
+- id: RAS02
+  field: reading-across-universes
+  title: "Claude Code documentation: Sandboxing"
+  authors: Anthropic
+  year: 2026
+  url: https://code.claude.com/docs/en/sandboxing.md
+  doi: null
+  supports: "Sandboxed commands can read most files by default, and access to specific files can be denied."
+  verified: true
+  via: documentation page
+- id: RAS03
+  field: reading-across-universes
+  title: "RFC 9562: Universally Unique IDentifiers (UUIDs)"
+  authors: Davis, K.; Peabody, B.; Leach, P.
+  year: 2024
+  url: https://www.rfc-editor.org/rfc/rfc9562.txt
+  doi: 10.17487/RFC9562
+  supports: "A UUID needs no central registration."
+  verified: true
+  via: full text

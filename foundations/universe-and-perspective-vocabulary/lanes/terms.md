@@ -73,3 +73,15 @@ Two more that say why it matters in this repo:
   to cultural perspectives on a shared object (de la Cadena and Blaser, Escobar). — `relational-epistemology.md`
 - **worldview** — a society's whole philosophy of the flux (Little Bear, Kainai). Too large for a software
   reading. — `relational-epistemology.md`
+
+## The levels inside a universe
+
+Added 2026-12-24. Sources: `../universe-series-season-episode.md`.
+
+- **series**: a titled run of episodes inside one universe, numbered from 1. In British use the word names a season.
+- **season**: an optional group of episodes of one series, published over one period.
+- **episode**: one work with its own goal.
+- **chapter**: a part of one episode's goal. In Fortnite the word names a unit larger than a season.
+- **canon**: what the owner of a universe holds as part of it. A universe can hold several.
+- **multiverse**: in Marvel's comics, universes that hold versions of the same characters. Not the word for
+  several creators' separate worlds.

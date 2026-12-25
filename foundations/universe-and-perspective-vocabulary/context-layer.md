@@ -85,3 +85,16 @@ never quoted as his.
   and the design of its path into the factory.
 - Episode 583 (miadi-chronicle://583) and jgwill/Miadi#1149: the session and ceremony relation the dance
   goes on to.
+
+## Extension, 2026-12-24
+
+Framing for `universe-series-season-episode.md`. Its statement codes are UF (fact), UR (reading) and UQ (question).
+
+- **Fields added:** film and television registries, publishing metadata, games, transmedia and canon.
+- **Provenance:** eighteen web sources, seventeen of them opened that evening, and two local ones. The page lists the
+  documents that could not be opened.
+- **Quality:** registries and standards first (EIDR, ISAN, ONIX, schema.org). Industry pages show use, and Wikipedia is
+  marked as secondary wherever it is the only source.
+- **Crosswalk:** `rispecs/several-universes/` here and in jgwill/miadi-orchestration-kit,
+  `rispecs/episode-addressing/` (episode and chapter), `foundations/narrative-studies-and-digital-storytelling/field.md`
+  (storyworld, episode structure), `foundations/resource-addressing-and-terminal-hypermedia/` (addresses).
