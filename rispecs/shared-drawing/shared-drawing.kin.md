@@ -2,7 +2,7 @@
 
 ## Came from
 
-- **Guillaume**, take 261207140456 in Episode 587 (miadi-chronicle://587): "other agents are actually also capable of selecting shapes and speaking … Iggy would be capable of doing that with her diagram and not just generating a diagram", and "we're not going to expose publicly things without being connected". It asks that the inventory be kept true and that sign-in is never dropped.
+- **Guillaume**, take 261207140456 in Episode 587 (miadi-chronicle://587): other agents can also select shapes and speak about them. Iggy could do it with her own diagram, and not only generate one. Nothing is shown publicly to someone who is not signed in. It asks that the inventory be kept true and that sign-in is never dropped.
 - **jgwill/Miadi#1212**: Guillaume points at and corrects Iggy's #1206 ERD on the canvas.
 
 ## We rely on

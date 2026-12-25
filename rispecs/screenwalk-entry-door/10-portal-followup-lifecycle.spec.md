@@ -58,7 +58,7 @@ A candidate is never flagged. Nobody has taken it as work yet, and it stays unde
 
 ## The take-up answer
 
-On 2026-12-22 at 22:57 Guillaume added to the decision (take 261222225745 of Episode 587, miadi-chronicle://587): some follow-ups are "obvious steps that don't need a human to actually say yes", and he asked for "a way to classify and decide to do them". A decision model answers it, `follow-up-take-up.dmdf.json` in this folder (`FollowUpTakeUp` 0.1.0), made and measured in Episode 587 on December's walks. Its test pins the document's sha256.
+On 2026-12-22 at 22:57 Guillaume added to the decision (take 261222225745 of Episode 587, miadi-chronicle://587): some follow-ups are obvious and need no person's yes, and he asked for a way to sort them out and take them up. A decision model answers it, `follow-up-take-up.dmdf.json` in this folder (`FollowUpTakeUp` 0.1.0), made and measured in Episode 587 on December's walks. Its test pins the document's sha256.
 
 - **When.** Once a registration, an amendment or a birth by an act is written and answered, the model reads each FollowUp born, four at a time. The registration never waits for it and never fails because of it. Its answer says whether the model was asked, in `notes` and in `followups.take_up`. Only the walks whose follow-ups are born at registration are read. No timer asks for anything.
 - **What it is given.** The item and who the walk names for it, the walk's title and 900 characters of its description, the eight issues of jgwill/Miadi, jgwill/miadi-orchestration-kit, jgwill/medicine-wheel and jgwill/smcraft nearest in words with the three nearest follow-ups of later walks, and what an agent may do alone. `lib/follow-up-take-up-values.ts` builds them as December's run did.

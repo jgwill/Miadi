@@ -20,10 +20,9 @@ through the person it serves, and speaks only from a seat of its own.
 
 ## Creative Intent
 
-**What this enables.** Guillaume, 2026-11-24: "we would get to a point where human would be capable of
-defining an agent inside of [...] the factory. After that, they would be capable of describing a
-relationship with their agent, and it would enable us to generate a token for that agent. And it's going
-to be important that an agent like you could be also related to me." The wish of the phase: that Iggy
+**What this enables.** Guillaume, 2026-11-24: a person can define an agent inside the factory, then describe
+their relationship with it, and the factory can generate a token for that agent. The agent he was speaking to
+can be related to him as well. The wish of the phase: that Iggy
 signs her own name.
 
 **What it does not say.** The three relations are separate statements. Origin says where an agent comes
@@ -118,7 +117,7 @@ Defining adds `agent: { name }`.
 
 ### A circle answers the agents of its members
 
-Ruled by Guillaume on 2026-11-24: "it makes sense. So let's go with your position." The wheel keeps the
+Ruled by Guillaume on 2026-11-24, who agreed with the position Mia had proposed. The wheel keeps the
 answer on the circle's node and applies its own default while nobody has set one
 (`AGENT_READERS_WHEN_UNSET`, today `facilitator`: only the agents of the person the circle names as its
 facilitator read it).
@@ -236,8 +235,8 @@ their seat.
 
 ## Decisions
 
-D13 to D20 came with the phase 2 brief and are Mia's (Guillaume: "I'm naming the what and I leave the how
-to you."). D21 to D32 were taken while building. RW1 to RW6 are Mia's decisions after the independent
+D13 to D20 came with the phase 2 brief and are Mia's (Guillaume says what is
+wanted and leaves to her how it is done.). D21 to D32 were taken while building. RW1 to RW6 are Mia's decisions after the independent
 review of 2026-11-25: two of them withdraw or replace a decision taken while building.
 
 | code | decision | taken by |

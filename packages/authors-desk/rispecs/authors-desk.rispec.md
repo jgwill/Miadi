@@ -471,8 +471,8 @@ Concordia (`miadi-chronicle:120/threads.yaml#PT8`).
 
 ### The writing host
 
-Episode 567's `rispecs/writing-subdomain` (S1 to S4, S6; `miadi-chronicle://567`, thread PT3). Guillaume, 2026-11-05: "a
-new subdomain that would only be for writing". Inert until `MIADI_WRITING_HOST` names a host. `lib/writing-host.mjs` holds
+Episode 567's `rispecs/writing-subdomain` (S1 to S4, S6; `miadi-chronicle://567`, thread PT3). Guillaume, 2026-11-05: a
+subdomain of its own, for writing and nothing else. Inert until `MIADI_WRITING_HOST` names a host. `lib/writing-host.mjs` holds
 the rules, `tests/writing-host.test.mjs` the proof, `.mia/authors-desk-mvp-261016/walk-writing-host.mjs` the live walk.
 
 - **The restriction is host-conditioned rewrites in `next.config.mjs`, not the middleware.** The middleware's matcher skips
