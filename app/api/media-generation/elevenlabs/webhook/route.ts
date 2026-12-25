@@ -25,6 +25,7 @@
 
 import { NextResponse } from "next/server"
 import { readCapped } from "@/lib/factory-review-ready"
+import { landDoorFiles } from "@/lib/chronicle-landing"
 import { MAX_WEBHOOK_BYTES, receiveWebhook, webhookSecretSet } from "@/lib/media-generation"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { eventsDir } from "@/lib/factory-events"
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
   request.headers.forEach((value, key) => {
     headers[key] = value
   })
-  const answer = await receiveWebhook({ rawBody: Buffer.from(body).toString("utf8"), headers }, { root: chronicleRoot(), eventsDir: eventsDir() })
+  const wrote: string[] = []
+  const answer = await receiveWebhook({ rawBody: Buffer.from(body).toString("utf8"), headers }, { root: chronicleRoot(), eventsDir: eventsDir(), wrote: (file: string) => void wrote.push(file) })
+  await landDoorFiles({ door: "POST /api/media-generation/elevenlabs/webhook", files: wrote, what: "a media job ended" })
   return reply(answer.body, answer.status)
 }

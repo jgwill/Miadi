@@ -20,7 +20,7 @@
  * Writer-gated as every chronicle write: the writer token (then `by` names who acts), or a
  * signed-in person with the write tier. The job is kept in the episode at
  * media-generation/jobs/<job_id>.json and the take under captures/<tlid>/, the media beside it
- * outside git; nothing is committed here (lib/media-generation.ts). Ref: jgwill/Miadi#1036,
+ * outside git. The records are committed (`landing`). Ref: jgwill/Miadi#1036,
  * jgwill/Miadi#1034.
  */
 
@@ -28,6 +28,7 @@ import { NextResponse } from "next/server"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { requireMiadiAuth } from "@/lib/api-gate"
 import { personAccess } from "@/lib/api-access"
+import { landDoorFiles } from "@/lib/chronicle-landing"
 import { MAX_CLIP_BYTES, recordManualJob, submitJob, type ManualInput, type MediaEpisode } from "@/lib/media-generation"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
@@ -86,7 +87,9 @@ export async function POST(request: Request) {
     throw error
   }
 
-  const deps = { root: chronicleRoot() }
+  const wrote: string[] = []
+  const deps = { root: chronicleRoot(), wrote: (file: string) => void wrote.push(file) }
   const answer = origin === "manual" ? await recordManualJob({ episode, body, by, clip: clip! }, deps) : await submitJob({ episode, body, by }, deps)
-  return reply(answer.body, answer.status)
+  const landing = await landDoorFiles({ door: "POST /api/media-generation/jobs", files: wrote, what: `a ${body.kind} job`, by })
+  return reply(landing ? { ...answer.body, landing } : answer.body, answer.status)
 }

@@ -11,8 +11,10 @@
  * whole to an editor; /v stays the reading door.
  */
 
+import path from "node:path"
 import { NextResponse } from "next/server"
 import { EpisodeConflictError, EpisodePathError } from "@miadi/episode-vessel"
+import { landDoorFiles } from "@/lib/chronicle-landing"
 import { requireIdentity } from "@/lib/identity"
 import { EDIT_PERMISSION, readEditable, writeEditable, type EditableText } from "@/app/e/file-editor"
 
@@ -88,7 +90,9 @@ export async function PUT(request: Request) {
     console.info(
       `[api/e/file] ${gate.identity.person.name} (${gate.identity.person.id}) saved ${written.filePath} → ${written.revision.sha256.slice(0, 12)}`,
     )
-    return noStore(view(written))
+    // An episode's file is committed as every other door's is; a file elsewhere has its own repository.
+    const landing = await landDoorFiles({ door: "PUT /api/e/file", files: [written.filePath], what: `${path.basename(written.filePath)} edited`, by: gate.identity.person.name })
+    return noStore({ ...view(written), ...(landing ? { landing } : {}) })
   } catch (error) {
     return refusal(error)
   }

@@ -28,6 +28,7 @@ import {
 } from "@miadi/stateloom-protocol"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { mayWrite } from "@/lib/api-access"
+import { landDoorFiles } from "@/lib/chronicle-landing"
 import { identityOf } from "@/lib/identity"
 import { marksFileOf } from "@/app/chronicle/lib/drawings"
 
@@ -189,5 +190,11 @@ export async function changeMarks(req: NextRequest, t: Found): Promise<NextRespo
   } catch (e) {
     return NextResponse.json({ error: `the marks were not written: ${e instanceof Error ? e.message : String(e)}` }, { status: 500 })
   }
-  return NextResponse.json({ marks: next.marks, change, doc: t.drawing }, { headers: NO_STORE })
+  const landing = await landDoorFiles({
+    door: `POST ${req.nextUrl.pathname}`,
+    files: [t.sidecar],
+    what: `mark ${change.id} on ${t.file}: ${change.action}`,
+    by: author?.name ?? (await signedPerson(req))?.name,
+  })
+  return NextResponse.json({ marks: next.marks, change, doc: t.drawing, ...(landing ? { landing } : {}) }, { headers: NO_STORE })
 }
