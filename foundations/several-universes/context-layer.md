@@ -16,7 +16,7 @@ The question was cut into five fields that do not overlap. One research agent to
 | places, readers and refusal | how a place is given, and what the others are told | PR | [`places-readers-and-refusal.md`](./places-readers-and-refusal.md) |
 | knowing which one you are in | how a person or an agent knows its space, and what errors happen | KW | [`knowing-which-one-you-are-in.md`](./knowing-which-one-you-are-in.md) |
 
-A sixth page, [`reading-across-universes.md`](./reading-across-universes.md) (RA), follows up a risk that two fields raised and could not test.
+A sixth page, [`reading-across-universes.md`](./reading-across-universes.md) (RA), follows up a risk that two fields raised and could not test. A seventh, [`relations-between-universes.md`](./relations-between-universes.md) (RU), answers a question Guillaume asked after the synthesis was written.
 
 Each finding keeps its prefix everywhere: in these pages, in [`synthesis.md`](./synthesis.md) and in the specifications.
 

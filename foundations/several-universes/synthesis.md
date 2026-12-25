@@ -62,6 +62,18 @@ The first draft of the specifications was strong on the second half of point 2 a
 | CH14 | material can name an authority other than the owner | PR19 to PR22 | V1, V4 |
 | CH15 | a series can rest, end, resume, and say which one it continues | SF4, SF13 | new |
 
+## Added the same evening: universes that relate
+
+Guillaume asked after this synthesis was written: characters come into a show from another universe, and an episode can be shaped by one of someone else's. [`relations-between-universes.md`](./relations-between-universes.md) answers.
+
+**SU13. Citing, being influenced, being visited and being set in another's world are four relations.** An influence is the maker's own statement and waits for nobody (RU1 to RU3). A visit waits for the yes of those the character belongs to (RU4, RU5, SW3).
+
+**SU14. Each side writes in its own store.** The one who was influenced or visited writes the relation. The one who agrees keeps the agreement, and can withdraw it (RU6, RU7). The wheel cannot hold it as an edge today (RU11, RU12).
+
+| code | change | rests on | rules |
+|---|---|---|---|
+| CH16 | four relations between universes, each a record on the side that states it, with a separate agreement where one is needed | RU1 to RU12 | V8, new |
+
 ## What was expected, and what came back
 
 [`PREDICTIONS.md`](./PREDICTIONS.md) was committed before the agents started.
@@ -86,6 +98,6 @@ The first draft was expected to be most wrong about people, in P2 and P4. It was
 
 ## How the sources were checked
 
-The five agents opened 161 of their 168 sources, and the follow-up opened its 3. Then the coordinating agent looked up every quotation of eight letters or more in the source its paragraph names. A script found 74 on the live pages. The other 15 were traced by hand, in the copies the agents had read (some of them archived pages) and in one library record. Percentages, and figures of three digits or more, were looked up the same way, and all were found or follow from counts in the source.
+The five agents opened 161 of their 168 sources, the first follow-up its 3, and the second 8 of its 9. Then the coordinating agent looked up every quotation of eight letters or more in the source its paragraph names. A script found 74 on the live pages of the five fields. The other 15 were traced by hand, in the copies the agents had read (some of them archived pages) and in one library record. Percentages, and figures of three digits or more, were looked up the same way, and all were found or follow from counts in the source.
 
 This shows that the words and the figures are in the sources. It does not show that each source is right.

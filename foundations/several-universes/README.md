@@ -7,15 +7,15 @@ What established fields know about several people each having a world of their o
 | address | `miadi-foundation:several-universes` |
 | date | 2026-12-24 |
 | asked by | Guillaume, in Episode 587 (miadi-chronicle://587) |
-| method | `deep-research-foundations`: five research agents in parallel, one follow-up, then a synthesis (Claude Opus 5.6) |
-| verification | mixed: 171 sources, 164 opened and checked ([`source-ledger.yaml`](./source-ledger.yaml)). Every quotation was looked up a second time |
+| method | `deep-research-foundations`: five research agents in parallel, two follow-ups, and a synthesis (Claude Opus 5.6) |
+| verification | mixed: 180 sources, 172 opened and checked ([`source-ledger.yaml`](./source-ledger.yaml)). Every quotation was looked up a second time |
 | tracking issue | jgwill/Miadi#1264 |
 | specified from it | jgwill/Miadi#1416 and jgwill/miadi-orchestration-kit#313, both open for comments |
 | words | [`../universe-and-perspective-vocabulary/universe-series-season-episode.md`](../universe-and-perspective-vocabulary/universe-series-season-episode.md) |
 
 ## Read in this order
 
-1. [`synthesis.md`](./synthesis.md): the answer, where the fields agree, where they pull apart, and the fifteen changes they ask of the first draft (CH1 to CH15).
+1. [`synthesis.md`](./synthesis.md): the answer, where the fields agree, where they pull apart, and the sixteen changes they ask of the first draft (CH1 to CH16).
 2. [`intent-understanding.md`](./intent-understanding.md): why this exists, and for whom.
 3. The fields, each with its findings, its cautions, what it asks of a design, and where it disagrees with the draft:
    - [`serial-form-and-cataloguing.md`](./serial-form-and-cataloguing.md) (SF)
@@ -23,7 +23,8 @@ What established fields know about several people each having a world of their o
    - [`separation-identity-and-moving.md`](./separation-identity-and-moving.md) (SI)
    - [`places-readers-and-refusal.md`](./places-readers-and-refusal.md) (PR)
    - [`knowing-which-one-you-are-in.md`](./knowing-which-one-you-are-in.md) (KW)
-   - [`reading-across-universes.md`](./reading-across-universes.md) (RA), the follow-up
+   - [`reading-across-universes.md`](./reading-across-universes.md) (RA), a follow-up on what an agent can open
+   - [`relations-between-universes.md`](./relations-between-universes.md) (RU), a follow-up on characters who visit, influence, and who writes the relation
 4. [`context-layer.md`](./context-layer.md): terms, method, neighbours.
 5. [`PREDICTIONS.md`](./PREDICTIONS.md): what was expected before the research, kept whole.
 
