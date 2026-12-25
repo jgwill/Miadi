@@ -131,8 +131,8 @@ const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
 const COMPANION_ENTRIES: PermissionEntry[] = COMPANION_SEATS.flatMap((companion): PermissionEntry[] => {
   const name = seatLabel(companion);
   return [
-    { id: companionPermission("use", companion), source: "miadi", label: `Talk with ${name}`, description: `Record or write to ${name} in the conversations their seat in a circle opens, on the companion page and in the episode's room. It opens no conversation by itself, and starts no session. Someone a conversation names answers in that one without it. Admins hold it through their role.` },
-    { id: companionPermission("start", companion), source: "miadi", label: `Start ${name}`, description: `Start ${name}'s session in an episode their seat in a circle opens, by pressing Start or by recording where ${name} is away, and begin a conversation of their own with ${name} there. Each session runs on the factory's own account, which costs money. Includes talking with ${name}. Admins hold it through their role.` },
+    { id: companionPermission("use", companion), source: "miadi", label: `Talk with ${name}`, description: `Record or write to ${name} in the conversations that open to them, on the companion page and in Miadi. It opens no conversation by itself, and starts no session. Someone a conversation names answers in that one without it. Admins hold it through their role.` },
+    { id: companionPermission("start", companion), source: "miadi", label: `Start ${name}`, description: `Start ${name}'s session where a conversation opens to them, by pressing Start or by recording while ${name} is away, and begin a conversation of their own with ${name}. Each session runs on the factory's own account, which costs money. Includes talking with ${name}. Admins hold it through their role.` },
   ];
 });
 

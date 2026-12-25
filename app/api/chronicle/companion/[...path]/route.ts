@@ -7,7 +7,7 @@ import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { canReadCeremony } from "@/lib/ceremony-access"
-import { companionPermissionsOf, loginsOf } from "@/lib/companion-access"
+import { companionPermissionsOf, loginsOf, SEAT_READS_FROM } from "@/lib/companion-access"
 import { episodeOpensTo } from "@/lib/companion-place"
 import { exchangeOf } from "@/lib/ceremony-exchange"
 import { identityOf, type Identity } from "@/lib/identity"
@@ -50,6 +50,7 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *
  * The caller is named to the service in `x-miadi-login`: each login of the person signed in here, each
  * encoded, between commas; else the login of a request `lib/api-gate.ts` takes as the tailnet's.
+ * `x-miadi-since` says that a seat alone lets them read, and from when: the service cuts what it answers there.
  *
  * Bodies and audio stream both ways (a take is minutes of audio; a voice is played by
  * byte range).
@@ -277,6 +278,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
   headers.set("x-forwarded-for", client)
   const logins = loginsFor(req, identity)
   if (logins.length) headers.set("x-miadi-login", logins.map(encodeURIComponent).join(","))
+  if (!heard && !writer) headers.set("x-miadi-since", SEAT_READS_FROM)
 
   let upstream: Response
   try {

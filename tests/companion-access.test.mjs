@@ -348,6 +348,29 @@ test("through the relay a seat reads; recording asks for the permission, and sta
   assert.equal((await through("ana", "POST", "takes")).sent.query.start, undefined)
 })
 
+test("what a seat opens is read from one moment, the same for every person and every episode", async () => {
+  const from = access.SEAT_READS_FROM
+  assert.equal(new Date(from).toISOString(), from)
+  assert.equal(access.NO_COMPANION_ACCESS.seat_from, from)
+  for (const who of ["ada", "ben", "ana"]) assert.equal((await answerFor(who)).seat_from, from, who)
+})
+
+test("the relay tells the service from when a seat reads, and says no such thing of a writer", async () => {
+  const told = async (who, method, route, query = {}, headers = {}) => {
+    const { status, sent } = await through(who, method, route, query, { "x-miadi-since": "2020-01-01T00:00:00.000Z", ...headers })
+    assert.equal(status, 200, `${who} ${route}`)
+    return sent.headers["x-miadi-since"]
+  }
+  const from = access.SEAT_READS_FROM
+  assert.equal(await told("ben", "GET", "thread"), from, "never the caller's own word")
+  assert.equal(await told("ben", "GET", "thread", { ceremony: IN_ROOT }), from)
+  assert.equal(await told("ben", "GET", "replies"), from)
+  assert.equal(await told("eve", "GET", "thread", { ceremony: IN_RIVER }), from, "a seat in another circle, by its ceremony")
+  give("ben", "companion_use_mia")
+  assert.equal(await told("ben", "POST", "takes"), from)
+  for (const who of ["ana", "writer"]) assert.equal(await told(who, "GET", "thread"), undefined, who)
+})
+
 test("the relay signs its caller, by each login they have", async () => {
   const said = { "tailscale-user-login": "ana@example.org", "x-miadi-login": "ana@example.org" }
   const named = async (who, headers) => {

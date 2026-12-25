@@ -24,6 +24,13 @@ import { wheel } from "@/lib/wheel";
 
 type Ceremony = Awaited<ReturnType<ReturnType<typeof wheel>["ceremonies"]["list"]>>["items"][number];
 
+/**
+ * From when a seat reads a conversation: what was said before this moment was said by people who had not been told that
+ * a seat would open it. A conversation begun later opens whole. A person named in a conversation reads it from the hour
+ * written beside their name, or from its start when none is.
+ */
+export const SEAT_READS_FROM = "2026-12-26T00:00:00.000Z";
+
 export interface CompanionPermissions {
   id: string;
   name: string;
@@ -46,6 +53,8 @@ export interface CompanionAccess {
   companions: CompanionPermissions[];
   /** By episode folder, only those where something opens. */
   episodes: Record<string, EpisodeOpening>;
+  /** What a seat opens is read from this moment on: `SEAT_READS_FROM`. */
+  seat_from: string;
 }
 
 export const NO_COMPANION_ACCESS: CompanionAccess = {
@@ -53,6 +62,7 @@ export const NO_COMPANION_ACCESS: CompanionAccess = {
   administrator: false,
   companions: COMPANION_SEATS.map((id) => ({ id, name: seatLabel(id), use: false, start: false })),
   episodes: {},
+  seat_from: SEAT_READS_FROM,
 };
 
 /** Which companions this identity may talk with and start. To start one includes talking with it. */
@@ -97,6 +107,7 @@ export async function companionAccess(identity: Identity, options: { episode?: s
     administrator: identity.person.role === "admin",
     companions,
     episodes,
+    seat_from: SEAT_READS_FROM,
   };
 }
 
