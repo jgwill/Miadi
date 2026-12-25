@@ -232,6 +232,7 @@ The person who opens the companion chooses, among the accounts they may use: the
 - **C4.** With Miadi stopped, a guest sees nothing they did not already see.
 - **C5.** A rule is ended, and the next request no longer opens what it opened.
 - **C6.** A list of the ways out is kept in the code. A test fails when a new one does not ask.
+- **C7, for P1.** One reply with two cards, a score that a rule shares and a sound that a rule keeps, is read by three people. A guest who comes by a seat in the circle and a guest whom the conversation names each open the score, and neither sees the sound or finds it by its address. The person who answers for the sound sees both, with "they do not have this one". After their touch on *this one* for one guest, that guest opens the sound and the other still does not.
 
 ## 12. What this does not decide
 
