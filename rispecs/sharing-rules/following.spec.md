@@ -8,7 +8,7 @@ One function in jgwill/Miadi answers for every surface: **may this thing go to t
 
 It works in three steps, and stops at the first that settles the case.
 
-1. **The place.** Does the place that holds the thing already open to this person? `ceremonyReader` and the seats, the answer mission M32 is building for a companion's page (there, `seatOnly`: the role of administrator alone opens nothing), and the parts of jgwill/Miadi#1369 say so. No second rule about places is written here.
+1. **The place.** Does the place that holds the thing already open to this person? `ceremonyReader` and the seats, `companionAccess` for a conversation with a companion (jgwill/Miadi#1427, not merged on 2026-12-25), and the parts of jgwill/Miadi#1369 say so. No second rule about places is written here.
 2. **The facts.** The rules of everyone who answers for the thing are matched by code: who, what, act, until, from which hour. The table `by_facts` of the decision model gives the answer, or says that the words have to be read.
 3. **The words.** Only then the decision engine reads. It can stop an act that the facts allow. It opens something in two cases only, and only when it is sure (0.85): the yes that the person spoke is about this very thing, or a rule on a subject covers the thing, for reading.
 
@@ -60,7 +60,7 @@ The question is who can open the copy, and not which machine it is on.
 
 **Why the rules are not on the medicine wheel.** The wheel holds who people are and how they relate, and it is read from several hosts by many agents. A rule holds a person's words about another person. It stays with the factory's own records, as an account proposal does. When a second host needs the rules, that is decided then.
 
-**Names shared with mission M32.** `since` keeps its name on the companion page and is `from_time` in a rule. "Use a companion" and "start a companion" are permissions, given by an administrator. A rule is given by the person who answers for the thing. A permission never opens a thing, and a rule never starts a companion.
+**Names shared with `rispecs/companion-access/`** (jgwill/Miadi#1427). `since` keeps its name on the companion page and is `from_time` in a rule. It also holds for a person who comes by a seat (its rule R3), so a seat opens nothing from before that hour. "Talk with" a companion and "start" one are permissions, `companion_use_<companion>` and `companion_start_<companion>`, given by an administrator. A rule is given by the person who answers for the thing. A permission never opens a thing, and a rule never starts a companion.
 
 ## 5. How a case reaches the person
 

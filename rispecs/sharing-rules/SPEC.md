@@ -171,7 +171,7 @@ Each phase is useful when it is the last one built.
 | **P2. A rule is said** | Guillaume makes, changes and ends a rule by voice or on a page. The companion reads it back. One page shows the rules for one person | 1, 2 |
 | **P3. The words are read, and answers teach** | The decision model answers when the facts leave a case open. Rules on a subject work. Proposals start | 2 and 3, when a record says too little |
 | **P4. Every way out asks** | Letters, invitations, the connector's shares, links, copies to another host, publishing | 4, 5 |
-| **P5. Any person starts a companion of their own** | It starts under the permission that mission M32 of Episode 587 is building, runs on the account that Q4 settles, follows its own person's rules, and asks for what others answer for. Two companions in one conversation each answer for their own person | all, for every person |
+| **P5. Any person starts a companion of their own** | It starts under the permission `companion_start_<companion>` of jgwill/Miadi#1427, runs on the account that Q4 settles, follows its own person's rules, and asks for what others answer for. Two companions in one conversation each answer for their own person | all, for every person |
 
 Every record names the person who made it from P1 on, so P5 changes no data.
 
@@ -183,7 +183,7 @@ Every record names the person who made it from P1 on, so P5 changes no data.
 
 ### Q2. Does your rule hold for people who have a seat in the circle?
 
-Today a seat opens what the circle holds. *Recommendation:* yes for your recorded voice and for copies. A sound you keep is not played there, and nobody copies it. The words said in the circle's own ceremony stay open to the circle, because the circle heard them. For a conversation with a companion, mission M32 of Episode 587 already lets only a seat open it, and the role of administrator alone opens none. The same would hold for what you keep: the role alone opens none of it on any page. This goes with Q6 of jgwill/Miadi#1369.
+Today a seat opens what the circle holds. *Recommendation:* yes for your recorded voice and for copies. A sound you keep is not played there, and nobody copies it. The words said in the circle's own ceremony stay open to the circle, because the circle heard them. On the companion page, jgwill/Miadi#1427 proposes that a seat opens a conversation and the role of administrator alone does not. It leaves what an administrator reads on the site as it is. For what you keep, I recommend the same on every page: the role alone opens none of it. This goes with Q6 of jgwill/Miadi#1369.
 
 ### Q3. Where are private conversations kept?
 
@@ -209,5 +209,5 @@ Git copies the whole Chronicle, and no rule can take one file out of such a copy
 ## 12. What this does not decide
 
 - What a visitor, an account and a seat see of an episode: jgwill/Miadi#1369.
-- Who may start or use a companion today: the work of mission M32 of Episode 587.
+- Who may talk with a companion or start one: `rispecs/companion-access/`, jgwill/Miadi#1427.
 - How two copies of the factory on two hosts read the same rules. Until then, the host that sends is the one that asks.

@@ -5,7 +5,7 @@
 ## What waits
 
 - Guillaume opens the page and answers Q1 to Q5 of `SPEC.md`. Q2 goes with Q6 of jgwill/Miadi#1369.
-- Mission M32 of Episode 587 builds the answer about places and the permissions of companions. P1 uses that answer.
+- jgwill/Miadi#1427 builds the answer about a companion's conversations, `companionAccess` and `GET /api/companion/access`, and the permissions of companions. P1 uses that answer. It is not merged on 2026-12-25.
 
 ## The order of the build
 
