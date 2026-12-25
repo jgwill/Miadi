@@ -13,6 +13,7 @@ import {
   Database,
   Factory,
   Feather,
+  FileClock,
   FileSearch,
   FileText,
   FolderOpen,
@@ -127,6 +128,7 @@ export const SITE_MAP: NavMap<LucideIcon> = [
           { href: "/repositories", label: "Repositories", description: "Where each lives and what it touches", Icon: GitFork, need: "reader" },
           // The door lets any person in. The menu offers it to those who read the API: host keys are an operator's tool.
           { href: "/c", label: "Key browser", description: "This host's keys, browsed by cluster", Icon: Database, need: "reader" },
+          { href: "/chronicle/uncommitted", label: "Uncommitted files", description: "What the chronicle holds that no commit has", Icon: FileClock, need: "reader" },
           { href: "/token-usage", label: "Token usage", description: "What the agent sessions spent", Icon: Coins, need: "reader" },
           { href: "/live-story-monitor", label: "Story monitor", description: "This host's development work, narrated", Icon: Radio, need: "admin" },
         ],

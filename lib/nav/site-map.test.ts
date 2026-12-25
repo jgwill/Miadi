@@ -95,7 +95,8 @@ test("a menu takes the columns what the viewer sees in it needs", () => {
   assert.equal(columnsOf(admin, "factory"), 3)
   assert.equal(columnsOf(admin, "admin"), 2)
   assert.equal(columnsOf(admin, "community"), 1)
-  assert.equal(columnsOf(person({ tier: "read" }), "factory"), 1)
+  // Uncommitted files (jgwill/Miadi#1229) made Factory seven destinations for a reader.
+  assert.equal(columnsOf(person({ tier: "read" }), "factory"), 2)
   // Teachings (Episode 573) made Learn five destinations for a signed-in person, so it takes two columns.
   assert.equal(columnsOf(person({ tier: "read" }), "learn"), 2)
 })
@@ -107,6 +108,7 @@ test("a page belongs to the longest destination it sits under", () => {
   assert.equal(at("/c/admin/personas"), "/c/admin")
   assert.equal(at("/c/some-term"), "/c")
   assert.equal(at("/chronicle/563"), "/chronicle")
+  assert.equal(at("/chronicle/uncommitted"), "/chronicle/uncommitted")
   assert.equal(at("/admin/scan"), "/admin/scan")
   assert.equal(at("/admin"), "/admin")
   assert.equal(at("/"), null)
