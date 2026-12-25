@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, CircleSlash, Clock, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, CircleSlash, Clock, Eye, EyeOff, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, REACH_ICON, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { reachWords, type PaneReach } from "@/lib/session-reach-words"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
@@ -133,6 +133,8 @@ const TIDE_PAGE_CSS = `
 .tide-accounts-held { display: flex; align-items: flex-start; gap: 8px; margin: -4px 0 14px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #959595; }
 .tide-accounts-held > svg { margin-top: 2px; }
 .tide-accounts-held b { font-weight: 600; color: #d0d0d0; }
+.tide-panel-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 16px; border-radius: 8px; border: 1px solid #2a2a2a; background: #161616; font-family: monospace; font-size: 12px; line-height: 1.6; color: #959595; }
+.tide-panel-hidden button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #404040; color: #d4a843; cursor: pointer; }
 .tide-accounts-held--list { flex-wrap: wrap; gap: 6px; color: #d0d0d0; }
 /* One account of the list: pressed, it finds that account's rows, which may sit in a domain the list folds away. */
 .tide-accounts-held__one {
@@ -1486,6 +1488,9 @@ export default function TideLivePage() {
     ])
     .filter(([, panes]) => panes.length > 0)
 
+  /** What the page holds when it lists no group: the panes of the unknown one. */
+  const hiddenPanes = grouped.reduce((n, [, panes]) => n + panes.length, 0)
+
   /** How many panes the search is hiding — said out loud, never silently. */
   const tmuxMatchCount = visibleGroups.reduce((n, [, panes]) => n + panes.length, 0)
 
@@ -1861,6 +1866,19 @@ export default function TideLivePage() {
               No pane matches <span style={{ color: "#d4a843" }} translate="no">{query.trim()}</span>.
               {domainFilter && ` The search is limited to the ${domainFilter} domain; choose “all” to search every pane.`}
               {" "}This filters the panes already loaded; it does not ask tmux again.
+            </div>
+          )}
+
+          {/* An account whose panes are all in the unknown group read as an empty cockpit: "Panes 3", and nothing
+              under it (the whole walk of jgwill/Miadi#1197). */}
+          {snapshot && !needle && !domainFilter && !showUnknown && visibleGroups.length === 0 && grouped.length > 0 && (
+            <div className="tide-panel-hidden" role="status">
+              <EyeOff size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              <span style={{ flex: "1 1 180px" }}>{hiddenPanes === 1 ? "1 pane is" : `${hiddenPanes} panes are`} not listed: no domain is known for {hiddenPanes === 1 ? "it" : "them"}.</span>
+              <button type="button" className="miadi-press" onClick={() => setShowUnknown(true)}>
+                <Eye size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                {hiddenPanes === 1 ? "List it" : "List them"}
+              </button>
             </div>
           )}
 

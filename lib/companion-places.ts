@@ -28,6 +28,12 @@ export function placeName(ceremony: Pick<CeremonyRecord, "type" | "timestamp">, 
   return `the ${kind} of ${day}${hour ? `, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}`
 }
 
+/** A ceremony's name among those listed with it: with its hour when another there has the same day, as `openPlaces` does. */
+export function placeNameAmong(ceremony: Pick<CeremonyRecord, "type" | "timestamp">, among: readonly Pick<CeremonyRecord, "type" | "timestamp">[]): string {
+  const name = placeName(ceremony)
+  return placeName(ceremony, among.filter((other) => placeName(other) === name).length > 1)
+}
+
 /** The open ceremonies held for an episode, the root ceremony first, then the newest. */
 export function openPlaces(records: readonly (CeremonyRecord & { source?: string })[], episodeOfDoor?: string): CompanionPlaces["ceremonies"] {
   const isRoot = (c: CeremonyRecord & { source?: string }) => isRootCeremony(c, c.episode_path ?? "")

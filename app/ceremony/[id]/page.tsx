@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { ReturnLink } from "@/components/community/return-link";
-import { api, type Ceremony } from "@/lib/community/client";
+import { api, readAgain, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { TurnText } from "@/components/ceremony/turn-text";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
@@ -30,7 +30,7 @@ import { RoomContext } from "@/components/ceremony/room-context";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
-import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Shapes, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, LoaderCircle, MessagesSquare, MoonStar, NotebookPen, Shapes, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -55,12 +55,24 @@ type View = {
   can: { speak: boolean; witness: boolean; respond?: boolean; diary: boolean; close: boolean; ask: boolean };
 };
 
+/** One line that says the page is waiting for the wheel. */
+function Asking({ children }: { children: string }) {
+  return <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden strokeWidth={1.9} className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" />{children}</p>;
+}
+
 export default function CeremonyPage() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id);
   const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // An answer that says no (not a member, no such ceremony) is not a silence: asking again would not change it.
+  const [refused, setRefused] = useState(false);
+  // Whether the page says that it is asking: at once after an act or "Ask again", and on opening only when
+  // the first read was not answered (jgwill/Miadi#1197).
+  const [asking, setAsking] = useState(false);
+  // Where an act was made that the page has not read back yet ("speak", "diary", "closing", or a turn's id).
+  const [unread, setUnread] = useState<string[]>([]);
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
@@ -71,18 +83,26 @@ export default function CeremonyPage() {
   const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
   const [drawings, setDrawings] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
+  const read = useCallback(async (again: boolean) => {
+    if (again) setAsking(true);
+    const r = await readAgain(() => api<View>(`/api/ceremony/${encodeURIComponent(id)}`), undefined, () => setAsking(true));
+    setAsking(false);
     if (r.status === 401) return setAnonymous(true);
-    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
+    setRefused(r.status >= 400 && r.status < 500);
+    if (!r.ok) return setError(r.status === 403 ? "Its circle is not open to you." : r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
     if (r.data.ceremony.id !== id) return router.replace(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
     setView(r.data);
+    setUnread([]);
     setError(null);
   }, [id, router]);
+  /** Reads the ceremony again after an act the wheel has kept, made at this place of the page. A sign given to a turn
+   *  empties no box, so there the page speaks only when the wheel is late. */
+  const readAfter = useCallback((place: string) => { setUnread((held) => [...held.filter((p) => p !== place), place]); return read(["speak", "diary", "closing"].includes(place)); }, [read]);
+  const askAgain = useCallback(() => void read(true), [read]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void read(false); }, [read]);
 
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
@@ -91,7 +111,7 @@ export default function CeremonyPage() {
     if (h?.status === "sent") toast.success(`Approved. Sent to ${h.agent_name} to publish`);
     else if (h) toast.warning(`Approved. Not sent to ${h.agent_name}: ${h.detail}`);
     else toast.success("Witnessed");
-    await load();
+    await readAfter(beatId);
   }
   async function close() {
     setBusy("close");
@@ -99,16 +119,28 @@ export default function CeremonyPage() {
     setBusy(null);
     if (!r.ok) return toast.error(r.data.error ?? "Could not close");
     toast.success("The circle is closed");
-    await load();
+    await readAfter("closing");
   }
 
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
-  if (error) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
-  if (!view) return <PageShell crumbs={crumbs} title="Ceremony"><Loading lines={5} /></PageShell>;
+  // A read that fails after an act leaves on the page what it already shows, under a note that says so.
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony">{refused ? <ErrorNote title="This ceremony cannot be shown" message={error} /> : <ErrorNote message={error} onAgain={askAgain} asking={asking} />}</PageShell>;
+  if (!view) return (
+    <PageShell crumbs={crumbs} title="Ceremony">
+      {asking && <Asking>The wheel has not answered yet. This page asks it again by itself.</Asking>}
+      <Loading lines={5} />
+    </PageShell>
+  );
 
   const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;
   const name = (pid: string) => names[pid] ?? pid;
+  // Said where the act was made, so nobody believes it lost and does it twice (jgwill/Miadi#1197).
+  const kept = (place: string) => {
+    if (!unread.includes(place)) return null;
+    if (error) return <ErrorNote title="This page shows what was there before" message="What you did is kept. This page could not read the ceremony again." onAgain={refused ? undefined : askAgain} asking={asking} />;
+    return asking ? <Asking>What you did is kept. This page is reading the ceremony again.</Asking> : null;
+  };
   // A Page post's approval is the facilitator's witness on that exact version; its receipt names the permalink (#642).
   const seats = new Set([...(circle?.members ?? []).filter((m) => m.role === "facilitator").map((m) => m.person_id)]);
   const permalinks = new Map<string, string>();
@@ -205,14 +237,16 @@ export default function CeremonyPage() {
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
                   footer={<>
                     <HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />
-                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} reactions={t.reactions ?? []} meId={me?.id} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
+                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} reactions={t.reactions ?? []} meId={me?.id} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={() => readAfter(t.id)} />
+                    {kept(t.id)}
                   </>}
                 />
               </li>
             ))}
           </ol>
         )}
-        {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
+        {kept("speak")}
+        {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={() => readAfter("speak")} people={people} /></div>}
       </section>
 
       {episode && <CeremonyCompanion ceremonyId={ceremony.id} episode={episode.episode_path} circleId={circle?.id} names={names} closed={closed} about={about} onShown={setCompanion} onRunning={setRunning} />}
@@ -239,7 +273,8 @@ export default function CeremonyPage() {
                 ))}
               </ul>
             )}
-            {can.diary && <DiaryComposer ceremonyId={id} onWritten={load} />}
+            {kept("diary")}
+            {can.diary && <DiaryComposer ceremonyId={id} onWritten={() => readAfter("diary")} />}
           </CardContent>
         </Card>
 
@@ -251,7 +286,8 @@ export default function CeremonyPage() {
             ) : can.close ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="learnings">What the circle learned (one line each, optional)</Label><Textarea id="learnings" rows={3} value={learnings} onChange={(e) => setLearnings(e.target.value)} /></div>
-                <Button onClick={close} disabled={busy === "close"}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
+                {kept("closing")}
+                <Button onClick={close} disabled={busy === "close" || unread.includes("closing")}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
               </>
             ) : null}
             {circle && <p className="text-xs text-muted-foreground">Circle: <Link href={`/circles/${encodeURIComponent(circle.id)}`} className="underline">{circle.name}</Link> · {circle.members.map((m) => m.name).join(", ")}</p>}
