@@ -183,7 +183,7 @@ Every record names the person who made it from P1 on, so P5 changes no data.
 
 ### Q2. Does your rule hold for people who have a seat in the circle?
 
-Today a seat opens what the circle holds. *Recommendation:* yes for your recorded voice and for copies. A sound you keep is not played there, and nobody copies it. The words said in the circle's own ceremony stay open to the circle, because the circle heard them. Administrators follow the same answer on every page. This goes with Q6 of jgwill/Miadi#1369.
+Today a seat opens what the circle holds. *Recommendation:* yes for your recorded voice and for copies. A sound you keep is not played there, and nobody copies it. The words said in the circle's own ceremony stay open to the circle, because the circle heard them. For a conversation with a companion, mission M32 of Episode 587 already lets only a seat open it, and the role of administrator alone opens none. The same would hold for what you keep: the role alone opens none of it on any page. This goes with Q6 of jgwill/Miadi#1369.
 
 ### Q3. Where are private conversations kept?
 

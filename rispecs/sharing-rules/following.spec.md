@@ -8,7 +8,7 @@ One function in jgwill/Miadi answers for every surface: **may this thing go to t
 
 It works in three steps, and stops at the first that settles the case.
 
-1. **The place.** Does the place that holds the thing already open to this person? `canReadCeremony`, the seats, the answer mission M32 is building for a companion's page, and the parts of jgwill/Miadi#1369 say so. No second rule about places is written here.
+1. **The place.** Does the place that holds the thing already open to this person? `ceremonyReader` and the seats, the answer mission M32 is building for a companion's page (there, `seatOnly`: the role of administrator alone opens nothing), and the parts of jgwill/Miadi#1369 say so. No second rule about places is written here.
 2. **The facts.** The rules of everyone who answers for the thing are matched by code: who, what, act, until, from which hour. The table `by_facts` of the decision model gives the answer, or says that the words have to be read.
 3. **The words.** Only then the decision engine reads. It can stop an act that the facts allow. It opens something in two cases only, and only when it is sure (0.85): the yes that the person spoke is about this very thing, or a rule on a subject covers the thing, for reading.
 
