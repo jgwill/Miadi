@@ -22,6 +22,7 @@ The specification of how a person, and an agent of that person, takes part in an
 | The episode's main circle (jgwill/Miadi#867) | walks beside | `app/api/chronicle/episodes/[ref]/circle/`, the chronicle wheel | A comment enters a circle only as a turn made by a seated person |
 | `rispecs/research-participant/` (jgwill/Miadi#976) | walks beside | this repository | The seat and its grant are how an agent comments in its own name. We do not specify them again |
 | `rispecs/scenario-participation/` | walks beside | this repository | Voices stay apart. `said_by` follows it |
+| `rispecs/film-companion/` (jgwill/Miadi#1309) | relies on us | this repository | A question kept beside a film is sent as a comment of this specification, at a position, by its author's own gesture. Named 2026-12-22 |
 | `rispecs/events/01-factory-fact-subscriptions.spec.md` | walks beside | this repository | A published comment is a fact a person can follow |
 | `rispecs/spec-system-binding/` | walks beside | this repository | A modification composition can be drawn as a sequence, after its prose |
 | Captures (`@miadi/episode-capture`, `@miadi/capture-service`) | walks beside | `packages/` | A spoken comment is theirs to hold (D5) |

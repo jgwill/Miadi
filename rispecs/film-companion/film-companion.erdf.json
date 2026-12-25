@@ -1,0 +1,622 @@
+{
+  "settings": {
+    "namespace": "Miadi.FilmCompanion",
+    "name": "FilmCompanion",
+    "description": "The data of a companion to one version of one chronicle film: the render it belongs to, the cue source its times come from, the one graph of concepts and passages, the two dated readings of each claim, and what a reader keeps privately until they submit it. Specified in SPEC.md and 03-manifest-and-graph.spec.md; nothing here is built.",
+    "notes": "Drawn 2026-12-22 for jgwill/Miadi#1309. There is one graph: a view at a cue, the cumulative map, the text-only reading and the Twine story are derived from it and never stored as a second graph. Held: H1 the name, H2 where the film-to-companion relation is declared. Flag and InquiryPacket live on the reader's device and are not part of the published companion."
+  },
+  "entities": [
+    {
+      "name": "FilmRender",
+      "description": "One finished render of a chronicle film. The companion never changes it.",
+      "attributes": [
+        {
+          "name": "sha256",
+          "type": "string",
+          "key": "pk",
+          "description": "Digest of the rendered file. It is the identity of the version."
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "description": "miadi-chronicle://<n>"
+        },
+        {
+          "name": "film_id",
+          "type": "string",
+          "description": "The film's folder name in the episode."
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "description": "The version its sheet names, v4 for example."
+        },
+        {
+          "name": "duration_s",
+          "type": "decimal",
+          "description": "Measured on the file."
+        },
+        {
+          "name": "media_ref",
+          "type": "string",
+          "description": "Where an authorized reader plays it: the episode file address, a miadi-media: address once the media provider holds it."
+        }
+      ]
+    },
+    {
+      "name": "CueSource",
+      "description": "The file the times come from.",
+      "attributes": [
+        {
+          "name": "sha256",
+          "type": "string",
+          "key": "pk",
+          "description": "Digest of the cue file as read."
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "Path inside the film's folder."
+        },
+        {
+          "name": "time_base",
+          "type": "string",
+          "description": "film: the only base accepted. Caption files that count from each scene are not used for times."
+        },
+        {
+          "name": "film_sha256",
+          "type": "string",
+          "references": "FilmRender.sha256",
+          "description": "The render these times were set on."
+        }
+      ]
+    },
+    {
+      "name": "FilmCompanion",
+      "description": "One version of the companion of one film version. Its manifest is the source; every rendering comes from it.",
+      "attributes": [
+        {
+          "name": "companion_id",
+          "type": "string",
+          "key": "pk",
+          "description": "Stable across versions."
+        },
+        {
+          "name": "companion_version",
+          "type": "string",
+          "description": "Semantic version, the second half of the key. A version once offered is not edited.",
+          "key": "pk"
+        },
+        {
+          "name": "film_sha256",
+          "type": "string",
+          "references": "FilmRender.sha256",
+          "description": "The render it belongs to."
+        },
+        {
+          "name": "cue_sha256",
+          "type": "string",
+          "references": "CueSource.sha256",
+          "description": "The cue source its windows were checked on."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "BCP 47 tag of its text."
+        },
+        {
+          "name": "audience",
+          "type": "string",
+          "description": "named, community or public, from narrow to wide. Never wider than its episode, its film or a source on which a passage rests."
+        },
+        {
+          "name": "approval",
+          "type": "string",
+          "nullable": true,
+          "description": "Address of the record that names the people, when the audience is named."
+        },
+        {
+          "name": "consent",
+          "type": "string",
+          "nullable": true,
+          "description": "Address of what the people in the film agreed to. The authors' copy alone holds it."
+        },
+        {
+          "name": "attribution",
+          "type": "string",
+          "description": "The film's authors and the companion's authors. Two lists in the file."
+        },
+        {
+          "name": "reader_form_sha256",
+          "type": "string",
+          "nullable": true,
+          "description": "Digest of the reader's form of this version, companion.reader.json."
+        },
+        {
+          "name": "receipt_accepted",
+          "type": "boolean",
+          "description": "RA1 to RA7 of part 10 hold for its build."
+        },
+        {
+          "name": "ready_to_offer",
+          "type": "boolean",
+          "description": "OF1 to OF3 of part 10 hold."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "CompanionLifecycle",
+          "description": "Where this version stands."
+        }
+      ]
+    },
+    {
+      "name": "CueWindow",
+      "weak": true,
+      "description": "A stretch of the film the companion opens as one view. Windows cover the film in order and do not overlap.",
+      "attributes": [
+        {
+          "name": "window_id",
+          "type": "string",
+          "key": "pk",
+          "description": "Stable id, w1."
+        },
+        {
+          "name": "companion_id",
+          "type": "string",
+          "references": "FilmCompanion.companion_id",
+          "description": "Its companion."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "What a reader sees in the list."
+        },
+        {
+          "name": "start_s",
+          "type": "decimal",
+          "description": "Film time, included."
+        },
+        {
+          "name": "end_s",
+          "type": "decimal",
+          "description": "Film time, not included."
+        }
+      ]
+    },
+    {
+      "name": "Phrase",
+      "weak": true,
+      "description": "What is said, copied from the cue source with its id, times and words.",
+      "attributes": [
+        {
+          "name": "phrase_id",
+          "type": "string",
+          "key": "pk",
+          "description": "The id the cue source gives, in its own form."
+        },
+        {
+          "name": "companion_id",
+          "type": "string",
+          "references": "FilmCompanion.companion_id",
+          "description": "Its companion."
+        },
+        {
+          "name": "start_s",
+          "type": "decimal",
+          "description": "Film time, included."
+        },
+        {
+          "name": "end_s",
+          "type": "decimal",
+          "description": "Film time, not included."
+        },
+        {
+          "name": "voice",
+          "type": "string",
+          "nullable": true,
+          "description": "Who says it."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "The words, for captions and the text reading."
+        }
+      ]
+    },
+    {
+      "name": "Concept",
+      "weak": true,
+      "description": "A thing the film names. The node of the graph.",
+      "attributes": [
+        {
+          "name": "concept_id",
+          "type": "string",
+          "key": "pk",
+          "description": "Stable id. A rename keeps it."
+        },
+        {
+          "name": "companion_id",
+          "type": "string",
+          "references": "FilmCompanion.companion_id",
+          "description": "Its companion."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The word the film says."
+        }
+      ]
+    },
+    {
+      "name": "ConceptCue",
+      "weak": true,
+      "description": "A phrase that says a concept, or during which its shape appears. Its times are the phrase's.",
+      "attributes": [
+        {
+          "name": "concept_id",
+          "type": "string",
+          "references": "Concept.concept_id",
+          "description": "What is named."
+        },
+        {
+          "name": "phrase_id",
+          "type": "string",
+          "references": "Phrase.phrase_id",
+          "description": "When."
+        }
+      ]
+    },
+    {
+      "name": "ConceptLink",
+      "weak": true,
+      "description": "A typed line of the graph.",
+      "attributes": [
+        {
+          "name": "from_concept",
+          "type": "string",
+          "references": "Concept.concept_id",
+          "description": ""
+        },
+        {
+          "name": "to_concept",
+          "type": "string",
+          "references": "Concept.concept_id",
+          "description": ""
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "prerequisite, part_of or related."
+        }
+      ]
+    },
+    {
+      "name": "Passage",
+      "weak": true,
+      "description": "A short text about one concept, readable alone.",
+      "attributes": [
+        {
+          "name": "passage_id",
+          "type": "string",
+          "key": "pk",
+          "description": "Stable id, the target of a link."
+        },
+        {
+          "name": "concept_id",
+          "type": "string",
+          "references": "Concept.concept_id",
+          "description": "What it explains."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "In the companion's language."
+        },
+        {
+          "name": "next_inquiry",
+          "type": "string",
+          "nullable": true,
+          "description": "A question the authors leave open."
+        }
+      ]
+    },
+    {
+      "name": "ClaimReading",
+      "weak": true,
+      "description": "What was true of a claim at one moment. A passage that makes a claim carries two: as said in the film, and now.",
+      "attributes": [
+        {
+          "name": "reading_id",
+          "type": "string",
+          "key": "pk",
+          "description": ""
+        },
+        {
+          "name": "passage_id",
+          "type": "string",
+          "references": "Passage.passage_id",
+          "description": ""
+        },
+        {
+          "name": "moment",
+          "type": "string",
+          "description": "said or now."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "description": "observed, proposed or verified."
+        },
+        {
+          "name": "source_id",
+          "type": "string",
+          "references": "SourceRef.source_id",
+          "description": "What shows it."
+        },
+        {
+          "name": "read_at",
+          "type": "string",
+          "description": "The day the source was read."
+        }
+      ]
+    },
+    {
+      "name": "SourceRef",
+      "description": "An exact place in something the reader can open.",
+      "attributes": [
+        {
+          "name": "source_id",
+          "type": "string",
+          "key": "pk",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "What a reader sees."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "film, code, record, page or note."
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "description": "A Miadi address, a rise:// address or a public URL."
+        },
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "Where in it: a quote or a time fragment. An object in the file."
+        },
+        {
+          "name": "words",
+          "type": "string",
+          "nullable": true,
+          "description": "What is said there, when the selector is a time."
+        },
+        {
+          "name": "revision",
+          "type": "string",
+          "nullable": true,
+          "description": "Commit or digest read."
+        },
+        {
+          "name": "audience",
+          "type": "string",
+          "description": "Who may open it."
+        }
+      ]
+    },
+    {
+      "name": "Flag",
+      "description": "What a reader sets aside for later. Private to their device until they submit it.",
+      "attributes": [
+        {
+          "name": "flag_id",
+          "type": "string",
+          "key": "pk",
+          "description": ""
+        },
+        {
+          "name": "film_sha256",
+          "type": "string",
+          "references": "FilmRender.sha256",
+          "description": "The film version it was made on."
+        },
+        {
+          "name": "passage_id",
+          "type": "string",
+          "references": "Passage.passage_id",
+          "description": "What was open or current."
+        },
+        {
+          "name": "at_s",
+          "type": "decimal",
+          "description": "Film time when it was kept."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "FlagLifecycle",
+          "description": "Where the reader left it."
+        }
+      ]
+    },
+    {
+      "name": "InquiryPacket",
+      "description": "What a reader, or their agent for them, prepares to send. Editable until the person authorizes it.",
+      "attributes": [
+        {
+          "name": "packet_id",
+          "type": "string",
+          "key": "pk",
+          "description": ""
+        },
+        {
+          "name": "flag_id",
+          "type": "string",
+          "references": "Flag.flag_id",
+          "nullable": true,
+          "description": "The flag it grew from."
+        },
+        {
+          "name": "film_sha256",
+          "type": "string",
+          "references": "FilmRender.sha256",
+          "description": ""
+        },
+        {
+          "name": "companion_id",
+          "type": "string",
+          "references": "FilmCompanion.companion_id",
+          "description": ""
+        },
+        {
+          "name": "companion_version",
+          "type": "string",
+          "description": ""
+        },
+        {
+          "name": "passage_id",
+          "type": "string",
+          "references": "Passage.passage_id",
+          "description": ""
+        },
+        {
+          "name": "at_s",
+          "type": "decimal",
+          "description": "Film time."
+        },
+        {
+          "name": "question",
+          "type": "string",
+          "description": "In the person's words."
+        },
+        {
+          "name": "provenance",
+          "type": "string",
+          "description": "Source addresses and selectors. No restricted text."
+        },
+        {
+          "name": "readers",
+          "type": "string",
+          "description": "Who would read it, by the tool that would send it."
+        },
+        {
+          "name": "drafted_by",
+          "type": "string",
+          "nullable": true,
+          "description": "The agent, when an agent drafted the question."
+        },
+        {
+          "name": "authorized_by",
+          "type": "string",
+          "nullable": true,
+          "description": "The person, by their own act. Absent until then."
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "FilmRender",
+      "to": "CueSource",
+      "cardinality": "1:N",
+      "label": "is timed by"
+    },
+    {
+      "from": "FilmRender",
+      "to": "FilmCompanion",
+      "cardinality": "1:N",
+      "label": "is accompanied by",
+      "description": "Working wording. The relation's name and home are H2."
+    },
+    {
+      "from": "CueSource",
+      "to": "FilmCompanion",
+      "cardinality": "1:N",
+      "label": "sets the times of"
+    },
+    {
+      "from": "FilmCompanion",
+      "to": "CueWindow",
+      "cardinality": "1:N",
+      "label": "opens as"
+    },
+    {
+      "from": "FilmCompanion",
+      "to": "Concept",
+      "cardinality": "1:N",
+      "label": "maps"
+    },
+    {
+      "from": "FilmCompanion",
+      "to": "Phrase",
+      "cardinality": "1:N",
+      "label": "carries"
+    },
+    {
+      "from": "CueWindow",
+      "to": "Phrase",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Phrase",
+      "to": "ConceptCue",
+      "cardinality": "1:N",
+      "label": "is when"
+    },
+    {
+      "from": "Concept",
+      "to": "ConceptCue",
+      "cardinality": "1:N",
+      "label": "is named at"
+    },
+    {
+      "from": "Concept",
+      "to": "ConceptLink",
+      "cardinality": "1:N",
+      "label": "leads to"
+    },
+    {
+      "from": "Concept",
+      "to": "Passage",
+      "cardinality": "1:1",
+      "label": "is explained by"
+    },
+    {
+      "from": "Passage",
+      "to": "ClaimReading",
+      "cardinality": "1:N",
+      "label": "states"
+    },
+    {
+      "from": "SourceRef",
+      "to": "ClaimReading",
+      "cardinality": "1:N",
+      "label": "shows"
+    },
+    {
+      "from": "Passage",
+      "to": "SourceRef",
+      "cardinality": "N:M",
+      "label": "cites"
+    },
+    {
+      "from": "Passage",
+      "to": "Flag",
+      "cardinality": "1:N",
+      "label": "is set aside as"
+    },
+    {
+      "from": "Flag",
+      "to": "InquiryPacket",
+      "cardinality": "1:N",
+      "label": "becomes"
+    }
+  ]
+}

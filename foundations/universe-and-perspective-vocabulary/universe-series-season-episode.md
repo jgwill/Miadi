@@ -4,7 +4,8 @@
 **Date:** 2026-12-24
 **Written by:** an agent session on gaia (Claude Opus 5.6), at Guillaume's request of the same evening, in Episode 587 (miadi-chronicle://587).
 **Tracking issue:** jgwill/Miadi#1264. The word "universe" itself was settled in jgwill/Miadi#676 (D1, D2).
-**Specified from this page:** `rise://jgwill/Miadi/rispecs/several-universes/SPEC.md` and `rise://jgwill/miadi-orchestration-kit/rispecs/several-universes/SPEC.md`.
+**Goes on in:** [`../several-universes/`](../several-universes/), five research fields made the same evening. Where that packet says more, it is the one to follow.
+**Specified from both:** `rispecs/several-universes/SPEC.md` in jgwill/Miadi (jgwill/Miadi#1416) and in the kit (jgwill/miadi-orchestration-kit#313).
 
 The ruling of 2026-09-22 kept "universe" for what a creator makes. This page takes the next step: what sits inside a universe, what film, publishing, games and transmedia call each level, and which of those words the factory can use without giving one word two meanings.
 
@@ -73,7 +74,7 @@ None of the three has a level above the series for the world a series is set in.
 
 **UF14.** A universe can also hold several canons. The SCP Foundation, a world written by its readers: "It's not that we don't have any — It's that we have a multitude which touch, cross, and dip into each other. It's up to you, as the reader, to decide what you believe".
 
-**UR4.** In the factory the owner's repository already answers this question. What is in it belongs to the universe. What someone else proposes arrives as a proposal, and the owner accepts it. No "canon" field is needed to begin with.
+**UR4.** In the factory the owner's repository already answers this question. What is in it belongs to the universe. What someone else proposes arrives as a proposal, and the owner accepts it. No "canon" field is needed to begin with. Belonging to a universe is not owning the work: that stays with those who made it (`../several-universes/`, SW4 and SW10).
 
 ## "Multiverse"
 
@@ -103,7 +104,7 @@ A specification can hold all three if ownership says who answers for the univers
 
 | code | question | what is written meanwhile |
 |---|---|---|
-| UQ1 | What is your first universe called, the one that holds the Miadi Chronicle? On 2026-12-24 he asked for a recommendation. | the id `miadi` and the title "Miadi", with nothing renamed. The reasons and the measure are in `SPEC.md`, "Its name: the recommendation" |
+| UQ1 | What is your first universe called, the one that holds the Miadi Chronicle? On 2026-12-24 he asked for a recommendation. | the name `miadi` and the title "Miadi", with nothing renamed. Both can change later: the identifier that never changes is a separate one (`../several-universes/`, SI6 and SI7). The measure of a rename is in jgwill/Miadi#1416 |
 | UQ2 | Can an episode live in two universes? | it lives in one, and another cites it by address |
 | UQ3 | Is "Multiverse" the public name? | a working name. Pages and code say "universes" |
 | UQ4 | Does a second series in the same universe begin again at episode 1? | yes, as film and television do, and as you described a new series |
@@ -112,8 +113,7 @@ OQ6, whether a universe in the Story Architect is one story's world or several s
 
 ## What was not done
 
-- EIDR's Data Fields Reference and data-model documents answered 404. EIDR is cited from its own page "How we work" and from the ISAN mapping.
-- The FIAF cataloguing manual and IFLA's library model were searched for and not read. They would strengthen "series" in archives.
+- EIDR's documents, the FIAF cataloguing manual and IFLA's library model were not read for this page. They were read for [`../several-universes/serial-form-and-cataloguing.md`](../several-universes/serial-form-and-cataloguing.md), and they confirm the levels: series and episode nearly everywhere, season optional, and the world kept apart from both.
 - No peer-reviewed definition of a season in live-service games was found.
 - Marvel, Lucasfilm, Epic, Amazon and IGDB are industry sources. They show how the words are used, and prove nothing about how they should be.
 - Nothing here is attributed to an Indigenous nation, and no ceremonial content is restated.

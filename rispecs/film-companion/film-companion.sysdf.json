@@ -1,0 +1,61 @@
+{
+  "settings": {
+    "namespace": "Miadi.FilmCompanion",
+    "name": "FilmCompanion",
+    "description": "The system of rispecs/film-companion: the companion's data, the life of a companion version, the life of what a reader keeps, and three scenarios. Its specification is SPEC.md beside it.",
+    "notes": "Capability miadi-capability://jgwill/Miadi/app/film-companion, stage specified. Its toolchain is drawn in rise://jgwill/miadi-orchestration-kit/rispecs/film-companion-toolchain/film-companion-toolchain.sysdf.json. 2026-12-22, jgwill/Miadi#1309."
+  },
+  "members": [
+    {
+      "path": "film-companion.erdf.json",
+      "notes": "role: data. The render, the cue source, the one graph, the two readings of a claim, the reader's flag and packet."
+    },
+    {
+      "path": "companion-lifecycle.smdf.json",
+      "notes": "role: companion-lifecycle. One companion version, from draft to offered, out of step, superseded or withdrawn."
+    },
+    {
+      "path": "flag-lifecycle.smdf.json",
+      "notes": "role: flag-lifecycle. What a reader keeps, private until they submit it."
+    },
+    {
+      "path": "a-newcomer-opens-a-concept.sqdf.json",
+      "notes": "role: a-newcomer-opens-a-concept. The reader's scenario, drawn by the HTML mockup."
+    },
+    {
+      "path": "an-agent-prepares-an-inquiry.sqdf.json",
+      "notes": "role: an-agent-prepares-an-inquiry. The agent reads, the person decides."
+    },
+    {
+      "path": "the-cues-change.sqdf.json",
+      "notes": "role: the-cues-change. A companion and a film that no longer match."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Newcomer",
+      "kind": "person",
+      "description": "Watches the film and was not in the ceremony."
+    },
+    {
+      "name": "Person",
+      "kind": "person",
+      "description": "Signed in at Miadi, with an agent."
+    },
+    {
+      "name": "Agent",
+      "kind": "agent",
+      "description": "A person's agent, through the connector."
+    },
+    {
+      "name": "CompanionAuthor",
+      "kind": "person",
+      "description": "Writes the companion with the film's authors."
+    },
+    {
+      "name": "EpisodeSteward",
+      "kind": "person",
+      "description": "Answers for the episode's audience and the consent of the people in it."
+    }
+  ]
+}

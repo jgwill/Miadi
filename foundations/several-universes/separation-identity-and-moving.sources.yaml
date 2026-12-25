@@ -1,0 +1,300 @@
+- id: SIS01
+  field: separation-identity-and-moving
+  title: "SaaS Lens: Silo, Pool, and Bridge Models"
+  authors: "Amazon Web Services"
+  year: 2026
+  url: https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html
+  doi: null
+  supports: "Defines silo (dedicated resources per tenant), pool (shared resources) and bridge (a mix of both)."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS02
+  field: separation-identity-and-moving
+  title: "SaaS Lens: Silo isolation"
+  authors: "Amazon Web Services"
+  year: 2026
+  url: https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-isolation.html
+  doi: null
+  supports: "Separate resources are much simpler to enforce, a failure stays with one tenant, and 20 separate accounts might be manageable where a thousand would hurt operations."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS03
+  field: separation-identity-and-moving
+  title: "Tenancy models for a multitenant solution"
+  authors: "John Downs, Chad Kittel, Paolo Salvatori, Arsen Vladimirskiy (Microsoft)"
+  year: 2026
+  url: https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models
+  doi: null
+  supports: "With only a few customers, dedicated resources are worth considering, one application with one database per tenant is a named model, isolation must be tested, and a tenant that moves keeps its logical identity."
+  verified: true
+  via: documentation page, updated 2026-11-16
+- id: SIS04
+  field: separation-identity-and-moving
+  title: "Appropriate Uses For SQLite"
+  authors: "SQLite project"
+  year: 2025
+  url: https://sqlite.org/whentouse.html
+  doi: null
+  supports: "A server may keep a separate SQLite database for each user, one writer at a time is allowed per file, and one file can carry content from one system to another."
+  verified: true
+  via: documentation page
+- id: SIS05
+  field: separation-identity-and-moving
+  title: "A quote from Daniel Holmgren"
+  authors: "Daniel Holmgren (Bluesky), quoted by Simon Willison"
+  year: 2024
+  url: https://simonwillison.net/2024/Apr/23/daniel-holmgren/
+  doi: null
+  supports: "Bluesky gave every user their own SQLite database, which let people run a personal server without managing a database service."
+  verified: true
+  via: second-hand page that quotes the engineer, the original talk or post was not opened
+- id: SIS06
+  field: separation-identity-and-moving
+  title: "Rails Multi-Tenancy (Recordables, transcript)"
+  authors: "Mike Dalessio, Kimberly and Fernando (37signals)"
+  year: 2026
+  url: https://dev.37signals.com/rails-multi-tenancy/
+  doi: null
+  supports: "One SQLite file per customer worked for one machine and was set aside because of writes from several regions, and caches and uploads must also carry the tenant."
+  verified: true
+  via: full text of the transcript, dated 2026-02-13
+- id: SIS07
+  field: separation-identity-and-moving
+  title: "Active Record Tenanted: Guide"
+  authors: "Basecamp / 37signals"
+  year: 2026
+  url: https://github.com/basecamp/activerecord-tenanted/blob/main/GUIDE.md
+  doi: null
+  supports: "The library covers caches, jobs, uploads, live channels and logs, raises an error when no tenant is named, and warns that two names differing only by capital letters can share one folder."
+  verified: true
+  via: full text of the file on the main branch, read 2026-12-24
+- id: SIS08
+  field: separation-identity-and-moving
+  title: "PostgreSQL 19 Documentation, 5.10 Row Security Policies"
+  authors: "PostgreSQL Global Development Group"
+  year: 2026
+  url: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+  doi: null
+  supports: "Superusers and normally table owners bypass row security, integrity checks bypass it, and a backup could silently omit rows."
+  verified: true
+  via: documentation page
+- id: SIS09
+  field: separation-identity-and-moving
+  title: "Plaintext Recovery Against Post-Filtering Access Control"
+  authors: "Zachary Espiritu, David Cash"
+  year: 2026
+  url: https://arxiv.org/abs/2608.11730
+  doi: null
+  supports: "When hidden rows are filtered after the search, records can be reconstructed from PostgreSQL by timing and indexed terms from Elasticsearch and OpenSearch by scoring."
+  verified: true
+  via: abstract and first page of the full PDF opened, the attack sections were not checked, published at USENIX Security 2026
+- id: SIS10
+  field: separation-identity-and-moving
+  title: "March 20 ChatGPT outage: Here's what happened"
+  authors: "OpenAI"
+  year: 2023
+  url: https://openai.com/index/march-20-chatgpt-outage/
+  doi: null
+  supports: "A reused cache connection returned one user's data to another, and the repair added a check that the cached data matches the requesting user."
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS11
+  field: separation-identity-and-moving
+  title: "Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang"
+  authors: "Kevin Flansburg, Michelle Chen (Cloudflare)"
+  year: 2026
+  url: https://blog.cloudflare.com/kv-cache-exposure-remediation/
+  doi: null
+  supports: "A shared memory pool in a hosted AI model put data from other customers' requests into 155 responses."
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS12
+  field: separation-identity-and-moving
+  title: "Post-Incident Review on the Atlassian April 2022 outage"
+  authors: "Sri Viswanath (Atlassian)"
+  year: 2022
+  url: https://www.atlassian.com/blog/atlassian-engineering/post-incident-review-april-2022-outage
+  doi: null
+  supports: "883 sites were deleted because a command accepted two kinds of identifier, shared stores made restoring one customer slow, and re-using the old identifiers removed over half of the restoration steps."
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS13
+  field: separation-identity-and-moving
+  title: "Username changes"
+  authors: "GitHub"
+  year: 2026
+  url: https://docs.github.com/en/account-and-profile/concepts/username-changes
+  doi: null
+  supports: "Repository links redirect after a username change, profile and gist links do not, the old name can be claimed by anyone, and a new repository under it ends the redirect."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS14
+  field: separation-identity-and-moving
+  title: "Change your workspace or org name and URL"
+  authors: "Slack"
+  year: 2026
+  url: https://slack.com/help/articles/201663443-Change-your-workspace-or-org-name-and-URL
+  doi: null
+  supports: "The old workspace address becomes available to another group, and redirects only as long as nobody claims it."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS15
+  field: separation-identity-and-moving
+  title: "GitHub Dataset Research Reveals Millions Potentially Vulnerable to RepoJacking"
+  authors: "Aqua Security"
+  year: 2023
+  url: https://www.aquasec.com/blog/github-dataset-research-reveals-millions-potentially-vulnerable-to-repojacking/
+  doi: null
+  supports: "36,983 repositories in a sample of about 1.25 million (2.95%) were open to takeover through an abandoned name, and GitHub's protection covers only popular ones."
+  verified: true
+  via: full text, commercial security company
+- id: SIS16
+  field: separation-identity-and-moving
+  title: "Investigating Package Related Security Threats in Software Registries"
+  authors: "Yacong Gu, Lingyun Ying, Yingyuan Pu, Xiao Hu, Huajun Chai, Ruimin Wang, Xing Gao, Haixin Duan"
+  year: 2023
+  url: https://xgao-work.github.io/paper/sp2023_1.pdf
+  doi: 10.1109/sp46215.2023.10179332
+  supports: "11,788 of 597,340 Go packages on GitHub (2.0%) depended on a redirect whose old account name had been deleted and could be taken."
+  verified: true
+  via: full text on an author's site, IEEE Symposium on Security and Privacy 2023
+- id: SIS17
+  field: separation-identity-and-moving
+  title: "Editing a project key (Jira Data Center 11.3)"
+  authors: "Atlassian"
+  year: 2026
+  url: https://confluence.atlassian.com/adminjiraserver/editing-a-project-key-938847080.html
+  doi: null
+  supports: "Old links keep working and the old key stays reserved while the project exists, but exporting and importing a renamed project removes all its historical keys."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS18
+  field: separation-identity-and-moving
+  title: "Account Migration"
+  authors: "Bluesky Social (AT Protocol documentation)"
+  year: 2026
+  url: https://atproto.com/guides/account-migration
+  doi: null
+  supports: "The order of a move between hosts, with an inactive copy first, a check of counts, an identity switch near the end, one active account per identity, and an owner-held key for a host that is offline."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS19
+  field: separation-identity-and-moving
+  title: "Handle (AT Protocol specification)"
+  authors: "Bluesky Social (AT Protocol documentation)"
+  year: 2026
+  url: https://atproto.com/specs/handle
+  doi: null
+  supports: "Permanent identifiers are separate from changeable handles, and the link must be confirmed in both directions."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS20
+  field: separation-identity-and-moving
+  title: "Moving or leaving accounts"
+  authors: "Mastodon"
+  year: 2025
+  url: https://docs.joinmastodon.org/user/moving/
+  doi: null
+  supports: "A profile move brings followers and leaves posts behind, and lists must be exported and imported by hand."
+  verified: true
+  via: documentation page
+- id: SIS21
+  field: separation-identity-and-moving
+  title: "Migrating projects and groups by using file exports"
+  authors: "GitLab"
+  year: 2026
+  url: https://docs.gitlab.com/user/project/settings/import_export/
+  doi: null
+  supports: "The export leaves out webhooks, encrypted tokens, activity logs and links between issues, may credit all comments to the importer, and should not be used as a backup."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS22
+  field: separation-identity-and-moving
+  title: "Matrix Specification, Appendices: Identifier Grammar"
+  authors: "The Matrix.org Foundation"
+  year: 2026
+  url: https://spec.matrix.org/latest/appendices/
+  doi: null
+  supports: "Older room identifiers carried a server name, recent ones use a hash instead, and user identifiers still contain the server's name."
+  verified: true
+  via: specification text
+- id: SIS23
+  field: separation-identity-and-moving
+  title: "PodSpaces upgrade furthers the promise of a Solid ecosystem"
+  authors: "Geoff Pirie (Inrupt)"
+  year: 2022
+  url: https://inrupt.com/blog/pod-spaces-upgrade
+  doi: null
+  supports: "Identifiers were separated from storage addresses, the old identifiers would stop working, and storage links would redirect for three months."
+  verified: true
+  via: full text, first-hand notice published before the change
+- id: SIS24
+  field: separation-identity-and-moving
+  title: "Migrating WordPress (Advanced Administration Handbook)"
+  authors: "WordPress.org"
+  year: 2026
+  url: https://developer.wordpress.org/advanced-administration/upgrade/migrating/
+  doi: null
+  supports: "The permanent identifier of a post is built from its web address and must never be changed when the site moves."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS25
+  field: separation-identity-and-moving
+  title: "git-bundle documentation"
+  authors: "Git project"
+  year: 2026
+  url: https://git-scm.com/docs/git-bundle
+  doi: null
+  supports: "A bundle moves references and commits without a server, plain folder copying is discouraged, and the stash, configuration and hooks are not carried."
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS26
+  field: separation-identity-and-moving
+  title: "Coordination Avoidance in Database Systems"
+  authors: "Peter Bailis, Alan Fekete, Michael J. Franklin, Ali Ghodsi, Joseph M. Hellerstein, Ion Stoica"
+  year: 2014
+  url: https://www.vldb.org/pvldb/vol8/p185-bailis.pdf
+  doi: 10.14778/2735508.2735509
+  supports: "Copies can give out unique identifiers without coordination when each has its own range, while sequential numbers require coordination."
+  verified: true
+  via: full text, sections on uniqueness and TPC-C
+- id: SIS27
+  field: separation-identity-and-moving
+  title: "RevisionNumber (Mercurial wiki)"
+  authors: "Mercurial project"
+  year: 2013
+  url: https://www.mercurial-scm.org/wiki/RevisionNumber
+  doi: null
+  supports: "Small sequential numbers differ between copies of the same repository and should not be used when talking with other people."
+  verified: true
+  via: archived documentation page, marked by the project as likely out of date
+- id: SIS28
+  field: separation-identity-and-moving
+  title: "PostgreSQL 19 Documentation: Failover"
+  authors: "PostgreSQL Global Development Group"
+  year: 2026
+  url: https://www.postgresql.org/docs/current/warm-standby-failover.html
+  doi: null
+  supports: "The old primary must be told that it is no longer primary, or both may act as primary and data is lost."
+  verified: true
+  via: documentation page
+- id: SIS29
+  field: separation-identity-and-moving
+  title: "October 21 post-incident analysis"
+  authors: "Jason Warner (GitHub)"
+  year: 2018
+  url: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+  doi: null
+  supports: "A 43-second loss of connection left two sites with different writes and led to 24 hours and 11 minutes of degraded service."
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS30
+  field: separation-identity-and-moving
+  title: "Guidelines on the right to data portability (WP 242 rev.01)"
+  authors: "Article 29 Data Protection Working Party"
+  year: 2017
+  url: https://ec.europa.eu/newsroom/just/document.cfm?doc_id=44099
+  doi: null
+  supports: "Exports should use common open formats with useful metadata, and tools to select data and leave out other people's data are a leading practice."
+  verified: true
+  via: full text, sections on scope, third parties and format

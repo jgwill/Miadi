@@ -1,0 +1,148 @@
+{
+  "settings": {
+    "namespace": "Miadi.FilmCompanion",
+    "name": "AnAgentPreparesAnInquiry",
+    "description": "A person asks their agent about a moment of the film. The agent reads a bounded part of the companion, prepares a packet, and the person decides whether it leaves. The four reading tools are proposed; open_inquiry and comment_on_episode exist in the connector (2026-12-22)."
+  },
+  "participants": [
+    {
+      "name": "Person",
+      "actor": "Person",
+      "description": "Signed in at Miadi. May open the episode."
+    },
+    {
+      "name": "Agent",
+      "actor": "Agent",
+      "description": "The person's agent, connected with the person's sign-in or one of its own. 07 checks which.",
+      "holds": [
+        "InquiryPacket"
+      ]
+    },
+    {
+      "name": "Connector",
+      "service": "@miadi/connector",
+      "description": "Reads under the caller's audience. A record it writes names the sign-in that called it."
+    },
+    {
+      "name": "Companion",
+      "service": "the companion manifest, read by the connector",
+      "description": "One graph, one film version.",
+      "holds": [
+        "FilmCompanion"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "Person",
+      "to": "Agent",
+      "label": "what does the film mean at 2:08, and is it built?"
+    },
+    {
+      "from": "Agent",
+      "to": "Connector",
+      "label": "list_film_companions for the episode"
+    },
+    {
+      "from": "Connector",
+      "to": "Companion",
+      "label": "the versions this caller may open"
+    },
+    {
+      "from": "Companion",
+      "to": "Connector",
+      "label": "one companion, its film version and its windows",
+      "carries": "FilmCompanion",
+      "reply": true
+    },
+    {
+      "from": "Connector",
+      "to": "Agent",
+      "label": "the same, with what was left out counted",
+      "reply": true
+    },
+    {
+      "from": "Agent",
+      "to": "Connector",
+      "label": "read_film_companion at 128 s"
+    },
+    {
+      "from": "Connector",
+      "to": "Agent",
+      "label": "the window, its passages, both readings of each claim, source addresses",
+      "carries": "Passage",
+      "reply": true
+    },
+    {
+      "from": "Agent",
+      "to": "Person",
+      "label": "the answer, with its sources"
+    },
+    {
+      "from": "Person",
+      "to": "Agent",
+      "label": "keep a question about this"
+    },
+    {
+      "from": "Agent",
+      "to": "Connector",
+      "label": "preview_companion_inquiry: writes nothing"
+    },
+    {
+      "from": "Agent",
+      "to": "Person",
+      "label": "the packet, whole and editable",
+      "carries": "InquiryPacket",
+      "event": "PacketDrafted",
+      "state": "Drafted"
+    },
+    {
+      "from": "Person",
+      "to": "Agent",
+      "label": "changes the question",
+      "event": "PacketEdited",
+      "state": "Drafted"
+    },
+    {
+      "from": "Person",
+      "to": "Agent",
+      "label": "submit it",
+      "event": "PersonAuthorized",
+      "state": "Submitted"
+    },
+    {
+      "from": "Agent",
+      "to": "Connector",
+      "label": "open_inquiry, or comment_on_episode at 128 s"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "the person keeps it to themselves",
+      "after": 11,
+      "messages": [
+        {
+          "from": "Person",
+          "to": "Agent",
+          "label": "not now",
+          "event": "QuestionSetAside",
+          "state": "Kept"
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the caller may not open the episode",
+      "after": 2,
+      "messages": [
+        {
+          "from": "Connector",
+          "to": "Agent",
+          "label": "no companion found, the same answer as for one that does not exist",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}
