@@ -395,7 +395,7 @@ export async function landPaths(input: LandPathsInput): Promise<LandPathsResult>
 
   const gitDir = await checkoutGitDir(gitRoot)
   // A git folder that refuses the record costs the second try, never the landing.
-  const mine = input.owed ?? (gitDir ? await keepOwed(gitDir, {
+  const mine = input.owed ?? (gitDir && input.paths.length ? await keepOwed(gitDir, {
     door: input.door ?? "a chronicle door",
     ...(input.by ? { by: input.by } : {}),
     paths: input.paths.filter(isCheckoutPath),
@@ -555,6 +555,33 @@ export async function landWritten(input: LandWrittenInput): Promise<WrittenLandi
     return input.answerWithinMs === undefined ? await run : await within(run, input.answerWithinMs)
   } catch (error) {
     return { state: "owed", observed: messageOf(error) }
+  }
+}
+
+export interface OwedLandings {
+  /** What this landing committed and pushed. */
+  finished: { door: string; paths: string[]; at: string }[]
+  /** What is still owed after it. */
+  left: OwedLanding[]
+  /** Why, when something is left. */
+  observed?: string
+}
+
+/** Try what earlier landings owe again, without waiting for the next door. Never throws. */
+export async function landOwed(chronicleRoot: string): Promise<OwedLandings> {
+  try {
+    const gitRoot = await chronicleGitRoot(chronicleRoot)
+    const gitDir = await checkoutGitDir(gitRoot)
+    if (!gitDir || !(await listOwed(gitDir)).length) return { finished: [], left: [] }
+    return await withChronicleLock(gitRoot, async () => {
+      const preflight = await preflightChronicle(gitRoot)
+      if (!preflight.ok) return { finished: [], left: await listOwed(gitDir), observed: preflight.message }
+      const result = await landPaths({ gitRoot, paths: [], subject: "", body: "" })
+      const left = await listOwed(gitDir)
+      return { finished: result.finished ?? [], left, ...(left.length ? { observed: left[0].last?.observed ?? result.push.observed } : {}) }
+    })
+  } catch (error) {
+    return { finished: [], left: [], observed: messageOf(error) }
   }
 }
 
