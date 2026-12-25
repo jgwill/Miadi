@@ -7,7 +7,7 @@ import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { mayWrite, requireApiAccess } from "@/lib/api-access"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { canReadCeremony } from "@/lib/ceremony-access"
-import { companionPermissionsOf, loginOf } from "@/lib/companion-access"
+import { companionPermissionsOf, loginsOf } from "@/lib/companion-access"
 import { episodeOpensTo } from "@/lib/companion-place"
 import { exchangeOf } from "@/lib/ceremony-exchange"
 import { identityOf, type Identity } from "@/lib/identity"
@@ -48,8 +48,8 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   companion, and their recording starts one that is away only with the permission to start it
  *   (`lib/companion-access.ts`, jgwill/Miadi#1427).
  *
- * The caller is named to the service in `x-miadi-login`: the person signed in here, else the login
- * of a request `lib/api-gate.ts` takes as the tailnet's.
+ * The caller is named to the service in `x-miadi-login`: each login of the person signed in here, each
+ * encoded, between commas; else the login of a request `lib/api-gate.ts` takes as the tailnet's.
  *
  * Bodies and audio stream both ways (a take is minutes of audio; a voice is played by
  * byte range).
@@ -139,9 +139,10 @@ function companionsHere(episode: string, ceremony: string | null): string[] {
 }
 
 /** Who asks, as this server knows them. */
-function loginFor(req: NextRequest, identity: Identity | null): string {
-  if (identity && !identity.system) return loginOf(identity.person)
-  return isTrustedTailnetRequest(req) ? (req.headers.get("tailscale-user-login")?.trim() ?? "") : ""
+function loginsFor(req: NextRequest, identity: Identity | null): string[] {
+  if (identity && !identity.system) return loginsOf(identity.person)
+  const login = isTrustedTailnetRequest(req) ? req.headers.get("tailscale-user-login")?.trim() : ""
+  return login ? [login] : []
 }
 
 /** A reply the companion keeps for this episode: its files on this host, else its thread. */
@@ -274,8 +275,8 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     if (value) headers.set(name, value)
   }
   headers.set("x-forwarded-for", client)
-  const login = loginFor(req, identity)
-  if (login) headers.set("x-miadi-login", encodeURIComponent(login))
+  const logins = loginsFor(req, identity)
+  if (logins.length) headers.set("x-miadi-login", logins.map(encodeURIComponent).join(","))
 
   let upstream: Response
   try {

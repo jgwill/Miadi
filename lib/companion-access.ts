@@ -113,7 +113,7 @@ export async function identityOfLogin(login: string): Promise<Identity | null> {
   return person ? identityOfPerson(person.id) : null;
 }
 
-/** The login the companion's page knows a person by: their address, else their GitHub login. "" when they gave neither. */
-export function loginOf(person: Pick<Person, "email" | "github_handle">): string {
-  return person.email?.trim() || (person.github_handle ? `${person.github_handle}@github` : "");
+/** The logins the companion's page may know a person by: their address, then their GitHub login. */
+export function loginsOf(person: Pick<Person, "email" | "github_handle">): string[] {
+  return [person.email?.trim() ?? "", person.github_handle ? `${person.github_handle}@github` : ""].filter(Boolean);
 }

@@ -239,9 +239,9 @@ test("a login reaches a person by address, or by GitHub handle when it is a GitH
   assert.equal(await who("nobody@example.org"), null)
   assert.equal(await who(""), null)
   assert.equal(await who("gus@example.org"), null, "a deactivated person opens nothing")
-  assert.equal(access.loginOf({ email: "ben@example.org", github_handle: "ben" }), "ben@example.org")
-  assert.equal(access.loginOf({ github_handle: "Dov-Made-Up" }), "Dov-Made-Up@github")
-  assert.equal(access.loginOf({}), "")
+  assert.deepEqual(access.loginsOf({ email: "ben@example.org", github_handle: "ben" }), ["ben@example.org", "ben@github"])
+  assert.deepEqual(access.loginsOf({ github_handle: "Dov-Made-Up" }), ["Dov-Made-Up@github"])
+  assert.deepEqual(access.loginsOf({}), [])
 })
 
 test("the door answers for oneself, and for another login only to whoever looks after people", async () => {
@@ -348,7 +348,7 @@ test("through the relay a seat reads; recording asks for the permission, and sta
   assert.equal((await through("ana", "POST", "takes")).sent.query.start, undefined)
 })
 
-test("the relay names its caller by what the server knows, never by what the request says", async () => {
+test("the relay signs its caller, by each login they have", async () => {
   const said = { "tailscale-user-login": "ana@example.org", "x-miadi-login": "ana@example.org" }
   const named = async (who, headers) => {
     const { sent } = await through(who, "GET", "thread", {}, headers)
@@ -356,6 +356,9 @@ test("the relay names its caller by what the server knows, never by what the req
   }
   assert.deepEqual(await named("ben", said), [encodeURIComponent("ben@example.org"), undefined])
   assert.deepEqual(await named("dov", said), [encodeURIComponent("Dov-Made-Up@github"), undefined])
+  nodes.get(PEOPLE.ben).metadata.github_handle = "Ben-Made-Up"
+  assert.deepEqual(await named("ben", said), [["ben@example.org", "Ben-Made-Up@github"].map(encodeURIComponent).join(","), undefined])
+  delete nodes.get(PEOPLE.ben).metadata.github_handle
   assert.deepEqual(await named("writer", said), [undefined, undefined])
   assert.deepEqual(await named("writer", { ...said, host: SERVICE, "x-forwarded-for": "100.101.102.103", "tailscale-user-login": HOST_LOGIN }), [encodeURIComponent(HOST_LOGIN), undefined], "the tailnet's own word, as the site's gate reads it")
 })

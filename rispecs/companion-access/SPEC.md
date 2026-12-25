@@ -65,7 +65,7 @@ R3's hour is the conversation's own because one person may hold two accounts, an
 ## On the site
 
 - `/api/tide/companion` starts a companion for an administrator as before, and for a person given "Start", in an episode their seat opens or a ceremony they read. Only an administrator archives a companion's session.
-- `/api/chronicle/companion/*` applies R4 and R5, asks the ceremony's own reading rule and signs its caller.
+- `/api/chronicle/companion/*` applies R4 and R5, asks the ceremony's own reading rule and signs its caller, by each login they have. The hour a conversation gives one of those logins holds there too.
 - What an administrator reads in an episode's room on the site is unchanged by this work.
 
 ## Scenarios
