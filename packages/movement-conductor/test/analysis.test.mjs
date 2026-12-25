@@ -1,4 +1,4 @@
-// The analysis half — the adapter from frames to `@miadi/ava8-measure`'s
+// The analysis half — the adapter from frames to `@miadi/orpheus-measure`'s
 // measures. Every number asserted here was read off a run, never invented to
 // make a test pass.
 import test from "node:test"

@@ -25,7 +25,7 @@
  * ```
  *
  * Reading a score back is a separate import — `@miadi/movement-conductor/analysis`,
- * the adapter onto `@miadi/ava8-measure/movement`. It is kept off this entry
+ * the adapter onto `@miadi/orpheus-measure/movement`. It is kept off this entry
  * point on purpose: conducting a body does not need the measure set loaded.
  *
  * @packageDocumentation

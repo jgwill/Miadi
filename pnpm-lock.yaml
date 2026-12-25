@@ -726,123 +726,6 @@ importers:
         specifier: workspace:^
         version: link:../wampum-narrative-engine
 
-  packages/ava8:
-    dependencies:
-      '@miadi/ava8-abcjs':
-        specifier: workspace:*
-        version: link:../ava8-abcjs
-      '@miadi/ava8-atelier':
-        specifier: workspace:*
-        version: link:../ava8-atelier
-      '@miadi/ava8-core':
-        specifier: workspace:*
-        version: link:../ava8-core
-      '@miadi/ava8-measure':
-        specifier: workspace:*
-        version: link:../ava8-measure
-      '@miadi/ava8-react':
-        specifier: workspace:*
-        version: link:../ava8-react
-      jsdom:
-        specifier: ^29.1.1
-        version: 29.1.1
-    devDependencies:
-      '@types/node':
-        specifier: ^22
-        version: 22.20.1
-      '@types/react':
-        specifier: ^19
-        version: 19.2.17
-      react:
-        specifier: ^19
-        version: 19.2.8
-      react-dom:
-        specifier: ^19
-        version: 19.2.8(react@19.2.8)
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-    optionalDependencies:
-      '@upstash/redis':
-        specifier: ^1.38.0
-        version: 1.38.0
-
-  packages/ava8-abcjs:
-    dependencies:
-      '@miadi/ava8-core':
-        specifier: workspace:*
-        version: link:../ava8-core
-      abcjs:
-        specifier: 6.6.4
-        version: 6.6.4
-    devDependencies:
-      jsdom:
-        specifier: ^29.1.1
-        version: 29.1.1
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-
-  packages/ava8-atelier:
-    devDependencies:
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-
-  packages/ava8-core:
-    dependencies:
-      midi-writer-js:
-        specifier: ^3.2.1
-        version: 3.2.1
-    devDependencies:
-      '@miadi/ava8-measure':
-        specifier: workspace:*
-        version: link:../ava8-measure
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-
-  packages/ava8-measure:
-    dependencies:
-      '@miadi/ava8-atelier':
-        specifier: workspace:*
-        version: link:../ava8-atelier
-    devDependencies:
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-
-  packages/ava8-react:
-    dependencies:
-      '@miadi/ava8-abcjs':
-        specifier: workspace:*
-        version: link:../ava8-abcjs
-      '@miadi/ava8-core':
-        specifier: workspace:*
-        version: link:../ava8-core
-    devDependencies:
-      '@types/node':
-        specifier: ^22
-        version: 22.20.1
-      '@types/react':
-        specifier: ^19
-        version: 19.2.17
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.2.3(@types/react@19.2.17)
-      jsdom:
-        specifier: ^29.1.1
-        version: 29.1.1
-      react:
-        specifier: ^19
-        version: 19.2.8
-      react-dom:
-        specifier: ^19
-        version: 19.2.8(react@19.2.8)
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-
   packages/capture:
     dependencies:
       '@miadi/episodic-memory-schema':
@@ -1220,27 +1103,27 @@ importers:
 
   packages/jeremyai:
     dependencies:
-      '@miadi/ava8':
-        specifier: ^0.4.3
-        version: 0.4.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@miadi/ava8-abcjs':
-        specifier: ^0.4.2
-        version: 0.4.2(jsdom@29.1.1)
-      '@miadi/ava8-atelier':
-        specifier: ^0.1.1
-        version: 0.1.1
-      '@miadi/ava8-core':
-        specifier: ^0.4.2
-        version: 0.4.2
-      '@miadi/ava8-measure':
-        specifier: ^0.1.3
-        version: 0.1.3
-      '@miadi/ava8-react':
-        specifier: ^0.4.2
-        version: 0.4.2(jsdom@29.1.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@miadi/ava8-score-editor':
         specifier: ^1.2.0
         version: 1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@miadi/orpheus':
+        specifier: workspace:^
+        version: link:../orpheus
+      '@miadi/orpheus-abcjs':
+        specifier: workspace:^
+        version: link:../orpheus-abcjs
+      '@miadi/orpheus-atelier':
+        specifier: workspace:^
+        version: link:../orpheus-atelier
+      '@miadi/orpheus-core':
+        specifier: workspace:^
+        version: link:../orpheus-core
+      '@miadi/orpheus-measure':
+        specifier: workspace:^
+        version: link:../orpheus-measure
+      '@miadi/orpheus-react':
+        specifier: workspace:^
+        version: link:../orpheus-react
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -1349,12 +1232,12 @@ importers:
 
   packages/movement-conductor:
     dependencies:
-      '@miadi/ava8-measure':
-        specifier: workspace:*
-        version: link:../ava8-measure
       '@miadi/capture':
         specifier: workspace:*
         version: link:../capture
+      '@miadi/orpheus-measure':
+        specifier: workspace:*
+        version: link:../orpheus-measure
       '@miadi/osc':
         specifier: workspace:*
         version: link:../osc
@@ -1368,12 +1251,12 @@ importers:
 
   packages/musical-composition:
     dependencies:
-      '@miadi/ava8-measure':
-        specifier: workspace:^
-        version: link:../ava8-measure
       '@miadi/node-service-kit':
         specifier: workspace:^
         version: link:../node-service-kit
+      '@miadi/orpheus-measure':
+        specifier: workspace:^
+        version: link:../orpheus-measure
     devDependencies:
       '@miadi/movement-conductor':
         specifier: workspace:*
@@ -1436,6 +1319,123 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.7.3
+
+  packages/orpheus:
+    dependencies:
+      '@miadi/orpheus-abcjs':
+        specifier: workspace:*
+        version: link:../orpheus-abcjs
+      '@miadi/orpheus-atelier':
+        specifier: workspace:*
+        version: link:../orpheus-atelier
+      '@miadi/orpheus-core':
+        specifier: workspace:*
+        version: link:../orpheus-core
+      '@miadi/orpheus-measure':
+        specifier: workspace:*
+        version: link:../orpheus-measure
+      '@miadi/orpheus-react':
+        specifier: workspace:*
+        version: link:../orpheus-react
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.3
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+    optionalDependencies:
+      '@upstash/redis':
+        specifier: ^1.38.0
+        version: 1.41.1
+
+  packages/orpheus-abcjs:
+    dependencies:
+      '@miadi/orpheus-core':
+        specifier: workspace:*
+        version: link:../orpheus-core
+      abcjs:
+        specifier: 6.6.4
+        version: 6.6.4
+    devDependencies:
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/orpheus-atelier:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/orpheus-core:
+    dependencies:
+      midi-writer-js:
+        specifier: ^3.2.1
+        version: 3.2.1
+    devDependencies:
+      '@miadi/orpheus-measure':
+        specifier: workspace:*
+        version: link:../orpheus-measure
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/orpheus-measure:
+    dependencies:
+      '@miadi/orpheus-atelier':
+        specifier: workspace:*
+        version: link:../orpheus-atelier
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/orpheus-react:
+    dependencies:
+      '@miadi/orpheus-abcjs':
+        specifier: workspace:*
+        version: link:../orpheus-abcjs
+      '@miadi/orpheus-core':
+        specifier: workspace:*
+        version: link:../orpheus-core
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.3
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
 
   packages/osc:
     devDependencies:
@@ -1571,12 +1571,12 @@ importers:
 
   packages/songbird:
     dependencies:
-      '@miadi/ava8-core':
+      '@miadi/orpheus-core':
         specifier: workspace:^
-        version: link:../ava8-core
-      '@miadi/ava8-measure':
+        version: link:../orpheus-core
+      '@miadi/orpheus-measure':
         specifier: workspace:^
-        version: link:../ava8-measure
+        version: link:../orpheus-measure
     devDependencies:
       typescript:
         specifier: ^5.4.0
@@ -3788,51 +3788,11 @@ packages:
     peerDependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@miadi/ava8-abcjs@0.4.2':
-    resolution: {integrity: sha512-YAtppdbbjVi24ArxRwgrVvDEFOgqtFA7qIMMN2Ej+VPOAjY4Bk0pZvdA7r0/8X5BPlEuVM6B3zbx6QVKVu0K3Q==}
-    peerDependencies:
-      jsdom: '*'
-    peerDependenciesMeta:
-      jsdom:
-        optional: true
-
-  '@miadi/ava8-atelier@0.1.1':
-    resolution: {integrity: sha512-rhGtQIIuv/YnudYVFHIz//utdSlX01+rHbyVxa/kXrrod4WqFOiYwtFOV7TS0sj97LAvKFa57xktUqzbf0Yf1Q==}
-    engines: {node: '>=18.17'}
-
-  '@miadi/ava8-core@0.4.2':
-    resolution: {integrity: sha512-4LsAJ+Zwk6BBuGK/NiONOzrIpdr/66OVuWBikUS0S5o9m4BqSLdI9QQaMA89oWEdr2S88QVOSNlrrhn8Qj61Og==}
-    engines: {node: '>=18.17'}
-
-  '@miadi/ava8-measure@0.1.3':
-    resolution: {integrity: sha512-LUvaMwvNLcBUkkE56AVP8TpRtkZMDjurEegdEVd4cIOq7LiHoNjHFmq4AeEwwZCbunU/zZSaXmoQ6gbmDC4P7w==}
-    engines: {node: '>=18.17'}
-
-  '@miadi/ava8-react@0.4.2':
-    resolution: {integrity: sha512-g8gwNkOHsL558se9MiVEoLMU1uO23Xqac2cb1vnJtJWWOf/SJ3tXLECjE4LP0DS9JNFqYzk/qlh5rlt1uUCIcw==}
-    engines: {node: '>=18.17'}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
-
   '@miadi/ava8-score-editor@1.2.0':
     resolution: {integrity: sha512-zxrURwMwICUuY9SaqLM26VDVplouap9bM2sMcNkGLmDRRqKIe4YUvncpmkGqARhhxMbMIsROPxlNIoyEdKsgQA==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
-
-  '@miadi/ava8@0.4.3':
-    resolution: {integrity: sha512-TxtSogYyqHgBY4yMUv8VxsH50tMwBD9TyUDZWDYtiNFG9WZq4BgAGOi3zMJLEEyivjD4y9fsKrgacYngDn3dyQ==}
-    engines: {node: '>=18.17'}
-    hasBin: true
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
-    peerDependenciesMeta:
-      react:
-        optional: true
-      react-dom:
-        optional: true
 
   '@miadi/episodic-memory-schema@0.20.0':
     resolution: {integrity: sha512-zC6XJ4gHg/dsdn4IRdrd/4rYozFYG2QBaw1gHgamiCPJNoLvhX6LAjT4P0KcCBN/xihvAjMDWuGIhv5sScEo5g==}
@@ -5425,9 +5385,6 @@ packages:
 
   '@upstash/redis@1.38.0':
     resolution: {integrity: sha512-wu+dZBptlLy0+MCUEoHmzrY/TnmgDey3+c7EbIGwrLqAvkP8yi5MWZHYGIFtAygmL4Bkz2TdFu+eU0vFPncIcg==}
-
-  '@upstash/redis@1.41.0':
-    resolution: {integrity: sha512-TIu9C1B0ToXQLXt2M1LQuGZ6nkMjOZPIdJyU0GGWKZToa/MvJF8x2IRDOPMIAw2BLGXGhi1aZr5AnhlXu4YLXg==}
 
   '@upstash/redis@1.41.1':
     resolution: {integrity: sha512-HT5ixMRbylOM058GETYbh1DKV0Q5qL5bRf7YpOzpp3VR2YZNoYqsWznPvFWNFQEBTPcGANWoCDvA1+M2f6ub4w==}
@@ -12105,53 +12062,11 @@ snapshots:
     dependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@miadi/ava8-abcjs@0.4.2(jsdom@29.1.1)':
-    dependencies:
-      '@miadi/ava8-core': 0.4.2
-      abcjs: 6.6.4
-    optionalDependencies:
-      jsdom: 29.1.1
-
-  '@miadi/ava8-atelier@0.1.1': {}
-
-  '@miadi/ava8-core@0.4.2':
-    dependencies:
-      midi-writer-js: 3.2.1
-
-  '@miadi/ava8-measure@0.1.3':
-    dependencies:
-      '@miadi/ava8-atelier': 0.1.1
-
-  '@miadi/ava8-react@0.4.2(jsdom@29.1.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
-    dependencies:
-      '@miadi/ava8-abcjs': 0.4.2(jsdom@29.1.1)
-      '@miadi/ava8-core': 0.4.2
-      react: 19.3.0
-      react-dom: 19.3.0(react@19.3.0)
-    transitivePeerDependencies:
-      - jsdom
-
   '@miadi/ava8-score-editor@1.2.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       abcjs: 6.6.4
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-
-  '@miadi/ava8@0.4.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
-    dependencies:
-      '@miadi/ava8-abcjs': 0.4.2(jsdom@29.1.1)
-      '@miadi/ava8-atelier': 0.1.1
-      '@miadi/ava8-core': 0.4.2
-      '@miadi/ava8-measure': 0.1.3
-      '@miadi/ava8-react': 0.4.2(jsdom@29.1.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      jsdom: 29.1.1
-    optionalDependencies:
-      '@upstash/redis': 1.41.0
-      react: 19.3.0
-      react-dom: 19.3.0(react@19.3.0)
-    transitivePeerDependencies:
-      - '@noble/hashes'
-      - canvas
 
   '@miadi/episodic-memory-schema@0.20.0': {}
 
@@ -12228,7 +12143,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.17)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.0.6
@@ -12252,7 +12167,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.17)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.0.6
@@ -12276,7 +12191,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.17)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.0.6
@@ -14042,7 +13957,7 @@ snapshots:
 
   '@types/pg@8.11.6':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 22.20.3
       pg-protocol: 1.16.0
       pg-types: 4.1.0
 
@@ -14119,11 +14034,6 @@ snapshots:
   '@upstash/redis@1.38.0':
     dependencies:
       uncrypto: 0.1.3
-
-  '@upstash/redis@1.41.0':
-    dependencies:
-      uncrypto: 0.1.3
-    optional: true
 
   '@upstash/redis@1.41.1':
     dependencies:
@@ -14254,8 +14164,8 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  ajv-formats@3.0.1:
-    dependencies:
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
 
   ajv@6.15.0:

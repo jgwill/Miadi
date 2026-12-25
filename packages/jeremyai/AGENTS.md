@@ -69,7 +69,7 @@ for Guillaume's comment on the package map.
   not started); jgwill/Chimera#2 (demo trace).
 - miadisabelle/gmtermux#46: JamAI's position that Melody, Composition, Episode and Chronicle are
   one artefact at four durations; William and Jerry rule it.
-- From the commit that added ava8: jgwill/Miadi#611, #467, #560, #597.
+- From the commit that added orpheus: jgwill/Miadi#611, #467, #560, #597.
 - Key stores: `/src/Mia/cache/edgehub/` (≈75 chimera/roleset keys among 3776, including
   `redstones:M.250427.Guillaume.Chimera.Genesis`), `jgwill/mamu/.mia/bridge.250429/`.
 
@@ -95,7 +95,7 @@ that type exists. `jeremyai` names a **resonator role** Miadi already ships.
 virgin. `@miadi/ava8@0.3.1` already publishes `Melody`, `MelodyStore`,
 `MelodyStoreKind`, `normalizeMelody`, `melodyFileName` and `InvalidMelodyError`.
 So the real risk was never staking a contested word — it was **forking a published
-spelling**. `CatalogEntry extends Melody`, reusing ava8's record rather than
+spelling**. `CatalogEntry extends Melody`, reusing orpheus's record rather than
 minting a second one, so whichever way `#46` lands there is one name to move.
 
 **`gmtermux#46` is open. William and Jerry rule it — not this package.**
@@ -132,9 +132,9 @@ Verified end to end on `op-013-paranoia-percA.abc`, 2026-08-17: MIDI 4 953 B
 
 ### The strongest argument against this package
 
-It specifies a convergence for a capability Miadi has largely shipped. `@miadi/ava8`
+It specifies a convergence for a capability Miadi has largely shipped. `@miadi/orpheus`
 already renders, stores and serves a player page; if the goal is publishing a melody
-today, the shortest path is an ava8 subcommand and no new package. The counter is
-the middle rows above — lineage and consent exist nowhere in ava8, ava8's charter
+today, the shortest path is an orpheus subcommand and no new package. The counter is
+the middle rows above — lineage and consent exist nowhere in orpheus, orpheus's charter
 stops where the audio toolchain begins, and its `ABSORPTION-CONTRACT.md` freezes its
 surface for a *different* absorption with a different consent-holder.

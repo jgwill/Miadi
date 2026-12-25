@@ -89,6 +89,6 @@ exclude:
   - ngrokserve.sh
   # Directories with code examples that trigger Liquid syntax errors
   - packages/review-service/prompts
-  - packages/ava8/rispecs
+  - packages/orpheus/rispecs
   - foundations/resource-addressing-and-terminal-hypermedia
   - docs/examples

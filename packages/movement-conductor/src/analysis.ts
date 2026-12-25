@@ -1,6 +1,6 @@
 /**
  * The analysis half — recorded frames become the musical answers the atelier
- * needs. **Every measure below is `@miadi/ava8-measure/movement`'s**, ported
+ * needs. **Every measure below is `@miadi/orpheus-measure/movement`'s**, ported
  * from `atelier_movement.py` and verified against it on nine real captures with
  * a worst divergence of 2.2e-16. Nothing here re-derives a statistic; this
  * module is an adapter, and the adaptation is the only thing it owns.
@@ -78,7 +78,7 @@
  * ## Filesystem
  *
  * This module never touches it: text in, frames in. The caller keeps the
- * decision of where a take comes from, exactly as `@miadi/ava8-measure` does,
+ * decision of where a take comes from, exactly as `@miadi/orpheus-measure` does,
  * and this module stays runnable in a worker or on the capture device.
  *
  * @example
@@ -116,11 +116,11 @@ import {
   type Sextants,
   type Stillness,
   type StillnessOptions,
-} from "@miadi/ava8-measure/movement"
+} from "@miadi/orpheus-measure/movement"
 import type { MovementFrame } from "./frame.js"
 
 /**
- * `@miadi/ava8-measure/movement`, re-exported whole.
+ * `@miadi/orpheus-measure/movement`, re-exported whole.
  *
  * Not a re-implementation and not a wrapper: the same function objects, passed
  * through so that a caller holding this adapter's {@link Packet}s can measure
@@ -148,7 +148,7 @@ export {
   sextants,
   stillness,
   unwrapHeading,
-} from "@miadi/ava8-measure/movement"
+} from "@miadi/orpheus-measure/movement"
 export type {
   Heading,
   Magnitude,
@@ -164,7 +164,7 @@ export type {
   Stillness,
   StillnessOptions,
   StillnessSpan,
-} from "@miadi/ava8-measure/movement"
+} from "@miadi/orpheus-measure/movement"
 
 // ── the timebase, which is the whole of the adaptation ────────────────────
 
@@ -253,7 +253,7 @@ export interface AnalysisOptions {
   headingChannel?: number
 }
 
-/** The musical answers, each computed by `@miadi/ava8-measure/movement`. */
+/** The musical answers, each computed by `@miadi/orpheus-measure/movement`. */
 export interface MovementAnalysis {
   /** Read this before any number below it. */
   timebase: Timebase

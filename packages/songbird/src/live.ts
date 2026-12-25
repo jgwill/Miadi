@@ -5,7 +5,7 @@
  * #54). The numbers are kept: a 4096-sample window read every 80 ms, a window
  * under RMS 0.005 is silence, a pitch outside 50 to 2000 Hz is not a note, and
  * a note joins the lane once it has held for three reads in a row and differs
- * from the last one shown. Pitch is `@miadi/ava8-measure/voice` `yinPitch`, the
+ * from the last one shown. Pitch is `@miadi/orpheus-measure/voice` `yinPitch`, the
  * same tracker the saved take is read with.
  *
  * `createNoteSteadier` is the rule alone, with no audio, so a host or a test
@@ -19,7 +19,7 @@
  * data after 15 reads, as that page did.
  */
 
-import { hzToNote, yinPitch } from "@miadi/ava8-measure/voice"
+import { hzToNote, yinPitch } from "@miadi/orpheus-measure/voice"
 
 /** A note heard live. */
 export interface LiveNote {

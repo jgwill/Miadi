@@ -79,7 +79,7 @@ the command construction is tested, ffmpeg itself is not invoked in tests) and `
 reference cycle and raw formats; container formats need ffmpeg).
 
 `decodeMonoF32(path, { sampleRate = 44100, maxSeconds = 1800 })` decodes any recording ffmpeg
-reads to mono 32-bit float samples, which `@miadi/ava8-measure/voice` reads for pitch.
+reads to mono 32-bit float samples, which `@miadi/orpheus-measure/voice` reads for pitch.
 `tempoOfSamples(samples, sampleRate)` and `probeTempo(path)` read the tempo in beats per
 minute with `music-tempo`, the beat tracker gmtermux's BPM probe used. On six real takes they
 read the same tempo it did, from identical samples.

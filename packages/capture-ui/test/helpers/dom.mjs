@@ -7,7 +7,7 @@
  * initialises.
  *
  * `node --test` runs each test file in its own process, so these globals never
- * leak between files. (Same bench as `packages/ava8-react/test/helpers/dom.mjs`.)
+ * leak between files. (Same bench as `packages/orpheus-react/test/helpers/dom.mjs`.)
  */
 
 import { JSDOM } from 'jsdom'

@@ -5,7 +5,7 @@
  * *"Meant to probe the host. No probe is written yet."* This is the probe, and
  * the render behind it.
  *
- * It drives binaries, so this module — unlike `@miadi/ava8-core` — is NOT
+ * It drives binaries, so this module — unlike `@miadi/orpheus-core` — is NOT
  * browser-safe and does not pretend to be. `node:child_process` and `node:fs`
  * are reached directly, and the package's own contract test asserts that the
  * type-only surface (`./render`) stays importable without them.

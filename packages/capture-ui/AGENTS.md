@@ -15,6 +15,6 @@ jgwill/Miadi#685.
 
 `npm test` — builds, then `node --test test/*.test.mjs` against `dist/` with
 jsdom + React 19, a mocked client, and no network anywhere: the same bench as
-`packages/ava8-react`. The belonging algebra (0/1/2, never xor), the timing
+`packages/orpheus-react`. The belonging algebra (0/1/2, never xor), the timing
 ruling (freeze at start / declare at stop / defer to inbox), and the id law
 are asserted on the exact records that would travel.

@@ -12,11 +12,11 @@
  * never rejects.
  *
  * From gmtermux `web/lib/songbird-capture.js`. The MIDI writer and the
- * quantiser are `@miadi/ava8-core`'s; the key is `@miadi/ava8-measure`'s; the
+ * quantiser are `@miadi/orpheus-core`'s; the key is `@miadi/orpheus-measure`'s; the
  * I/O is the host's `SongbirdTransport`.
  */
 
-import { eventsToMidiBytes, notesToMidiEvents, quantiseNotes } from "@miadi/ava8-core"
+import { eventsToMidiBytes, notesToMidiEvents, quantiseNotes } from "@miadi/orpheus-core"
 
 import { keyFromNotes } from "./key.js"
 import { httpSongbirdTransport, type AnalyzedNote, type SongbirdTransport } from "./transport.js"

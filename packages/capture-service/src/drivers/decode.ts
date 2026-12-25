@@ -5,9 +5,9 @@
  * float samples. It is the one decoder behind gmtermux's BPM probe
  * (`web/pixel/compositions/bpm.js`) and its pitch pipeline
  * (`web/lib/nyro/extract.js`), which ran the same command twice. The samples
- * feed `@miadi/ava8-measure/voice` (pitch, notes) and `tempoOfSamples` here.
+ * feed `@miadi/orpheus-measure/voice` (pitch, notes) and `tempoOfSamples` here.
  *
- * The tempo reader stays in this package and not in `@miadi/ava8-measure`, whose
+ * The tempo reader stays in this package and not in `@miadi/orpheus-measure`, whose
  * law is to depend on nothing but the atelier: it is `music-tempo` (Simon
  * Dixon's beat tracking), the library gmtermux's probe used, so a take reads
  * the same tempo it read there.
