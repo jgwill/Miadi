@@ -62,9 +62,12 @@ import { isPersonUri } from "./person-dsl.js";
 import { readWebBases, resolveCapabilityRefForTerminal, resolveFeatureRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
+  ATTENTION_FILE,
+  ATTENTION_RECEIPT_FILE,
   getChronicleAttention,
   listChronicleAttention,
 } from "./attention.js";
+import { landWritten } from "./git-landing.js";
 import {
   attachEpisodeFoundation,
   attachEpisodeNotebook,
@@ -791,10 +794,21 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       const id = typeof args.id === "string" ? args.id.trim() : "";
       const answer = typeof args.answer === "string" ? args.answer : "";
       if (!episode || !id || !answer.trim()) throw new Error("episode, id, and a non-empty answer are required");
-      return answerChronicleAttention(chronicleRoot(), episode, id, answer, {
+      const root = chronicleRoot();
+      const answered = await answerChronicleAttention(root, episode, id, answer, {
         expectedState: "open",
         mwUrl: chronicleWheelUrl(),
       });
+      // The answer is on disk. The factory commits the two files this wrote, and says when it could not yet (jgwill/Miadi#1229).
+      const landing = await landWritten({
+        chronicleRoot: root,
+        files: [ATTENTION_FILE, ATTENTION_RECEIPT_FILE].map((file) => join(root, answered.episode, file)),
+        door: "chronicle_attention_answer",
+        subject: `${/-episode-0*(\d+)/.exec(answered.episode)?.[1] ? `ep${/-episode-0*(\d+)/.exec(answered.episode)?.[1]}` : answered.episode}: attention ${id} answered`,
+        body: "Written through the MCP tool chronicle_attention_answer.\n\nRef: jgwill/Miadi#1229",
+        answerWithinMs: 10_000,
+      });
+      return { ...answered, landing };
     }
     case "chronicle_episode_number": {
       const door = episodeDoor();

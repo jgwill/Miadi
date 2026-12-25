@@ -6,6 +6,7 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { git, makeChronicleRepos, pushFromOtherHost } from "./door-fixtures.mjs"
 import { makeEpisode, makeRoots } from "./fixtures.mjs"
 
 async function startMcp(chronicleRoot) {
@@ -37,7 +38,7 @@ async function startMcp(chronicleRoot) {
   const receive = () => queue.length
     ? Promise.resolve(queue.shift())
     : new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`MCP response timed out: ${stderr}`)), 5000)
+        const timer = setTimeout(() => reject(new Error(`MCP response timed out: ${stderr}`)), 30_000)
         waiting.push({ resolve, timer })
       })
   const call = async (message) => {
@@ -115,10 +116,37 @@ test("MCP lists, pulls context, and answers through the shared transaction", asy
     assert.equal(answerBody.item.state, "answered")
     assert.equal(answerBody.synchronized, false)
     assert.equal(answerBody.projection.state, "pending")
+    // This chronicle is in no git checkout: the answer is kept, and the tool says it is not committed.
+    assert.equal(answerBody.landing.state, "owed")
     const written = JSON.parse(await readFile(join(dir, "attention.json"), "utf8"))
     assert.equal(written.items[0].answer, "Continue with witnessed consent.")
   } finally {
     await mcp.close()
     await roots.cleanup()
+  }
+})
+
+test("the answer given through the tool is committed and pushed, its two files and nothing else (jgwill/Miadi#1229)", async () => {
+  const repos = await makeChronicleRepos()
+  const episode = "2026-12-24-episode-904-the-tool-lands"
+  await pushFromOtherHost(repos, episode, { manifest: "episode: 904\ntitle: The tool lands\n" })
+  git(repos.gitRoot, "pull", "-q", "--ff-only", "origin", "main")
+  const dir = join(repos.chronicleRoot, episode)
+  await writeFile(join(dir, "attention.json"), JSON.stringify({ attention: 1, items: [{ id: "word", question: "Which?", unlocks: "It goes on.", asked: "2026-12-24", state: "open", answer: null, answered_at: null, depth: [] }] }) + "\n")
+  await writeFile(join(dir, "someone-elses.md"), "not mine\n")
+  const mcp = await startMcp(repos.chronicleRoot)
+  try {
+    const answered = await mcp.call({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "chronicle_attention_answer", arguments: { episode: "904", id: "word", answer: "The private words of an answer." } } })
+    const body = JSON.parse(answered.result.content[0].text)
+    assert.equal(body.landing.state, "landed", JSON.stringify(body.landing))
+    git(repos.gitRoot, "fetch", "-q", "origin")
+    const said = git(repos.gitRoot, "show", "--name-only", "--format=%B", "origin/main")
+    assert.match(said, /ep904: attention word answered/)
+    assert.match(said, /attention\.json/)
+    assert.match(said, /\.mw-attention\.json/)
+    assert.doesNotMatch(said, /someone-elses|private words/)
+  } finally {
+    await mcp.close()
+    await repos.cleanup()
   }
 })
