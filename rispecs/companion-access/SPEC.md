@@ -72,7 +72,7 @@ The moment of R3 and the hour of R2 cut the same things, in every door of the pa
 
 - `/api/tide/companion` starts a companion for an administrator as before, and for a person given "Start", in an episode their seat opens or a ceremony they read. Only an administrator archives a companion's session.
 - `/api/chronicle/companion/*` applies R4 and R5, asks the ceremony's own reading rule and signs its caller, by each login they have. The hour a conversation gives one of those logins holds there too. For whoever is no writer it also names `seat_from`, and the page's service cuts what it answers by R2 and R3.
-- What an administrator reads in an episode's room on the site is unchanged by this work.
+- What an administrator reads in an episode's room on the site is unchanged by this work, except in a conversation that names one of their own logins with an hour. There that hour holds.
 
 ## Scenarios
 
