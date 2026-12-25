@@ -3,8 +3,7 @@
 > This package was `@miadi/ava8-measure` until 0.2.0. It is the same code under a new name: change the name in your
 > imports.
 
-It comes from the work of Jerry ([Gerico1007](https://github.com/Gerico1007)), who wrote its first version in August 2026
-from the method of his music atelier.
+First contributed to Miadi in August 2026.
 
 **Read a rendered artefact and hold it to a claim.**
 
