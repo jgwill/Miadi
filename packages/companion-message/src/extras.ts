@@ -11,6 +11,8 @@
  *   const id = extras.seal()         // the recording ended: "" when nothing was added
  *   await extras.flush(id)           // before sending the recording; throws when the host has not got it all
  *   extras.forget(id)                // the host stored the recording
+ *
+ * Every control is 44 px or more. `::part(plus)` and `::part(panel)` place and dress the plus and what it opens.
  */
 import { MAX_PICTURES, MAX_PICTURE_BYTES, PICTURE_TYPES, sayExtras } from "./index.js"
 
@@ -99,19 +101,19 @@ const STYLE = `
 :host([hidden]) { display: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:focus-visible, textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.plus { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border-radius: 18px; font-size: 13px; opacity: .72; }
+.plus { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 18px; font-size: 13px; opacity: .72; }
 .plus:hover, .plus[aria-expanded="true"], .plus.holds { opacity: 1; }
 .plus svg, .add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .panel { margin-top: 6px; padding: 10px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; text-align: left; }
 .panel[hidden] { display: none; }
 textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px; max-height: 40vh; resize: vertical; padding: 8px; border: 0; border-radius: 8px;
   font: inherit; font-size: 16px; line-height: 1.4; color: inherit; background: color-mix(in srgb, currentColor 7%, transparent); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.add { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 8px; }
+.add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, currentColor 10%, transparent); }
 .thumb { position: relative; width: 56px; height: 56px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
 .thumb.waits img { opacity: .5; }
-.thumb button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
+.thumb button { position: absolute; top: -16px; right: -16px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
 .thumb button span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #222; color: #fff; font-size: 14px; line-height: 1; }
 .note { margin: 8px 0 0; font-size: 13px; opacity: .85; }
 .note:empty { display: none; }
@@ -145,8 +147,8 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       if (this.shadowRoot) return
       const root = this.attachShadow({ mode: "open" })
       root.innerHTML = `<style>${STYLE}</style>
-        <button type="button" class="plus" aria-expanded="false" aria-controls="panel">${PLUS}<span></span></button>
-        <div class="panel" id="panel" hidden>
+        <button type="button" class="plus" part="plus" aria-expanded="false" aria-controls="panel">${PLUS}<span></span></button>
+        <div class="panel" part="panel" id="panel" hidden>
           <textarea aria-label="Words that go with your recording" placeholder="Words that go with your recording"></textarea>
           <div class="row"><button type="button" class="add">${PICTURE}<span>Add pictures</span></button></div>
           <input type="file" multiple hidden>
