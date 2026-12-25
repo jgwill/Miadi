@@ -262,7 +262,7 @@ What a real rename of `miadi-chronicle` would touch, measured on 2026-12-24:
 | jgwill/miadi-orchestration-kit | 279 | 183 |
 | jgwill/medicine-wheel | 71 | not counted |
 
-On the wheel, 229 of the 1,143 records it returned hold the name, and 165 have an id that begins with `chronicle:`. The settings file of the host names it too, on two lines.
+On the wheel, 229 of the 1,143 records it returned hold the name, and 165 have an id that begins with `chronicle:`.
 
 Three things no script could finish: addresses already sent in letters, messages and published pages, git history, and the records an agent or a person signed at their date, which are not rewritten here. The old name would have to go on working for good, so a rename would end with two names for one series.
 
