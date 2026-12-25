@@ -322,7 +322,7 @@ sequenceDiagram
 
 ## How one universe relates to another
 
-Guillaume, 2026-12-24 (take 261224215058): characters come into a show from another universe, and *"as part of my episode I might go see some of Jerry's episode content and somehow there's going to be an influence"*.
+Guillaume asked on 2026-12-24 (take 261224215058) that universes can relate to one another. A character can come into a story from another one, and an episode can be shaped by an episode of someone else that its maker went to see.
 
 | relation | what it says | who states it | whose yes it needs |
 |---|---|---|---|
