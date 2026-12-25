@@ -83,3 +83,25 @@ marked as a reading, and the questions only he can answer listed once.
 2. Whether `domain` keeps two senses or one of them takes a qualifier (OQ5).
 3. Whether a narrative universe in the Story Architect is one story's world or a thing several stories
    share (OQ6).
+
+## Extension, 2026-12-24
+
+### Why now
+
+On 2026-12-24 at 20:33 Guillaume asked for the factory to hold several universes, so that another creator, Jerry
+for example, has their own, with its own title and its own episode 1. He asked for the research first, "just to be
+capable of naming what we're talking about", and for specifications with diagrams that start from it.
+
+### Current reality
+
+- "universe" is free for what a creator makes (D1, D2). Nothing said what sits inside one.
+- Every episode of the factory carries the same `series` value, and nothing holds a universe.
+
+### Desired outcome
+
+One page names each level with its source, says where a word changes size from one field to another, and lists
+what only Guillaume can answer. Two specifications use its words and link back to it.
+
+### Audience
+
+Guillaume first, then Jerry and Sugi, who read the two specifications, and the sessions that will build them.
