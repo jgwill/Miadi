@@ -80,7 +80,7 @@ export function ErrorNote({ message, title = "The wheel did not answer", onAgain
     <Alert variant="destructive" role="alert">
       {/* The destructive token reads at 1.7:1 on the dark ground, so the words take the text's colour. */}
       <TriangleAlert aria-hidden strokeWidth={1.9} className="h-4 w-4" style={{ color: "color-mix(in srgb, var(--mw-south-ink) 75%, hsl(var(--foreground)))" }} />
-      <AlertTitle className="text-foreground">{title}</AlertTitle>
+      <AlertTitle className="leading-snug text-foreground">{title}</AlertTitle>
       <AlertDescription className="text-foreground">
         {message}
         {onAgain && (

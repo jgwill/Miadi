@@ -71,8 +71,8 @@ export default function CeremonyPage() {
   // Whether the page says that it is asking: at once after an act or "Ask again", and on opening only when
   // the first read was not answered (jgwill/Miadi#1197).
   const [asking, setAsking] = useState(false);
-  // Where the last act was made ("speak", "diary", "closing", or a turn's id): what became of it is said there.
-  const [actedAt, setActedAt] = useState("");
+  // Where an act was made that the page has not read back yet ("speak", "diary", "closing", or a turn's id).
+  const [unread, setUnread] = useState<string[]>([]);
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
@@ -89,16 +89,17 @@ export default function CeremonyPage() {
     setAsking(false);
     if (r.status === 401) return setAnonymous(true);
     setRefused(r.status >= 400 && r.status < 500);
-    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
+    if (!r.ok) return setError(r.status === 403 ? "Its circle is not open to you." : r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
     if (r.data.ceremony.id !== id) return router.replace(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
     setView(r.data);
+    setUnread([]);
     setError(null);
   }, [id, router]);
   /** Reads the ceremony again after an act the wheel has kept, made at this place of the page. A sign given to a turn
    *  empties no box, so there the page speaks only when the wheel is late. */
-  const readAfter = useCallback((place: string) => { setActedAt(place); return read(["speak", "diary", "closing"].includes(place)); }, [read]);
+  const readAfter = useCallback((place: string) => { setUnread((held) => [...held.filter((p) => p !== place), place]); return read(["speak", "diary", "closing"].includes(place)); }, [read]);
   const askAgain = useCallback(() => void read(true), [read]);
 
   useEffect(() => { void read(false); }, [read]);
@@ -124,7 +125,7 @@ export default function CeremonyPage() {
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
   if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
   // A read that fails after an act leaves on the page what it already shows, under a note that says so.
-  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony">{refused ? <ErrorNote title="This ceremony cannot be shown to you" message={error} /> : <ErrorNote message={error} onAgain={askAgain} asking={asking} />}</PageShell>;
+  if (error && !view) return <PageShell crumbs={crumbs} title="Ceremony">{refused ? <ErrorNote title="This ceremony cannot be shown" message={error} /> : <ErrorNote message={error} onAgain={askAgain} asking={asking} />}</PageShell>;
   if (!view) return (
     <PageShell crumbs={crumbs} title="Ceremony">
       {asking && <Asking>The wheel has not answered yet. This page asks it again by itself.</Asking>}
@@ -136,8 +137,8 @@ export default function CeremonyPage() {
   const name = (pid: string) => names[pid] ?? pid;
   // Said where the act was made, so nobody believes it lost and does it twice (jgwill/Miadi#1197).
   const kept = (place: string) => {
-    if (actedAt !== place) return null;
-    if (error) return <ErrorNote title="This page shows what was there before" message="What you did is kept. This page could not read the ceremony again." onAgain={askAgain} asking={asking} />;
+    if (!unread.includes(place)) return null;
+    if (error) return <ErrorNote title="This page shows what was there before" message="What you did is kept. This page could not read the ceremony again." onAgain={refused ? undefined : askAgain} asking={asking} />;
     return asking ? <Asking>What you did is kept. This page is reading the ceremony again.</Asking> : null;
   };
   // A Page post's approval is the facilitator's witness on that exact version; its receipt names the permalink (#642).
@@ -286,7 +287,7 @@ export default function CeremonyPage() {
               <>
                 <div className="space-y-1.5"><Label htmlFor="learnings">What the circle learned (one line each, optional)</Label><Textarea id="learnings" rows={3} value={learnings} onChange={(e) => setLearnings(e.target.value)} /></div>
                 {kept("closing")}
-                <Button onClick={close} disabled={busy === "close" || (actedAt === "closing" && (asking || !!error))}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
+                <Button onClick={close} disabled={busy === "close" || unread.includes("closing")}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
               </>
             ) : null}
             {circle && <p className="text-xs text-muted-foreground">Circle: <Link href={`/circles/${encodeURIComponent(circle.id)}`} className="underline">{circle.name}</Link> · {circle.members.map((m) => m.name).join(", ")}</p>}
