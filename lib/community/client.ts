@@ -87,24 +87,14 @@ export interface Ceremony { id: string; type: string; direction: string; intenti
 
 export type ApiResult<T> = { ok: boolean; status: number; data: T & { error?: string; hint?: string } };
 
-/**
- * One request to Miadi. An act (any method but GET) that the network drops answers as a failure with its words: every
- * caller waits for it with its button off, and a rejection left "Speaking…" on the page until a reload, which lost what
- * the person had written (jgwill/Miadi#1197). A read that is dropped still rejects.
- */
 export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<ApiResult<T>> {
   const { json, ...rest } = init ?? {};
-  const act = !!rest.method && rest.method.toUpperCase() !== "GET";
   const res = await fetch(path, {
     credentials: "include",
     ...rest,
     headers: { ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...(rest.headers ?? {}) },
     ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
-  }).catch((err: unknown) => {
-    if (act && !rest.signal?.aborted) return null;
-    throw err;
   });
-  if (!res) return { ok: false, status: 0, data: { error: "Miadi did not answer. Look at your connection, then try again." } as T & { error?: string } };
   let data: unknown = {};
   try {
     data = await res.json();

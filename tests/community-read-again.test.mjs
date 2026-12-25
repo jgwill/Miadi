@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
 
 registerRouteTestHooks({})
-const { api, readAgain } = await importRoute("lib/community/client.ts")
+const { readAgain } = await importRoute("lib/community/client.ts")
 const answers = (...list) => { const asked = []; return { asked, read: async () => { const one = list[Math.min(asked.length, list.length - 1)]; asked.push(one); if (one === "dropped") throw new TypeError("Load failed"); return { ok: one < 400, status: one, data: one < 400 ? { it: "is here" } : { error: `said ${one}` } } } } }
 const at = [0, 0, 0]
 
@@ -35,14 +35,4 @@ test("a silence that lasts ends with words, never with a page that loads for eve
   assert.equal(asked.length, 4)
   assert.equal(last.ok, false)
   assert.match(last.data.error, /did not answer/)
-})
-
-test("an act the network drops answers with words, so its button comes back and what was written stays", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Load failed") })
-  const answer = await api("/api/ceremony/x/turns", { method: "POST", json: { said: "a made-up turn" } })
-  assert.equal(answer.ok, false)
-  assert.equal(answer.status, 0)
-  assert.match(answer.data.error, /did not answer/)
-  await assert.rejects(api("/api/ceremony/x"), /Load failed/, "a read still rejects, for the pages that catch it")
-  await assert.rejects(api("/api/ceremony/x", { method: "POST", signal: AbortSignal.abort() }), /Load failed/, "an act its own page gave up is not a failure to tell")
 })
