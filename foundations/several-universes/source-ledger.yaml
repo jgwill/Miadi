@@ -1,0 +1,1889 @@
+meta:
+  packet: several-universes
+  address: miadi-foundation:several-universes
+  generated: '2026-12-24'
+  method: deep-research-foundations
+  verification_status: mixed
+  question: jgwill/Miadi#1264
+  note: Joined from the source files beside each field page. An entry is verified when the agent opened the source
+    and found the claim in it.
+  counts:
+    sources: 171
+    verified: 164
+    unverified: 7
+sources:
+- id: SFS01
+  field: serial-form-and-cataloguing
+  title: 'IFLA Library Reference Model: A Conceptual Model for Bibliographic Information (2017, corrected through
+    December 2021, issued 2024-07)'
+  authors: Pat Riva, Patrick Le Bœuf, Maja Žumer (IFLA)
+  year: 2017
+  url: https://repository.ifla.org/rest/api/core/bitstreams/7d23aa55-1f85-490f-b500-6170285585a6/content
+  doi: null
+  supports: A serial work is held together by the publisher's and editor's intention that its issues belong to one
+    identifiable whole, it can change without losing its identity, no work exists before its first expression, and
+    Earthsea is given as an example of a recordable thing while fictional places are not places.
+  verified: true
+  via: full text (sections 4.2, 5.7, 5.8)
+- id: SFS02
+  field: serial-form-and-cataloguing
+  title: 'Issue 684: modelling of Series in LRMoo, with the proposal document ''Modeling of serials, series in LRMoo'''
+  authors: Pat Riva, Maja Žumer, Trond Aalberg; CIDOC CRM SIG
+  year: 2026
+  url: https://cidoc-crm.org/node/8961
+  doi: null
+  supports: The library ontology is replacing its serial work class with a container that has members, an editor
+    and a responsible agent, is normally documented only once it has a member, and lets one member sit in two containers;
+    the group approved the container class in October 2026.
+  verified: true
+  via: documentation page and proposal document (https://cidoc-crm.org/sites/default/files/LRMoo%20implications.pdf)
+- id: SFS03
+  field: serial-form-and-cataloguing
+  title: The FIAF Moving Image Cataloguing Manual
+  authors: Natasha Fairbairn, Maria Assunta Pimpinelli, Thelma Ross; ed. Linda Tadic (FIAF)
+  year: 2016
+  url: https://www.fiafnet.org/images/tinyUpload/E-Resources/Commission-And-PIP-Resources/CDC-resources/20160920_Fiaf_Manual-WEB.pdf
+  doi: null
+  supports: Film archives give the series one work record and each episode its own work record, say film and television
+    series are not aggregates, follow the word used on the source (part, chapter, episode), and mark a title made
+    by the cataloguer as supplied.
+  verified: true
+  via: full text (A.2.5, A.2.6, D.1, E.7)
+- id: SFS04
+  field: serial-form-and-cataloguing
+  title: EIDR 2.7 Data Fields Reference, v2.3
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2024
+  url: https://www.eidr.org/documents/EIDR%20Data%20Fields%20Reference.pdf
+  doi: null
+  supports: An episode has exactly one parent, which is a series or a season; a season may be 'Pro Forma', created
+    only for convenience; a franchise is one class of Compilation; and an episode number can name the body that
+    gave it.
+  verified: true
+  via: full text, archived copy on web.archive.org (the live address returned 404)
+- id: SFS05
+  field: serial-form-and-cataloguing
+  title: Introduction to the EIDR Data Model, v1.0b
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2020
+  url: https://www.eidr.org/documents/Introduction%20to%20the%20EIDR%20Data%20Model.pdf
+  doi: null
+  supports: Registration runs from the top (series, then season if there is one, then episodes), and what EIDR calls
+    a season is called a series in the UK.
+  verified: true
+  via: full text, archived copy on web.archive.org (the live address returned 404)
+- id: SFS06
+  field: serial-form-and-cataloguing
+  title: Best Practices and Use Cases for Episodic Records, v34
+  authors: Entertainment Identifier Registry Association (EIDR)
+  year: 2020
+  url: https://www.eidr.org/documents/Best%20Practices%20and%20Use%20Cases%20for%20Episodic%20Records.pdf
+  doi: null
+  supports: A remake, reboot, spin-off or revival is a new series, a rename or a pause with a continuing story is
+    not, a doubtful case follows the producer, and a crossover episode belongs to the series under which it was
+    first broadcast.
+  verified: true
+  via: full text, archived copy on web.archive.org
+- id: SFS07
+  field: serial-form-and-cataloguing
+  title: ISAN User Guide, version 2.4
+  authors: ISAN International Agency
+  year: 2016
+  url: https://www.isan.org/docs/isan_user_guide.pdf
+  doi: null
+  supports: In 2016 ISAN gave no number to a season, which was only a field on each episode, and identified a serial
+    by the first digits shared by its episodes.
+  verified: true
+  via: full text (section 3.4)
+- id: SFS08
+  field: serial-form-and-cataloguing
+  title: Using ISAN with IMF (draft)
+  authors: ISAN International Agency
+  year: 2023
+  url: https://www.isan.org/docs/using_isan_with_imf.pdf
+  doi: null
+  supports: ISAN is adding season records to replace the season field it used before.
+  verified: true
+  via: full text (section 1, footnote 1)
+- id: SFS09
+  field: serial-form-and-cataloguing
+  title: 'ISAN support centre: registration best practices'
+  authors: ISAN International Agency
+  year: null
+  url: https://support.isan.org/hc/en-us/articles/360017848432-Registration-best-practices
+  doi: null
+  supports: The number for a series is delivered only after its first group or episode is registered, and an episode
+    can be attached to several groups with alternate numbering.
+  verified: false
+  via: snippet (the page returned 403)
+- id: SFS10
+  field: serial-form-and-cataloguing
+  title: 'Ontology for Media Creation, Part 6: Creative Works, version 2.8'
+  authors: Motion Picture Laboratories (MovieLabs)
+  year: 2024
+  url: https://mc.movielabs.com/omc/Creative-Work/ML_Ontology_Pt6_Creative_Works_v2.8.pdf
+  doi: null
+  supports: Franchises and universes are not series, a series is a creative work in its own right, and one episode
+    can carry several numbers, each with the domain that gave it.
+  verified: true
+  via: full text (sections 2.2 to 2.4)
+- id: SFS11
+  field: serial-form-and-cataloguing
+  title: A Creative Works Ontology for the Film and Television Industry
+  authors: Motion Picture Laboratories (MovieLabs)
+  year: 2018
+  url: https://movielabs.com/cwontology/A-Creative-Works-Ontology-for-the-Film-and-Television-Industry-Final-2018-9-24.pdf
+  doi: null
+  supports: Universe, brand and franchise are types of group whose definitions are 'still fuzzy', and groups have
+    no hierarchy because their memberships overlap.
+  verified: true
+  via: full text (section on Group)
+- id: SFS12
+  field: serial-form-and-cataloguing
+  title: Programmes Ontology 1.1
+  authors: Yves Raimond and others, funded by the BBC
+  year: 2009
+  url: https://iptc.org/std/other/bbc-ontologies/po.html
+  doi: null
+  supports: Brand, series and episode are all programmes, and position is the place of a series or episode within
+    the programme that contains it.
+  verified: true
+  via: documentation page
+- id: SFS13
+  field: serial-form-and-cataloguing
+  title: Designing a URL structure for BBC programmes
+  authors: Michael Smethurst
+  year: 2014
+  url: https://smethur.st/posts/176135860
+  doi: null
+  supports: 'A first-hand account: levels above the episode are optional and change over time, a brand was created
+    for Sherlock only when its second series arrived, multiple parents were allowed for and never used, and franchises
+    were a separate kind of collection.'
+  verified: true
+  via: full text
+- id: SFS14
+  field: serial-form-and-cataloguing
+  title: Wikidata property P1434, takes place in fictional universe (property page, data and constraints)
+  authors: Wikidata contributors
+  year: 2026
+  url: https://www.wikidata.org/wiki/Property_talk:P1434
+  doi: null
+  supports: A work is linked to an item for its fictional universe, and the property's rules flag a media franchise,
+    a film series or a video game series used in that place.
+  verified: true
+  via: documentation page and entity data
+- id: SFS15
+  field: serial-form-and-cataloguing
+  title: Wikidata property P1545, series ordinal (entity data)
+  authors: Wikidata contributors
+  year: 2026
+  url: https://www.wikidata.org/wiki/Property:P1545
+  doi: null
+  supports: The number of an item in a series is recorded on the statement that places it in that series, not on
+    the item itself.
+  verified: true
+  via: entity data
+- id: SFS16
+  field: serial-form-and-cataloguing
+  title: 'Library of Congress Subject Headings: Middle Earth (Imaginary place), sh85085022'
+  authors: Library of Congress
+  year: null
+  url: https://id.loc.gov/authorities/subjects/sh85085022
+  doi: null
+  supports: A fictional world is recorded as a subject heading under Imaginary places, apart from the works set
+    in it.
+  verified: true
+  via: authority record data
+- id: SFS17
+  field: serial-form-and-cataloguing
+  title: 'ISBD: International Standard Bibliographic Description, Consolidated Edition'
+  authors: IFLA
+  year: 2011
+  url: https://bne.es/sites/default/files/repositorio-archivos/isbd-cons_20110321.pdf
+  doi: null
+  supports: A serial can start a new sequence of numbering and remain the same serial, normally with a designation
+    such as 'new series'.
+  verified: true
+  via: full text (A.2.6.2, 3.3.7)
+- id: SFS18
+  field: serial-form-and-cataloguing
+  title: ISSN Manual, MARC 21 version
+  authors: ISSN International Centre
+  year: 2025
+  url: https://www.issn.org/wp-content/uploads/2025/05/Manual-ISSN_ENG-marc21_May2025.pdf
+  doi: null
+  supports: A new number follows a major change of title, a change of medium or a dependent title becoming independent,
+    doubt is resolved as a minor change, and a cluster number now groups serials related as former and later.
+  verified: true
+  via: full text (sections 6 and 7)
+- id: SFS19
+  field: serial-form-and-cataloguing
+  title: 'GCD Formatting Documentation: New Series'
+  authors: Grand Comics Database
+  year: 2024
+  url: https://docs.comics.org/wiki/New_Series
+  doi: null
+  supports: A series that restarts at numbers it has already used becomes a new series, and one that jumps forward
+    to an older numbering does not.
+  verified: true
+  via: documentation page, archived copy on web.archive.org
+- id: SFS20
+  field: serial-form-and-cataloguing
+  title: 'GCD Formatting Documentation: Tracking (Series Bond)'
+  authors: Grand Comics Database
+  year: 2024
+  url: https://docs.comics.org/wiki/Tracking
+  doi: null
+  supports: Two series records can be joined by a typed link that says the numbering continues or was reset.
+  verified: true
+  via: documentation page, archived copy on web.archive.org
+- id: SFS21
+  field: serial-form-and-cataloguing
+  title: 'Contribution Guidelines: Series'
+  authors: League of Comic Geeks
+  year: 2026
+  url: https://intercom.help/comicgeeks/en/articles/9444185-contribution-guidelines-series
+  doi: null
+  supports: A second database agrees that a restart makes a new series and that legacy numbering does not reopen
+    an old one.
+  verified: true
+  via: documentation page
+- id: SFS22
+  field: serial-form-and-cataloguing
+  title: Understanding Marvel's legacy numbering
+  authors: John Jackson Miller (Comichron)
+  year: 2017
+  url: https://comichron.com/faq/legacynumberingatmarvel.html
+  doi: null
+  supports: Legacy numbers were chosen by the publisher and are not a count of the issues, and one title carried
+    an error of one issue.
+  verified: true
+  via: full text
+- id: SFS23
+  field: serial-form-and-cataloguing
+  title: How Legacy Numbering Has Changed Over Time
+  authors: John Jackson Miller (Comichron)
+  year: 2017
+  url: https://comichron.com/faq/legacynumbering.html
+  doi: null
+  supports: Restarts at number 1 were driven by sales, and indexes attach running numbers that are not printed on
+    the issue.
+  verified: true
+  via: full text
+- id: SFS24
+  field: serial-form-and-cataloguing
+  title: A conceptual model for video games and interactive media
+  authors: Jacob Jett, Simone Sacchi, Jin Ha Lee, Rachel Ivy Clarke
+  year: 2015
+  url: https://www.ideals.illinois.edu/items/74053/bitstreams/195613/data.pdf
+  doi: 10.1002/asi.23409
+  supports: Series groups games by concept, franchise connects a game to other kinds of media, and the authors leave
+    open whether a larger grouping is a series of series or a franchise.
+  verified: true
+  via: full text, author copy
+- id: SFS25
+  field: serial-form-and-cataloguing
+  title: 'IGDB API documentation: Collection, Collection Membership, Franchise'
+  authors: IGDB
+  year: 2026
+  url: https://api-docs.igdb.com/
+  doi: null
+  supports: A game's membership in a series is a record of its own with a type, and a game has one main franchise
+    and may have others.
+  verified: true
+  via: documentation page
+- id: SFS26
+  field: serial-form-and-cataloguing
+  title: A Podcaster's Guide to RSS
+  authors: Apple
+  year: 2026
+  url: https://help.apple.com/itc/podcasts_connect/en.lproj/itcb54353390.html
+  doi: null
+  supports: The season number stays hidden while there is one season and appears when a second is added, and numbers
+    are kept out of the title.
+  verified: true
+  via: documentation page
+- id: SFS27
+  field: serial-form-and-cataloguing
+  title: 'From Recursive Progression to Systemic Self-Observation: Elements of a Theory of Seriality, in ''Dossier:
+    New Perspectives on Seriality'', The Velvet Light Trap 79'
+  authors: Frank Kelleter
+  year: 2017
+  url: https://www.jfki.fu-berlin.de/faculty/culture/persons/team/Kelleter/publications/Kelleter_-FROM-RECURSIVE-PROGRESSION-TO-SYSTEMIC-SELF-OBSERVATION.pdf
+  doi: 10.7560/vlt7907
+  supports: A running series is made while it is being received, so its unity is produced as it goes and not planned
+    once.
+  verified: true
+  via: full text
+- id: SFS28
+  field: serial-form-and-cataloguing
+  title: 'Technology and Economic Exploitation: The Serial as a Form of Narrative Presentation, Wide Angle 10(4);
+    read in the Danish translation by Lene Baggesgaard, Passage 79 (2018)'
+  authors: Roger Hagedorn
+  year: 1988
+  url: https://tidsskrift.dk/passage/article/download/127523/173800/269310
+  doi: null
+  supports: In a serial an episode leaves questions that a later one answers, and in a series closed episodes share
+    characters and a basic situation.
+  verified: true
+  via: full text in translation
+- id: SFS29
+  field: serial-form-and-cataloguing
+  title: 'Complex TV: The Poetics of Contemporary Television Storytelling, pre-publication edition, Introduction'
+  authors: Jason Mittell
+  year: 2012
+  url: http://mcpress.media-commons.org/complextelevision/introduction/
+  doi: null
+  supports: A television serial creates a sustained narrative world with consistent characters and a chain of events
+    over time.
+  verified: true
+  via: full text of the introduction
+- id: SFS30
+  field: serial-form-and-cataloguing
+  title: 'Traversing the ''Whoniverse'': Doctor Who''s Hyperdiegesis and Transmedia Discontinuity/Diachrony, in
+    World Building: Transmedia, Fans, Industries, ed. Marta Boni, from p. 343'
+  authors: Matt Hills
+  year: 2017
+  url: https://library.oapen.org/handle/20.500.12657/25975
+  doi: 10.1515/9789048525317
+  supports: A fictional world was built over fifty years by makers and fans although its series contradict each
+    other and one was cancelled and restarted.
+  verified: true
+  via: full text
+- id: SFS31
+  field: serial-form-and-cataloguing
+  title: Ncuti Gatwa's Doctor Who is officially 'season one' of a brand new era, says Russell T Davies
+  authors: PinkNews
+  year: 2023
+  url: https://www.thepinknews.com/2023/11/07/ncuti-gatwa-doctor-who-season-one-russell-t-davies
+  doi: null
+  supports: Doctor Who began again at one in 2005 and again in 2024 under the same title.
+  verified: true
+  via: full text (press)
+- id: SWS01
+  field: shared-worlds-and-who-decides
+  title: My Character Would Never Say That! Actually, it's Kinda Cool You Had Them Say That
+  authors: Melinda M. Snodgrass
+  year: 2018
+  url: https://www.wildcardsworld.com/my-character-would-never-say-that-actually-its-kinda-cool-you-had-them-say-that/
+  doi: null
+  supports: Thieves' World had one limiting rule (no killing another writer's named character) and characters were
+    harmed in every other way. Wild Cards added approval by the character's creator and pay for allowing use.
+  verified: true
+  via: full text (web archive copy)
+- id: SWS02
+  field: shared-worlds-and-who-decides
+  title: Someone Is Angry On the Internet
+  authors: George R. R. Martin
+  year: 2010
+  url: https://georgerrmartin.com/notablog/2010/05/07/someone-is-angry-on-the-internet/
+  doi: null
+  supports: A shared world is 'a tightly controlled environment', and Martin approves or refuses what others do
+    with their characters in Wild Cards.
+  verified: true
+  via: full text
+- id: SWS03
+  field: shared-worlds-and-who-decides
+  title: From Game to Book or, the Birth of a Shared World
+  authors: George R. R. Martin
+  year: 2011
+  url: https://reactormag.com/2-from-game-to-book-or-the-birth-of-a-shared-world/
+  doi: null
+  supports: The editors of Thieves' World and Liavek helped Martin write a Master Agreement before the first Wild
+    Cards book.
+  verified: true
+  via: full text (web archive copy)
+- id: SWS04
+  field: shared-worlds-and-who-decides
+  title: Shared Worlds, The Encyclopedia of Science Fiction
+  authors: John Clute and David Langford (entry signed JC/DRL)
+  year: null
+  url: https://sf-encyclopedia.com/entry/shared_worlds
+  doi: null
+  supports: A shared world is governed by a 'bible', a set of rules usually shaped first by the owner or creator,
+    and most franchised worlds are written by authors who own nothing of them.
+  verified: true
+  via: full text
+- id: SWS05
+  field: shared-worlds-and-who-decides
+  title: Eric on Canon
+  authors: Eric Flint and others, Eric Flint's 1632 & Beyond blog
+  year: 2025
+  url: https://blog.1632magazine.com/eric-on-canon
+  doi: null
+  supports: Magazine stories are provisional canon, chosen by editors. Flint read and approved a story only when
+    it moved to a paper or press edition.
+  verified: true
+  via: full text
+- id: SWS06
+  field: shared-worlds-and-who-decides
+  title: Ring of Fire Press to Close
+  authors: Locus Magazine
+  year: 2022
+  url: https://locusmag.com/2022/09/ring-of-fire-press-to-close-2
+  doi: null
+  supports: After Eric Flint's death his company ceased all operations, and authors' rights were to be returned
+    with the help of a volunteer.
+  verified: true
+  via: full text
+- id: SWS07
+  field: shared-worlds-and-who-decides
+  title: FAQ, Eric Flint's 1632 & Beyond
+  authors: Flint's Shards Inc.
+  year: null
+  url: https://1632magazine.com/faq/
+  doi: null
+  supports: A new company publishes under a contract with Flint's heir, has a named board, reserves main characters
+    for the novels, lends other characters for one renewable year, and could not honour old subscriptions.
+  verified: true
+  via: documentation page
+- id: SWS08
+  field: shared-worlds-and-who-decides
+  title: Grantville Gazette, Volume 10 (submission terms)
+  authors: Eric Flint, editor
+  year: null
+  url: https://1632magazine.com/volumes/gg-010/
+  doi: null
+  supports: The author retains copyright, and still needs Flint's permission to publish the story outside Baen even
+    after the rights have reverted.
+  verified: true
+  via: full text of the terms
+- id: SWS09
+  field: shared-worlds-and-who-decides
+  title: Deletions Guide
+  authors: SCP Foundation wiki staff
+  year: 2026
+  url: https://scp-wiki.wikidot.com/deletions-guide
+  doi: null
+  supports: Works are removed at a score of -10 after a 24-hour timer and three staff witnesses, votes by the authors
+    are excluded, authors may delete their own work at any time, or have it anonymized, and deletion is never a
+    punishment.
+  verified: true
+  via: documentation page (last edited 2026-10-12)
+- id: SWS10
+  field: shared-worlds-and-who-decides
+  title: Licensing Guide
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/licensing-guide
+  doi: null
+  supports: Works and shared elements are under CC BY-SA 3.0 and 'cannot be un-released'. Adaptations must credit
+    the author and carry the same licence.
+  verified: true
+  via: documentation page
+- id: SWS11
+  field: shared-worlds-and-who-decides
+  title: Site Rules
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/site-rules
+  doi: null
+  supports: Edits beyond small corrections need the permission of the author, the current curator or the Curation
+    team. Generative AI text is banned.
+  verified: true
+  via: documentation page
+- id: SWS12
+  field: shared-worlds-and-who-decides
+  title: '[DISCUSSION] On The Preservation of Important Works'
+  authors: Prismal and other SCP staff and members
+  year: 2025
+  url: https://05command.wikidot.com/forum/t-17018475/discussion-on-the-preservation-of-important-works
+  doi: null
+  supports: A member's departure removed works that others had built on. Staff noted that the licence would let
+    them keep a work despite its author, and proposed rewrites instead.
+  verified: true
+  via: full text (first page of the thread)
+- id: SWS13
+  field: shared-worlds-and-who-decides
+  title: Bright Works Message
+  authors: SCP Foundation wiki staff
+  year: null
+  url: https://scp-wiki.wikidot.com/bright-works-message
+  doi: null
+  supports: Staff removed most pages by a former administrator banned in 2022, and write that the decision took
+    far too long.
+  verified: true
+  via: documentation page
+- id: SWS14
+  field: shared-worlds-and-who-decides
+  title: Let Me X-plain (history of the SCP licence and trademark disputes)
+  authors: Confic Magazine
+  year: 2023
+  url: https://www.conficmagazine.com/post/let-me-x-plain
+  doi: null
+  supports: The Russian branch had chosen a non-commercial licence that did not fit the parent site's, and was removed
+    from its front page in 2017. A third party's trademark on the name was cancelled in Russia in 2022.
+  verified: true
+  via: full text (web archive copy). Secondary, opinionated, one author
+- id: SWS15
+  field: shared-worlds-and-who-decides
+  title: RPC Authority, in SCP Foundation, Know Your Meme
+  authors: Know Your Meme editors
+  year: null
+  url: https://knowyourmeme.com/memes/sites/scp-foundation
+  doi: null
+  supports: The RPC Authority wiki was created in June 2018 as a split from the SCP wiki after the dispute over
+    its Pride logo.
+  verified: true
+  via: full text. Secondary, user-edited
+- id: SWS16
+  field: shared-worlds-and-who-decides
+  title: Terms of Service, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/tos
+  doi: null
+  supports: The host claims no ownership of the content. Its licence to show a work ends within a reasonable time
+    after the maker removes it.
+  verified: true
+  via: full text
+- id: SWS17
+  field: shared-worlds-and-who-decides
+  title: Orphaning FAQ, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/faq/orphaning?language_id=en
+  doi: null
+  supports: Orphaning detaches a work from its maker's account for good while the work stays readable and existing
+    links keep working.
+  verified: true
+  via: documentation page (web archive copy)
+- id: SWS18
+  field: shared-worlds-and-who-decides
+  title: Fannish Next-of-Kin FAQ, Archive of Our Own
+  authors: Organization for Transformative Works
+  year: null
+  url: https://archiveofourown.org/faq/fannish-next-of-kin?language_id=en
+  doi: null
+  supports: One named person, agreed in advance by both, receives control of an account after death or incapacity,
+    if the owner does not answer a message in ten days. Without one the account stays as it was.
+  verified: true
+  via: documentation page (web archive copy)
+- id: SWS19
+  field: shared-worlds-and-who-decides
+  title: 'An Archive of Their Own: A Case Study of Feminist HCI and Values in Design'
+  authors: Casey Fiesler, Shannon Morrison, Amy S. Bruckman
+  year: 2016
+  url: https://cmci.colorado.edu/~cafi5706/CHI2016_AO3_Fiesler.pdf
+  doi: 10.1145/2858036.2858409
+  supports: Orphaning was designed to settle a conflict between a maker's control and the community's history.
+  verified: true
+  via: full text (web archive copy), section on competing values
+- id: SWS20
+  field: shared-worlds-and-who-decides
+  title: Wikivoyage and Wikitravel
+  authors: Wikivoyage contributors
+  year: null
+  url: https://en.wikivoyage.org/wiki/Wikivoyage:Wikivoyage_and_Wikitravel
+  doi: null
+  supports: Editors left Wikitravel in 2006 and 2012 over advertising and technical neglect, copying the freely
+    licensed content to a new site.
+  verified: true
+  via: documentation page. Written by the side that left
+- id: SWS21
+  field: shared-worlds-and-who-decides
+  title: A victory for Wikivoyage and free knowledge
+  authors: Wikimedia Foundation
+  year: 2013
+  url: https://diff.wikimedia.org/2013/02/15/a-victory-for-wikivoyage-and-free-knowledge/
+  doi: null
+  supports: The host's owner sued two volunteers over the split, the claims were dismissed or abandoned, and a settlement
+    of 14 February 2013 released the new site.
+  verified: true
+  via: full text. Written by one party
+- id: SWS22
+  field: shared-worlds-and-who-decides
+  title: 'Minecraft Wiki: Moving from Fandom'
+  authors: Minecraft Wiki editors
+  year: null
+  url: https://minecraft.wiki/w/Minecraft_Wiki:Moving_from_Fandom
+  doi: null
+  supports: The community moved to a new host. The old wiki and the old addresses stay with the old host, contributors
+    can claim their past edits, and language editions chose for themselves.
+  verified: true
+  via: documentation page. Written by the side that left
+- id: SWS23
+  field: shared-worlds-and-who-decides
+  title: OGL 1.0a & Creative Commons
+  authors: D&D Beyond, Wizards of the Coast
+  year: 2023
+  url: https://www.dndbeyond.com/posts/1439-ogl-1-0a-creative-commons
+  doi: null
+  supports: After makers objected to changed licence terms, the owner put its core rules under a Creative Commons
+    licence it 'cannot alter or revoke'.
+  verified: true
+  via: full text
+- id: SWS24
+  field: shared-worlds-and-who-decides
+  title: No More Kindle Worlds (with Amazon's notice to authors)
+  authors: an author's blog, name on the page
+  year: 2018
+  url: https://www.goodreads.com/author_blog_posts/16812567-no-more-kindle-worlds
+  doi: null
+  supports: When the programme closed, rights returned to authors, who still could not republish without the world
+    licensor's permission.
+  verified: true
+  via: full text
+- id: SWS25
+  field: shared-worlds-and-who-decides
+  title: 'Rethinking the ''Value'' of Entertainment Franchises: An Interview with Derek Johnson, parts one to three'
+  authors: Henry Jenkins and Derek Johnson
+  year: 2014
+  url: https://henryjenkins.org/blog/2014/01/rethinking-the-value-of-entertainment-franchises-an-interview-with-derek-johnson-part-two.html
+  doi: null
+  supports: Makers hired into a franchise hold limited and temporary authority. Teams resist coordination because
+    each wants its own identity, and central control is not always the better choice.
+  verified: true
+  via: full text of the three parts (the quotation is in part one). The 2013 book was not opened
+- id: SWS26
+  field: shared-worlds-and-who-decides
+  title: Confronting the Challenges of Participatory Culture (part one)
+  authors: Henry Jenkins
+  year: 2006
+  url: https://henryjenkins.org/blog/2006/10/confronting_the_challenges_of.html
+  doi: null
+  supports: A participatory culture has low barriers to making, informal mentorship, and members who believe their
+    contributions matter.
+  verified: true
+  via: full text
+- id: SWS27
+  field: shared-worlds-and-who-decides
+  title: Fandom and/as Labor [editorial]
+  authors: Mel Stanfill and Megan Condis
+  year: 2014
+  url: https://doi.org/10.3983/twc.2014.0593
+  doi: 10.3983/twc.2014.0593
+  supports: Fan work creates value, so one must ask how the value is shared and whether the work is exploited labour.
+  verified: true
+  via: full text (mirror copy)
+- id: SWS28
+  field: shared-worlds-and-who-decides
+  title: Berne Convention for the Protection of Literary and Artistic Works, article 6bis
+  authors: World Intellectual Property Organization
+  year: 1979
+  url: https://www.wipo.int/wipolex/en/text/283698
+  doi: null
+  supports: Even after a transfer of economic rights, the author may claim authorship and object to changes that
+    harm their honour or reputation.
+  verified: true
+  via: full text
+- id: SWS29
+  field: shared-worlds-and-who-decides
+  title: Copyright Act, R.S.C. 1985, c. C-42, sections 2, 13, 14.1, 14.2, 28.1, 28.2
+  authors: Parliament of Canada
+  year: 2024
+  url: https://laws-lois.justice.gc.ca/eng/acts/C-42/
+  doi: null
+  supports: Defines joint authorship, requires a signed writing to transfer copyright, and gives authors moral rights
+    that may be waived but not assigned and that pass on death to a person the author names.
+  verified: true
+  via: full text (web archive copy, last amended 2024-11-07)
+- id: SWS30
+  field: shared-worlds-and-who-decides
+  title: 'Sound Advice: Legal considerations when co-writing a song'
+  authors: SOCAN Words and Music
+  year: 2021
+  url: https://www.socanmagazine.ca/sound-advice/sound-advice-legal-considerations-when-co-writing-a-song/
+  doi: null
+  supports: Without a contrary agreement co-writers own the whole song together, and Canadian law suggests none
+    can license it alone, so a written agreement is recommended.
+  verified: true
+  via: full text (web archive copy). Its statement of the copyright term is out of date
+- id: SWS31
+  field: shared-worlds-and-who-decides
+  title: Band Partnership Agreement Fact Sheet
+  authors: Arts Law Centre of Australia, for the Australian Music Industry Network
+  year: 2024
+  url: https://artslaw.com.au/wp-content/uploads/2024/06/01_Band_Partnership_Agreement_Factsheet-1.pdf
+  doi: null
+  supports: A band should agree before income arrives on the name, the songs, leaving, expulsion, winding up and
+    disputes. A leaving member keeps rights in the songs they wrote.
+  verified: true
+  via: full text. Australian law
+- id: SWS32
+  field: shared-worlds-and-who-decides
+  title: Rock and Roll Bands, (In)complete Contracts, and Creativity
+  authors: Cedric Ceulemans, Victor Ginsburgh, Patrick Legros
+  year: 2011
+  url: https://research.dial.uclouvain.be/bitstreams/e3e1a100-10ec-4a02-a540-8f41cfaf20d3/download
+  doi: 10.1257/aer.101.3.217
+  supports: Bands that spread songwriting credit more evenly had more hits, which the authors read as informal agreements
+    to share equally.
+  verified: true
+  via: full text of the 2010 discussion paper
+- id: SWS33
+  field: shared-worlds-and-who-decides
+  title: CIPPIC v Sahni (T-1717-24), project page
+  authors: Canadian Internet Policy and Public Interest Clinic
+  year: null
+  url: https://www.cippic.ca/our-work/cippic-v-sahni
+  doi: null
+  supports: A Federal Court application asks whether an AI system can be a co-author. The clinic argues that an
+    author must be human.
+  verified: true
+  via: documentation page. Written by the applicant
+- id: SWS34
+  field: shared-worlds-and-who-decides
+  title: A Review of Design Principles for Community-based Natural Resource Management
+  authors: Michael Cox, Gwen Arnold, Sergio Villamayor Tomas
+  year: 2010
+  url: https://www.ecologyandsociety.org/vol15/iss4/art38/
+  doi: 10.5751/ES-03704-150438
+  supports: Across 91 studies Ostrom's principles are well supported. The strongest is that monitors are, or answer
+    to, the members. Nested layers are the weakest.
+  verified: true
+  via: full text (hosted copy)
+- id: SWS35
+  field: shared-worlds-and-who-decides
+  title: The Knowledge Commons Framework, chapter 1 of Governing Medical Knowledge Commons
+  authors: Katherine J. Strandburg, Brett M. Frischmann, Michael J. Madison
+  year: 2017
+  url: https://www.cambridge.org/core/product/A4C612B5F93B7F4845AF16D32FC2FD05/core-reader
+  doi: 10.1017/9781316544587.002
+  supports: 'Shared knowledge differs from shared pasture or water: it must be created first, its boundaries are
+    built, and the community and its resource shape each other.'
+  verified: true
+  via: full text
+- id: SWS36
+  field: shared-worlds-and-who-decides
+  title: Conclusion, Governing Knowledge Commons
+  authors: book edited by Brett M. Frischmann, Michael J. Madison, Katherine J. Strandburg
+  year: 2014
+  url: https://academic.oup.com/book/36261/chapter/316321229
+  doi: 10.1093/acprof:oso/9780199972036.003.0016
+  supports: It is too early to derive design principles for knowledge commons from the cases studied.
+  verified: false
+  via: abstract
+- id: SWS37
+  field: shared-worlds-and-who-decides
+  title: Laboratories of Oligarchy? How the Iron Law Extends to Peer Production
+  authors: Aaron Shaw and Benjamin Mako Hill
+  year: 2014
+  url: https://arxiv.org/pdf/1407.0323
+  doi: 10.1111/jcom.12082
+  supports: In 683 wikis, growth went with a small early group holding formal authority and using it to restrict
+    experienced members.
+  verified: true
+  via: full text of the conference version. The journal article was not opened
+- id: SWS38
+  field: shared-worlds-and-who-decides
+  title: 'Effective Voice: Beyond Exit and Affect in Online Communities'
+  authors: Seth Frey and Nathan Schneider
+  year: 2021
+  url: https://arxiv.org/pdf/2009.12470
+  doi: 10.1177/14614448211044025
+  supports: Speech that brings about a binding effect through a transparent process is rare online, and leaving
+    is harder socially than technically.
+  verified: true
+  via: full text (preprint)
+- id: SIS01
+  field: separation-identity-and-moving
+  title: 'SaaS Lens: Silo, Pool, and Bridge Models'
+  authors: Amazon Web Services
+  year: 2026
+  url: https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html
+  doi: null
+  supports: Defines silo (dedicated resources per tenant), pool (shared resources) and bridge (a mix of both).
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS02
+  field: separation-identity-and-moving
+  title: 'SaaS Lens: Silo isolation'
+  authors: Amazon Web Services
+  year: 2026
+  url: https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-isolation.html
+  doi: null
+  supports: Separate resources are much simpler to enforce, a failure stays with one tenant, and 20 separate accounts
+    might be manageable where a thousand would hurt operations.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS03
+  field: separation-identity-and-moving
+  title: Tenancy models for a multitenant solution
+  authors: John Downs, Chad Kittel, Paolo Salvatori, Arsen Vladimirskiy (Microsoft)
+  year: 2026
+  url: https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models
+  doi: null
+  supports: With only a few customers, dedicated resources are worth considering, one application with one database
+    per tenant is a named model, isolation must be tested, and a tenant that moves keeps its logical identity.
+  verified: true
+  via: documentation page, updated 2026-11-16
+- id: SIS04
+  field: separation-identity-and-moving
+  title: Appropriate Uses For SQLite
+  authors: SQLite project
+  year: 2025
+  url: https://sqlite.org/whentouse.html
+  doi: null
+  supports: A server may keep a separate SQLite database for each user, one writer at a time is allowed per file,
+    and one file can carry content from one system to another.
+  verified: true
+  via: documentation page
+- id: SIS05
+  field: separation-identity-and-moving
+  title: A quote from Daniel Holmgren
+  authors: Daniel Holmgren (Bluesky), quoted by Simon Willison
+  year: 2024
+  url: https://simonwillison.net/2024/Apr/23/daniel-holmgren/
+  doi: null
+  supports: Bluesky gave every user their own SQLite database, which let people run a personal server without managing
+    a database service.
+  verified: true
+  via: second-hand page that quotes the engineer, the original talk or post was not opened
+- id: SIS06
+  field: separation-identity-and-moving
+  title: Rails Multi-Tenancy (Recordables, transcript)
+  authors: Mike Dalessio, Kimberly and Fernando (37signals)
+  year: 2026
+  url: https://dev.37signals.com/rails-multi-tenancy/
+  doi: null
+  supports: One SQLite file per customer worked for one machine and was set aside because of writes from several
+    regions, and caches and uploads must also carry the tenant.
+  verified: true
+  via: full text of the transcript, dated 2026-02-13
+- id: SIS07
+  field: separation-identity-and-moving
+  title: 'Active Record Tenanted: Guide'
+  authors: Basecamp / 37signals
+  year: 2026
+  url: https://github.com/basecamp/activerecord-tenanted/blob/main/GUIDE.md
+  doi: null
+  supports: The library covers caches, jobs, uploads, live channels and logs, raises an error when no tenant is
+    named, and warns that two names differing only by capital letters can share one folder.
+  verified: true
+  via: full text of the file on the main branch, read 2026-12-24
+- id: SIS08
+  field: separation-identity-and-moving
+  title: PostgreSQL 19 Documentation, 5.10 Row Security Policies
+  authors: PostgreSQL Global Development Group
+  year: 2026
+  url: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+  doi: null
+  supports: Superusers and normally table owners bypass row security, integrity checks bypass it, and a backup could
+    silently omit rows.
+  verified: true
+  via: documentation page
+- id: SIS09
+  field: separation-identity-and-moving
+  title: Plaintext Recovery Against Post-Filtering Access Control
+  authors: Zachary Espiritu, David Cash
+  year: 2026
+  url: https://arxiv.org/abs/2608.11730
+  doi: null
+  supports: When hidden rows are filtered after the search, records can be reconstructed from PostgreSQL by timing
+    and indexed terms from Elasticsearch and OpenSearch by scoring.
+  verified: true
+  via: abstract and first page of the full PDF opened, the attack sections were not checked, published at USENIX
+    Security 2026
+- id: SIS10
+  field: separation-identity-and-moving
+  title: 'March 20 ChatGPT outage: Here''s what happened'
+  authors: OpenAI
+  year: 2023
+  url: https://openai.com/index/march-20-chatgpt-outage/
+  doi: null
+  supports: A reused cache connection returned one user's data to another, and the repair added a check that the
+    cached data matches the requesting user.
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS11
+  field: separation-identity-and-moving
+  title: Cross-request KV cache exposure in the GLM-5.3 Workers AI model, and our remediation with SGLang
+  authors: Kevin Flansburg, Michelle Chen (Cloudflare)
+  year: 2026
+  url: https://blog.cloudflare.com/kv-cache-exposure-remediation/
+  doi: null
+  supports: A shared memory pool in a hosted AI model put data from other customers' requests into 155 responses.
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS12
+  field: separation-identity-and-moving
+  title: Post-Incident Review on the Atlassian April 2022 outage
+  authors: Sri Viswanath (Atlassian)
+  year: 2022
+  url: https://www.atlassian.com/blog/atlassian-engineering/post-incident-review-april-2022-outage
+  doi: null
+  supports: 883 sites were deleted because a command accepted two kinds of identifier, shared stores made restoring
+    one customer slow, and re-using the old identifiers removed over half of the restoration steps.
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS13
+  field: separation-identity-and-moving
+  title: Username changes
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/account-and-profile/concepts/username-changes
+  doi: null
+  supports: Repository links redirect after a username change, profile and gist links do not, the old name can be
+    claimed by anyone, and a new repository under it ends the redirect.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS14
+  field: separation-identity-and-moving
+  title: Change your workspace or org name and URL
+  authors: Slack
+  year: 2026
+  url: https://slack.com/help/articles/201663443-Change-your-workspace-or-org-name-and-URL
+  doi: null
+  supports: The old workspace address becomes available to another group, and redirects only as long as nobody claims
+    it.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS15
+  field: separation-identity-and-moving
+  title: GitHub Dataset Research Reveals Millions Potentially Vulnerable to RepoJacking
+  authors: Aqua Security
+  year: 2023
+  url: https://www.aquasec.com/blog/github-dataset-research-reveals-millions-potentially-vulnerable-to-repojacking/
+  doi: null
+  supports: 36,983 repositories in a sample of about 1.25 million (2.95%) were open to takeover through an abandoned
+    name, and GitHub's protection covers only popular ones.
+  verified: true
+  via: full text, commercial security company
+- id: SIS16
+  field: separation-identity-and-moving
+  title: Investigating Package Related Security Threats in Software Registries
+  authors: Yacong Gu, Lingyun Ying, Yingyuan Pu, Xiao Hu, Huajun Chai, Ruimin Wang, Xing Gao, Haixin Duan
+  year: 2023
+  url: https://xgao-work.github.io/paper/sp2023_1.pdf
+  doi: 10.1109/sp46215.2023.10179332
+  supports: 11,788 of 597,340 Go packages on GitHub (2.0%) depended on a redirect whose old account name had been
+    deleted and could be taken.
+  verified: true
+  via: full text on an author's site, IEEE Symposium on Security and Privacy 2023
+- id: SIS17
+  field: separation-identity-and-moving
+  title: Editing a project key (Jira Data Center 11.3)
+  authors: Atlassian
+  year: 2026
+  url: https://confluence.atlassian.com/adminjiraserver/editing-a-project-key-938847080.html
+  doi: null
+  supports: Old links keep working and the old key stays reserved while the project exists, but exporting and importing
+    a renamed project removes all its historical keys.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS18
+  field: separation-identity-and-moving
+  title: Account Migration
+  authors: Bluesky Social (AT Protocol documentation)
+  year: 2026
+  url: https://atproto.com/guides/account-migration
+  doi: null
+  supports: The order of a move between hosts, with an inactive copy first, a check of counts, an identity switch
+    near the end, one active account per identity, and an owner-held key for a host that is offline.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS19
+  field: separation-identity-and-moving
+  title: Handle (AT Protocol specification)
+  authors: Bluesky Social (AT Protocol documentation)
+  year: 2026
+  url: https://atproto.com/specs/handle
+  doi: null
+  supports: Permanent identifiers are separate from changeable handles, and the link must be confirmed in both directions.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS20
+  field: separation-identity-and-moving
+  title: Moving or leaving accounts
+  authors: Mastodon
+  year: 2025
+  url: https://docs.joinmastodon.org/user/moving/
+  doi: null
+  supports: A profile move brings followers and leaves posts behind, and lists must be exported and imported by
+    hand.
+  verified: true
+  via: documentation page
+- id: SIS21
+  field: separation-identity-and-moving
+  title: Migrating projects and groups by using file exports
+  authors: GitLab
+  year: 2026
+  url: https://docs.gitlab.com/user/project/settings/import_export/
+  doi: null
+  supports: The export leaves out webhooks, encrypted tokens, activity logs and links between issues, may credit
+    all comments to the importer, and should not be used as a backup.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS22
+  field: separation-identity-and-moving
+  title: 'Matrix Specification, Appendices: Identifier Grammar'
+  authors: The Matrix.org Foundation
+  year: 2026
+  url: https://spec.matrix.org/latest/appendices/
+  doi: null
+  supports: Older room identifiers carried a server name, recent ones use a hash instead, and user identifiers still
+    contain the server's name.
+  verified: true
+  via: specification text
+- id: SIS23
+  field: separation-identity-and-moving
+  title: PodSpaces upgrade furthers the promise of a Solid ecosystem
+  authors: Geoff Pirie (Inrupt)
+  year: 2022
+  url: https://inrupt.com/blog/pod-spaces-upgrade
+  doi: null
+  supports: Identifiers were separated from storage addresses, the old identifiers would stop working, and storage
+    links would redirect for three months.
+  verified: true
+  via: full text, first-hand notice published before the change
+- id: SIS24
+  field: separation-identity-and-moving
+  title: Migrating WordPress (Advanced Administration Handbook)
+  authors: WordPress.org
+  year: 2026
+  url: https://developer.wordpress.org/advanced-administration/upgrade/migrating/
+  doi: null
+  supports: The permanent identifier of a post is built from its web address and must never be changed when the
+    site moves.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS25
+  field: separation-identity-and-moving
+  title: git-bundle documentation
+  authors: Git project
+  year: 2026
+  url: https://git-scm.com/docs/git-bundle
+  doi: null
+  supports: A bundle moves references and commits without a server, plain folder copying is discouraged, and the
+    stash, configuration and hooks are not carried.
+  verified: true
+  via: documentation page, undated, read 2026-12-24
+- id: SIS26
+  field: separation-identity-and-moving
+  title: Coordination Avoidance in Database Systems
+  authors: Peter Bailis, Alan Fekete, Michael J. Franklin, Ali Ghodsi, Joseph M. Hellerstein, Ion Stoica
+  year: 2014
+  url: https://www.vldb.org/pvldb/vol8/p185-bailis.pdf
+  doi: 10.14778/2735508.2735509
+  supports: Copies can give out unique identifiers without coordination when each has its own range, while sequential
+    numbers require coordination.
+  verified: true
+  via: full text, sections on uniqueness and TPC-C
+- id: SIS27
+  field: separation-identity-and-moving
+  title: RevisionNumber (Mercurial wiki)
+  authors: Mercurial project
+  year: 2013
+  url: https://www.mercurial-scm.org/wiki/RevisionNumber
+  doi: null
+  supports: Small sequential numbers differ between copies of the same repository and should not be used when talking
+    with other people.
+  verified: true
+  via: archived documentation page, marked by the project as likely out of date
+- id: SIS28
+  field: separation-identity-and-moving
+  title: 'PostgreSQL 19 Documentation: Failover'
+  authors: PostgreSQL Global Development Group
+  year: 2026
+  url: https://www.postgresql.org/docs/current/warm-standby-failover.html
+  doi: null
+  supports: The old primary must be told that it is no longer primary, or both may act as primary and data is lost.
+  verified: true
+  via: documentation page
+- id: SIS29
+  field: separation-identity-and-moving
+  title: October 21 post-incident analysis
+  authors: Jason Warner (GitHub)
+  year: 2018
+  url: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+  doi: null
+  supports: A 43-second loss of connection left two sites with different writes and led to 24 hours and 11 minutes
+    of degraded service.
+  verified: true
+  via: full text, first-hand post-mortem
+- id: SIS30
+  field: separation-identity-and-moving
+  title: Guidelines on the right to data portability (WP 242 rev.01)
+  authors: Article 29 Data Protection Working Party
+  year: 2017
+  url: https://ec.europa.eu/newsroom/just/document.cfm?doc_id=44099
+  doi: null
+  supports: Exports should use common open formats with useful metadata, and tools to select data and leave out
+    other people's data are a leading practice.
+  verified: true
+  via: full text, sections on scope, third parties and format
+- id: PRS01
+  field: places-readers-and-refusal
+  title: 'Zanzibar: Google''s Consistent, Global Authorization System'
+  authors: Pang, R., Caceres, R., Burrows, M., et al.
+  year: 2019
+  url: https://www.usenix.org/system/files/atc19-pang.pdf
+  doi: null
+  supports: Access is stored as relations between objects and people, viewers of a folder are viewers of its documents,
+    and a removal must take effect before new content is added.
+  verified: true
+  via: full text, sections 1 to 2.4 read
+- id: PRS02
+  field: places-readers-and-refusal
+  title: 'Relationship-Based Access Control: Protection Model and Policy Language'
+  authors: Fong, P. W. L.
+  year: 2011
+  url: https://cspages.ucalgary.ca/~pwlfong/Pub/codaspy2011.pdf
+  doi: 10.1145/1943513.1943539
+  supports: Access can follow the relation between owner and accessor, and that relation is made and dissolved separately
+    in each context.
+  verified: true
+  via: full text, sections 1 and 2 read
+- id: PRS03
+  field: places-readers-and-refusal
+  title: RFC 9110, HTTP Semantics, sections 15.5.4 and 15.5.5
+  authors: Fielding, R., Nottingham, M., Reschke, J. (eds.)
+  year: 2022
+  url: https://www.rfc-editor.org/rfc/rfc9110.html
+  doi: 10.17487/RFC9110
+  supports: A server that wishes to hide a forbidden resource may answer 404 instead of 403.
+  verified: true
+  via: full text of the two sections
+- id: PRS04
+  field: places-readers-and-refusal
+  title: 'Troubleshooting the REST API: 404 Not Found for an existing resource'
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api
+  doi: null
+  supports: GitHub answers 404 instead of 403 to avoid confirming that a private repository exists.
+  verified: true
+  via: documentation page
+- id: PRS05
+  field: places-readers-and-refusal
+  title: Please optionally split up the "could not be found" error message, gitlab-org/gitlab work item 23651
+  authors: GitLab user report
+  year: 2018
+  url: https://gitlab.com/gitlab-org/gitlab/-/work_items/23651
+  doi: null
+  supports: In an in-house setup where existence is not secret, one shared message for absent and forbidden caused
+    a lot of confusion.
+  verified: true
+  via: issue text
+- id: PRS06
+  field: places-readers-and-refusal
+  title: A Security Model for Full-Text File System Search in Multi-User Environments
+  authors: Buettcher, S., Clarke, C. L. A.
+  year: 2005
+  url: https://static.usenix.org/event/fast05/tech/full_papers/buettcher/buettcher.pdf
+  doi: null
+  supports: Removing forbidden files from search results after ranking lets a user learn how many unreadable files
+    contain a word.
+  verified: true
+  via: full text, sections 1, 5 and 6 read
+- id: PRS07
+  field: places-readers-and-refusal
+  title: Controlling access at the document and field level
+  authors: Elastic
+  year: 2026
+  url: https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/controlling-access-at-document-field-level
+  doi: null
+  supports: A restricted user of a filtered search index can still learn terms and counts from documents they cannot
+    open.
+  verified: true
+  via: documentation page
+- id: PRS08
+  field: places-readers-and-refusal
+  title: GitLab vulnerability records CVE-2019-15583, CVE-2021-22193 and CVE-2026-7492
+  authors: GitLab, CVE Program
+  year: 2026
+  url: https://www.cve.org/CVERecord?id=CVE-2026-7492
+  doi: null
+  supports: Private projects became known through a move to a public project (2019-15583), through testing whether
+    a name is taken (2021-22193) and through pages listing references (2026-7492).
+  verified: true
+  via: the three CVE records, read through the CVE Program's API
+- id: PRS09
+  field: places-readers-and-refusal
+  title: CWE-204, Observable Response Discrepancy, and CWE-208, Observable Timing Discrepancy
+  authors: MITRE
+  year: 2026
+  url: https://cwe.mitre.org/data/definitions/204.html
+  doi: null
+  supports: A difference between two answers, or in the time they take, is a listed weakness when it reveals what
+    an outsider should not know.
+  verified: true
+  via: documentation pages 204 and 208
+- id: PRS10
+  field: places-readers-and-refusal
+  title: path_resolution(7), Linux manual page
+  authors: Linux man-pages project
+  year: 2026
+  url: https://man7.org/linux/man-pages/man7/path_resolution.7.html
+  doi: null
+  supports: The superuser bypasses all permission restrictions when accessing files.
+  verified: true
+  via: documentation page
+- id: PRS11
+  field: places-readers-and-refusal
+  title: Filesystem-level encryption (fscrypt), threat model
+  authors: Linux kernel documentation
+  year: 2026
+  url: https://www.kernel.org/doc/html/latest/filesystems/fscrypt.html
+  doi: null
+  supports: File encryption protects a disk taken away and usually gives no meaningful protection from root while
+    the key is in use.
+  verified: true
+  via: documentation page, threat model section
+- id: PRS12
+  field: places-readers-and-refusal
+  title: Can the system administrator view all content?
+  authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
+  year: 2026
+  url: https://docs.mukurtu.org/faqs/DatabasePrivacy/
+  doi: null
+  supports: Mukurtu tells its communities that the Administrator role bypasses cultural protocols and that whoever
+    holds the server can read the database.
+  verified: true
+  via: documentation page
+- id: PRS13
+  field: places-readers-and-refusal
+  title: GitHub Terms of Service, section E, Private Repositories
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+  doi: null
+  supports: GitHub lists the only occasions on which its staff open private content without consent.
+  verified: true
+  via: full text of section E
+- id: PRS14
+  field: places-readers-and-refusal
+  title: Mastodon default privacy policy template
+  authors: Mastodon project
+  year: 2026
+  url: https://raw.githubusercontent.com/mastodon/mastodon/main/config/templates/privacy-policy.md
+  doi: null
+  supports: The default policy tells users that the operators of the server may view direct messages.
+  verified: true
+  via: full text
+- id: PRS15
+  field: places-readers-and-refusal
+  title: Manage emergency access admin accounts (Microsoft Entra ID)
+  authors: Microsoft
+  year: 2026
+  url: https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
+  doi: null
+  supports: Emergency accounts are kept apart from daily work, and other administrators are alerted at every use.
+  verified: true
+  via: documentation page
+- id: PRS16
+  field: places-readers-and-refusal
+  title: 'Forks reference: removing a person''s access'
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/pull-requests/reference/forks
+  doi: null
+  supports: Removing a person deletes their private forks, while copies on their own machine stay with them.
+  verified: true
+  via: documentation page
+- id: PRS17
+  field: places-readers-and-refusal
+  title: What are shared drives?
+  authors: Google Workspace
+  year: 2026
+  url: https://support.google.com/a/users/answer/7212025?hl=en
+  doi: null
+  supports: Files in a shared drive belong to the team and stay when the member who added them leaves.
+  verified: true
+  via: documentation page
+- id: PRS18
+  field: places-readers-and-refusal
+  title: Matrix Client-Server API, Room History Visibility
+  authors: Matrix.org Foundation
+  year: 2026
+  url: https://spec.matrix.org/latest/client-server-api/
+  doi: null
+  supports: A room states in advance how much earlier history a new member sees, and a person who leaves keeps what
+    they could see and nothing later.
+  verified: true
+  via: full text of the section
+- id: PRS19
+  field: places-readers-and-refusal
+  title: Authenticating with a GitHub App on behalf of a user
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user
+  doi: null
+  supports: An app acting for a person reaches only what both the person and the app may reach, and the action shows
+    both.
+  verified: true
+  via: documentation page
+- id: PRS20
+  field: places-readers-and-refusal
+  title: Can LLMs Keep a Secret? Testing Privacy Implications of Language Models via Contextual Integrity Theory
+  authors: Mireshghallah, N., Kim, H., Zhou, X., et al.
+  year: 2024
+  url: https://arxiv.org/abs/2310.17884
+  doi: 10.48550/arXiv.2310.17884
+  supports: GPT-4 and ChatGPT revealed private information in contexts where humans would not, 39 and 57 percent
+    of the time.
+  verified: true
+  via: full text, abstract and results summary read
+- id: PRS21
+  field: places-readers-and-refusal
+  title: Privacy as Contextual Integrity
+  authors: Nissenbaum, H.
+  year: 2004
+  url: https://nissenbaum.tech.cornell.edu/papers/H.%20Nissenbaum,%20_Privacy%20as%20Contextual%20Integrity.pdf
+  doi: null
+  supports: Personal information revealed in one context stays tagged with that context.
+  verified: true
+  via: full text, part III read in the author's copy
+- id: PRS22
+  field: places-readers-and-refusal
+  title: The First Nations Principles of OCAP®
+  authors: First Nations Information Governance Centre (FNIGC)
+  year: 2026
+  url: https://fnigc.ca/ocap-training/
+  doi: null
+  supports: FNIGC defines the four principles, says they are specifically First Nations and not Indigenous in general,
+    and states how the name may be used.
+  verified: true
+  via: full page, read in the Internet Archive copy of 2026-12-22 because the site refused automated reading
+- id: PRS23
+  field: places-readers-and-refusal
+  title: The CARE Principles for Indigenous Data Governance
+  authors: Carroll, S. R., Garba, I., Figueroa-Rodríguez, O. L., et al.
+  year: 2020
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: Indigenous Peoples determine data governance protocols and take part in stewardship of data held by
+    others.
+  verified: true
+  via: full text
+- id: PRS24
+  field: places-readers-and-refusal
+  title: 'Mukurtu 4 User Manual: Create a Cultural Protocol, Shared Protocols, Edit Cultural Protocol Settings,
+    Manage Media Access'
+  authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
+  year: 2026
+  url: https://docs.mukurtu.org/communities-cultural-protocols-categories/CreateACulturalProtocol/
+  doi: null
+  supports: Access belongs to protocols kept by stewards inside communities, an item can carry several, and the
+    visibility of a name is set apart from the visibility of the content.
+  verified: true
+  via: documentation pages, four pages read
+- id: PRS25
+  field: places-readers-and-refusal
+  title: About Mukurtu CMS
+  authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
+  year: 2026
+  url: https://mukurtu.org/about/
+  doi: null
+  supports: Collections can be exported and brought back without losing their protocols.
+  verified: true
+  via: documentation page
+- id: PRS26
+  field: places-readers-and-refusal
+  title: About the Labels, TK Labels, and About the Notices
+  authors: Local Contexts
+  year: 2026
+  url: https://localcontexts.org/labels/about-the-labels/
+  doi: null
+  supports: Labels let Indigenous communities state their own conditions and require community decision-making.
+    Notices are for institutions and researchers, and their text cannot be changed.
+  verified: true
+  via: documentation pages, three pages read
+- id: PRS27
+  field: places-readers-and-refusal
+  title: Interview with Jane Anderson on Local Contexts
+  authors: Creative Commons, Anderson, J.
+  year: 2019
+  url: https://creativecommons.org/2019/01/30/jane-anderson/
+  doi: null
+  supports: The TK Labels are deliberately not licenses, because the protocols do not map easily onto legal frameworks.
+  verified: true
+  via: full text
+- id: PRS28
+  field: places-readers-and-refusal
+  title: 'Privacy Versus Relatedness: Managing Device Use in Australia''s Remote Aboriginal Communities'
+  authors: Rennie, E., Yunkaporta, T., Holcombe-James, I.
+  year: 2018
+  url: https://ijoc.org/index.php/ijoc/article/download/7051/2299
+  doi: null
+  supports: In the communities studied, people knew how to lock devices, and social obligation made locking or openly
+    refusing hard.
+  verified: true
+  via: full text
+- id: PRS29
+  field: places-readers-and-refusal
+  title: 'Normal and Easy: Account Sharing Practices in the Workplace'
+  authors: Song, Y., Faklaris, C., Cai, Z., Hong, J. I., Dabbish, L.
+  year: 2019
+  url: https://par.nsf.gov/servlets/purl/10285056
+  doi: 10.1145/3359185
+  supports: With a shared account nobody can tell who did what, and 19 percent did nothing about the password when
+    someone left.
+  verified: true
+  via: full text, sections 4 and 5 read
+- id: PRS30
+  field: places-readers-and-refusal
+  title: Ethnographic study of collaborative music making among professional musicians
+  authors: Zhang, Z., Pan, Y., Wang, Y., et al.
+  year: 2025
+  url: https://firstmonday.org/ojs/index.php/fm/article/view/14213
+  doi: 10.5210/fm.v30i6.14213
+  supports: In one band's shared library, a member deleted material that belonged to another by mistake.
+  verified: true
+  via: full text, section 5 read
+- id: PRS31
+  field: places-readers-and-refusal
+  title: 'Family Accounts: A New Paradigm for User Accounts Within the Home Environment'
+  authors: Egelman, S., Brush, A. J. B., Inkpen, K. M.
+  year: 2008
+  url: https://www.microsoft.com/en-us/research/wp-content/uploads/2008/11/family_accounts_CSCW2008.pdf
+  doi: 10.1145/1460563.1460666
+  supports: Families decide about privacy in the middle of a task, and changed profile only when a task needed it.
+  verified: true
+  via: full text, introduction, background and survey read
+- id: KWS01
+  field: knowing-which-one-you-are-in
+  title: Categorization of action slips. Psychological Review 88(1), 1-15
+  authors: Norman, D. A.
+  year: 1981
+  url: https://ocw.tudelft.nl/wp-content/uploads/385f43617465676f72697a6174696f6e206f6620616374696f6e20736c697073.pdf
+  doi: 10.1037/0033-295X.88.1.1
+  supports: A mode error is a slip where the situation is falsely classified, so an action that fits one situation
+    is done in another.
+  verified: true
+  via: full text
+- id: KWS02
+  field: knowing-which-one-you-are-in
+  title: Design rules based on analyses of human error. Communications of the ACM 26(4), 254-258
+  authors: Norman, D. A.
+  year: 1983
+  url: https://dl.acm.org/doi/10.1145/2163.358092
+  doi: 10.1145/2163.358092
+  supports: Mode errors point to a need for better feedback about the state of the system.
+  verified: false
+  via: search snippet of a secondary list of design rules; the publisher refused the full text (HTTP 403)
+- id: KWS03
+  field: knowing-which-one-you-are-in
+  title: How in the World Did We Ever Get into That Mode? Mode error and awareness in supervisory control (submitted
+    manuscript inside the NASA report Cognitive Engineering in Aerospace Application, 1994). Published in Human
+    Factors 37(1), 5-19, 1995
+  authors: Sarter, N. B.; Woods, D. D.
+  year: 1995
+  url: https://ntrs.nasa.gov/api/citations/19940008774/downloads/19940008774.pdf
+  doi: 10.1518/001872095779049516
+  supports: In a simulated aborted takeoff 65 percent of twenty airline pilots did not know which automation controlled
+    thrust, and systems shared by several people or acting for long on their own make the active mode harder to
+    track.
+  verified: true
+  via: full text of the submitted manuscript, not the published version
+- id: KWS04
+  field: knowing-which-one-you-are-in
+  title: The prevention of mode errors through sensory feedback. Human-Computer Interaction 7(2), 141-164
+  authors: Sellen, A. J.; Kurtenbach, G. P.; Buxton, W. A. S.
+  year: 1992
+  url: https://research.autodesk.com/app/uploads/2023/03/the-prevention-of-mode.pdf_recnGhCKDmVQoUNXq.pdf
+  doi: 10.1207/s15327051hci0702_1
+  supports: A visible mode indicator reduced mode errors for novices and experts, and a mode the person had to hold
+    with a foot pedal reduced them more.
+  verified: true
+  via: full text
+- id: KWS05
+  field: knowing-which-one-you-are-in
+  title: The Humane Interface. Addison-Wesley
+  authors: Raskin, J.
+  year: 2000
+  url: https://cs.brown.edu/courses/csci0920/2005/bell.raskin.pdf
+  doi: null
+  supports: Signs that show the mode help but do not solve the problem, and a mode the person holds physically produces
+    few errors.
+  verified: false
+  via: course notes that summarise the book, opened in full; the book itself was not opened
+- id: KWS06
+  field: knowing-which-one-you-are-in
+  title: 'Understanding and preventing wrong-patient electronic orders: a randomized controlled trial. JAMIA 20(2),
+    305-310'
+  authors: Adelman, J. S.; Kalkut, G. E.; Schechter, C. B.; Weiss, J. M.; Berger, M. A.; Reissman, S. H.; Cohen,
+    H. W.; Lorenzen, S. J.; Burack, D. A.; Southern, W. N.
+  year: 2013
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3638184/
+  doi: 10.1136/amiajnl-2012-001055
+  supports: Re-entering the patient's identity cut the odds of a wrong-patient order more (OR 0.60) than clicking
+    an alert that showed it (OR 0.84).
+  verified: false
+  via: abstract, read whole in the PubMed Central record
+- id: KWS07
+  field: knowing-which-one-you-are-in
+  title: Intercepting wrong-patient orders in a computerized provider order entry system. Annals of Emergency Medicine
+  authors: Green, R. A.; Hripcsak, G.; Salmasian, H.; Lazar, E. J.; Bostwick, S. B.; Bakken, S. R.; Vawdrey, D.
+    K.
+  year: 2015
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4447590/
+  doi: 10.1016/j.annemergmed.2014.11.017
+  supports: A confirmation window that stayed open at least 2.5 seconds cut wrong-patient orders by 30 percent at
+    first and 24.8 percent after two years, at 1.5 hours of physician time per event prevented.
+  verified: true
+  via: full text through the NCBI service
+- id: KWS08
+  field: knowing-which-one-you-are-in
+  title: Association of display of patient photographs in the electronic health record with wrong-patient order
+    entry errors. JAMA Network Open 3(11), e2019652
+  authors: Salmasian, H. and colleagues
+  year: 2020
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7658731/
+  doi: 10.1001/jamanetworkopen.2020.19652
+  supports: Without random assignment, a patient's photograph at the top of the record went with lower odds of a
+    wrong-patient order (OR 0.72).
+  verified: true
+  via: full text through Europe PMC
+- id: KWS09
+  field: knowing-which-one-you-are-in
+  title: Evaluating the impact of patient photographs for preventing wrong-patient errors, NCT03626766, results
+    posted 2025-03-17
+  authors: Adelman, J. S. (principal investigator)
+  year: 2025
+  url: https://clinicaltrials.gov/study/NCT03626766
+  doi: null
+  supports: With random assignment, wrong-patient sessions were 6279 of 4007833 without a photograph, 5836 of 3958269
+    with one in the banner, 5587 of 3948077 with one in an alert and 5598 of 4028011 with both.
+  verified: true
+  via: registry record and posted results, through the ClinicalTrials.gov service
+- id: KWS10
+  field: knowing-which-one-you-are-in
+  title: 'Effect of restriction of the number of concurrently open records in an electronic health record on wrong-patient
+    order errors: a randomized clinical trial. JAMA 321(18), 1780-1787'
+  authors: Adelman, J. S. and colleagues
+  year: 2019
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6518341/
+  doi: 10.1001/jama.2019.3698
+  supports: Allowing one open record rather than four did not reduce wrong-patient orders (90.7 against 88.0 per
+    100000 sessions, OR 1.03, 95 percent CI 0.90 to 1.20).
+  verified: false
+  via: abstract and key points, read whole in the PubMed Central record
+- id: KWS11
+  field: knowing-which-one-you-are-in
+  title: Huh, what was I doing? How people use environmental cues after an interruption. Proceedings of the HFES
+    49th Annual Meeting, 468-472
+  authors: Trafton, J. G.; Altmann, E. M.; Brock, D. P.
+  year: 2005
+  url: https://www.interruptions.net/literature/Trafton-HFES05.pdf
+  doi: 10.1177/154193120504900354
+  supports: After an interruption a red arrow at the last action sped up resuming, and a subtle cue was no better
+    than no cue.
+  verified: true
+  via: full text
+- id: KWS12
+  field: knowing-which-one-you-are-in
+  title: 'The cost of interrupted work: more speed and stress. CHI 2008, 107-110'
+  authors: Mark, G.; Gudith, D.; Klocke, U.
+  year: 2008
+  url: https://www.ics.uci.edu/~gmark/chi08-mark.pdf
+  doi: 10.1145/1357054.1357072
+  supports: The cost of an interruption did not depend on whether it was about the same subject, and interrupted
+    people reported more stress.
+  verified: true
+  via: full text
+- id: KWS13
+  field: knowing-which-one-you-are-in
+  title: 'I tweet honestly, I tweet passionately: Twitter users, context collapse, and the imagined audience. New
+    Media & Society 13(1), 114-133'
+  authors: Marwick, A. E.; boyd, d.
+  year: 2011
+  url: https://tiara.org/wp-content/uploads/2018/05/Marwick_boyd_TweetHonestly.pdf
+  doi: 10.1177/1461444810365313
+  supports: Context collapse is the flattening of several audiences into one, and people answer it with several
+    accounts, several names, or by saying only what every audience can hear.
+  verified: true
+  via: full text
+- id: KWS14
+  field: knowing-which-one-you-are-in
+  title: 'Context collapse: theorizing context collusions and collisions. Information, Communication & Society 17(4),
+    476-485'
+  authors: Davis, J. L.; Jurgenson, N.
+  year: 2014
+  url: https://doi.org/10.1080/1369118X.2014.888458
+  doi: 10.1080/1369118X.2014.888458
+  supports: Contexts are sometimes joined on purpose (collusion) and sometimes without intent (collision).
+  verified: false
+  via: abstract, in a search snippet; the publisher copy did not open
+- id: KWS15
+  field: knowing-which-one-you-are-in
+  title: Organizing Cluster Access Using kubeconfig Files. Kubernetes documentation
+  authors: The Kubernetes Authors
+  year: 2026
+  url: https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/
+  doi: null
+  supports: A command with no context named uses the current context stored in a file in the person's home folder.
+  verified: true
+  via: documentation page
+- id: KWS16
+  field: knowing-which-one-you-are-in
+  title: Configuration and credential file settings in the AWS CLI
+  authors: Amazon Web Services
+  year: 2026
+  url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html
+  doi: null
+  supports: If no profile is named, the profile called default is used.
+  verified: true
+  via: documentation page
+- id: KWS17
+  field: knowing-which-one-you-are-in
+  title: git-config documentation (user.useConfigOnly, includeIf)
+  authors: Git project
+  year: 2026
+  url: https://git-scm.com/docs/git-config
+  doi: null
+  supports: Git can take the author's identity from the folder, and by default it guesses a missing identity unless
+    it is told to refuse.
+  verified: true
+  via: documentation page
+- id: KWS18
+  field: knowing-which-one-you-are-in
+  title: Switching between accounts. GitHub Docs
+  authors: GitHub
+  year: 2026
+  url: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/switching-between-accounts
+  doi: null
+  supports: A person signed in to several accounts who arrives by an outside link is first asked which account to
+    use.
+  verified: true
+  via: documentation page
+- id: KWS19
+  field: knowing-which-one-you-are-in
+  title: Developing apps for Enterprise orgs. Slack developer documentation
+  authors: Slack
+  year: 2026
+  url: https://docs.slack.dev/enterprise-grid/developing-for-enterprise-grid/
+  doi: null
+  supports: A program that can act in many workspaces must name the workspace in some calls, and always naming it
+    is called the safe option.
+  verified: true
+  via: documentation page
+- id: KWS20
+  field: knowing-which-one-you-are-in
+  title: Elevated API Errors, incident postmortem, September 2023
+  authors: balena.io
+  year: 2023
+  url: https://status.balena.io/incidents/7r5xll41mrdq
+  doi: null
+  supports: A tool ignored the setting that named the test cluster, used the default context instead, and removed
+    the live services.
+  verified: true
+  via: full text, first-hand incident report
+- id: KWS21
+  field: knowing-which-one-you-are-in
+  title: Postmortem of database outage of January 31
+  authors: GitLab
+  year: 2017
+  url: https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/
+  doi: null
+  supports: An engineer deleted the main database believing they were on the second server, and one remedy planned
+    was a prompt that tells the hosts apart.
+  verified: true
+  via: full text, first-hand incident report
+- id: KWS22
+  field: knowing-which-one-you-are-in
+  title: Cursor-Opus agent snuffs out startup's production database
+  authors: The Register
+  year: 2026
+  url: https://www.theregister.com/5224442
+  doi: null
+  supports: A coding agent working on a test environment deleted production data with a token found in an unrelated
+    file, and its output said it had guessed the scope.
+  verified: true
+  via: full text of a press article that quotes the founder, the provider and the agent's output
+- id: KWS23
+  field: knowing-which-one-you-are-in
+  title: 'SEP-2567: Sessionless MCP via Explicit State Handles'
+  authors: Model Context Protocol contributors
+  year: 2026
+  url: https://modelcontextprotocol.io/seps/2567
+  doi: null
+  supports: The protocol replaced state held by the connection with identifiers the model passes in each call, and
+    holding an identifier is not permission.
+  verified: true
+  via: full text; the 2026-07-28 changelog, also opened, lists the change as made
+- id: KWS24
+  field: knowing-which-one-you-are-in
+  title: Building effective agents
+  authors: Anthropic
+  year: 2024
+  url: https://www.anthropic.com/engineering/building-effective-agents
+  doi: null
+  supports: A model made mistakes with relative file paths after it had moved to another folder, and requiring full
+    paths removed them.
+  verified: true
+  via: full text, vendor's own account without figures
+- id: KWS25
+  field: knowing-which-one-you-are-in
+  title: How Claude remembers your project. Claude Code documentation
+  authors: Anthropic
+  year: 2026
+  url: https://code.claude.com/docs/en/memory
+  doi: null
+  supports: Instructions load at the start from the folder where the session begins, automatic memory is kept per
+    repository, and both are context rather than enforced rules.
+  verified: true
+  via: documentation page
+- id: KWS26
+  field: knowing-which-one-you-are-in
+  title: Effective harnesses for long-running agents
+  authors: Anthropic
+  year: 2025
+  url: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+  doi: null
+  supports: Each new agent session is told to begin by checking which folder it is in.
+  verified: true
+  via: full text, vendor's own account
+- id: KWS27
+  field: knowing-which-one-you-are-in
+  title: 'Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? arXiv:2602.11988v3'
+  authors: Gloaguen, T.; Mündler, N.; Müller, M.; Raychev, V.; Vechev, M.
+  year: 2026
+  url: https://arxiv.org/abs/2602.11988
+  doi: null
+  supports: Agents follow the instructions in a start file, and overviews of the repository do not help them succeed.
+  verified: true
+  via: full text opened, claim read in the abstract and introduction
+- id: KWS28
+  field: knowing-which-one-you-are-in
+  title: 'MemLeak: Cross-User Semantic Leakage in Multi-Tenant AI Agent Memory. arXiv:2610.04195v1'
+  authors: Mudgal, P.; Zhao, K.; Zhang, G.; Olsen, A.; Miller, E.; Chu, X.; Blanken, A. J.
+  year: 2026
+  url: https://arxiv.org/abs/2610.04195
+  doi: null
+  supports: In a shared memory ordinary search returned another person's memories in 70 to 100 percent of same-team
+    queries, and in none when each person had a separate index.
+  verified: true
+  via: full text; synthetic data, ten queries per condition
+- id: KWS29
+  field: knowing-which-one-you-are-in
+  title: 'PiSAs: Benchmarking Contextual Integrity in Multi-User Agentic Systems. arXiv:2607.05318v2'
+  authors: Gupta, S.; Mohammadi Sepahvand, N. and colleagues
+  year: 2026
+  url: https://arxiv.org/abs/2607.05318
+  doi: null
+  supports: Adding memory with a shared part raised information reaching the wrong person from 14.9-28.0 percent
+    to 35.6-50.0 percent, across all strengths of privacy instruction.
+  verified: true
+  via: full text
+- id: KWS30
+  field: knowing-which-one-you-are-in
+  title: 'PersistBench: When Should Long-Term Memories Be Forgotten by LLMs? arXiv:2602.01146v2'
+  authors: Pulipaka, S.; Chen, O.; Sharma, M.; Bajwa, T. S.; Raina, V.; Sheth, I.
+  year: 2026
+  url: https://arxiv.org/abs/2602.01146
+  doi: null
+  supports: Across 18 models the median failure rate was 53 percent for bringing one person's memory from one part
+    of life into an unrelated one, with a range from 4 to 91 percent.
+  verified: true
+  via: full text; cases chosen to be hard
+- id: KWS31
+  field: knowing-which-one-you-are-in
+  title: 'AgentCIScope: Grounded Contextual Integrity Evaluation for LLM Agents. arXiv:2610.19158v1'
+  authors: Guo, C.; Chen, Z.; Lin, Z.; Liu, X.; Li, B.
+  year: 2026
+  url: https://arxiv.org/abs/2610.19158
+  doi: null
+  supports: Agents disclosed protected information in 32.5 to 94.4 percent of tasks in one run, and five runs of
+    the same task added 4 to 19 points.
+  verified: true
+  via: full text; tasks built to tempt disclosure
+- id: KWS32
+  field: knowing-which-one-you-are-in
+  title: 'Authorization Before Context: A Model-Neutral Audience Boundary Against Cross-Audience Memory Leakage
+    in Agentic Systems. arXiv:2608.17148v1'
+  authors: Liu, S.
+  year: 2026
+  url: https://arxiv.org/abs/2608.17148
+  doi: null
+  supports: A rule that admits a memory only when every current viewer was in its first audience keeps other memories
+    away from the model before it reads.
+  verified: true
+  via: full text; workshop paper with preliminary synthetic evidence
+- id: KWS33
+  field: knowing-which-one-you-are-in
+  title: Projects in ChatGPT. OpenAI Help Center
+  authors: OpenAI
+  year: 2026
+  url: https://help.openai.com/en/articles/10169521-projects-in-chatgpt
+  doi: null
+  supports: A project shared with others is set to project-only memory and cannot be switched back.
+  verified: true
+  via: documentation page
+- id: KWS34
+  field: knowing-which-one-you-are-in
+  title: Use Claude's chat search and memory to build on previous context. Claude Help Center
+  authors: Anthropic
+  year: 2026
+  url: https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context
+  doi: null
+  supports: A project does not use the memory of other projects, but it shares with the account's general memory
+    until the person turns that off.
+  verified: true
+  via: documentation page
+- id: KWS35
+  field: knowing-which-one-you-are-in
+  title: Using agent memory. Claude Managed Agents documentation
+  authors: Anthropic
+  year: 2026
+  url: https://platform.claude.com/docs/en/managed-agents/memory
+  doi: null
+  supports: Memory stores can only be attached when a session is created, never added to or removed from a running
+    one.
+  verified: true
+  via: documentation page
+- id: KWS36
+  field: knowing-which-one-you-are-in
+  title: 'GitHub MCP Exploited: Accessing private repositories via MCP'
+  authors: Invariant Labs
+  year: 2025
+  url: https://invariantlabs.ai/blog/mcp-github-vulnerability
+  doi: null
+  supports: Text planted in a public repository made an agent carry private repository content into it, and one
+    repository per session is the proposed limit.
+  verified: true
+  via: full text, first-hand account from a company that sells a remedy
+- id: KWS37
+  field: knowing-which-one-you-are-in
+  title: Claude Code auto mode
+  authors: Anthropic
+  year: 2026
+  url: https://www.anthropic.com/engineering/claude-code-auto-mode
+  doi: null
+  supports: People accept 93 percent of permission prompts, and agents make honest mistakes about whether a resource
+    is a test one or a shared one.
+  verified: true
+  via: full text, vendor's own figure without a published method
+- id: KWS38
+  field: knowing-which-one-you-are-in
+  title: 'WorkBench Revisited: Workplace Agents Two Years On. arXiv:2606.13715v2'
+  authors: Styles, O.; Miller, S.
+  year: 2026
+  url: https://arxiv.org/abs/2606.13715
+  doi: null
+  supports: Unintended harmful actions such as emailing the wrong person fell from 26 percent of tasks for GPT-4
+    to 1.9 percent for the best 2026 model.
+  verified: true
+  via: full text
+- id: RAS01
+  field: reading-across-universes
+  title: 'Claude Code documentation: Permissions, warning on Read and Edit deny rules'
+  authors: Anthropic
+  year: 2026
+  url: https://code.claude.com/docs/en/permissions.md
+  doi: null
+  supports: Deny rules cover the built-in file tools and recognized file commands, and not a script that opens files
+    itself.
+  verified: true
+  via: documentation page
+- id: RAS02
+  field: reading-across-universes
+  title: 'Claude Code documentation: Sandboxing'
+  authors: Anthropic
+  year: 2026
+  url: https://code.claude.com/docs/en/sandboxing.md
+  doi: null
+  supports: Sandboxed commands can read most files by default, and access to specific files can be denied.
+  verified: true
+  via: documentation page
+- id: RAS03
+  field: reading-across-universes
+  title: 'RFC 9562: Universally Unique IDentifiers (UUIDs)'
+  authors: Davis, K.; Peabody, B.; Leach, P.
+  year: 2024
+  url: https://www.rfc-editor.org/rfc/rfc9562.txt
+  doi: 10.17487/RFC9562
+  supports: A UUID needs no central registration.
+  verified: true
+  via: full text

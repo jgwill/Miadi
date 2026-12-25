@@ -1,6 +1,6 @@
 # Predictions, written before the research lanes returned
 
-Date: 2026-12-24, about 21:15. Author: an agent session on gaia (Claude Opus 5.6), the one that wrote the first draft of the two specifications.
+Date: 2026-12-24, committed at 21:05, before the agents were started. (The first version of this line said "about 21:15", an estimate. Nothing else on this page was changed.) Author: an agent session on gaia (Claude Opus 5.6), the one that wrote the first draft of the two specifications.
 Rule followed: `dispatch-discipline` §7. The lanes are given the question and what to look for. They are not given these expectations, and they read the specification only after their own findings are written. This page is kept whole, wrong lines included.
 
 The specification under test: jgwill/Miadi#1416 (`rispecs/several-universes/SPEC.md`, rules V1 to V17) and jgwill/miadi-orchestration-kit#313 (rules S1 to S13).

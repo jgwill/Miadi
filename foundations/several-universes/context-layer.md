@@ -16,11 +16,13 @@ The question was cut into five fields that do not overlap. One research agent to
 | places, readers and refusal | how a place is given, and what the others are told | PR | [`places-readers-and-refusal.md`](./places-readers-and-refusal.md) |
 | knowing which one you are in | how a person or an agent knows its space, and what errors happen | KW | [`knowing-which-one-you-are-in.md`](./knowing-which-one-you-are-in.md) |
 
+A sixth page, [`reading-across-universes.md`](./reading-across-universes.md) (RA), follows up a risk that two fields raised and could not test.
+
 Each finding keeps its prefix everywhere: in these pages, in [`synthesis.md`](./synthesis.md) and in the specifications.
 
 ## The sources
 
-- Each field has its own `<field>.sources.yaml`. [`source-ledger.yaml`](./source-ledger.yaml) joins the five.
+- Each field has its own `<field>.sources.yaml`. [`source-ledger.yaml`](./source-ledger.yaml) joins them all.
 - `verified: true` means the agent opened the source and found the claim in it. A snippet, an abstract or a memory is `false`, and `via` says which.
 - Quotations were checked a second time by a script, against the page at its address. The result is in `synthesis.md`.
 
