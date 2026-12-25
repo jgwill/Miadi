@@ -8,11 +8,11 @@ What narratology calls a storyworld is already in `foundations/universe-and-pers
 
 ## 1. The answer
 
-1. Every model has a record for the series and one for the episode. Season is optional almost everywhere.
+1. Nearly every model here has a record for the series and one for the episode. Season is optional almost everywhere.
 2. The world is not the top step of that ladder. Models that record it keep it as a separate thing that works are set in.
 3. A number belongs to an episode's place in a series, not to the episode. It never identifies the episode alone.
 4. When a new series or season begins, its maker declares whether the count restarts. The fields share no single rule.
-5. An episode has one home. Its other groupings are links.
+5. In the registries producers use, an episode has one home. Its other groupings are links.
 
 ## 2. Terms this field uses
 
@@ -35,7 +35,7 @@ The film studios' shared vocabulary says: "Franchises, Universes, and so on are 
 
 ### SF2. Where the world has its own record, works are set in it
 
-Wikidata links a work to an item for its fictional universe. It refuses a franchise, a film series or a game series in that place (SFS14). The Library of Congress has a heading "Middle Earth (Imaginary place)" (SFS16). The library reference model names Earthsea as something that can have a record, and says fictional places are not places (SFS01). None of the three uses the world to number or contain episodes.
+Wikidata links a work to an item for its fictional universe. Its rules flag a franchise, a film series or a game series in that place as an error (SFS14). The Library of Congress has a heading "Middle Earth (Imaginary place)" (SFS16). The library reference model names Earthsea as something that can have a record, and says fictional places are not places (SFS01). None of the three uses the world to number or contain episodes.
 
 ### SF3. A series is one series because its makers intend it
 
@@ -82,7 +82,7 @@ EIDR gives an episode exactly one parent (SFS04). A crossover episode belongs to
 
 ### SF12. The maker names, and a cataloguer's name is marked
 
-Film archives use the word on the source, whether "part", "chapter" or "episode". A title made by the cataloguer is identified as supplied (SFS03). The new library class keeps the editor and the responsible agent of a container apart from the authors of what it holds (SFS02).
+Film archives use the word on the source, whether "part", "chapter" or "episode". A title made by the cataloguer is identified as supplied (SFS03).
 
 ### SF13. A world can outlive a series and hold contradictions
 
@@ -106,7 +106,7 @@ Hills writes that the world of *Doctor Who* "has never been marked by consistenc
 7. Allow a universe or a series with no episode, and mark it as not yet begun (SF10).
 8. Give each episode one home, and record every other grouping as a named link (SF11).
 9. Keep former titles when something is renamed, without changing its identity (SF4).
-10. Record who named each thing, and mark a name that someone else supplied (SF12).
+10. Mark a name that someone other than the maker supplied (SF12).
 
 ## 6. Against the draft
 
@@ -123,11 +123,12 @@ Read on 2026-12-24, after the findings above were written. V and Q are the rules
 
 **Contradicted**
 
-- **V10 and S1 let the first series stand for the universe.** This is where I disagree most. An address with no series means the first one, and S1 points a session's variables at the first series. In a universe with two series, an episode made without naming a series would land in the first, and nothing would say so. The draft forbids this kind of guess for universes (V14) and permits it for series. The BBC met the same confusion with *Sherlock* (SF9). Keep the short address working. Write the series in every address the factory shows or stores, record the series on the session's line (S6), and refuse to create an episode when several series exist and none is named.
+- **V10 and S1 let the first series stand for the universe.** This is where I disagree most. An address with no series means the first one, and S1 points a session's variables at the first series. In a universe with two series, an episode made without naming one could land in the first. The start line shows a series (S5), but no rule refuses the write. The draft forbids this kind of guess for universes (V14) and is silent for series. The BBC met the same confusion with *Sherlock* (SF9). Keep the short address working. Write the series in every address the factory shows or stores, record the series on the session's binding line (S6), and refuse to create an episode when several series exist and none is named.
 - **The word "universe" does two jobs.** The draft defines it as "a world with an owner, that holds series". Its rules treat it as a home: files, memory, readers. The models that record a world keep it apart from any container (SF1, SF2). In the draft, a series by one person set in another person's world can only cite it. K1 offers one shared universe for a film made by two people. A lighter answer is one home and a link that says "set in the world of" (SF11).
 
 **Left out**
 
+- An episode's number is its address (V9), so it can never change once given. This draft does not say so, and numbers do move in film, television and comics (SF5, SF7).
 - Whether the count restarts with each season. An address holds no season, so it cannot. No rule says so (SF6).
 - A season is a number on the episode. ISAN began that way and is replacing it with records (SF8). A season with a title would need one.
 - What a series becomes when it ends, resumes, or leaves to become its own universe, and the link that says so (SF4, SF13). Only a universe can rest in the draft.

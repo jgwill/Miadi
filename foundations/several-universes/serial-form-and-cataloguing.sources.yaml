@@ -135,7 +135,7 @@
   year: 2026
   url: https://www.wikidata.org/wiki/Property_talk:P1434
   doi: null
-  supports: A work is linked to an item for its fictional universe, and that item may not be a media franchise, a film series or a video game series.
+  supports: A work is linked to an item for its fictional universe, and the property's rules flag a media franchise, a film series or a video game series used in that place.
   verified: true
   via: documentation page and entity data
 - id: SFS15

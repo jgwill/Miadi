@@ -20,16 +20,6 @@
   via: full text, sections 1 and 2 read
 - id: PRS03
   field: places-readers-and-refusal
-  title: Access Control Requirements for Web 2.0 Security and Privacy
-  authors: Gates, C. E.
-  year: 2007
-  url: https://www.researchgate.net/publication/240787391
-  doi: null
-  supports: Coined the term relationship-based access control and asked for a model based on interpersonal relationships.
-  verified: false
-  via: not opened, quoted from Fong 2011, section 2
-- id: PRS04
-  field: places-readers-and-refusal
   title: RFC 9110, HTTP Semantics, sections 15.5.4 and 15.5.5
   authors: Fielding, R., Nottingham, M., Reschke, J. (eds.)
   year: 2022
@@ -38,7 +28,7 @@
   supports: A server that wishes to hide a forbidden resource may answer 404 instead of 403.
   verified: true
   via: full text of the two sections
-- id: PRS05
+- id: PRS04
   field: places-readers-and-refusal
   title: 'Troubleshooting the REST API: 404 Not Found for an existing resource'
   authors: GitHub
@@ -48,7 +38,7 @@
   supports: GitHub answers 404 instead of 403 to avoid confirming that a private repository exists.
   verified: true
   via: documentation page
-- id: PRS06
+- id: PRS05
   field: places-readers-and-refusal
   title: Please optionally split up the "could not be found" error message, gitlab-org/gitlab work item 23651
   authors: GitLab user report
@@ -58,7 +48,7 @@
   supports: In an in-house setup where existence is not secret, one shared message for absent and forbidden caused a lot of confusion.
   verified: true
   via: issue text
-- id: PRS07
+- id: PRS06
   field: places-readers-and-refusal
   title: A Security Model for Full-Text File System Search in Multi-User Environments
   authors: Buettcher, S., Clarke, C. L. A.
@@ -68,7 +58,7 @@
   supports: Removing forbidden files from search results after ranking lets a user learn how many unreadable files contain a word.
   verified: true
   via: full text, sections 1, 5 and 6 read
-- id: PRS08
+- id: PRS07
   field: places-readers-and-refusal
   title: Controlling access at the document and field level
   authors: Elastic
@@ -78,27 +68,27 @@
   supports: A restricted user of a filtered search index can still learn terms and counts from documents they cannot open.
   verified: true
   via: documentation page
-- id: PRS09
+- id: PRS08
   field: places-readers-and-refusal
-  title: CVE-2019-15583
-  authors: GitLab, CVE Program
-  year: 2020
-  url: https://www.cve.org/CVERecord?id=CVE-2019-15583
-  doi: null
-  supports: Moving an issue from a private project to a public one disclosed the private labels and the private project's name.
-  verified: true
-  via: CVE record, read through the CVE Program's API
-- id: PRS10
-  field: places-readers-and-refusal
-  title: CVE-2026-7492
+  title: GitLab vulnerability records CVE-2019-15583, CVE-2021-22193 and CVE-2026-7492
   authors: GitLab, CVE Program
   year: 2026
   url: https://www.cve.org/CVERecord?id=CVE-2026-7492
   doi: null
-  supports: Cross-project reference pages let an outsider determine that a private project exists.
+  supports: Private projects became known through a move to a public project (2019-15583), through testing whether a name is taken (2021-22193) and through pages listing references (2026-7492).
   verified: true
-  via: CVE record, read through the CVE Program's API
-- id: PRS11
+  via: the three CVE records, read through the CVE Program's API
+- id: PRS09
+  field: places-readers-and-refusal
+  title: CWE-204, Observable Response Discrepancy, and CWE-208, Observable Timing Discrepancy
+  authors: MITRE
+  year: 2026
+  url: https://cwe.mitre.org/data/definitions/204.html
+  doi: null
+  supports: A difference between two answers, or in the time they take, is a listed weakness when it reveals what an outsider should not know.
+  verified: true
+  via: documentation pages 204 and 208
+- id: PRS10
   field: places-readers-and-refusal
   title: path_resolution(7), Linux manual page
   authors: Linux man-pages project
@@ -108,7 +98,7 @@
   supports: The superuser bypasses all permission restrictions when accessing files.
   verified: true
   via: documentation page
-- id: PRS12
+- id: PRS11
   field: places-readers-and-refusal
   title: Filesystem-level encryption (fscrypt), threat model
   authors: Linux kernel documentation
@@ -118,7 +108,7 @@
   supports: File encryption protects a disk taken away and usually gives no meaningful protection from root while the key is in use.
   verified: true
   via: documentation page, threat model section
-- id: PRS13
+- id: PRS12
   field: places-readers-and-refusal
   title: Can the system administrator view all content?
   authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
@@ -128,7 +118,7 @@
   supports: Mukurtu tells its communities that the Administrator role bypasses cultural protocols and that whoever holds the server can read the database.
   verified: true
   via: documentation page
-- id: PRS14
+- id: PRS13
   field: places-readers-and-refusal
   title: GitHub Terms of Service, section E, Private Repositories
   authors: GitHub
@@ -138,7 +128,7 @@
   supports: GitHub lists the only occasions on which its staff open private content without consent.
   verified: true
   via: full text of section E
-- id: PRS15
+- id: PRS14
   field: places-readers-and-refusal
   title: Mastodon default privacy policy template
   authors: Mastodon project
@@ -148,9 +138,9 @@
   supports: The default policy tells users that the operators of the server may view direct messages.
   verified: true
   via: full text
-- id: PRS16
+- id: PRS15
   field: places-readers-and-refusal
-  title: Manage emergency access accounts in Microsoft Entra ID
+  title: Manage emergency access admin accounts (Microsoft Entra ID)
   authors: Microsoft
   year: 2026
   url: https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
@@ -158,7 +148,7 @@
   supports: Emergency accounts are kept apart from daily work, and other administrators are alerted at every use.
   verified: true
   via: documentation page
-- id: PRS17
+- id: PRS16
   field: places-readers-and-refusal
   title: 'Forks reference: removing a person''s access'
   authors: GitHub
@@ -168,7 +158,7 @@
   supports: Removing a person deletes their private forks, while copies on their own machine stay with them.
   verified: true
   via: documentation page
-- id: PRS18
+- id: PRS17
   field: places-readers-and-refusal
   title: What are shared drives?
   authors: Google Workspace
@@ -178,7 +168,7 @@
   supports: Files in a shared drive belong to the team and stay when the member who added them leaves.
   verified: true
   via: documentation page
-- id: PRS19
+- id: PRS18
   field: places-readers-and-refusal
   title: Matrix Client-Server API, Room History Visibility
   authors: Matrix.org Foundation
@@ -188,7 +178,7 @@
   supports: A room states in advance how much earlier history a new member sees, and a person who leaves keeps what they could see and nothing later.
   verified: true
   via: full text of the section
-- id: PRS20
+- id: PRS19
   field: places-readers-and-refusal
   title: Authenticating with a GitHub App on behalf of a user
   authors: GitHub
@@ -198,7 +188,7 @@
   supports: An app acting for a person reaches only what both the person and the app may reach, and the action shows both.
   verified: true
   via: documentation page
-- id: PRS21
+- id: PRS20
   field: places-readers-and-refusal
   title: Can LLMs Keep a Secret? Testing Privacy Implications of Language Models via Contextual Integrity Theory
   authors: Mireshghallah, N., Kim, H., Zhou, X., et al.
@@ -208,7 +198,7 @@
   supports: GPT-4 and ChatGPT revealed private information in contexts where humans would not, 39 and 57 percent of the time.
   verified: true
   via: full text, abstract and results summary read
-- id: PRS22
+- id: PRS21
   field: places-readers-and-refusal
   title: Privacy as Contextual Integrity
   authors: Nissenbaum, H.
@@ -218,7 +208,7 @@
   supports: Personal information revealed in one context stays tagged with that context.
   verified: true
   via: full text, part III read in the author's copy
-- id: PRS23
+- id: PRS22
   field: places-readers-and-refusal
   title: The First Nations Principles of OCAP®
   authors: First Nations Information Governance Centre (FNIGC)
@@ -228,7 +218,7 @@
   supports: FNIGC defines the four principles, says they are specifically First Nations and not Indigenous in general, and states how the name may be used.
   verified: true
   via: full page, read in the Internet Archive copy of 2026-12-22 because the site refused automated reading
-- id: PRS24
+- id: PRS23
   field: places-readers-and-refusal
   title: The CARE Principles for Indigenous Data Governance
   authors: Carroll, S. R., Garba, I., Figueroa-Rodríguez, O. L., et al.
@@ -238,7 +228,7 @@
   supports: Indigenous Peoples determine data governance protocols and take part in stewardship of data held by others.
   verified: true
   via: full text
-- id: PRS25
+- id: PRS24
   field: places-readers-and-refusal
   title: 'Mukurtu 4 User Manual: Create a Cultural Protocol, Shared Protocols, Edit Cultural Protocol Settings, Manage Media Access'
   authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
@@ -248,27 +238,27 @@
   supports: Access belongs to protocols kept by stewards inside communities, an item can carry several, and the visibility of a name is set apart from the visibility of the content.
   verified: true
   via: documentation pages, four pages read
+- id: PRS25
+  field: places-readers-and-refusal
+  title: About Mukurtu CMS
+  authors: Mukurtu CMS, Center for Digital Scholarship and Curation, Washington State University
+  year: 2026
+  url: https://mukurtu.org/about/
+  doi: null
+  supports: Collections can be exported and brought back without losing their protocols.
+  verified: true
+  via: documentation page
 - id: PRS26
   field: places-readers-and-refusal
-  title: About the Labels, and TK Labels
+  title: About the Labels, TK Labels, and About the Notices
   authors: Local Contexts
   year: 2026
   url: https://localcontexts.org/labels/about-the-labels/
   doi: null
-  supports: Labels let Indigenous communities state their own conditions for access and use, and using them requires community decision-making.
+  supports: Labels let Indigenous communities state their own conditions and require community decision-making. Notices are for institutions and researchers, and their text cannot be changed.
   verified: true
-  via: documentation pages
+  via: documentation pages, three pages read
 - id: PRS27
-  field: places-readers-and-refusal
-  title: About the Notices
-  authors: Local Contexts
-  year: 2026
-  url: https://localcontexts.org/notices/about-the-notices/
-  doi: null
-  supports: Notices are for institutions and researchers to recognize Indigenous rights and interests, and their text cannot be changed.
-  verified: true
-  via: documentation page
-- id: PRS28
   field: places-readers-and-refusal
   title: Interview with Jane Anderson on Local Contexts
   authors: Creative Commons, Anderson, J.
@@ -278,7 +268,7 @@
   supports: The TK Labels are deliberately not licenses, because the protocols do not map easily onto legal frameworks.
   verified: true
   via: full text
-- id: PRS29
+- id: PRS28
   field: places-readers-and-refusal
   title: 'Privacy Versus Relatedness: Managing Device Use in Australia''s Remote Aboriginal Communities'
   authors: Rennie, E., Yunkaporta, T., Holcombe-James, I.
@@ -288,7 +278,7 @@
   supports: In the communities studied, people knew how to lock devices, and social obligation made locking or openly refusing hard.
   verified: true
   via: full text
-- id: PRS30
+- id: PRS29
   field: places-readers-and-refusal
   title: 'Normal and Easy: Account Sharing Practices in the Workplace'
   authors: Song, Y., Faklaris, C., Cai, Z., Hong, J. I., Dabbish, L.
@@ -298,7 +288,7 @@
   supports: With a shared account nobody can tell who did what, and 19 percent did nothing about the password when someone left.
   verified: true
   via: full text, sections 4 and 5 read
-- id: PRS31
+- id: PRS30
   field: places-readers-and-refusal
   title: Ethnographic study of collaborative music making among professional musicians
   authors: Zhang, Z., Pan, Y., Wang, Y., et al.
@@ -308,7 +298,7 @@
   supports: In one band's shared library, a member deleted material that belonged to another by mistake.
   verified: true
   via: full text, section 5 read
-- id: PRS32
+- id: PRS31
   field: places-readers-and-refusal
   title: 'Family Accounts: A New Paradigm for User Accounts Within the Home Environment'
   authors: Egelman, S., Brush, A. J. B., Inkpen, K. M.
