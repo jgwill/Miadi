@@ -1,0 +1,13 @@
+id: 0a1b2c3d-1111-4111-8111-000000000001
+name: harbour-test
+former_names: [old-harbour-test]
+title: The Harbour, an invented universe
+owners: [node:human:test:harbour]
+answered_by: node:human:test:harbour
+readers: signed-in
+name_known: true
+series:
+  - id: tides
+    title: Tides
+  - id: lamps
+    title: Lamps

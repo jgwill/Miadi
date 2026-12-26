@@ -36,6 +36,7 @@ import {
   artefactReferenceView,
   capabilityArtefactAddress,
   featureArtefactAddress,
+  universeArtefactAddress,
   tmuxArtefactAddress,
   personArtefactAddress,
   episodeFoundationView,
@@ -47,6 +48,7 @@ import {
 import { artefactInfoOf, riseInfoOf } from "./artefactRef"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { featureInfoOf } from "@/lib/feature-info"
+import { chronicleTarget, universeInfoOf } from "@/lib/universes"
 import { tmuxInfoOf } from "@/lib/tmux-info"
 import { shownAccounts } from "@/lib/cockpit-accounts"
 import { listingSourcesFor } from "@/lib/cockpit-viewer"
@@ -70,6 +72,7 @@ import {
   extractArtefactUris,
   extractCapabilityUris,
   extractFeatureUris,
+  extractUniverseUris,
   extractTmuxUris,
   extractPersonUris,
   extractChronicleUris,
@@ -78,6 +81,7 @@ import {
   isArtefactUri,
   isCapabilityUri,
   isFeatureUri,
+  isUniverseUri,
   isTmuxUri,
   isPersonUri,
   isFoundationUri,
@@ -85,6 +89,7 @@ import {
   parseArtefactUri,
   parseCapabilityUri,
   parseFeatureUri,
+  parseUniverseUri,
   parseTmuxUri,
   parsePersonUri,
   parseRiseUri,
@@ -122,11 +127,11 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability|feature|tmux|person):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability|feature|universe|tmux|person):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
-  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isFeatureUri(url) || isTmuxUri(url) || isPersonUri(url) ? url : defaultUrlTransform(url)
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isFeatureUri(url) || isUniverseUri(url) || isTmuxUri(url) || isPersonUri(url) ? url : defaultUrlTransform(url)
 }
 
 /** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
@@ -159,7 +164,7 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   const joined = texts.map(transformDirectives).join("\n\n")
 
   let entries: ChronicleEntryView[] = []
-  if (/miadi-(?:chronicle|notebook|prototype|tracing|trace|prompt):|\brise:(?:\/\/)?[A-Za-z0-9]/i.test(joined)) {
+  if (/miadi-(?:chronicle|universe|notebook|prototype|tracing|trace|prompt):|\brise:(?:\/\/)?[A-Za-z0-9]/i.test(joined)) {
     try {
       // The catalog this reader may see: a community episode is never named,
       // titled or opened to a visitor through a reference (jgwill/Miadi#712,
@@ -296,6 +301,16 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
     artefactInfos.set(parsed.canonical, { kind: "feature", id: parsed.id, exists: false })
     lookups.push(featureInfoOf(parsed, { detail: featureDetail }).then((info) => void artefactInfos.set(parsed.canonical, info)))
   }
+  // Universes (jgwill/Miadi#1264): what this reader may open there. The rest gets the same chip as an address
+  // that names nothing, and an episode of the Chronicle is found among those this reader sees.
+  const universeUris = extractUniverseUris(joined)
+  const universeReader = { signedIn: universeUris.length > 0 && (await viewerIdentity()) !== null }
+  for (const uri of universeUris) {
+    const parsed = parseUniverseUri(uri)
+    if (!parsed || artefactInfos.has(parsed.canonical)) continue
+    artefactInfos.set(parsed.canonical, { kind: "universe", id: parsed.id, exists: false })
+    lookups.push(universeInfoOf(parsed, universeReader, async (episode) => chronicleTarget(episode, entries)).then((info) => void artefactInfos.set(parsed.canonical, info)))
+  }
   // Tmux sessions (jgwill/Miadi#968): a person signed in sees which ones this front's cockpit opens.
   const tmuxUris = extractTmuxUris(joined)
   // Which accounts that cockpit shows is resolved for this reader, once for the page (jgwill/Miadi#1165).
@@ -352,6 +367,16 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
       if (parsed) {
         return (
           <Reference view={artefactReferenceView(tmuxArtefactAddress(parsed), artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
+    if (isUniverseUri(href)) {
+      const parsed = parseUniverseUri(href!)
+      if (parsed) {
+        return (
+          <Reference view={artefactReferenceView(universeArtefactAddress(parsed), artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
             {children}
           </Reference>
         )

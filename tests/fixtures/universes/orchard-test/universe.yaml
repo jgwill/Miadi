@@ -1,0 +1,9 @@
+id: 0a1b2c3d-2222-4222-8222-000000000002
+name: orchard-test
+title: The Orchard, an invented universe
+owners: [node:human:test:orchard]
+answered_by: node:human:test:orchard
+readers: members
+series:
+  - id: seasons
+    title: Seasons
