@@ -776,3 +776,19 @@ export type { EpisodePiece, EpisodePieceKind, EpisodePieceSource, EpisodePieceVe
  */
 export { EPISODE_HOLDING_KINDS, EPISODE_HOLDINGS, isEpisodeHoldingKind, tracingHoldingKind } from "./episode-holdings.js"
 export type { EpisodeHoldingKind, EpisodeHolding } from "./episode-holdings.js"
+
+/** A universe and its series: `universe.yaml`, the file at the root of the repository that holds one (jgwill/Miadi#1264). */
+export {
+  UNIVERSE_FILE,
+  UNIVERSE_READERS,
+  SERIES_STATES,
+  FIRST_UNIVERSE,
+  isUniverseId,
+  isUniverseName,
+  isSeriesId,
+  readUniverseRecord,
+  findUniverse,
+  universeClash,
+  universeEpisodeNodeId,
+} from "./universe.js"
+export type { UniverseReaders, SeriesState, UniverseSeries, UniverseRecord, UniverseReading, NamedUniverse } from "./universe.js"

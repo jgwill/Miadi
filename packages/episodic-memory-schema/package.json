@@ -32,6 +32,7 @@
     },
     "./schema": "./schema/episodic-memory.schema.json",
     "./schema/screenwalk": "./schema/screenwalk.schema.json",
+    "./schema/universe": "./schema/universe.schema.json",
     "./package.json": "./package.json"
   },
   "files": [
