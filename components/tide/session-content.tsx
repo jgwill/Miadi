@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BookOpen, GitCommitHorizontal, MessageSquareText } from "lucide-react"
 import { DialogueView, type DialogueEntry } from "@/components/tide/pane-inspector"
+import { SESSION_CEREMONIES_CSS, SessionCeremonies } from "@/components/tide/session-ceremonies"
 import type { SessionContent } from "@/lib/tide-session-content"
 
 const ICON = { size: 13, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
@@ -40,7 +41,7 @@ export const SESSION_CONTENT_CSS = `
 .tide-sc__commit { display: flex; gap: 8px; font-size: 12px; color: #d0d0d0; overflow-wrap: anywhere; }
 .tide-sc__commit code { color: #959595; }
 .tide-sc__dialogue { border: 1px solid #333; border-radius: 8px; background: #161616; padding: 8px 10px; max-height: 60vh; overflow-y: auto; }
-`
+${SESSION_CEREMONIES_CSS}`
 
 function ago(iso: string | null | undefined): string {
   if (!iso) return ""
@@ -174,6 +175,7 @@ export function SessionContentView({ sessionId }: { sessionId: string }) {
           ))}
         </>
       )}
+      <SessionCeremonies sessionId={sessionId} />
       {dialogue === null && (
         <button type="button" className="tide-sessions__plain miadi-press" style={{ alignSelf: "flex-start" }} onClick={() => void readDialogue(FIRST_ENTRIES)}>
           <BookOpen {...ICON} size={15} />Read the conversation
