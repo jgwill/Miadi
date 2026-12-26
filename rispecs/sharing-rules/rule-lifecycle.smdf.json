@@ -1,0 +1,74 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.SharingRules",
+      "name": "RuleLifecycle",
+      "asynchronous": false,
+      "objects": [ { "instance": "rule", "class": "Rule" } ]
+    },
+    "events": [
+      {
+        "name": "Person",
+        "events": [
+          { "id": "PersonConfirmed", "description": "The one who answers for it says yes to the read-back, signed in as themself. By voice for reading, by a touch for the acts that cannot be taken back (Q1)." },
+          { "id": "PersonCorrected", "description": "They say what was understood wrongly." },
+          { "id": "PersonDeclined", "description": "They say that they do not want it." },
+          { "id": "PersonChanged", "description": "They say something new about a rule that counts." },
+          { "id": "PersonEnded", "description": "They withdraw the rule." }
+        ]
+      },
+      {
+        "name": "Companion",
+        "events": [
+          { "id": "ReadBack", "description": "The companion or the page says what it understood, with one thing it opens today and one thing it does not." }
+        ]
+      },
+      {
+        "name": "Clock",
+        "events": [
+          { "id": "EndReached", "description": "The time came, or the ceremony the rule was made for closed." }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Heard", "kind": "normal",
+          "description": "Written down from the person's words, or proposed from their answers. When it holds something back and the person said it, it counts from here. When it opens something, it counts for nothing yet.",
+          "transitions": [ { "event": "ReadBack", "nextState": "WaitsForTheirYes" }, { "event": "PersonDeclined", "nextState": "Declined" } ]
+        },
+        {
+          "name": "WaitsForTheirYes", "kind": "normal",
+          "description": "Read back, and not confirmed. It counts as in Heard.",
+          "transitions": [
+            { "event": "PersonConfirmed", "nextState": "InForce" },
+            { "event": "PersonCorrected", "nextState": "Heard" },
+            { "event": "PersonDeclined", "nextState": "Declined" }
+          ]
+        },
+        {
+          "name": "InForce", "kind": "normal",
+          "description": "Every act it names asks it.",
+          "transitions": [
+            { "event": "PersonChanged", "nextState": "Changing" },
+            { "event": "PersonEnded", "nextState": "Ended" },
+            { "event": "EndReached", "nextState": "Ended" }
+          ]
+        },
+        {
+          "name": "Changing", "kind": "normal",
+          "description": "A new version is being read back. Until it is confirmed the stricter of the two counts.",
+          "transitions": [
+            { "event": "PersonConfirmed", "nextState": "InForce" },
+            { "event": "PersonDeclined", "nextState": "InForce" },
+            { "event": "PersonEnded", "nextState": "Ended" },
+            { "event": "EndReached", "nextState": "Ended" }
+          ]
+        },
+        { "name": "Ended", "kind": "final", "description": "It opens nothing more. What it covered is asked about again. Its versions and its trace stay readable.", "transitions": [] },
+        { "name": "Declined", "kind": "final", "description": "It never counted, or it stops counting. The same proposal is not made again.", "transitions": [] }
+      ]
+    }
+  }
+}

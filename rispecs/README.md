@@ -301,6 +301,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`episode-video-consent-checks/`](./episode-video-consent-checks/) | Episode video consent checks: mention or record, and the agent's pre-flight |
 | [`events/`](./events/) | Miadi Event Spine; factory fact subscriptions (a person chooses facts and receives them at their own address, envisioned); drafts followed from another host (a reader sees the drafts shown to them in `miadi-chronicle` and asks what one implies, envisioned) |
 | [`film-companion/`](./film-companion/) | Film Companion (proposed, working name, jgwill/Miadi#1309): a reading beside a finished chronicle film, with the concepts of the moment, sourced passages, what the film said and what holds now, private flags and the exact way back; the same passages read by a person's agent. Pilots: Episodes 583 and 596. Has an interactive mockup. The toolchain that builds it is in jgwill/miadi-orchestration-kit `rispecs/film-companion-toolchain/` |
+| [`sharing-rules/`](./sharing-rules/) | Sharing rules (proposed, jgwill/Miadi#1426): a person says once what may be shared, with whom, for which act and until when, and every companion and page asks that one answer before it acts. With a decision model run on six cases and an interactive mockup. Extends the specification of jgwill/Miadi#1369 |
 | [`github-app-installation/`](./github-app-installation/) | GitHub App installation webhook handler |
 | [`github-hooks/`](./github-hooks/) | GitHub hooks |
 | [`governance/`](./governance/) | NCP governance layers |

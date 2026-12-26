@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "ARuleIsSaid",
+    "description": "Guillaume says a rule to a companion. The part that holds something back counts at once. The part that opens something counts after the read-back and their yes."
+  },
+  "participants": [
+    { "name": "Guillaume", "actor": "Guillaume", "description": "Signed in as themself on the companion page." },
+    { "name": "Companion", "actor": "Companion", "description": "Hears the take and writes what it understood." },
+    { "name": "Miadi", "service": "/api/sharing/rules", "description": "Proposed. Keeps the rules." }
+  ],
+  "messages": [
+    { "from": "Guillaume", "to": "Companion", "label": "the files of this piece can go to their computer, but not the sounds from my voice" },
+    { "from": "Companion", "to": "Miadi", "label": "two rules heard, with the words and the take", "carries": "RuleVersion" },
+    { "from": "Miadi", "to": "Companion", "label": "the second counts now. The first opens 4 files today and waits", "carries": "Rule", "reply": true },
+    { "from": "Companion", "to": "Guillaume", "label": "reads both back: what opens, and what stays", "event": "ReadBack", "state": "WaitsForTheirYes" },
+    { "from": "Guillaume", "to": "Miadi", "label": "touches yes on the read-back", "event": "PersonConfirmed", "state": "InForce" },
+    { "from": "Miadi", "to": "Companion", "label": "both count now", "carries": "Rule", "reply": true }
+  ],
+  "fragments": [
+    {
+      "kind": "alt", "label": "the companion understood it wrongly", "after": 4,
+      "messages": [
+        { "from": "Guillaume", "to": "Companion", "label": "only the score, not every file", "event": "PersonCorrected", "state": "Heard" },
+        { "from": "Companion", "to": "Guillaume", "label": "reads the corrected rule back", "event": "ReadBack", "state": "WaitsForTheirYes" }
+      ]
+    }
+  ]
+}

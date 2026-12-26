@@ -1,0 +1,138 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "SharingRules",
+    "description": "The records of the rules a person makes about what may be shared: the rule and its versions, the thing it is about, the case an agent asks about, the answer, the person's yes or no, what is proposed from it, and the trace. Every entity marked proposed is new. SPEC.md is beside this file.",
+    "notes": "2026-12-25, jgwill/Miadi#1426. No record here lives in an episode's folder: a folder is read by more people than a rule concerns."
+  },
+  "entities": [
+    {
+      "name": "Person",
+      "description": "Exists today. A Miadi identity, human or agent, on the medicine wheel.",
+      "attributes": [
+        { "name": "id", "type": "string", "key": "pk" },
+        { "name": "name", "type": "string" }
+      ]
+    },
+    {
+      "name": "Rule",
+      "description": "Proposed. One thing a person decided about what may be shared. It keeps its id through every change.",
+      "attributes": [
+        { "name": "id", "type": "string", "key": "pk" },
+        { "name": "made_by", "type": "string", "references": "Person.id", "description": "the one who answers for what the rule is about" },
+        { "name": "state", "type": "string", "description": "heard, read_back, in_force, changing, ended or declined" },
+        { "name": "in_force_version", "type": "number", "nullable": true, "description": "empty until the person confirmed one" }
+      ]
+    },
+    {
+      "name": "RuleVersion",
+      "description": "Proposed. What the rule says at one time. A change adds a version, and the earlier ones stay readable.",
+      "attributes": [
+        { "name": "rule_id", "type": "string", "key": "pk", "references": "Rule.id" },
+        { "name": "version", "type": "number", "key": "pk" },
+        { "name": "answer", "type": "string", "description": "share, ask or keep" },
+        { "name": "who_kind", "type": "string", "description": "person, circle, agent, host or everyone" },
+        { "name": "who", "type": "string", "nullable": true, "description": "the id of that person, circle, agent or host" },
+        { "name": "what_kind", "type": "string", "description": "thing, piece, conversation, part, file_kind, voice or subject" },
+        { "name": "what", "type": "string", "description": "the address of the thing or the piece, the conversation, a part of the episode table, a kind of file, whose voice, or the subject in words" },
+        { "name": "from_time", "type": "string", "nullable": true, "description": "for a conversation: the hour from which they read it" },
+        { "name": "act", "type": "string", "description": "read, copy, continue or publish" },
+        { "name": "until", "type": "string", "nullable": true, "description": "a time, or the end of a ceremony. Empty: until the person ends it" },
+        { "name": "words", "type": "text", "description": "the person's own words, as they said or wrote them" },
+        { "name": "said_in", "type": "string", "nullable": true, "description": "the take or the page where they said it" },
+        { "name": "confirmed_by", "type": "string", "nullable": true, "references": "Person.id", "description": "the account signed in when it was confirmed. It is the one who made the rule" },
+        { "name": "confirmed_how", "type": "string", "nullable": true, "description": "spoken or touched" },
+        { "name": "confirmed_at", "type": "string", "nullable": true }
+      ]
+    },
+    {
+      "name": "Case",
+      "description": "Proposed. One question an agent or a page asks before an act: this thing, to this person, for this act.",
+      "attributes": [
+        { "name": "id", "type": "string", "key": "pk" },
+        { "name": "thing", "type": "string", "description": "its address. Never its content" },
+        { "name": "to", "type": "string", "description": "a person, a circle, an agent, a host, or public" },
+        { "name": "act", "type": "string" },
+        { "name": "asked_by", "type": "string", "description": "the companion, the page or the session that is about to act" },
+        { "name": "asked_at", "type": "string" }
+      ]
+    },
+    {
+      "name": "Answer",
+      "description": "Proposed. What the one place that answers said, and why.",
+      "attributes": [
+        { "name": "case_id", "type": "string", "key": "pk", "references": "Case.id" },
+        { "name": "answer", "type": "string", "description": "share, ask or keep" },
+        { "name": "rule_id", "type": "string", "nullable": true, "references": "Rule.id" },
+        { "name": "rule_version", "type": "number", "nullable": true },
+        { "name": "why", "type": "text", "description": "one sentence a person can read" },
+        { "name": "decision_run", "type": "string", "nullable": true, "description": "the run of the decision model, when the words were read" }
+      ]
+    },
+    {
+      "name": "PersonsWord",
+      "description": "Proposed. The yes or no of the one who answers for the thing, on one case. It settles that case and makes no rule.",
+      "attributes": [
+        { "name": "case_id", "type": "string", "key": "pk", "references": "Case.id" },
+        { "name": "by", "type": "string", "references": "Person.id", "description": "the account signed in when it was given" },
+        { "name": "word", "type": "string", "description": "share, ask or keep" },
+        { "name": "how", "type": "string", "description": "spoken or touched" },
+        { "name": "at", "type": "string" }
+      ]
+    },
+    {
+      "name": "Proposal",
+      "description": "Proposed. A rule suggested from answers the person already gave. It counts for nothing until they confirm it.",
+      "attributes": [
+        { "name": "id", "type": "string", "key": "pk" },
+        { "name": "to", "type": "string", "references": "Person.id" },
+        { "name": "rule_id", "type": "string", "nullable": true, "references": "Rule.id", "description": "the rule it became" },
+        { "name": "state", "type": "string", "description": "waiting, confirmed or declined" }
+      ]
+    },
+    {
+      "name": "TraceLine",
+      "description": "Proposed. What happened with one case: what went, to whom, under which rule or which yes, and when it ended.",
+      "attributes": [
+        { "name": "id", "type": "string", "key": "pk" },
+        { "name": "case_id", "type": "string", "references": "Case.id" },
+        { "name": "happened", "type": "string", "description": "shown, opened, copied, sent, published, held, or ended" },
+        { "name": "at", "type": "string" },
+        { "name": "can_be_taken_back", "type": "boolean", "description": "false once a copy is on something the person cannot reach" }
+      ]
+    },
+    {
+      "name": "Conversation",
+      "description": "Exists today in an episode, as conversation.json. Proposed: also in a person's home, for a ceremony of their own circle (keeping.spec.md). The factory's records name it by its ceremony only.",
+      "attributes": [
+        { "name": "ceremony_id", "type": "string", "key": "pk" },
+        { "name": "person_id", "type": "string", "key": "fk" },
+        { "name": "kept_in", "type": "string" },
+        { "name": "account", "type": "string" }
+      ]
+    },
+    {
+      "name": "Acceptance",
+      "description": "Held by jgwill/Miadi#1440, and read here. A person accepted the agreement of one ceremony, by a touch with their own network login.",
+      "attributes": [
+        { "name": "ceremony_id", "type": "string", "key": "pk" },
+        { "name": "person_id", "type": "string", "key": "fk" },
+        { "name": "text_version", "type": "string" },
+        { "name": "accepted_at", "type": "datetime" },
+        { "name": "stopped_at", "type": "datetime" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "Person", "to": "Rule", "cardinality": "1:N", "label": "makes" },
+    { "from": "Rule", "to": "RuleVersion", "cardinality": "1:N", "label": "is said as" },
+    { "from": "Rule", "to": "Answer", "cardinality": "1:N", "label": "gives" },
+    { "from": "Case", "to": "Answer", "cardinality": "1:1", "label": "receives" },
+    { "from": "Case", "to": "PersonsWord", "cardinality": "1:1", "label": "is settled by" },
+    { "from": "Case", "to": "TraceLine", "cardinality": "1:N", "label": "leaves" },
+    { "from": "PersonsWord", "to": "Proposal", "cardinality": "N:M", "label": "suggest" },
+    { "from": "Proposal", "to": "Rule", "cardinality": "1:1", "label": "becomes, once confirmed" },
+    { "from": "Person", "to": "Conversation", "cardinality": "1:N", "label": "holds, with a companion" },
+    { "from": "Person", "to": "Acceptance", "cardinality": "1:N", "label": "gives, once for a ceremony" }
+  ]
+}

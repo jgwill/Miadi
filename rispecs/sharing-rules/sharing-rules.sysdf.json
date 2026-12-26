@@ -1,0 +1,22 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "SharingRules",
+    "description": "The system of rispecs/sharing-rules: what a rule is, how it lives, two scenarios and the decision. Its specification is SPEC.md beside it.",
+    "notes": "P1 is built since 2026-12-26 (jgwill/miadi-orchestration-kit#338). The rest is specified. jgwill/Miadi#1426."
+  },
+  "members": [
+    { "path": "sharing-rules.erdf.json", "notes": "role: data. The rule and its versions, the case, the answer, the person's word, the proposal and the trace." },
+    { "path": "rule-lifecycle.smdf.json", "notes": "role: rule-lifecycle. One rule, from heard to ended." },
+    { "path": "a-rule-is-said.sqdf.json", "notes": "role: a-rule-is-said. By voice, with the read-back." },
+    { "path": "a-sound-goes-on-a-card.sqdf.json", "notes": "role: a-sound-goes-on-a-card. Case 3, as it would go." },
+    { "path": "a-part-goes-to-an-episode.sqdf.json", "notes": "role: a-part-goes-to-an-episode. From a private conversation kept at home (keeping.spec.md)." },
+    { "path": "sharing-answer.dmdf.json", "notes": "role: decision. Run on the six cases and their controls on 2026-12-25. STATUS.md holds the counts." }
+  ],
+  "actors": [
+    { "name": "Speaker", "kind": "person", "description": "Any person who talks with a companion in their own circle." },
+    { "name": "Guillaume", "kind": "person", "description": "Makes the rules about what they answer for." },
+    { "name": "Guest", "kind": "person", "description": "Another person in the conversation, with their own account." },
+    { "name": "Companion", "kind": "agent", "description": "Asks before it acts. It makes no rule." }
+  ]
+}

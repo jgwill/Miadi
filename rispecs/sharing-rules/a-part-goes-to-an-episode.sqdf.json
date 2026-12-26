@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "namespace": "Miadi.SharingRules",
+    "name": "APartGoesToAnEpisode",
+    "description": "A person takes a part of a private conversation into an episode. They see exactly what goes and who will read it, and they touch yes. The rest stays in their home (keeping.spec.md, section 6)."
+  },
+  "participants": [
+    { "name": "Person", "actor": "Speaker", "description": "Signed in as themself, in a ceremony of their own circle." },
+    { "name": "Page", "service": "the companion page, in the person's own account", "description": "Proposed. The only surface that opens the conversation." },
+    { "name": "Miadi", "service": "/api/sharing/answer", "description": "Proposed. It receives a description, never the words." }
+  ],
+  "messages": [
+    { "from": "Person", "to": "Page", "label": "chooses two takes and one reply, for an episode", "carries": "Conversation" },
+    { "from": "Page", "to": "Miadi", "label": "who reads that episode's ceremony, and who speaks in this part", "carries": "Case" },
+    { "from": "Miadi", "to": "Page", "label": "ask: the circle's people, and the hosts that hold a copy", "carries": "Answer", "reply": true },
+    { "from": "Page", "to": "Person", "label": "shows exactly what would go, and who would read it" },
+    { "from": "Person", "to": "Page", "label": "takes one line out, and touches yes", "carries": "PersonsWord" },
+    { "from": "Page", "to": "Miadi", "label": "the part, for the ceremony of the episode, brought by the person", "carries": "TraceLine" },
+    { "from": "Page", "to": "Person", "label": "it is there. The rest did not move" }
+  ],
+  "fragments": [
+    {
+      "kind": "alt", "label": "someone else speaks in it", "after": 3,
+      "messages": [
+        { "from": "Page", "to": "Person", "label": "they answer for their words. They are asked first, and nothing goes meanwhile" }
+      ]
+    }
+  ]
+}
