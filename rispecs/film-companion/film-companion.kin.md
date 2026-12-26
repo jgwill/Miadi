@@ -30,7 +30,7 @@ The specification of a reading that sits beside a finished chronicle film: the c
 |---|---|
 | The canonical name (H1). The word "companion" already names agents, two packages (`packages/companion-message`, `packages/companion-ui`) and a door of the platform | Guillaume |
 | The name and the home of the relation between a film and its companion (H2) | the stewards of `@miadi/episodic-memory-schema` |
-| The hosted route and who opens it (H3) | Guillaume, after the capability review |
+| The hosted route and who opens it (H3) | decided by Guillaume on 2026-12-26 for a book: beside its film, for whoever may open the film |
 | The audience of each pilot, and the consent of the people in the film (H4) | the person who answers for the episode |
 | The film, its text and its timing | the authors of each film |
 | Which upstream tools are pinned, and which renderer builds the first companion | the kit's family, by its own decision model, and the person it sends the question to |
@@ -41,3 +41,4 @@ The specification of a reading that sits beside a finished chronicle film: the c
 - **2026-12-22, 18:45** Corrected by Guillaume. What we ask of the pilot film of Episode 583, that someone who watched it says so, was already met: he watched v4 and validated it on 2026-12-15, verdict great. Jerry's own watching is awaited and is recorded apart.
 - **2026-12-22, second reading** An agent that had written neither text read both families (Episode 587, miadi-chronicle://587). What crosses to the kit's family now has a shape on each side: the manifest and the reader's form here, the receipt and the audience answer there, and one example shared by both. A change to one of these four files is made on both sides together. Of the connector and the hosted route we now also ask an answer about everyone in a named audience (V15), and that a hosted film be given only while it has the digest the companion names.
 - **2026-12-24** The kit's receipt gained `story_format`, and the kit's story format has a working name, Miadi Companion. No file here changes shape. An agent that had written neither text read both families again. I4 now says that the frame never evaluates text as code, and part 10 says how a build without an audience answer is accepted.
+- **2026-12-26** Guillaume agreed that the book of the film of December 24 (Episode 587, miadi-chronicle://587) has its own page beside the film. The page is built here, from the book that the kit's story format makes. We rely on one thing that format writes, `film.sha256` in its `companion-data`: a book without it is refused. The kit is told if the page ever sends the book a message, because its reader then hides its film links.

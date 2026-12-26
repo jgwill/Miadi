@@ -13,6 +13,7 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-server-lock.sh` | Sourced helper: the lock a script holds while it stops, swaps or restarts `miadi-server`, `/run/lock/miadi/server-switch.lock` | — | — |
 | `miadi-watchdog.sh` | Run every two minutes by `miadi-watchdog.timer`: restarts :3335 when it is down, never because it was slow (see [The watchdog](#the-watchdog)). `--look` says what a run would do | ✗ | only when the site is down |
 | `miadi-watchdog-install.sh` | Puts `miadi-watchdog.sh` in service at `/etc/jgwill/`, keeps the present one beside it, and goes `back` to it. Needs root | ✗ | none |
+| `film-book.mjs` | Puts a film's book beside its film: `node scripts/ops/film-book.mjs <book.html> <the film's address>`. It opens at `/chronicle/film/<episode>/<name>/book`, for whoever may open the film. `--dry-run` says what it would do | — | none |
 | `miadi-build-record.mjs` | Appends one line per build to `~/.local/state/miadi-delivery/builds.jsonl` | — | — |
 | `miadi-quick-restart.sh` | Restart in current mode | ✗ | seconds |
 | `miadi-mode.sh` | Show or switch mode (`dev`/`prod`) | prod only | dev: seconds |

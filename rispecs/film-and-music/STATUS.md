@@ -16,6 +16,8 @@ Read by S1: `kind`, `made_by`, `starts_from`, `version`, `boundary`, `instrument
 
 The three film records of today carry no `made_by`, so their cards name no maker. No record says `kind: music`, so MUSIC opens empty.
 
+2026-12-26, jgwill/Miadi#1309: a film has a page of its own, `/chronicle/film/<episode>/<name>`, and its card opens its book when one is kept (`rispecs/film-companion/04-viewer.spec.md`, The hosted book).
+
 ## Known limits
 
 - "Spoken about here" finds a piece by the address in the words. A turn that only says a title is not found. When jgwill/medicine-wheel#213 is released, it reads the field `media` too.

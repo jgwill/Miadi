@@ -84,12 +84,12 @@ export function isVisitor(viewer: Viewer): boolean {
 
 /**
  * The routes drawn without the site's bars: a destination opened to work in, not a page inside the
- * site. A voice room and /v are one line on a phone; /tide and /pde/workbench are full-viewport
+ * site. A voice room, a film's book and /v are one line on a phone; /tide and /pde/workbench are full-viewport
  * cockpits whose own titlebars carry the way out. A sign-in door shown there has neither, so it
  * draws its own way home (`SignInPrompt`).
  */
 export function isBareRoute(pathname: string): boolean {
-  return pathname === "/v" || pathname.startsWith("/v/") || pathname === "/tide" || pathname === "/pde/workbench" || /^\/voice\/[^/]+$/.test(pathname)
+  return pathname === "/v" || pathname.startsWith("/v/") || pathname === "/tide" || pathname === "/pde/workbench" || /^\/voice\/[^/]+$/.test(pathname) || /^\/chronicle\/film\/[^/]+\/[^/]+\/book$/.test(pathname)
 }
 
 export function mayReach(viewer: Viewer, need: NavDestination["need"]): boolean {

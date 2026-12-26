@@ -23,6 +23,7 @@ Media objects are private. A bucket is never made public. A reader receives a pr
 | `MIADI_MEDIA_SIGN_IN_PAGE` | `/me` | the app's sign-in page, named to a browser that has no sign-in cookie |
 | `MIADI_MEDIA_APP_URL` | `https://miadi.sanctuaireagentique.com` | the app's public base: links to an episode's page and to sign in |
 | `MIADI_CHRONICLE_ROOT` | `/srv/miadi/episodes/miadi-chronicle` | where a short address finds the episode and its film records, and where the private recordings are (`captures/`, `ceremonies/`, `companion/`, in any episode) |
+| `MIADI_FILM_BOOKS_DIR` | `/srv/miadi/factory/film-books` | where the app keeps the books of films (`<sha256 of the film>/book.html`). The page of a film that has one links to it |
 | `MIADI_PRIVATE_MEDIA_DIRS` | | more folders whose files are private, whole: absolute paths separated by a colon. The door, the command and the Miadi app each read it |
 | `MIADI_MEDIA_SESSION_HOURS` | `8` | how long the media host's own sign-in lasts |
 
