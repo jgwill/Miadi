@@ -8,9 +8,15 @@ This is a first draft. It is not in force, and nobody has been asked to agree to
 
 An agent seat of the factory wrote it on 2026-11-15, because Guillaume asked for terms of use and none existed. Each clause says where it comes from: Guillaume's words, with the passage and where he said it, or a proposal that is not his words.
 
-Guillaume corrects it clause by clause. Nothing here binds anyone until he decides.
+Guillaume corrects it clause by clause. No clause of this draft binds anyone until he decides.
 
 36 clauses: 13 from Guillaume's words, 23 proposed.
+
+## Creative work in a ceremony
+
+What you put in a ceremony where people create together follows another text, "We make this together". You meet it in that ceremony and accept it there, once, with one button. It holds for whoever accepted it. The clauses below stay a draft, and they do not change it.
+
+A lawyer has not read this text.
 
 ## 1. What these terms define
 
@@ -66,7 +72,7 @@ You agree to these terms with your account. The platform shows them to you and a
 
 > with his account, there would be something in the platform where it says you need to agree to the terms and agreement
 
-*Today, not built:* The platform has no place where a person agrees to anything (jgwill/Miadi#962).
+*Today, not built:* The platform has no place where a person agrees to these terms (jgwill/Miadi#962).
 
 ### 2.2
 
@@ -304,7 +310,7 @@ When the terms change, you are shown the new version at your next sign-in and as
 
 - Whether a lawyer reads these terms, and under which law they stand.
 - Personal information: what the platform keeps about you, for how long, and how you obtain it or have it removed.
-- Who owns what a participant contributes, such as code, music or writing, and under which licence.
+- Outside the agreement of a ceremony: who owns what a participant contributes, such as code, music or writing, and under which licence.
 - Knowledge that belongs to a community or a ceremony, and the protocols that come with it.
 - Ending an account, by you or by the platform.
 - A minimum age.

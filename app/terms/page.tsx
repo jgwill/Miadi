@@ -11,6 +11,9 @@
  * name gets the site's not-found page, and no part of the draft reaches their browser. No
  * menu links here.
  *
+ * Creative work in a ceremony follows another text, which its people accept there. The page shows it whole and says so
+ * before the first clause (jgwill/Miadi#1440).
+ *
  * Its controls: the language, a row under each excerpt that goes to the whole passage at the
  * end of the page (the browser's back returns to the clause), and the rows that open an
  * issue on GitHub. The page writes nothing.
@@ -18,11 +21,12 @@
 
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowDownToLine, ArrowUpRight, CircleCheck, CircleDashed, CircleHelp, Github, Info, Languages, PencilLine, Quote } from "lucide-react"
+import { ArrowDownToLine, ArrowUpRight, CircleCheck, CircleDashed, CircleHelp, Github, Handshake, Info, Languages, PencilLine, Quote } from "lucide-react"
 import source from "@/docs/terms/terms.json"
 import { FONT_MONO, FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { currentIdentity } from "@/lib/session"
+import { AGREEMENT_TEXT } from "@/lib/shared-creation"
 import { seesTerms } from "./lib/access"
 import {
   clausesOn,
@@ -76,6 +80,12 @@ const CSS = `
 .terms__note b { font-weight: 800; color: ${PALETTE.text}; }
 /* An address or an id named in a sentence, in the type of addresses. It opens nothing, so it is not gold. */
 .terms__address { font-family: ${FONT_MONO}; font-size: 0.92em; }
+/* Another text inside this one: its title is under the card's, and a line sets it apart. */
+.terms__agreement { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid ${PALETTE.borderSubtle}; }
+.terms__agreement-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; color: ${PALETTE.text}; }
+.terms__agreement-title > svg { color: ${PALETTE.faint}; }
+.terms__points { display: flex; flex-direction: column; gap: 9px; margin: 0; padding-left: 1.5em; list-style: decimal; font-size: 14.5px; line-height: 1.6; color: ${PALETTE.text}; }
+.terms__points > li::marker { color: ${PALETTE.faint}; }
 .terms__list { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .terms__passage { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid ${PALETTE.borderSubtle}; scroll-margin-top: 72px; }
 .terms__passage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 9px; margin: 0; font-family: ${FONT_MONO}; font-size: 13px; font-weight: 700; color: ${PALETTE.text}; }
@@ -274,6 +284,31 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
           <p className="terms__count">{countSentence(terms, lang)}</p>
           {/* Where the draft is discussed, and where a correction to it goes. */}
           {terms.issue_href ? <OutboundRow href={terms.issue_href} hint={L.issue_row[lang]} lang={lang} /> : null}
+        </section>
+
+        <section className="terms__card" aria-labelledby="section-creative-work">
+          <h2 className="terms__section" id="section-creative-work">
+            {terms.creative_work.title[lang]}
+          </h2>
+          <p className="terms__prose">{terms.creative_work.text[lang]}</p>
+          <div className="terms__agreement">
+            <h3 className="terms__agreement-title">
+              <Handshake {...ICON} />
+              <span>{AGREEMENT_TEXT.title[lang]}</span>
+            </h3>
+            <p className="terms__facts miadi-facts">
+              <span>
+                {L.version[lang]} {AGREEMENT_TEXT.version}
+              </span>
+              <span>{AGREEMENT_TEXT.date}</span>
+            </p>
+          </div>
+          <ol className="terms__points">
+            {AGREEMENT_TEXT.points[lang].map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ol>
+          <p className="terms__prose">{terms.creative_work.lawyer[lang]}</p>
         </section>
 
         {terms.sections.map((section) => (

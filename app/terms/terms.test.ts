@@ -93,6 +93,9 @@ test("everything a reader sees exists in English and in French", () => {
     }
     if (clause.open) both(clause.open, `clause ${clause.id} open`)
   }
+  both(terms.creative_work.title, "creative work")
+  both(terms.creative_work.text, "creative work, its sentence")
+  both(terms.creative_work.lawyer, "creative work, the lawyer")
   both(terms.left_out.title, "left out")
   terms.left_out.items.forEach((item, index) => both(item, `left out ${index + 1}`))
 })
@@ -103,6 +106,15 @@ test("the two Markdown files say what the source says", () => {
     assert.equal(onDisk, render.renderTerms(terms, lang), `terms.${lang}.md is rendered from terms.json: run node docs/terms/render.mjs`)
     assert.ok(onDisk.includes(terms.mark[lang]), `terms.${lang}.md carries the mark`)
   }
+})
+
+test("creative work points to the text a ceremony's people accept, by the title that text has now", () => {
+  const agreement = JSON.parse(readFileSync(join(root, "docs/agreements/shared-creation/1.json"), "utf8")) as { title: Record<string, string> }
+  for (const lang of LANGS) {
+    assert.ok(terms.creative_work.text[lang].includes(agreement.title[lang]), `the title of the text, ${lang}`)
+    assert.ok(readFileSync(join(root, `docs/terms/terms.${lang}.md`), "utf8").includes(terms.creative_work.text[lang]), `terms.${lang}.md says it`)
+  }
+  assert.equal(terms.in_force, false, "the other clauses stay a draft")
 })
 
 test("the page and the files count the clauses alike", () => {

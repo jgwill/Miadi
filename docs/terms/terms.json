@@ -110,13 +110,27 @@
     "en": [
       "This is a first draft. It is not in force, and nobody has been asked to agree to it.",
       "An agent seat of the factory wrote it on 2026-11-15, because Guillaume asked for terms of use and none existed. Each clause says where it comes from: Guillaume's words, with the passage and where he said it, or a proposal that is not his words.",
-      "Guillaume corrects it clause by clause. Nothing here binds anyone until he decides."
+      "Guillaume corrects it clause by clause. No clause of this draft binds anyone until he decides."
     ],
     "fr": [
       "Ceci est une première ébauche. Elle n'est pas en vigueur, et personne n'a été invité à l'accepter.",
       "Un agent de la fabrique l'a écrite le 2026-11-15, parce que Guillaume a demandé des conditions d'utilisation et qu'il n'en existait aucune. Chaque clause dit d'où elle vient : des mots de Guillaume, avec le passage et l'endroit où il l'a dit, ou une proposition qui n'est pas de lui.",
-      "Guillaume la corrige clause par clause. Rien ici n'engage personne tant qu'il n'a pas décidé."
+      "Guillaume la corrige clause par clause. Aucune clause de cette ébauche n'engage personne tant qu'il n'a pas décidé."
     ]
+  },
+  "creative_work": {
+    "title": {
+      "en": "Creative work in a ceremony",
+      "fr": "Le travail créatif dans une cérémonie"
+    },
+    "text": {
+      "en": "What you put in a ceremony where people create together follows another text, \"We make this together\". You meet it in that ceremony and accept it there, once, with one button. It holds for whoever accepted it. The clauses below stay a draft, and they do not change it.",
+      "fr": "Ce que vous mettez dans une cérémonie où des personnes créent ensemble suit un autre texte, « On crée ceci ensemble ». Vous le rencontrez dans cette cérémonie et l'acceptez là, une fois, avec un seul bouton. Il tient pour qui l'a accepté. Les clauses ci-dessous restent une ébauche et n'y changent rien."
+    },
+    "lawyer": {
+      "en": "A lawyer has not read this text.",
+      "fr": "Aucun avocat n'a lu ce texte."
+    }
   },
   "passages": [
     {
@@ -352,8 +366,8 @@
           },
           "today": {
             "state": "not_built",
-            "en": "The platform has no place where a person agrees to anything (jgwill/Miadi#962).",
-            "fr": "La plateforme n'a aucun endroit où une personne accepte quoi que ce soit (jgwill/Miadi#962)."
+            "en": "The platform has no place where a person agrees to these terms (jgwill/Miadi#962).",
+            "fr": "La plateforme n'a aucun endroit où une personne accepte ces conditions (jgwill/Miadi#962)."
           }
         },
         {
@@ -765,8 +779,8 @@
         "fr": "Les renseignements personnels : ce que la plateforme garde à votre sujet, pour combien de temps, et comment vous l'obtenez ou le faites retirer."
       },
       {
-        "en": "Who owns what a participant contributes, such as code, music or writing, and under which licence.",
-        "fr": "À qui appartient ce qu'un participant apporte, par exemple du code, de la musique ou des textes, et sous quelle licence."
+        "en": "Outside the agreement of a ceremony: who owns what a participant contributes, such as code, music or writing, and under which licence.",
+        "fr": "En dehors de l'accord d'une cérémonie : à qui appartient ce qu'un participant apporte, par exemple du code, de la musique ou des textes, et sous quelle licence."
       },
       {
         "en": "Knowledge that belongs to a community or a ceremony, and the protocols that come with it.",

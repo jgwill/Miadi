@@ -8,9 +8,15 @@ Ceci est une première ébauche. Elle n'est pas en vigueur, et personne n'a ét�
 
 Un agent de la fabrique l'a écrite le 2026-11-15, parce que Guillaume a demandé des conditions d'utilisation et qu'il n'en existait aucune. Chaque clause dit d'où elle vient : des mots de Guillaume, avec le passage et l'endroit où il l'a dit, ou une proposition qui n'est pas de lui.
 
-Guillaume la corrige clause par clause. Rien ici n'engage personne tant qu'il n'a pas décidé.
+Guillaume la corrige clause par clause. Aucune clause de cette ébauche n'engage personne tant qu'il n'a pas décidé.
 
 36 clauses : 13 d'après les mots de Guillaume, 23 proposées.
+
+## Le travail créatif dans une cérémonie
+
+Ce que vous mettez dans une cérémonie où des personnes créent ensemble suit un autre texte, « On crée ceci ensemble ». Vous le rencontrez dans cette cérémonie et l'acceptez là, une fois, avec un seul bouton. Il tient pour qui l'a accepté. Les clauses ci-dessous restent une ébauche et n'y changent rien.
+
+Aucun avocat n'a lu ce texte.
 
 ## 1. Ce que ces conditions définissent
 
@@ -66,7 +72,7 @@ Vous acceptez ces conditions avec votre compte. La plateforme vous les montre et
 
 > with his account, there would be something in the platform where it says you need to agree to the terms and agreement
 
-*Aujourd'hui, pas construit :* La plateforme n'a aucun endroit où une personne accepte quoi que ce soit (jgwill/Miadi#962).
+*Aujourd'hui, pas construit :* La plateforme n'a aucun endroit où une personne accepte ces conditions (jgwill/Miadi#962).
 
 ### 2.2
 
@@ -304,7 +310,7 @@ Quand les conditions changent, la nouvelle version vous est montrée à votre pr
 
 - Si un avocat lit ces conditions, et sous quel droit elles se tiennent.
 - Les renseignements personnels : ce que la plateforme garde à votre sujet, pour combien de temps, et comment vous l'obtenez ou le faites retirer.
-- À qui appartient ce qu'un participant apporte, par exemple du code, de la musique ou des textes, et sous quelle licence.
+- En dehors de l'accord d'une cérémonie : à qui appartient ce qu'un participant apporte, par exemple du code, de la musique ou des textes, et sous quelle licence.
 - Les savoirs qui appartiennent à une communauté ou à une cérémonie, et les protocoles qui les accompagnent.
 - La fermeture d'un compte, par vous ou par la plateforme.
 - Un âge minimum.
