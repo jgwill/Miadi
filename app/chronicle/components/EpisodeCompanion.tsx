@@ -51,8 +51,10 @@ export interface EpisodeCompanionProps {
   thread: CompanionThread
   /** The person may write: they hear takes and may open a seat. */
   mayWrite: boolean
+  /** The companions this reader may start here: every one for a writer, those given to a person in an episode their seat opens. */
+  startable: readonly string[]
   links: CompanionLink[]
-  /** The seats the opener offers. The conversation shown is the first one's, the episode's own. */
+  /** The factory's companions. The conversation shown is the first one's, the episode's own. */
   seats: readonly string[]
   /** False when the voice ledger could not be read for this page. */
   voicesRead?: boolean
@@ -142,7 +144,7 @@ function SeatWithRunning({ episode, seats, inRoom, children }: { episode: string
 }
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, startable, links, seats, voicesRead = true, walkable = false, drawingFiles }: EpisodeCompanionProps) {
   // A person who may write talks with the companion in the board's dock, "Talk with Mia": this card
   // does not repeat the replies for them and points there. A reader, who has no dock, keeps the card
   // as the page's record (jgwill/Miadi#1225, H1 answered 2026-12-08).
@@ -170,7 +172,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
           </span>
         </button>}
         <div style={{ marginTop: walkable ? 12 : 0 }}>
-          <SeatWithRunning episode={episode} seats={seats}>
+          <SeatWithRunning episode={episode} seats={startable}>
             <div style={{ marginBottom: 12 }}>
               {/* Where else the conversation and the seat are: the same places the reader's card links. */}
               {[...links, { href: `/chronicle/${encodeURIComponent(episode)}/companion`, label: "The whole conversation and its forks", external: false }].map((link) => {
@@ -216,7 +218,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         companionName={seatLabel(seats[0] ?? "mia")}
         title={`Companion · ${seatLabel(seats[0] ?? "mia")}`}
       >
-        {mayWrite ? <SeatWithRunning episode={episode} seats={seats} /> : null}
+        {startable.length > 0 ? <SeatWithRunning episode={episode} seats={startable} /> : null}
       </CompanionCard>
     </div>
   )
@@ -232,6 +234,7 @@ export function EpisodeConversation({
   episode,
   thread,
   mayWrite,
+  startable,
   links,
   seats,
   forks,
@@ -293,11 +296,11 @@ export function EpisodeConversation({
           )}
         </div>
         <aside style={{ flex: "1 1 280px", minWidth: 260, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
-          {(mayWrite || links.length > 0) && (
+          {(startable.length > 0 || links.length > 0) && (
             <div style={box}>
               <div style={heading}>The seat</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {mayWrite ? <SeatWithRunning episode={episode} seats={seats} inRoom={false}>{seatLinks}</SeatWithRunning> : seatLinks}
+                {startable.length > 0 ? <SeatWithRunning episode={episode} seats={startable} inRoom={false}>{seatLinks}</SeatWithRunning> : seatLinks}
               </div>
             </div>
           )}
