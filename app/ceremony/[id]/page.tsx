@@ -27,6 +27,7 @@ import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { ReactionLegend, TurnAnswers, type TurnAnswer, type TurnReactionHeld } from "@/components/ceremony/turn-answers";
 import { HelpTip } from "@/components/ceremony/help-tip";
 import { RoomContext } from "@/components/ceremony/room-context";
+import { CeremonyAgreement } from "@/components/ceremony/ceremony-agreement";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
@@ -212,6 +213,8 @@ export default function CeremonyPage() {
         subject={subject ? { name: subject.name, href: subject.url } : null}
         present={ceremony.participants.map((pid) => ({ id: pid, name: name(pid), being: being(pid) }))}
       />
+
+      {me && <CeremonyAgreement ceremonyId={ceremony.id} closed={closed} />}
 
       {!me && <p className="text-sm text-muted-foreground"><ReturnLink className="underline">Sign in</ReturnLink> to take part.</p>}
 
