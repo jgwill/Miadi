@@ -136,6 +136,10 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 - **binding:** the session's name, team, episode, pane and host from its binding line, and
   the miadi-run mission that started it: the pinned tracing prompt (`miadi-tracing:<domain>/prompt/<name>@<version>`)
   and its trace.
+- **ceremony** (0.19.0, jgwill/Miadi#1124): each ceremony the session was started for, by its address, with its role
+  and its participation: `miadi-ceremony://<id> as worker (participation p2)`. `named, no participation written` says
+  that the ceremony was named at the launch and that no place was written there. Whether the session still takes part
+  is on the wheel: `GET /api/participations?session_id=<id>` on a Miadi answers it.
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
 the same kind of sessions raw had taken 180 to 210 KB of tool output each.
@@ -307,6 +311,10 @@ for what each one is:
   descriptions and file lists stay in the record. With `episode` and `inventoryDir` together,
   `sessionJoins` also returns the sessions whose record names that episode folder, including a
   session whose line carries only the `declared` fallback and one no line on this host holds.
+
+**Ceremonies (0.19.0, jgwill/Miadi#1124).** A session's join and observation carry `ceremonies: [{ id, role?,
+participation?, source? }]`, one entry per ceremony its lines name, in first-seen order. A later line that names the
+ceremony without its participation never removes it.
 
 **Missions (0.8.0, jgwill/Miadi#868).** `linkMissions(joins, missions)` gives each session the
 missions it belongs to, in `missions: [{ id, how, of? }]`. `sessionJoins` does the same when you
