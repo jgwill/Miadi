@@ -85,6 +85,7 @@
     "@miadi/ncp-wampum-bridge": "^0.1.1",
     "@miadi/pde-core": "workspace:*",
     "@miadi/pde-ui": "workspace:*",
+    "@miadi/profile-ui": "workspace:*",
     "@miadi/reference-ui": "workspace:*",
     "@miadi/relational-git-repository-mapper": "workspace:*",
     "@miadi/squares-ui": "workspace:*",
