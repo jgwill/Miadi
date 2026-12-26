@@ -1,4 +1,5 @@
 export * from "./env.js"
+export * from "./universe.js"
 export * from "./weave.js"
 export * from "./issue-ref.js"
 export * from "./artefact.js"

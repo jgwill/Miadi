@@ -8,8 +8,10 @@
  * `MW_API_URL_OVERRIDE` and `MW_API_URL` remain as legacy fallbacks only.
  */
 
+import { DEFAULT_CHRONICLE_ROOT } from "./universe.js"
+
+export { DEFAULT_CHRONICLE_ROOT }
 export const DEFAULT_INQUIRY_ROOT = "/a/src/IAIP/prototypes/artefacts"
-export const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 export const DEFAULT_INQUIRY_REPO = "miadisabelle/Etuaptmumk-RSM"
 export const DEFAULT_MW_URL = "http://127.0.0.1:8040"
 
