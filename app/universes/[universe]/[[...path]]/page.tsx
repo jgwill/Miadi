@@ -11,7 +11,7 @@
 
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ChevronRight } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { linkBareReferences } from "@miadi/inquiry-weave/references"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { Card } from "@/app/chronicle/components/Card"
@@ -36,18 +36,22 @@ const decoded = (segment: string): string => {
 const numberLabel = (n: number) => String(n).padStart(3, "0")
 const readBy = (open: OpenUniverse, episode: UniverseEpisode) => (episode.audience === "public" ? "public: read by everyone" : `read by ${readersOf(open.universe)}`)
 
-/** The episodes of a series. On the universe's page its name opens the series; on its own page the title has said it. */
+/**
+ * The episodes of a series. On the universe's page its name opens the series; on
+ * its own page the title has said it. The Chronicle opens by its row alone: its
+ * episodes are on its own shelf.
+ */
 function SeriesCard({ open, one, alone }: { open: OpenUniverse; one: OpenSeries; alone: boolean }) {
-  const title = alone ? "Episodes" : (
+  const title = alone ? "Episodes" : one.isChronicle ? one.series.title : (
     <Link href={universePageRoute(addressParts(open.universe, one.series))} className="miadi-press" title={`Open the series ${one.series.title}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 34, margin: "-8px 0", paddingRight: 6, borderRadius: 8, color: PALETTE.accent, textDecoration: "none" }}>
       {one.series.title}
-      <ChevronRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
     </Link>
   )
   return (
     <Card title={title}>
       <div style={ROWS}>
-        {one.isChronicle && <OpenRow href="/chronicle" about="chronicle" kind="chronicle" name="Its episodes, in the Chronicle" label={`Open ${one.series.title}`} />}
+        {one.isChronicle && <OpenRow href="/chronicle" about="chronicle" name="Its episodes, on their own shelf" label={`Open ${one.series.title}`} />}
         {one.episodes.map((episode) => (
           <OpenRow
             key={episode.name}
@@ -71,7 +75,7 @@ async function EpisodeTexts({ one, episode }: { one: OpenSeries; episode: Univer
   if (texts.length === 0) return <Card title="Text"><p style={LINE}>{episode.goal || "Nothing is written here yet."}</p></Card>
   const references = texts.some((text) => hasReferences(text.markdown)) ? await prepareReferences(texts.map((text) => text.markdown), { externalLinksInNewTab: true }) : null
   return texts.map((text) => (
-    <Card key={text.id} id={text.id} title={text.id === "script" ? "Script" : text.title}>
+    <Card key={text.id} id={text.id} title={text.id === "script" ? "Script" : `${text.id.replace("-", " ")} · ${text.title}`}>
       <MarkdownDocument pageTitle={text.title} idPrefix={`${text.id}-`} style={PROSE_VARS} urlTransform={references?.urlTransform} components={references ? { a: references.a } : undefined}>
         {references ? references.transform(text.markdown) : text.markdown}
       </MarkdownDocument>
@@ -97,7 +101,7 @@ export default async function OneUniversePage({ params }: { params: Promise<{ un
     const { series, episode } = target
     const parts = addressParts(universe, series.series, episode)
     return (
-      <UniversePage up={[into, { href: universePageRoute(addressParts(universe, series.series)), label: series.series.title }]} title={episode.title} facts={[`episode ${numberLabel(episode.number)}`, episode.date, readBy(target.open, episode)]}>
+      <UniversePage up={[all, into, { href: universePageRoute(addressParts(universe, series.series)), label: series.series.title }]} title={episode.title} facts={[`episode ${numberLabel(episode.number)}`, episode.date, readBy(target.open, episode)]}>
         <UniverseAddress address={canonicalUniverseRef(parts)} about="episode" />
         <EpisodeTexts one={series} episode={episode} />
       </UniversePage>

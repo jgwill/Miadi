@@ -5,7 +5,7 @@
  */
 
 import Link from "next/link"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronRight, Orbit } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { COLUMN_STYLE, PAGE_STYLE } from "@/app/repositories/shared"
 import { readersOf } from "@/lib/universes"
@@ -22,7 +22,7 @@ export function Facts({ facts }: { facts: string[] }) {
   )
 }
 
-/** A page of the universes: the way back up, what this is, its facts, then what it holds. */
+/** A page of the universes: where it is, from `/universes` down, what this is, its facts, then what it holds. */
 export function UniversePage({ up = [], title, facts, children }: { up?: { href: string; label: string }[]; title: string; facts?: string[]; children: React.ReactNode }) {
   return (
     <main style={PAGE_STYLE}>
@@ -32,7 +32,7 @@ export function UniversePage({ up = [], title, facts, children }: { up?: { href:
             <nav aria-label="Where this is" style={{ display: "flex", flexWrap: "wrap", alignItems: "center" }}>
               {up.map((one, i) => (
                 <Link key={one.href} href={one.href} className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 34, paddingRight: 8, borderRadius: 8, fontSize: 12.5, color: PALETTE.accent, textDecoration: "none" }}>
-                  {i === 0 ? <ChevronLeft size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} /> : <ChevronRight size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />}
+                  {i === 0 ? <Orbit size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} /> : <ChevronRight size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />}
                   {one.label}
                 </Link>
               ))}
