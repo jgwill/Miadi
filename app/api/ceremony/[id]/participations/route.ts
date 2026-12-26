@@ -96,7 +96,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
-    if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: "Your account may not read this ceremony, so no session of yours takes part in it" }, { status: 403 });
     if (speaksAs !== me.id) {
       const named = personFromNode(await wheel().nodes.get(speaksAs));
       if (named?.status !== "active") return NextResponse.json({ error: `speaks_as names no active person or agent: ${speaksAs}` }, { status: 400 });

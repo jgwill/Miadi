@@ -238,7 +238,9 @@ test("a session is never written as a node that is nobody's", async () => {
 
 test("a person who cannot read the ceremony neither reads nor writes its participations", async () => {
   assert.equal((await read("stranger")).status, 403)
-  assert.equal((await write("stranger", P5)).status, 403)
+  const refused = await write("stranger", P5)
+  assert.equal(refused.status, 403)
+  assert.match((await refused.json()).error, /^Your account may not read this ceremony/, "a launcher and a session print the door's words")
   assert.equal(store.participations.length, 0)
 })
 
