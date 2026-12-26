@@ -54,6 +54,8 @@ export interface BindingLineInput {
   launch_alias?: unknown;
   host?: unknown;
   mission?: unknown;
+  /** the ceremony the session was started for. Since 0.19.0. */
+  ceremony?: unknown;
   /** read only for the parent of a `--resume <id> --fork-session` launch; never kept. Since 0.8.0. */
   argv?: unknown;
 }
@@ -74,6 +76,21 @@ export interface SessionMission {
   /** `miadi-tracing:<domain>/trace/<id>` */
   trace?: string;
   episode?: string;
+  source?: string;
+}
+
+/**
+ * A ceremony a session was started for (jgwill/Miadi#1124). The capture writes it on the binding line from
+ * `MIADI_CEREMONY` (`source: "env"`), the tmux option `@miadi-ceremony` (`"tmux"`) or the session's own earlier line
+ * (`"binding"`). `participation` is there once the session has written its place in the ceremony; without it, the
+ * ceremony was named and no place was written. Where the session is in it now is on the wheel, not here. Since 0.19.0.
+ */
+export interface SessionCeremony {
+  id: string;
+  /** `worker`, `witness`, `coordinator` or `companion` */
+  role?: string;
+  /** `<ceremony id>/p<n>` */
+  participation?: string;
   source?: string;
 }
 
@@ -212,6 +229,8 @@ export interface SessionJoin {
   launch_alias?: string;
   /** the pinned tracing prompt that started it, when a miadi-run mission did. Since 0.5.0. */
   mission?: SessionMission;
+  /** the ceremonies its lines name, in first-seen order. Since 0.19.0. */
+  ceremonies?: SessionCeremony[];
   /** the session this one forked from (`--resume <id> --fork-session`). Since 0.8.0. */
   fork_of?: string;
   /** the missions it belongs to and how, when `missions` were given or a line names one. Since 0.8.0. */
@@ -244,6 +263,8 @@ export interface EpisodeSessionObservation {
   launch_alias?: string;
   /** the pinned tracing prompt that started it, when a miadi-run mission did. Since 0.5.0. */
   mission?: SessionMission;
+  /** the ceremonies its lines name, in first-seen order. Since 0.19.0. */
+  ceremonies?: SessionCeremony[];
   host?: string;
   first_seen: string;
   last_seen: string;
@@ -326,6 +347,7 @@ type Fold = {
   episodes: string[];
   launch_alias?: string;
   mission?: SessionMission;
+  ceremonies?: SessionCeremony[];
   fork_of?: string;
   first_seen: string;
   last_seen: string;
@@ -358,6 +380,17 @@ function missionOf(value: unknown): SessionMission | undefined {
   return mission;
 }
 
+/** The ceremonies held so far with this line's: one entry per ceremony. A place once written stays, and so does how it was first named. */
+function ceremoniesWith(held: SessionCeremony[] | undefined, value: unknown, newest: boolean): SessionCeremony[] | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return held;
+  const c = value as Record<string, unknown>;
+  const id = text(c["id"]);
+  if (!id) return held;
+  const said = defined<SessionCeremony>({ id, role: text(c["role"]), participation: text(c["participation"]), source: text(c["source"]) });
+  if (!held?.some((one) => one.id === id)) return [...(held ?? []), said];
+  return held.map((one) => (one.id !== id ? one : newest ? { ...one, ...said, ...(one.source ? { source: one.source } : {}) } : { ...said, ...one }));
+}
+
 /** The parent of a `--resume <id> --fork-session` launch; nothing else of argv is read. */
 function forkOf(argv: unknown): string | undefined {
   if (!Array.isArray(argv) || !argv.includes("--fork-session")) return undefined;
@@ -385,6 +418,7 @@ function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: 
     episodes: episode && !episodes.includes(episode.id) ? [...episodes, episode.id] : episodes,
     launch_alias: pick(text(line.launch_alias), current?.launch_alias),
     mission: pick(missionOf(line.mission), current?.mission),
+    ceremonies: ceremoniesWith(current?.ceremonies, line.ceremony, newest),
     fork_of: current?.fork_of ?? forkOf(line.argv),
     first_seen: current && current.first_seen < at ? current.first_seen : at,
     last_seen: newest ? at : current!.last_seen,
@@ -445,6 +479,7 @@ export function observeEpisodeSessions(lines: readonly BindingLineInput[], episo
         episode_source: f.episode?.source,
         launch_alias: f.launch_alias,
         mission: f.mission,
+        ceremonies: f.ceremonies,
         host: f.host,
         first_seen: f.first_seen,
         last_seen: f.last_seen,
@@ -510,6 +545,7 @@ export function joinSessions({ lines, live = [], inventory = new Map() }: JoinIn
         episodes: f?.episodes ?? [],
         launch_alias: f?.launch_alias,
         mission: f?.mission,
+        ceremonies: f?.ceremonies,
         fork_of: f?.fork_of,
         first_seen: f?.first_seen,
         last_seen: f?.last_seen,
