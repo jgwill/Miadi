@@ -119,7 +119,7 @@ Taking part in a ceremony is already making something together. Guillaume settle
 | | inside the agreement |
 |---|---|
 | **between whom** | the person who put the thing there and the person who receives it, when both accepted. A thing that several people answer for needs each of them |
-| **what** | what a person who accepted put in that ceremony, before and after their touch, and what is made there from it |
+| **what** | what a person who accepted put in that ceremony from their touch on, and what is made there from it. What they put there before keeps its rules, until the text they accept says that it is included |
 | **which acts** | read and continue: change it, combine it, play it there. Continuing includes a copy to work on |
 | **to publish** | a finished piece, by a person who accepted, with every name, under the licence the text names. No agent publishes by it |
 
@@ -127,7 +127,7 @@ What it does not open:
 
 - **A thing with a rule of its own.** That rule was said about this very thing, so it is read first.
 - **A person's voice.** The recording is not published and the voice is not copied, unless that person asks for it. A sound made from their voice, which they put there or which was made there from what they put, is a thing of the ceremony. It goes, unless a rule on that sound keeps it.
-- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change. *(This is how I read the text, which speaks of what a person adds. Mission M37 of Episode 587, which builds it, has this point to confirm.)*
+- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change.
 - **An earlier hour.** A guest who reads from 14:00 still reads from 14:00.
 - **What waits for a yes** (N3), and what no rule can do (5.7).
 - **Anything, for a person who did not accept.** A guest whom the conversation names, with no seat, cannot accept. The rules hold for them. Being named in a ceremony is not accepting.
@@ -136,7 +136,8 @@ When a person stops, nothing new is covered. What was already given stays shared
 
 | in a ceremony with an agreement | what holds |
 |---|---|
-| a score that Guillaume put there, for a guest with a seat, both accepted | share, with no question |
+| a score that Guillaume put there after their touch, for a guest with a seat, both accepted | share, with no question |
+| a score that Guillaume put there before their touch | the rules, and ask me when there is none |
 | the same score, for a guest named by the conversation, with no seat | the rules, and ask me when there is none |
 | a sound on which Guillaume put a rule that keeps it | that rule |
 | a sound made from Guillaume's voice that an agent brought from elsewhere | ask me |

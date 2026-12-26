@@ -6,7 +6,7 @@
 
 - Q2 and Q5 of `SPEC.md`, each with an example. Q2 goes with Q6 of jgwill/Miadi#1369.
 - Before `keeping.spec.md` is built: which accounts of the host can become administrator, and a backup of a home.
-- jgwill/Miadi#1440 builds the agreement of a ceremony, then P1. It has one point of `SPEC.md` 5.8 to confirm: what an agent brought from elsewhere is outside the agreement.
+- jgwill/Miadi#1440 builds the agreement of a ceremony, then P1. If the text of the agreement comes to include what a person put there before their touch, `SPEC.md` 5.8 and the fact `agreed` change with it.
 
 ## The order of the build
 
