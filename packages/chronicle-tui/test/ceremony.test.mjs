@@ -83,7 +83,7 @@ test("a ceremony this account cannot take part in is refused in plain words, bef
     ["closed-one", {}, /This ceremony is closed, and takes no new session\./],
     ["older", {}, /is older than sessions in ceremonies/],
     [OPEN, { MIADI_ACCOUNT_TOKEN: "mwt_old", MIADI_PERSON_TOKEN: "" }, /Miadi does not know this account's key/],
-    [OPEN, { MIADI_ACCOUNT_TOKEN: "", MIADI_PERSON_TOKEN: "" }, /This account holds no key to Miadi \(MIADI_ACCOUNT_TOKEN\)/],
+    [OPEN, { MIADI_ACCOUNT_TOKEN: "", MIADI_PERSON_TOKEN: KEY }, /This account holds no key to Miadi \(MIADI_ACCOUNT_TOKEN\)/],
     [OPEN, { MIADI_API_URL: "http://127.0.0.1:9" }, /did not answer about miadi-ceremony/],
     [OPEN, { MIADI_API_URL: "http://miadi.example.org" }, /plain http on another host/],
   ]) {

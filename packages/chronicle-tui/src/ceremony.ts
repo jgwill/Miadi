@@ -47,11 +47,11 @@ export function ceremonyEnv(ceremonies: readonly NamedCeremony[]): Record<string
 
 /**
  * Why a session of this account cannot take part in the ceremony, in words a person reads, or null when it can.
- * Asked with the key the session signs with: the account's own, else the person's.
+ * Asked with the key the session signs with, the account's own. A person's key is never a session's.
  */
 export async function whyNotJoin(ceremony: NamedCeremony, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
   const address = `miadi-ceremony://${ceremony.id}`
-  const key = env[ACCOUNT_TOKEN_ENV]?.trim() || env[PERSON_TOKEN_ENV]?.trim()
+  const key = env[ACCOUNT_TOKEN_ENV]?.trim()
   if (!key) return `This account holds no key to Miadi (${ACCOUNT_TOKEN_ENV}), so no session of it can take part in ${address}. Nothing was started.`
   const { api, warning } = await connectApi(env.MIADI_API_URL?.trim() || undefined, { ...env, [PERSON_TOKEN_ENV]: key, [TOKEN_ENV]: "" })
   if (!api) return `Miadi does not answer, so ${address} could not be asked whether a session of this account may take part. Nothing was started.`

@@ -162,7 +162,7 @@ person's name is never assumed. The script is `MIADI_RUN_SCRIPT`, else
 `--ceremony <id>` names the ceremony the session takes part in, by its whole id
 or its address `miadi-ceremony://<id>`. `mct` first asks Miadi whether a session
 of this account may take part, with the account's key (`MIADI_ACCOUNT_TOKEN`,
-else `MIADI_PERSON_TOKEN`, at `MIADI_API_URL` when it is set). A ceremony that
+never `MIADI_PERSON_TOKEN`, at `MIADI_API_URL` when it is set). A ceremony that
 is not open to the account, that is closed, or that does not exist is refused in
 plain words, and nothing is started. The agent runs with `MIADI_CEREMONY` and
 `MIADI_CEREMONY_ROLE`, and the session itself writes its participation: for

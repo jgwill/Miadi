@@ -38,7 +38,7 @@ An agent with no hook that writes its place (Codex, Hermes and pi today) is writ
 
 ## With whose key
 
-Each call carries `Authorization: Bearer <key>`. The key is the one of the account the session runs in: `MIADI_ACCOUNT_TOKEN`, else the person's `MIADI_PERSON_TOKEN`. The session then speaks as that account or that person, and as nobody else. A launcher never borrows another person's key.
+Each call carries `Authorization: Bearer <key>`. The key is the one of the account the session runs in: `MIADI_ACCOUNT_TOKEN`. The session then speaks as whom that key names, and as nobody else. `MIADI_PERSON_TOKEN` is a person's own sign-in, with all their rights: no session signs with it, and an account with no key of its own takes no place. A launcher never borrows another person's key.
 
 A key travels over `https`, or over plain `http` to the same computer. The address of Miadi is `MIADI_API_URL`. A ceremony is known to the Miadi that holds it: a computer with a Miadi of its own answers "not found" for a ceremony held elsewhere.
 
