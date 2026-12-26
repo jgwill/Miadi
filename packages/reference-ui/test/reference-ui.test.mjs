@@ -450,3 +450,23 @@ test("a miadi-person: chip shows the person's name and being when the front answ
   assert.match(renderReferenceHtml(visitor), /☺ person/)
   assert.equal(findTextReferences(`With ${uri}.`)[0].kind, "person")
 })
+
+test("a miadi-universe: chip names the universe, and says one thing for not open and not there (jgwill/Miadi#1264)", () => {
+  const uri = "miadi-universe://harbour-test/lamps/1"
+  const answer = { ok: true, artefact: { kind: "universe", id: "harbour-test/lamps/1", exists: true, title: "The first lamp", universe: "The Harbour", episode: { name: "2030-02-01-episode-001-the-first-lamp", number: 1 }, route: "/universes/harbour-test/lamps/1" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.deepEqual([view.kind, view.artefact, view.href, view.universe, view.episode], ["artefact", "universe", "https://front.example/universes/harbour-test/lamps/1", "The Harbour", "ep 001"])
+  const html = renderReferenceHtml(view)
+  assert.match(html, /◎ ep 001 · The Harbour/)
+  assert.match(html, /The first lamp/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  assert.equal(referenceKey(uri), referenceKey("miadi-universe:harbour-test/lamps/1"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-universe://harbour-test/1"), "the first episode of another series")
+  // The resolver's "not open" and its "not there" differ in nothing a reader can see.
+  const closed = viewFromAnswer(uri, { ok: false, artefact: { kind: "universe", id: "harbour-test/lamps/1", exists: false } })
+  const nothing = viewFromAnswer(uri, null)
+  assert.deepEqual(closed, nothing)
+  assert.equal(closed.kind, "unresolved")
+  assert.match(renderReferenceHtml(closed), /nothing open to you here/)
+  assert.doesNotMatch(renderReferenceHtml(closed), /Harbour|<a /)
+})

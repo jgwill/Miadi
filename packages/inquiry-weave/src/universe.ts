@@ -40,18 +40,15 @@ import {
   type UniverseRecord,
 } from "@miadi/episodic-memory-schema"
 
+import { NOTHING_OPEN_TO_YOU } from "./universe-dsl.js"
+
+export { NOTHING_OPEN_TO_YOU }
+
 export const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 /** The file of this host that lists the universes beside the first. */
 export const UNIVERSES_FILE_ENV = "MIADI_UNIVERSES_FILE"
 /** The universe a session works in. */
 export const UNIVERSE_ENV = "MIADI_UNIVERSE"
-
-/**
- * What someone with no place is told, and what an address that names nothing is
- * answered: the same words, so the answer never says which of the two it is (V3).
- */
-export const NOTHING_OPEN_TO_YOU =
-  "Nothing here is open to you. Either this address does not exist, or you have no place in it. If someone invited you, ask them."
 
 export interface HostedSeries {
   id: string
