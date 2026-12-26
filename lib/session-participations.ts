@@ -21,8 +21,10 @@ export type ParticipationState = (typeof PARTICIPATION_STATES)[number];
 
 export const isParticipationState = (value: string): value is ParticipationState => (PARTICIPATION_STATES as readonly string[]).includes(value);
 
-/** The fields of the session a participation names (ontology-core's AgentSessionRef), its id aside. */
-export const SESSION_FIELDS = ["agent", "host", "cwd", "tmux", "resume_command", "inventory_record", "trace", "rehydrate_with"] as const;
+/** The fields of the session a participation names (ontology-core's AgentSessionRef), its id aside. `account` is the local account it runs in: a wheel older than that field keeps the others. */
+export const SESSION_FIELDS = ["agent", "account", "host", "cwd", "tmux", "resume_command", "inventory_record", "trace", "rehydrate_with"] as const;
+/** What a session may say again later. It stays in the account it started in. */
+export const CHANGING_SESSION_FIELDS = SESSION_FIELDS.filter((field) => field !== "account");
 
 type CeremonyScope = { id: string; participants: string[]; circle_id?: string | null };
 

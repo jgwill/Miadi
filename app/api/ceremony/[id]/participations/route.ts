@@ -4,7 +4,8 @@ import { personFromNode, type AuditAction, type AuditEntityType } from "@medicin
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { canReadCeremony } from "@/lib/ceremony-access";
-import { heldBy, isCeremonyClosed, isParticipationState, mayJoin, PARTICIPATION_STATES, SESSION_FIELDS, whatChanges } from "@/lib/session-participations";
+import { CHANGING_SESSION_FIELDS, heldBy, isCeremonyClosed, isParticipationState, mayJoin, PARTICIPATION_STATES, SESSION_FIELDS, whatChanges } from "@/lib/session-participations";
+import { forReader, seatsOf } from "@/lib/session-seats";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -20,7 +21,8 @@ const text = (value: unknown): string | undefined => (typeof value === "string" 
  * stores for it (wheel 0.28.0, jgwill/medicine-wheel#198; jgwill/Miadi#1124).
  * Read by whoever may read the ceremony, as its diary is. `can.join` says
  * whether a session of the caller may take part in it, and `can.why` why not,
- * so a launcher refuses before it starts anything.
+ * so a launcher refuses before it starts anything. `seats` says, by
+ * participation id, whose voice each carries and the address of its session.
  */
 export async function GET(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request);
@@ -31,7 +33,8 @@ export async function GET(request: Request, context: RouteContext) {
     if (!ceremony) return NextResponse.json({ error: "Ceremony not found" }, { status: 404 });
     if (!(await canReadCeremony(gate.identity, ceremony, { agentView: true }))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const [page, can] = await Promise.all([wheel().participations.list({ ceremony_id: id, limit: "all" }), mayJoin(gate.identity, ceremony)]);
-    return NextResponse.json({ participations: page.items, count: page.count, can }, { headers: NO_STORE });
+    const seats = await seatsOf(gate.identity, page.items);
+    return NextResponse.json({ participations: page.items.map((one) => forReader(gate.identity, one)), count: page.count, can, seats }, { headers: NO_STORE });
   } catch (err) {
     return wheelFailure(err, "ceremony participations list");
   }
@@ -161,7 +164,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
   if (body.session && typeof body.session === "object" && !Array.isArray(body.session)) {
     const given = body.session as Record<string, unknown>;
-    const session = Object.fromEntries(SESSION_FIELDS.flatMap((field) => (text(given[field]) ? [[field, text(given[field])]] : [])));
+    const session = Object.fromEntries(CHANGING_SESSION_FIELDS.flatMap((field) => (text(given[field]) ? [[field, text(given[field])]] : [])));
     if (Object.keys(session).length) asked.session = session;
   }
   if (!Object.keys(asked).length) return NextResponse.json({ error: "Nothing to change: name state, left_at, resumption or session" }, { status: 400 });

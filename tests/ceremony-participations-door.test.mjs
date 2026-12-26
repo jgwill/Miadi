@@ -19,8 +19,8 @@
 import { after, before, beforeEach, test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { hostname, tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore, circleNode, membershipEdge } from "@medicine-wheel/community-identity"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
@@ -33,6 +33,7 @@ const MIA = "node:human:1789710466321:95nnhl"
 const GERICO = "node:human:1793570069310:y730vf"
 const GUILLAUME = "node:human:1789710464906:v02y5m"
 const STRANGER = "node:human:1796000000009:strngr"
+const AGENT = "node:agent:1796000000010:agent1"
 const CIRCLE = "circle:1796000000000:part01"
 const CEREMONY = "f584400b-71d8-415f-a3ea-61064bdee6d4"
 
@@ -54,6 +55,7 @@ function reset() {
         person(GERICO, "Gerico", "participant"),
         person(GUILLAUME, "Guillaume", "admin"),
         person(STRANGER, "Stranger", "participant"),
+        { ...person(AGENT, "An Agent", "participant"), type: "agent", metadata: { kind: "person", being: "agent", role: "participant", api_access: false } },
         circleNode({ id: CIRCLE, name: "Episode 583 Root Circle", intention: "sessions take their place", facilitator_id: MIA }, T0),
       ].map((n) => [n.id, n]),
     ),
@@ -127,6 +129,7 @@ before(async () => {
   delete process.env.MW_API_URL
   delete process.env.MW_API_URL_OVERRIDE
   process.env.MIADI_IDENTITY_DIR = mkdtempSync(join(tmpdir(), "miadi-participations-"))
+  process.env.MIADI_SESSION_DIR = mkdtempSync(join(tmpdir(), "miadi-sessions-"))
   delete process.env.MIADI_CHRONICLE_ROOT
   process.env.MIADI_API_TOKEN_WRITER = WRITER
   delete process.env.MIADI_API_TOKEN_READER
@@ -379,4 +382,58 @@ test("a session's ceremonies are read from its side, only those the reader may o
   assert.equal((await (await ofSession("stranger")).json()).count, 0)
   assert.equal((await sessionDoor.GET(req("GET", "/api/participations", tokens.mia))).status, 400)
   assert.equal((await sessionDoor.GET(req("GET", `/api/participations?session_id=${SESSION}`, "nobody"))).status, 401)
+})
+
+// --- What the ceremony's page says of each session ---
+
+const seatsFor = async (who) => (await (await read(who)).json()).seats
+const bind = (session, lines) => {
+  mkdirSync(join(process.env.MIADI_SESSION_DIR, session), { recursive: true })
+  writeFileSync(join(process.env.MIADI_SESSION_DIR, session, "_terminal_binding.jsonl"), lines.map((line) => JSON.stringify({ event: "session.start", session_id: session, at: T0, ...line })).join("\n") + "\n")
+}
+
+test("a session in a person's account is said to be that account's, an agent is said by its name", async () => {
+  await write("mia", START)
+  await write("guillaume", { ...START, session: { session_id: "an-agents" }, speaks_as: AGENT })
+  const seats = await seatsFor("gerico")
+  assert.deepEqual(seats[`${CEREMONY}/p1`].who, { name: "Mia", being: "human" })
+  assert.deepEqual(seats[`${CEREMONY}/p2`].who, { name: "An Agent", being: "agent" })
+})
+
+test("the address names the account: from the record, or for a session of this host from its binding line", async () => {
+  await write("mia", { ...START, session: { ...START.session, account: "someone" } })
+  await write("mia", { ...START, session: { session_id: "elsewhere-1", host: "a-host", tmux: "t8-no-account" } })
+  bind("here-1", [{ user: "someone", host: hostname(), tmux: { session: "t8-first-name" } }, { user: "someone", host: hostname(), tmux: { session: "t8-renamed" } }])
+  await write("mia", { ...START, session: { session_id: "here-1", host: hostname(), tmux: "t8-first-name" } })
+  const seats = await seatsFor("gerico")
+  assert.equal(seats[`${CEREMONY}/p1`].address, "miadi-tmux://someone@a-host:t8-a-seat")
+  assert.equal(seats[`${CEREMONY}/p2`].address, undefined, "nothing says in which account it runs")
+  assert.equal(seats[`${CEREMONY}/p3`].address, `miadi-tmux://someone@${hostname().split(".")[0].toLowerCase()}:t8-renamed`)
+  for (const id of ["p1", "p3"]) assert.equal(seats[`${CEREMONY}/${id}`].opens, false, "being listed opens a session to no one")
+})
+
+test("the folder and the line that brings a session back are told to its own voice and to an admin, to no other reader", async () => {
+  await write("mia", { ...START, session: { ...START.session, cwd: "/a/folder", resume_command: "claude --resume x" }, resumption: "claude --resume x" })
+  const seen = async (who) => (await (await read(who)).json()).participations[0]
+  const other = await seen("gerico")
+  assert.deepEqual([other.session.cwd, other.session.resume_command, other.resumption], [undefined, undefined, undefined])
+  assert.equal(other.session.tmux, "t8-a-seat")
+  for (const who of ["mia", "guillaume"]) assert.equal((await seen(who)).session.cwd, "/a/folder", who)
+  const fromItsSide = (await (await ofSession("gerico")).json()).participations[0]
+  assert.equal(fromItsSide.session.cwd, undefined)
+})
+
+test("a session's own record tells one ceremony from another", async () => {
+  await write("mia", START)
+  const { ceremonies } = await (await ofSession("gerico")).json()
+  assert.deepEqual(ceremonies, { [CEREMONY]: { type: "talking_circle", timestamp: T0, circle: { id: CIRCLE, name: "Episode 583 Root Circle" } } })
+})
+
+test("a session stays in the account it started in: a change that names another keeps the first", async () => {
+  await write("mia", { ...START, session: { ...START.session, account: "someone" } })
+  const only = await change("mia", { participation: `${CEREMONY}/p1`, session: { account: "another" }, reason: "x" })
+  assert.equal(only.status, 400)
+  const both = await change("mia", { participation: `${CEREMONY}/p1`, state: "Working", session: { account: "another", tmux: "t8-new" }, reason: "x" })
+  const { participation } = await both.json()
+  assert.deepEqual([participation.state, participation.session.account, participation.session.tmux], ["Working", "someone", "t8-new"])
 })
