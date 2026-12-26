@@ -4,6 +4,9 @@
 # Guillaume's to run, once:
 #   npm trust github @miadi/foundations --file foundations-publish.yml --repo jgwill/Miadi --allow-publish
 #   gh variable set FOUNDATIONS_AUTO_PUBLISH --body true --repo jgwill/Miadi
+# For an independently enforced branch restriction, configure a main-only
+# GitHub deployment environment, reference it in this job, and require the
+# same environment in npm's trusted publisher settings.
 #
 # The script skips the publish when the registry already carries HEAD's packets,
 # so a local release by an agent followed by this run publishes once.
@@ -28,7 +31,7 @@ permissions:
 
 jobs:
   publish:
-    if: vars.FOUNDATIONS_AUTO_PUBLISH == 'true'
+    if: vars.FOUNDATIONS_AUTO_PUBLISH == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,4 +44,7 @@ jobs:
       - name: npm with trusted publishing (11.5.1 or later)
         run: npm install -g npm@^11.5.1
       - name: Publish if the packets changed
-        run: node packages/foundations/scripts/release.mjs
+        # Actions expressions ignore case. Check the exact Git ref before publishing.
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          node packages/foundations/scripts/release.mjs
