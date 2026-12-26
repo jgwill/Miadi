@@ -1,0 +1,387 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "SeveralUniverses",
+    "description": "What a universe is made of, who answers for it, and what each one keeps apart (jgwill/Miadi#1264). Each entity says whether it exists today or is proposed."
+  },
+  "entities": [
+    {
+      "name": "Person",
+      "description": "Exists today, on the factory's wheel. Human or agent.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "Installation",
+      "description": "Proposed name for something that exists: one factory running on one host.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        }
+      ]
+    },
+    {
+      "name": "Universe",
+      "description": "Proposed. What a creator makes: a world with an owner, holding series. Its record is universe.yaml at the root of its repository.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk",
+          "description": "A UUID, made by the machine. Never changes. Every record uses it."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The readable word addresses use: lower case letters, digits and hyphens. Can change."
+        },
+        {
+          "name": "former_names",
+          "type": "string",
+          "description": "Kept, and never given to another universe."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "The owner's words. Can change."
+        },
+        {
+          "name": "answered_by",
+          "type": "string",
+          "references": "Person.id",
+          "description": "The owner who answers for it."
+        },
+        {
+          "name": "successor",
+          "type": "string",
+          "references": "Person.id",
+          "nullable": true,
+          "description": "Who follows them, once both have accepted."
+        },
+        {
+          "name": "name_known",
+          "type": "boolean",
+          "description": "Whether someone with no place may be shown its name."
+        },
+        {
+          "name": "home",
+          "type": "string",
+          "references": "Installation.id",
+          "description": "The one installation that writes in it. Any other holds a copy to read."
+        },
+        {
+          "name": "readers",
+          "type": "string",
+          "description": "members | signed-in. Who an episode marked community is for."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "UniverseLifecycle"
+        },
+        {
+          "name": "opened_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Place",
+      "description": "Proposed. The place a person has in a universe. A relation on the factory's wheel, where people are.",
+      "attributes": [
+        {
+          "name": "person_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Person.id"
+        },
+        {
+          "name": "universe_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Universe.id"
+        },
+        {
+          "name": "capacity",
+          "type": "string",
+          "description": "owner | maker | reader"
+        },
+        {
+          "name": "words",
+          "type": "string",
+          "description": "The relation, in the words of the one who gave it."
+        },
+        {
+          "name": "given_by",
+          "type": "string",
+          "references": "Person.id"
+        },
+        {
+          "name": "terms",
+          "type": "string",
+          "description": "What the person read when they accepted."
+        },
+        {
+          "name": "accepted_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "ended_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ],
+      "weak": true
+    },
+    {
+      "name": "Credit",
+      "description": "Exists today in part, as the participants of an episode. Who made the work, under the name they chose.",
+      "attributes": [
+        {
+          "name": "episode",
+          "type": "string",
+          "key": "pk",
+          "references": "Episode.folder"
+        },
+        {
+          "name": "person_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Person.id"
+        },
+        {
+          "name": "name_shown",
+          "type": "string",
+          "description": "The name the maker chose, or none."
+        },
+        {
+          "name": "answered_by",
+          "type": "string",
+          "references": "Person.id",
+          "nullable": true,
+          "description": "For an agent: the person who answers for what it made."
+        }
+      ],
+      "weak": true
+    },
+    {
+      "name": "Series",
+      "description": "Exists today as one line of episode.yaml. A titled run of episodes, and a folder of the repository.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "universe_id",
+          "type": "string",
+          "references": "Universe.id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "description": "1 for the first series."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "running | resting | ended"
+        },
+        {
+          "name": "continues",
+          "type": "string",
+          "references": "Series.id",
+          "nullable": true
+        },
+        {
+          "name": "set_in",
+          "type": "string",
+          "references": "Universe.id",
+          "nullable": true,
+          "description": "Another universe whose world it is set in."
+        }
+      ],
+      "weak": true
+    },
+    {
+      "name": "Episode",
+      "description": "Exists today. One work with its own goal.",
+      "attributes": [
+        {
+          "name": "folder",
+          "type": "string",
+          "key": "pk",
+          "description": "YYYY-MM-DD-episode-NNN-slug, as today."
+        },
+        {
+          "name": "series_id",
+          "type": "string",
+          "references": "Series.id"
+        },
+        {
+          "name": "number",
+          "type": "integer",
+          "description": "Begins at 1 in each series."
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "goal",
+          "type": "string"
+        },
+        {
+          "name": "audience",
+          "type": "string",
+          "description": "community | public, as today."
+        },
+        {
+          "name": "season",
+          "type": "integer",
+          "nullable": true,
+          "description": "Optional."
+        }
+      ]
+    },
+    {
+      "name": "Chapter",
+      "description": "Exists today. A part of one episode's goal.",
+      "attributes": [
+        {
+          "name": "stem",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "references": "Episode.folder"
+        }
+      ],
+      "weak": true
+    },
+    {
+      "name": "Repository",
+      "description": "Exists today for the first universe. One git repository per universe.",
+      "attributes": [
+        {
+          "name": "universe_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Universe.id"
+        }
+      ]
+    },
+    {
+      "name": "MemoryStore",
+      "description": "Exists today for the first universe. One store of the medicine wheel per universe.",
+      "attributes": [
+        {
+          "name": "universe_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Universe.id"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Person",
+      "to": "Universe",
+      "cardinality": "1:N",
+      "label": "answers for"
+    },
+    {
+      "from": "Person",
+      "to": "Credit",
+      "cardinality": "1:N",
+      "label": "made"
+    },
+    {
+      "from": "Episode",
+      "to": "Credit",
+      "cardinality": "1:N",
+      "label": "was made by"
+    },
+    {
+      "from": "Universe",
+      "to": "Series",
+      "cardinality": "1:N",
+      "label": "is the world of"
+    },
+    {
+      "from": "Person",
+      "to": "Place",
+      "cardinality": "1:N",
+      "label": "has"
+    },
+    {
+      "from": "Universe",
+      "to": "Place",
+      "cardinality": "1:N",
+      "label": "gives"
+    },
+    {
+      "from": "Installation",
+      "to": "Universe",
+      "cardinality": "1:N",
+      "label": "is home to"
+    },
+    {
+      "from": "Universe",
+      "to": "Series",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Series",
+      "to": "Episode",
+      "cardinality": "1:N",
+      "label": "numbers"
+    },
+    {
+      "from": "Episode",
+      "to": "Chapter",
+      "cardinality": "1:N",
+      "label": "is told in"
+    },
+    {
+      "from": "Universe",
+      "to": "Repository",
+      "cardinality": "1:1",
+      "label": "keeps its files in"
+    },
+    {
+      "from": "Universe",
+      "to": "MemoryStore",
+      "cardinality": "1:1",
+      "label": "keeps its memory in"
+    },
+    {
+      "from": "Episode",
+      "to": "Episode",
+      "cardinality": "N:M",
+      "label": "cites by address, across universes too"
+    }
+  ]
+}

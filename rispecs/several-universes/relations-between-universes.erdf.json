@@ -1,0 +1,194 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "RelationsBetweenUniverses",
+    "description": "How an episode of one universe relates to another universe. Each record says in whose store it is kept. Nothing is written across."
+  },
+  "entities": [
+    {
+      "name": "OurEpisode",
+      "description": "In our store. The episode that was influenced, or that receives the visit.",
+      "attributes": [
+        {
+          "name": "folder",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "universe_id",
+          "type": "string",
+          "description": "Ours."
+        }
+      ]
+    },
+    {
+      "name": "RelationRecord",
+      "description": "In our store, written by us. A record of its own, because one episode can both cite another and be influenced by it.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "cites | influenced_by | visited_by | set_in"
+        },
+        {
+          "name": "our_episode",
+          "type": "string",
+          "references": "OurEpisode.folder"
+        },
+        {
+          "name": "their_id",
+          "type": "string",
+          "description": "The other universe's id, with the episode or the figure. Never a title."
+        },
+        {
+          "name": "version_seen",
+          "type": "string",
+          "nullable": true,
+          "description": "Which version of it we saw."
+        },
+        {
+          "name": "words",
+          "type": "string",
+          "description": "What the maker says about it."
+        },
+        {
+          "name": "stated_by",
+          "type": "string",
+          "description": "A maker of our episode."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "proposed | active | paused | ended, the wheel's own words"
+        },
+        {
+          "name": "agreement_id",
+          "type": "string",
+          "nullable": true,
+          "references": "Agreement.id",
+          "description": "Where a yes is needed."
+        }
+      ]
+    },
+    {
+      "name": "TheirUniverse",
+      "description": "The other universe.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "name_known",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Figure",
+      "description": "In their store. A character, a place or an object that can visit.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "home",
+          "type": "string",
+          "references": "TheirUniverse.id",
+          "description": "One home, which a visit does not change."
+        },
+        {
+          "name": "made_by",
+          "type": "string",
+          "description": "It still belongs to them."
+        }
+      ]
+    },
+    {
+      "name": "Agreement",
+      "description": "In their store, written by them. The yes, and nothing about its subject.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "relation_id",
+          "type": "string",
+          "references": "RelationRecord.id"
+        },
+        {
+          "name": "given_by",
+          "type": "string",
+          "description": "The maker of the figure, and the owner."
+        },
+        {
+          "name": "may_read",
+          "type": "string",
+          "description": "What our side may read to do it: the figure's page."
+        },
+        {
+          "name": "shown_on_their_side",
+          "type": "boolean"
+        },
+        {
+          "name": "until",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "withdrawn_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "OurEpisode",
+      "to": "RelationRecord",
+      "cardinality": "1:N",
+      "label": "states"
+    },
+    {
+      "from": "TheirUniverse",
+      "to": "RelationRecord",
+      "cardinality": "1:N",
+      "label": "is named by its id in"
+    },
+    {
+      "from": "TheirUniverse",
+      "to": "Figure",
+      "cardinality": "1:N",
+      "label": "is home to"
+    },
+    {
+      "from": "TheirUniverse",
+      "to": "Agreement",
+      "cardinality": "1:N",
+      "label": "keeps"
+    },
+    {
+      "from": "Figure",
+      "to": "Agreement",
+      "cardinality": "1:N",
+      "label": "visits under"
+    },
+    {
+      "from": "Agreement",
+      "to": "RelationRecord",
+      "cardinality": "1:1",
+      "label": "allows"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "settings": {
+    "namespace": "Miadi.Universes",
+    "name": "AnAddressFindsItsUniverse",
+    "description": "Every read and every write goes through one resolver, which answers with one universe or refuses."
+  },
+  "participants": [
+    {
+      "name": "Reader",
+      "actor": "Reader",
+      "description": "A person, an agent or a page that follows an address."
+    },
+    {
+      "name": "Resolver",
+      "service": "one function, used by every door",
+      "description": "Takes an address, or the universe a command names, and answers one universe."
+    },
+    {
+      "name": "FactoryWheel",
+      "service": "people and their places",
+      "holds": [
+        "Person",
+        "Place"
+      ]
+    },
+    {
+      "name": "UniverseStore",
+      "service": "the files and the memory of one universe",
+      "holds": [
+        "Repository",
+        "MemoryStore",
+        "Episode"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "Reader",
+      "to": "Resolver",
+      "label": "miadi-universe://their-name/1"
+    },
+    {
+      "from": "Resolver",
+      "to": "FactoryWheel",
+      "label": "does this person have a place there?",
+      "carries": "Place"
+    },
+    {
+      "from": "FactoryWheel",
+      "to": "Resolver",
+      "label": "the place, or none",
+      "reply": true
+    },
+    {
+      "from": "Resolver",
+      "to": "UniverseStore",
+      "label": "opens the episode in that universe only",
+      "carries": "Episode"
+    },
+    {
+      "from": "UniverseStore",
+      "to": "Reader",
+      "label": "the episode",
+      "reply": true
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "the reader has no place there",
+      "after": 3,
+      "messages": [
+        {
+          "from": "Resolver",
+          "to": "Reader",
+          "label": "the same words as for an address that does not exist",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "a command names no universe and the host holds several",
+      "after": 1,
+      "messages": [
+        {
+          "from": "Resolver",
+          "to": "Reader",
+          "label": "refuses, and lists the universes this person may write in",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the session and the folder name two universes, or several series exist and none is named",
+      "after": 1,
+      "messages": [
+        {
+          "from": "Resolver",
+          "to": "Reader",
+          "label": "refuses to write, and names both",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}

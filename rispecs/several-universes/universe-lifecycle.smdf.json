@@ -1,0 +1,118 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.Universes",
+      "name": "UniverseLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "universe",
+          "class": "Universe"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "HostPartDone",
+            "description": "The folder, the repository and the memory store exist, and each was read back."
+          },
+          {
+            "id": "OwnerOpened",
+            "description": "The owner read the title, the first series and who may read, and opened it."
+          },
+          {
+            "id": "MoveStarted",
+            "description": "The owner asked for another installation to become its home, and the makers were told. Nothing is written in it meanwhile."
+          },
+          {
+            "id": "MoveProven",
+            "description": "The new home counted the same episodes, memory, places and names. It writes from now on. The old one refuses, and says where the universe went."
+          },
+          {
+            "id": "MoveAbandoned",
+            "description": "The move stopped. The old home writes again, and nothing was lost."
+          },
+          {
+            "id": "OwnerRested",
+            "description": "The owner closed it to writing. Everyone who could read still can."
+          },
+          {
+            "id": "OwnerReopened",
+            "description": "The owner writes in it again."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Drafted",
+          "kind": "normal",
+          "description": "A person wrote its title and its first series. Nothing exists on the host, and only they see it.",
+          "transitions": [
+            {
+              "event": "HostPartDone",
+              "nextState": "Prepared"
+            }
+          ]
+        },
+        {
+          "name": "Prepared",
+          "kind": "normal",
+          "description": "Its folder, repository and memory store exist, and are empty.",
+          "transitions": [
+            {
+              "event": "OwnerOpened",
+              "nextState": "Open"
+            }
+          ]
+        },
+        {
+          "name": "Open",
+          "kind": "normal",
+          "description": "Episodes are made in it.",
+          "transitions": [
+            {
+              "event": "MoveStarted",
+              "nextState": "Moving"
+            },
+            {
+              "event": "OwnerRested",
+              "nextState": "Resting"
+            }
+          ]
+        },
+        {
+          "name": "Moving",
+          "kind": "normal",
+          "description": "Two installations hold it and neither writes.",
+          "transitions": [
+            {
+              "event": "MoveProven",
+              "nextState": "Open"
+            },
+            {
+              "event": "MoveAbandoned",
+              "nextState": "Open"
+            }
+          ]
+        },
+        {
+          "name": "Resting",
+          "kind": "normal",
+          "description": "It is read and not written. No page deletes a universe.",
+          "transitions": [
+            {
+              "event": "OwnerReopened",
+              "nextState": "Open"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
