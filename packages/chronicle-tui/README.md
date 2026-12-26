@@ -77,6 +77,7 @@ mct new T1 t1-url-return --cwd ~/src/app --launch claude -d
 mct new T1 t1-url-return --dry-run     # the tmux commands, nothing run
 mct new T1 t1-url-return --remote -d "Read the AGENTS.md here, then wait for me."
 mct new T1 t1-url-return --mission <prompt>.v2 --authorized-by <who> -a
+mct new T1 t1-url-return --ceremony miadi-ceremony://<id>   # its agent takes part in that ceremony
 mct --help                             # the options, then the team list
 mct list --json                        # the teams and what this host may launch, for a program
 mct new T1 t1-x --dry-run --json       # the plan and its fingerprint, for a program
@@ -156,6 +157,19 @@ tracing provider. Once that is pasted, `miadi-run given <mission> --session
 `<primer>.given`. A mission already launched or given is refused, and the
 person's name is never assumed. The script is `MIADI_RUN_SCRIPT`, else
 `skills/miadi-run/miadi-run.mjs` in the orchestration kit.
+
+`--ceremony <id>` names the ceremony the session takes part in, by its whole id
+or its address `miadi-ceremony://<id>`. `mct` first asks Miadi whether a session
+of this account may take part, with the account's key (`MIADI_ACCOUNT_TOKEN`,
+else `MIADI_PERSON_TOKEN`, at `MIADI_API_URL` when it is set). A ceremony that
+is not open to the account, that is closed, or that does not exist is refused in
+plain words, and nothing is started. The agent runs with `MIADI_CEREMONY` and
+`MIADI_CEREMONY_ROLE`, and the session itself writes its participation: for
+Claude Code, the plugin `miadi-session-observability` 0.1.70 does it at the
+start, says `session.ceremony` in the binding line, and changes the
+participation when the session ends. `--role` says what it does there: `worker`
+(the default), `witness`, `coordinator` or `companion`. `--dry-run` asks Miadi
+too, and `--json` answers a refusal like any other (exit 4).
 
 A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
 in the agent's environment), its name in a team's `sessions`, the longest of
