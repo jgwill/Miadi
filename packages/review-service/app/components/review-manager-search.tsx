@@ -22,8 +22,8 @@ export function ReviewManagerSearch({
             name="q"
             defaultValue={query}
             enterKeyHint="search"
-            placeholder="Search by keyword or ID…"
-            aria-label="Search reviews by keyword or review ID"
+            placeholder="Search by keyword, video ID, or review ID…"
+            aria-label="Search reviews by keyword, video ID, or review ID"
             className="h-11 w-full min-w-0 bg-transparent px-3 text-base text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
