@@ -23,13 +23,19 @@
  * of them. The doors that write them check `lib/chronicle-holdings.ts`
  * (jgwill/Miadi#830).
  *
+ * COMPANIONS. Two permissions for each companion, one to use it and one to
+ * start it, built from `COMPANION_SEATS` in @miadi/companion-ui/seat. A
+ * companion added to that list gets both here, with nothing else to write.
+ * They are read by `lib/companion-access.ts` (jgwill/Miadi#1427).
+ *
  * NOT HERE. `manage_people` stays with admins: whoever holds it can change any
  * role, including their own to admin, so granting it one person at a time
  * would be admin under another name. `*` is never grantable. This module
- * imports nothing but the schema's list, which is browser-safe, so the admin
- * page can use it in the browser.
+ * imports nothing but the schema's list and the companions' list, which are
+ * browser-safe, so the admin page can use it in the browser.
  */
 
+import { COMPANION_SEATS, seatLabel } from "@miadi/companion-ui/seat";
 import { EPISODE_HOLDINGS, type EpisodeHoldingKind } from "@miadi/episodic-memory-schema";
 
 export type PermissionSource = "community" | "miadi";
@@ -69,6 +75,14 @@ export const DEFINE_AGENTS_PERMISSION = "define_agents";
 /** The permission for one kind an episode holds: `episode_hold_review`, `episode_hold_prompt`, … */
 export function holdingPermission(kind: EpisodeHoldingKind): string {
   return `episode_hold_${kind}`;
+}
+
+/** What a person may do with a companion: talk with it, or start it, which includes talking with it. */
+export type CompanionAct = "use" | "start";
+
+/** The permission for one act with one companion: `companion_use_mia`, `companion_start_orpheus`, … */
+export function companionPermission(act: CompanionAct, companion: string): string {
+  return `companion_${act}_${companion}`;
 }
 
 /** What each kind's permission lets a person do. Every kind in the schema's list must be described. */
@@ -114,6 +128,14 @@ const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
   })),
 ];
 
+const COMPANION_ENTRIES: PermissionEntry[] = COMPANION_SEATS.flatMap((companion): PermissionEntry[] => {
+  const name = seatLabel(companion);
+  return [
+    { id: companionPermission("use", companion), source: "miadi", label: `Talk with ${name}`, description: `Record or write to ${name} in the conversations that open to them, on the companion page and in Miadi. It opens no conversation by itself, and starts no session. Someone a conversation names answers in that one without it. Admins hold it through their role.` },
+    { id: companionPermission("start", companion), source: "miadi", label: `Start ${name}`, description: `Start ${name}'s session where a conversation opens to them, by pressing Start or by recording while ${name} is away, and begin a conversation of their own with ${name}. Each session runs on the factory's own account, which costs money. Includes talking with ${name}. Admins hold it through their role.` },
+  ];
+});
+
 export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "tide_annotate", source: "miadi", label: "Annotate agent replies", description: "Fetch an agent's last reply in the Tide cockpit and mark it. Each mark carries this person's name, taken from their own token. Delivering the review and pressing Enter are not included." },
   { id: "tide_deliver", source: "miadi", label: "Deliver marks to agents", description: "Paste the marks on a fetched reply at the prompt of the agent that wrote it, through the pane guard. The agent does not start until Enter is pressed." },
@@ -143,6 +165,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "story_architect_generate", source: "miadi", reserved: true, label: "Generate in the Story Architect studio", description: "A generation in the Story Architect studio calls the model with the factory's key, which costs money. Without this permission a signed-in person keeps their library and cannot generate. The studio does not check it yet." },
   // Weaverbird, the drawings people and agents talk over (rispecs/weaverbird/SPEC.md). Checked by lib/weaverbird/access.ts.
   { id: "weaverbird_read", source: "miadi", label: "Open drawings in Weaverbird", description: "Open a drawing (a state machine, an ERD, a scenario, a decision model or a system) kept in a repository the factory lists, by its rise:// address at a branch, a pull request or a commit, through /api/weaverbird/drawing and on the canvas at /weaverbird. The factory reads it with its own GitHub token, so this reaches the drawings of private repositories in that list, and nothing else in them. Holders of the API read tier open them without it. Admins hold it through their role." },
+  ...COMPANION_ENTRIES,
   ...EPISODE_HOLDING_ENTRIES,
   { id: FOUNDATIONS_READ_PERMISSION, source: "miadi", label: "Read Chronicle foundations", description: "Read the whole text of an episode's foundation documents (foundations/<topic>/*.md) with their own token, in Miadi or from ChatGPT through the Miadi connector, in episodes they can see. Nothing else: no other API route or file, no editing, publishing or managing what episodes hold. Admins hold it through their role." },
   { id: ADDRESS_ATTENTION_PERMISSION, source: "miadi", label: "Address Episode Attention", description: "Answer the questions an episode raises in its Attention panel, in the episode's room or on the chronicle board. The answer moves the item from open to answered in the episode and on the wheel. Reading Attention needs no permission." },

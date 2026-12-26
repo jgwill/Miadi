@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { accessDoor } from "@/components/community/access-door"
 import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
 import { pageTitle } from "@/lib/page-title"
-import { readerMayOpenCompanion } from "@/lib/companion-place"
+import { readerMayOpenCompanion, readerStartsHere } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { getEpisodeRoom } from "../../lib/episodeRoom"
@@ -52,6 +52,7 @@ export default async function EpisodeConversationPage({ params, searchParams }: 
   const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
   // The phone page asks nobody to sign in: its address is for a person who may open a companion.
   const links = mayWrite && (await readerMayOpenCompanion()) ? await companionLinks(episode, room.number, thread) : []
+  const startable = mayWrite ? COMPANION_SEATS : await readerStartsHere(room.name)
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
   // The drawings the room's board draws: a mark on one of them opens there.
   const drawingFiles = thread.marks > 0 ? (readEpisodeDrawings(episode)?.drawings.map((d) => d.file) ?? []) : []
@@ -62,6 +63,7 @@ export default async function EpisodeConversationPage({ params, searchParams }: 
         episode={episode}
         thread={thread}
         mayWrite={mayWrite}
+        startable={startable}
         links={links}
         seats={COMPANION_SEATS}
         forks={forks}
