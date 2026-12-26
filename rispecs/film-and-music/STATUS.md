@@ -5,9 +5,9 @@
 | slice | part | state |
 |---|---|---|
 | S1 | The reader, `/chronicle/film`, `/chronicle/music`, their two entries on `/chronicle`, the line under an episode's title | built, tested |
-| S2a | A turn and a diary page play the piece their words name | next |
-| S2b | The field `media` on a turn and on a diary entry, in jgwill/medicine-wheel | agreed, not built |
-| S2c | A piece added while speaking or writing, and "Spoken about here" on the episode | agreed, not built |
+| S2a | A turn and a diary page play the piece their words name: `lib/piece-address.ts`, `GET /api/chronicle/pieces?address=`, `components/pieces/named-pieces.tsx` | built, tested |
+| S2b | The field `media` on a turn and on a diary entry, in jgwill/medicine-wheel | built in jgwill/medicine-wheel#213, not released |
+| S2c | A piece added while speaking or writing, and "Spoken about here" on the episode | next |
 | S3a | A companion's card plays a film, in jgwill/miadi-orchestration-kit | agreed, not built |
 | S3b | A piece enters an episode by a person's yes to one file | agreed in principle, waits for jgwill/Miadi#1428 |
 | S4 | A recording made for a turn, a moment inside a film, the connector and the media door on the one reader | specified only |
