@@ -47,7 +47,7 @@ Taking part in a ceremony is already making something together. What a person pu
 - `people`: the people seated there, and whoever accepted and has left since. Agents are not listed: point 2 of the text covers the companions.
 - `holds`: they accepted and did not stop. `current` is false when a newer version waits for them, and the one they accepted holds meanwhile.
 - `stopped_at`: from when nothing new of theirs enters. What was given before stays shared (point 6).
-- `earlier_texts`: the older versions somebody accepted there.
+- `earlier_texts`: the older versions somebody accepted there. Both pages open them to the person who accepted them.
 - The answer carries no login and nothing of a device.
 - When the wheel or the record cannot be read, the answer is an error. It never says "nobody accepted" then, and a reader treats an error as not known.
 
@@ -63,10 +63,13 @@ Taking part in a ceremony is already making something together. What a person pu
 | T6 | The version and the checksum sent are those of the text shown now. Otherwise the person reads it again |
 | T7 | One acceptance is one line, however many times the button is touched. A line is added and none is changed: `accept`, or `stop` for what comes after |
 | T8 | When Miadi does not answer, nothing is kept, and the person is told so |
+| T9 | The form of the ceremony's page names the person the page was shown to. A device signed in to its network as another person is refused, so nobody accepts for somebody else by mistake |
 
 A line says the person, their login, the ceremony, the version of the text with its checksum, the language they read, the time, and which door it came by. It is kept in `agreements.jsonl` beside the identity records of the host, read by the host's service account alone, and never in an episode's folder.
 
-The site has no door that accepts. The button of the ceremony's page is a form that goes to the companion's page and comes back. A device that does not reach that page reads the text and is told where the same button is.
+The site has no door that accepts. The button of the ceremony's page is a form that goes to the companion's page and comes back with `agreement=accepted`, `agreement=stopped` or `agreement_refused=<code>`. The site says what a code means in its own words, in the person's language, because an address could carry anybody's words. The codes: `login`, `device`, `network`, `guest`, `away`, `nobody`, `seat`, `other`, `changed`, `failed`.
+
+A device that cannot touch the button reads the text and is told why, and where to touch: it does not reach that page, it is a Linux computer, or the host has no such page. Whoever accepted is told the same about stopping.
 
 ## What the agreement covers
 

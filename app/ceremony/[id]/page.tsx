@@ -32,7 +32,7 @@ import { CeremonyAgreement } from "@/components/ceremony/ceremony-agreement";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
-import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, LoaderCircle, MessagesSquare, MoonStar, NotebookPen, Rows3, Shapes, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, Handshake, LoaderCircle, MessagesSquare, MoonStar, NotebookPen, Rows3, Shapes, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -85,6 +85,7 @@ export default function CeremonyPage() {
   const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
   const [drawings, setDrawings] = useState(false);
   const [sessions, setSessions] = useState(false);
+  const [agreement, setAgreement] = useState(false);
 
   const read = useCallback(async (again: boolean) => {
     if (again) setAsking(true);
@@ -180,6 +181,7 @@ export default function CeremonyPage() {
     ...(next ? [{ href: `/ceremony/${encodeURIComponent(next.id)}`, label: day(next.timestamp), icon: ArrowRight, iconOnly: drawings, hint: `The ceremony after, ${day(next.timestamp)}${next.closed ? ", closed" : ""}: ${next.intention}` }] : []),
   ];
   const parts: RoomNavItem[] = [
+    ...(agreement ? [{ href: "#agreement", label: "Agreement", icon: Handshake }] : []),
     { href: "#turns", label: "Turns", icon: MessagesSquare, hint: `Turns (${turns.length})` },
     ...(can.speak && !closed ? [{ href: "#your-turn", label: "Your turn", icon: Feather }] : []),
     ...(companion ? [{ href: "#companion", label: "Companion", icon: Bot }] : []),
@@ -217,7 +219,7 @@ export default function CeremonyPage() {
         present={ceremony.participants.map((pid) => ({ id: pid, name: name(pid), being: being(pid) }))}
       />
 
-      {me && <CeremonyAgreement ceremonyId={ceremony.id} closed={closed} />}
+      {me && <CeremonyAgreement ceremonyId={ceremony.id} closed={closed} onShown={setAgreement} />}
 
       {!me && <p className="text-sm text-muted-foreground"><ReturnLink className="underline">Sign in</ReturnLink> to take part.</p>}
 
