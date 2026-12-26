@@ -3,7 +3,7 @@
     "namespace": "Miadi.SharingRules",
     "name": "SharingRules",
     "description": "The system of rispecs/sharing-rules: what a rule is, how it lives, two scenarios and the decision. Its specification is SPEC.md beside it.",
-    "notes": "Specified, not built. jgwill/Miadi#1426."
+    "notes": "P1 is built since 2026-12-26 (jgwill/miadi-orchestration-kit#338). The rest is specified. jgwill/Miadi#1426."
   },
   "members": [
     { "path": "sharing-rules.erdf.json", "notes": "role: data. The rule and its versions, the case, the answer, the person's word, the proposal and the trace." },

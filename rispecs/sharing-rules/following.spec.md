@@ -1,6 +1,6 @@
 # Following a rule: one answer, asked before each act
 
-> A part of [`SPEC.md`](./SPEC.md). Drawn in `a-sound-goes-on-a-card.sqdf.json`. The decision is `sharing-answer.dmdf.json`. Proposed on 2026-12-25, nothing built.
+> A part of [`SPEC.md`](./SPEC.md). Drawn in `a-sound-goes-on-a-card.sqdf.json`. The decision is `sharing-answer.dmdf.json`. Proposed on 2026-12-25. The first line of the table in section 2 is built for the act *read* since 2026-12-26.
 
 ## 1. One answer
 
@@ -22,7 +22,7 @@ When a thing goes to several people, the question is asked for each of them, and
 
 | the way out | today | what asks | act |
 |---|---|---|---|
-| **a card on a reply** | whoever sees the reply opens each file it names *(measured)* | the companion page, when the reply is posted and again when the file is opened, for each person who reads the conversation | read |
+| **a card on a reply** | *built* (jgwill/miadi-orchestration-kit#338): each guest is given the files that a yes, the agreement or a rule gives them | the companion page, when the reply is shown and again when the file is opened, for each person who reads the conversation | read |
 | **the file behind a card, saved to a device** | the same address as reading *(measured)* | the same page. A browser can always save what it plays, so a sound that is *read* only is played without a save control, and the read-back of a rule on sounds says that this is no guarantee | copy |
 | **an invitation to a conversation** | a command on the host writes it, with its hour | the command and the page. The invitation is a rule, and the conversation's file keeps a copy for when Miadi does not answer | read |
 | **a letter** | it waits for the person's yes (`letter-leaves`) | the step that sends it. Its yes is on this letter. A person's arrival changes nothing | copy |
@@ -31,6 +31,7 @@ When a thing goes to several people, the question is asked for each of them, and
 | **a file to a guest's computer** | an agent sends it by the means it has | the agent, through the command of section 4, before it sends | copy |
 | **a copy of the Chronicle on another host** | nothing asks | the step that adds a host, for everyone who reads there (section 3) | copy |
 | **a part of a private conversation, taken into an episode** | not possible | the companion page in the person's own account, before it writes there ([`keeping.spec.md`](./keeping.spec.md), section 6) | copy |
+| **the address of a finished piece** | it answers a person who is signed in, and does not ask about the ceremony the piece belongs to (jgwill/Miadi#1430) | the address itself, and not only the lists and pages that lead to it | read |
 | **a companion of another person that continues the work** | not possible | the start of that companion, for the piece it opens | continue |
 | **a public page, a post, an episode made public** | a person who may write does it | the door that publishes. Only a rule that names this thing and this act, or a yes, lets it through | publish |
 

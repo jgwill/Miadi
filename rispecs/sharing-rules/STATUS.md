@@ -1,16 +1,16 @@
 # STATUS
 
-**2026-12-25.** Proposed. Nothing is built. Q1, Q3 and Q4 are answered, Q2 and Q5 are open. Issue: jgwill/Miadi#1426.
+**2026-12-26.** P1 is built: jgwill/miadi-orchestration-kit#338, plugin 0.6.91, `phone-capture/card-files.mjs`. It covers the act *read* and reads facts only. The rest is proposed. Q1, Q3 and Q4 are answered, Q2 and Q5 are open. Issue: jgwill/Miadi#1426.
 
 ## What waits
 
 - Q2 and Q5 of `SPEC.md`, each with an example. Q2 goes with Q6 of jgwill/Miadi#1369.
 - Before `keeping.spec.md` is built: which accounts of the host can become administrator, and a backup of a home.
-- jgwill/Miadi#1440 builds the agreement of a ceremony, then P1.
+- Before P2: a card's record names the person whose voice a sound holds (`SPEC.md`, 5.3 and 5.6). Until then each sound is asked about, outside an agreement.
 
 ## The order of the build
 
-P1 to P6 of `SPEC.md`, section 9. The agreement of a ceremony comes first, then P1, both in jgwill/Miadi#1440. They use the answer about a companion's conversations of jgwill/Miadi#1427, merged on 2026-12-25. P6 does not wait for P2 to P5.
+P1 to P6 of `SPEC.md`, section 9. The agreement of a ceremony and P1 are built (jgwill/Miadi#1440). P2 is next. P6 does not wait for P2 to P5.
 
 ## What was checked
 
@@ -24,4 +24,4 @@ P1 to P6 of `SPEC.md`, section 9. The agreement of a ceremony comes first, then 
 | the drawings | `check_system` | 0 errors, 0 warnings |
 | the page | Chrome, at 400 and 1280 px, seven states each | no sideways scroll, no control under 40 px, lowest contrast 5.1 to 1, no request, no script error. Its first state reads without script |
 | the UI gate | `ui-gate.mjs --files` | it does not read a page of `rispecs/`, so it says nothing about this one |
-| no test of code | | no code changes |
+| P1, C7 in both forms and six related tests | the merged code of jgwill/miadi-orchestration-kit, `node --test`, on 2026-12-26 | 8 of 8 pass |

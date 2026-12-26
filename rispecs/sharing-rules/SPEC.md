@@ -1,6 +1,6 @@
 # The rules a person makes about what may be shared
 
-> Proposed on 2026-12-25, on Guillaume's request of that day. Nothing here is built: no route, no page and no permission changes. What is marked *measured* was read that day in the code, in the Chronicle's repository or in a run. Guillaume answered Q1, Q3 and Q4 the same day (section 10). Everything else is a proposal until Guillaume rules on it.
+> Proposed on 2026-12-25, on Guillaume's request of that day. The first phase, P1, is built since 2026-12-26 (jgwill/miadi-orchestration-kit#338), and what it does is marked *as built*. Nothing else here is. What is marked *measured* was read that day in the code, in the Chronicle's repository or in a run. Guillaume answered Q1, Q3 and Q4 the same day (section 10). Everything else is a proposal until Guillaume rules on it.
 >
 > Drawings: `sharing-rules.sysdf.json` lists them. Decision: `sharing-answer.dmdf.json`. Page: `01-rules-for-one-guest-mockup.html`. Parts: [`saying.spec.md`](./saying.spec.md), [`following.spec.md`](./following.spec.md), [`keeping.spec.md`](./keeping.spec.md).
 
@@ -11,7 +11,7 @@ A person says once what may be shared, with whom, for which act and until when. 
 ## 2. What is true today
 
 - **Places have rules. Things do not.** `lib/ceremony-access.ts` says who reads a ceremony. `lib/chronicle-audience.ts` says who opens an episode. `lib/community/permissions.ts` says what a person may do in the factory. None of them holds what a person decided about one sound or one piece.
-- **A card is not asked about** *(measured)*. On the companion page, a guest who may see a reply may open every file its cards name. The page checks that the guest is invited and that the reply is from after their arrival. It does not check the file (`admit` in `phone-capture/server.mjs`, jgwill/miadi-orchestration-kit at `df71a2a`).
+- **A card was not asked about** *(measured on 2026-12-25, before P1)*. On the companion page, a guest who may see a reply could open every file its cards name. The page checked that the guest was invited and that the reply was from after their arrival. It did not check the file (`admit` in `phone-capture/server.mjs`, jgwill/miadi-orchestration-kit at `df71a2a`).
 - **An invitation already has an hour** *(measured)*. A guest reads a conversation from `since` on (jgwill/miadi-orchestration-kit#322).
 - **One standing permission exists.** A person lets their assistants steer their sessions. They give it on a page, signed in as themself. No tool can write it, each use names it, and they end it there (jgwill/Miadi#1306). The rules here follow that form.
 - **Three shares exist, each for one kind of thing:** a report of the shelf (jgwill/Miadi#1005), a record of the connector, and a link of the media door. Each keeps its own list.
@@ -74,9 +74,11 @@ The one who answers for it.
 
 When several people answer for one thing, it goes only if each of them shares it. One *keep* is enough to hold it.
 
+*As built:* the person of a file on a card is whoever recorded the take that holds it, else whoever the conversation was opened for. No record says yet whose voice a sound holds. So a sound made from a guest's voice, in a conversation that Guillaume opened, is asked to Guillaume and not to that guest. The first line of the table holds once a card's record names the person whose voice it is. That comes before P2.
+
 ### 5.4 When no rule covers a case
 
-The answer is *ask me*. Nothing goes until the person answers. Inside the agreement of a ceremony this question is not put (5.8).
+The answer is *ask me*. Nothing goes until the person answers. *As built,* the guest receives the message without the card, its address answers as if there were no file, and they are told nothing. That is the stricter reading while Q5 is open. Inside the agreement of a ceremony this question is not put (5.8).
 
 Two cases need no question. The person already reads the thing where it is kept, and only reading is asked. Or the copy stays with the one who answers for it, and nobody else opens it there: that is a backup.
 
@@ -87,7 +89,7 @@ Two cases need no question. The person already reads the thing where it is kept,
 3. **A rule on a set.** A set is a piece, a conversation, a part, a kind, a voice or a subject. When two of them meet, the stricter one holds. *Keep* is stricter than *ask me*, and *ask me* is stricter than *share*. The same is true when two things were said about one thing.
 4. **Nothing covers it.** The person is asked (5.4).
 
-**The date does not count.** A later rule does not cancel an earlier one by being later. To replace a rule, the person changes it.
+**The date does not count.** A later rule does not cancel an earlier one by being later. To replace a rule, the person changes it. *As built,* a new answer about the same thing, for the same person and the same act, is that change.
 
 Without an agreement:
 
@@ -102,6 +104,8 @@ The person finds out when they make the rule, and not months later. The read-bac
 ### 5.6 A whole piece does not carry a voice
 
 A rule on a piece, a part or a kind of file does not reach a person's voice, image or private words inside it, unless the rule says so. The companion asks once, and the person can add it to the rule.
+
+*As built:* no fact says whether a sound holds a voice, so an answer about a piece or a conversation reaches no sound at all, unless its line names sounds. The touch on the page never writes that. Outside an agreement, each sound is asked about.
 
 ### 5.7 What no rule can do
 
@@ -127,7 +131,7 @@ What it does not open:
 
 - **A thing with a rule of its own.** That rule was said about this very thing, so it is read first.
 - **A person's voice.** The recording is not published and the voice is not copied, unless that person asks for it. A sound made from their voice, which they put there or which was made there from what they put, is a thing of the ceremony. It goes, unless a rule on that sound keeps it.
-- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change.
+- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change. *As built,* the folder tells: a file in the ceremony's folder was put or made there. So an agent that uses a sound from elsewhere names it where it is, and does not copy it into the ceremony.
 - **An earlier hour.** A guest who reads from 14:00 still reads from 14:00.
 - **What waits for a yes** (N3), and what no rule can do (5.7).
 - **Anything, for a person who did not accept.** A guest whom the conversation names, with no seat, cannot accept. The rules hold for them. Being named in a ceremony is not accepting.
@@ -204,7 +208,7 @@ Each case leaves a line: what (its address, never its content), to whom, which a
 
 A person who administers the machine can open the file that holds the trace. The page says so, because it is true. No page shows it to them.
 
-The trace and the rules are kept with the factory's own records, beside the account proposals, and never in an episode's folder.
+The trace and the rules are kept with the factory's own records, beside the account proposals, and never in an episode's folder. *As built:* `sharing-rules.jsonl` and `sharing-trace.jsonl`, where lines are only added, and no line holds a word of a file.
 
 ## 9. The phases
 
@@ -212,7 +216,7 @@ Each phase is useful when it is the last one built.
 
 | | what exists after it | which cases |
 |---|---|---|
-| **P1. A card is asked about first** (agreed) | The agreement of a ceremony comes before it, and inside it no file is asked about (5.8, jgwill/Miadi#1440). Outside it: on the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and is not offered for a voice. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
+| **P1. A card is asked about first** (built on 2026-12-26, for the act *read*) | The agreement of a ceremony comes before it, and inside it no file is asked about (5.8, jgwill/Miadi#1440). Outside it: on the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every written file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and reaches no sound. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
 | **P2. A rule is said** | Guillaume makes, changes and ends a rule by voice or on a page. The companion reads it back. One page shows the rules for one person | 1, 2 |
 | **P3. The words are read, and answers teach** | The decision model answers when the facts leave a case open. Rules on a subject work. Proposals start | 2 and 3, when a record says too little |
 | **P4. Every way out asks** | Letters, invitations, the connector's shares, links, copies to another host, publishing | 4, 5 |
@@ -274,7 +278,7 @@ The person who opens the companion chooses, among the accounts they may use: the
 - **C4.** With Miadi stopped, a guest sees nothing they did not already see.
 - **C5.** A rule is ended, and the next request no longer opens what it opened.
 - **C6.** A list of the ways out is kept in the code. A test fails when a new one does not ask.
-- **C7, for P1.** One reply with two cards, a score that a rule shares and a sound that a rule keeps, is read by three people. A guest who comes by a seat in the circle and a guest whom the conversation names each open the score, and neither sees the sound or finds it by its address. The person who answers for the sound sees both, with "they do not have this one". After their touch on *this one* for one guest, that guest opens the sound and the other still does not. The same reply is read again in a ceremony with an agreement that the maker and the seated guest accepted, and with no rule on the score: that guest opens the score, the named guest does not, and neither sees nor finds the sound.
+- **C7, for P1.** *It passes in both forms, run here on the merged code on 2026-12-26.* One reply with two cards, a score that a rule shares and a sound that a rule keeps, is read by three people. A guest who comes by a seat in the circle and a guest whom the conversation names each open the score, and neither sees the sound or finds it by its address. The person who answers for the sound sees both, with "they do not have this one". After their touch on *this one* for one guest, that guest opens the sound and the other still does not. The same reply is read again in a ceremony with an agreement that the maker and the seated guest accepted, and with no rule on the score: that guest opens the score, the named guest does not, and neither sees nor finds the sound.
 
 ## 12. What this does not decide
 
