@@ -65,11 +65,20 @@ writeFileSync(
     .replace('from "@miadi/voice-client"', 'from "../../../packages/voice-client/src/index.js"')
     .replace('from "@miadi/companion-ui/thread"', `from "${pathToFileURL(join(repoRoot, "packages/companion-ui/dist/thread.js")).href}"`)
     .replace('from "./getManifest"', 'from "./getManifest.js"')
+    .replace('from "./pieces"', 'from "./pieces.js"')
     .replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`)
     .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
 )
 
-const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf, mediaTracks, mediaVideos } = await import(
+const emittedPieces = join(roomDir, "pieces.js")
+writeFileSync(
+  emittedPieces,
+  readFileSync(emittedPieces, "utf8")
+    .replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`)
+    .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
+)
+
+const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf } = await import(
   pathToFileURL(emittedRoom).href
 )
 
@@ -284,7 +293,7 @@ chapters:
       - ref: miadi-tmux://mia@gaia:other
 `)
 
-const { segmentName, segmentAddress, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
+const { segmentName, segmentAddress, segmentStem, relationHref, segmentForVisitor, alreadySays } = await import(pathToFileURL(join(roomDir, "segments.js")).href)
 const focusFile = join(roomDir, "segmentFocus.js")
 writeFileSync(focusFile, readFileSync(focusFile, "utf8").replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`))
 const { segmentFocus } = await import(pathToFileURL(focusFile).href)
@@ -337,7 +346,8 @@ await test("media the factory keeps for an episode plays through the media door,
   )
   const chapter = room.segments.find((s) => s.id === "chapter-03-strands")
   assert.ok(chapter?.audio.some((t) => t.id === media[0].id), "the track sits in the chapter it names")
-  assert.deepEqual(room.videos, [{ id: `miadi-media:${"b".repeat(64)}`, label: `miadi-media:${"b".repeat(12)}`, mime: "video/mp4", src: `/media/o/${"b".repeat(64)}?raw=1` }], "a film is read for the Film card")
+  const film = (r) => r.pieces.map((p) => [p.kind, p.title, p.versions.map((v) => [v.version ?? null, v.inForce, v.src ?? null])])
+  assert.deepEqual(film(room), [["film", `miadi-media:${"b".repeat(12)}`, [[null, true, `/media/o/${"b".repeat(64)}?raw=1`]]]], "a film stands at the top of the page, not in Voice")
 
   // A film's record lists its versions; the one in force first, a version not stored without a player.
   mkdirSync(join(chronicle, EP_MEDIA, "film", "261214-une-session"), { recursive: true })
@@ -346,13 +356,17 @@ await test("media the factory keeps for an episode plays through the media door,
     versions: [{ version: "v3", seconds: 190 }, { version: "v4", seconds: 202, media: `miadi-media:${"b".repeat(64)}` }],
   }))
   const filmed = await getEpisodeRoom(EP_MEDIA, { episodeVoices: async () => [] })
-  assert.equal(filmed.films.length, 1)
-  assert.equal(filmed.films[0].href, "https://media.sanctuaireagentique.com/990/une-session-prend-sa-place")
-  assert.deepEqual(filmed.films[0].versions.map((v) => [v.version, v.inForce, v.src ?? null]), [["v4", true, `/media/o/${"b".repeat(64)}?raw=1`], ["v3", false, null]])
-  assert.deepEqual(filmed.videos, [], "a media: film that a film record holds is shown once")
-  assert.deepEqual(mediaVideos("episode: 1\n"), [])
-  assert.deepEqual(mediaTracks("episode: 1\nmedia: nope\n"), [])
-  assert.deepEqual(mediaTracks(undefined), [])
+  assert.equal(filmed.pieces[0].href, "https://media.sanctuaireagentique.com/990/une-session-prend-sa-place")
+  assert.deepEqual(film(filmed), [["film", "Une session prend sa place", [["v4", true, `/media/o/${"b".repeat(64)}?raw=1`], ["v3", false, null]]]], "a media: film that a film record holds is shown once")
+
+  // A piece that says it is music leaves the Voice card.
+  const yaml = join(chronicle, EP_MEDIA, "episode.yaml")
+  const before = readFileSync(yaml, "utf8")
+  writeFileSync(yaml, `${before}  - address: miadi-media:${"c".repeat(64)}\n    title: Low strings\n    mime: audio/mpeg\n    kind: music\n`)
+  const played = await getEpisodeRoom(EP_MEDIA, { episodeVoices: async () => [] })
+  assert.deepEqual(played.pieces.map((p) => p.kind), ["film", "music"])
+  assert.equal(played.audioTracks.filter((t) => t.corpus === "media").length, media.length)
+  writeFileSync(yaml, before)
 })
 
 await test("a chapter's name and address say which of two it is", () => {
@@ -360,9 +374,9 @@ await test("a chapter's name and address say which of two it is", () => {
   const all = threshold.segments
   assert.equal(segmentName(one), "Chapter 1 · The hold")
   assert.equal(segmentName(iris), "Chapter 8 · Simply, for Iris")
-  assert.equal(segmentAddress(threshold, one, all), "miadi-chronicle://587/chapter-01")
-  assert.equal(segmentAddress(threshold, between, all), "miadi-chronicle://587/interlude-07")
-  assert.equal(segmentAddress(threshold, decides, all), "miadi-chronicle://587/chapter-08-the-companion-decides")
+  assert.equal(segmentAddress("587", segmentStem(one, all)), "miadi-chronicle://587/chapter-01")
+  assert.equal(segmentAddress("587", segmentStem(between, all)), "miadi-chronicle://587/interlude-07")
+  assert.equal(segmentAddress("587", segmentStem(decides, all)), "miadi-chronicle://587/chapter-08-the-companion-decides")
 })
 
 await test("a chapter's link opens on it, and says so when it names none or two", () => {

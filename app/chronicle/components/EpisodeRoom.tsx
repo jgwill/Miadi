@@ -33,6 +33,7 @@ import { EpisodeCapabilities } from "./EpisodeCapabilities"
 import { EpisodeSessions } from "./EpisodeSessions"
 import { EpisodeMissions } from "./EpisodeMissions"
 import { EpisodeComments } from "./EpisodeComments"
+import { EpisodePieces } from "./EpisodePieces"
 import { EpisodeMembers } from "./EpisodeMembers"
 import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
@@ -334,6 +335,9 @@ export function EpisodeRoomView({
         {entry.status && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.status}</Chip>}
       </div>
 
+      {/* Its films and its music, before anything long, so a phone shows them without a scroll. jgwill/Miadi#1430. */}
+      <EpisodePieces pieces={room.pieces ?? []} />
+
       {/* The episode's face: the cover episode.yaml names, with its credit at the bottom. jgwill/Miadi#743. */}
       {media?.cover && <CoverBanner episode={room.name} cover={media.cover} />}
 
@@ -497,35 +501,6 @@ export function EpisodeRoomView({
               walkable={!!diagrams?.drawings.length}
               drawingFiles={diagrams?.drawings.map((d) => d.file)}
             />
-          )}
-
-          {/* films the episode holds under media:, played through the media door (jgwill/Miadi#1218) */}
-          {((room.films?.length ?? 0) > 0 || (room.videos?.length ?? 0) > 0) && (
-            <Card title="Film" id="film">
-              {(room.films ?? []).map((f) => (
-                <div key={f.name} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700 }}>{f.title}</div>
-                  {f.href && (
-                    <a href={f.href} style={{ fontSize: 12, wordBreak: "break-all" }}>{f.href.replace(/^https?:\/\//, "")}</a>
-                  )}
-                  {f.versions.map((v) => (
-                    <figure key={v.version} style={{ margin: "8px 0 0" }}>
-                      <figcaption style={{ fontSize: 12, marginBottom: 4 }}>
-                        {v.version}{v.inForce ? " · in force" : ""}{v.seconds ? ` · ${Math.round(v.seconds)} s` : ""}{v.src ? "" : " · not stored"}
-                      </figcaption>
-                      {v.src && <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />}
-                    </figure>
-                  ))}
-                </div>
-              ))}
-              {(room.videos ?? []).map((v) => (
-                <figure key={v.id} style={{ margin: "0 0 12px" }}>
-                  <video src={v.src} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 6, background: "#000" }} />
-                  <figcaption style={{ fontSize: 13, marginTop: 6 }}>{v.label}</figcaption>
-                  <div style={{ fontSize: 11, opacity: 0.6, fontFamily: "monospace", wordBreak: "break-all" }}>media · {v.id}</div>
-                </figure>
-              ))}
-            </Card>
           )}
 
           {/* voice */}

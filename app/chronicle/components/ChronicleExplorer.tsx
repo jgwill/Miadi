@@ -10,6 +10,7 @@ import { Almanac } from "./Almanac"
 import { OperatorConsole } from "./OperatorConsole"
 import { BeginFromReview } from "./BeginFromReview"
 import { ChronicleAttention } from "./ChronicleAttention"
+import { PieceDoors } from "./PieceDoors"
 
 type ViewKey = "lineage" | "almanac" | "console" | "attention"
 
@@ -128,6 +129,8 @@ export function ChronicleExplorer({
           </span>
         )}
       </p>
+
+      <PieceDoors />
 
       <BeginFromReview />
 
