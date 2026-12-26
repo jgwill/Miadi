@@ -19,3 +19,5 @@ I say how a session of an agent takes its place in a ceremony. I was drawn in Ep
 | `claude/miadi-session-observability/` | relies on us | jgwill/miadi-orchestration-kit | Its hooks call the doors. A change of their answer is told there |
 | `packages/chronicle-tui`, `packages/hooks-interpreter` | rely on us | this repository | `mct new --ceremony` and the digest |
 | `asgo` | relies on us, when its people choose to | Gerico1007/assembly-teams | `launchers.spec.md` is written for it. The change is handed to its people, and never opened in their name |
+| `rispecs/fire-keeper.spec.md` (jgwill/medicine-wheel#214) | walks beside | jgwill/medicine-wheel | The keeper asks for a second perspective when a session returns its work. `two-perspectives/` says how a session does it |
+| `claude/mia-episode-companion/agents/developmental-editor.md` | came from | jgwill/miadi-orchestration-kit | `two-perspectives/` was drawn from it. Its criteria stay the person's, and we do not change them here |

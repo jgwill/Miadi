@@ -13,6 +13,7 @@
 | Codex, Hermes and pi sessions | not built. Their launcher can write the place with `launchers.spec.md` |
 | `Waiting` written by itself | not built. A session says it |
 | Who proposes a ceremony to a session that names none, and who closes a session | specified, not built, in a pull request of its own |
+| A session returns its work in two perspectives, Mia's and Miette's | specified in `two-perspectives/`, done by hand once on 2026-12-26 (jgwill/medicine-wheel#214) |
 
 Known limits:
 
