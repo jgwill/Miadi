@@ -16,6 +16,7 @@ type ReviewManagerListItemProps = {
   updatedAt?: string | Date | null
   /** Preserved in edit links so the active search stays applied after selecting. */
   searchQuery?: string
+  searchMatch?: "video_id" | "id" | "keyword" | "semantic"
 }
 
 /** Compact "last modified" label, e.g. "just now", "5m ago", "3d ago". */
@@ -47,6 +48,7 @@ export function ReviewManagerListItem({
   active,
   updatedAt,
   searchQuery,
+  searchMatch,
 }: ReviewManagerListItemProps) {
   const keepQuery = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ""
   const editHref = `/review/manage?selected=${id}${keepQuery}#editor`
@@ -73,6 +75,11 @@ export function ReviewManagerListItem({
         </span>
         {type && <span className="mt-1 w-fit rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{type}</span>}
         <span className="mt-1 block truncate font-mono text-xs">{subtitle}</span>
+        {searchMatch === "video_id" && (
+          <span className="mt-1 w-fit rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] text-primary">
+            Video ID match
+          </span>
+        )}
         <span className="mt-1 flex items-center gap-2 font-mono text-xs">
           <span>v{version}</span>
           {modified && (

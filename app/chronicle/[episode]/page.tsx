@@ -8,7 +8,7 @@ import { pageTitle } from "@/lib/page-title"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
-import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
+import { episodeHiddenFromReader, getVisibleManifest, readerIsSignedIn } from "@/lib/chronicle-audience"
 import { readerReadsExchange, readingVoices } from "@/lib/private-exchange"
 import { readerMayOpenCompanion, readerStartsHere } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
@@ -293,7 +293,9 @@ export default async function EpisodeRoomPage({
   // sessions and are shown through `companion` only.
   const readings = readsExchange ? null : readingVoices(episode)
   const audioTracks = readings ? room.audioTracks.filter((track) => track.corpus !== "ledger" || readings.has(track.id)) : room.audioTracks
-  const roomView = { ...room, audioTracks, companionVoices: [], ...(admin ? {} : { segments: room.segments.map(segmentForVisitor) }) }
+  // The media door refuses a visitor, so a public episode names none of its films and music to one.
+  const pieces = (await readerIsSignedIn()) ? room.pieces : []
+  const roomView = { ...room, audioTracks, pieces, companionVoices: [], ...(admin ? {} : { segments: room.segments.map(segmentForVisitor) }) }
   // An episode that keeps plot threads can be walked as squares (/chronicle/<episode>/squares).
   const threadsFile = resolveWithinRoot(episode, "threads.yaml")
   const hasThreads = !!threadsFile && fs.existsSync(threadsFile)

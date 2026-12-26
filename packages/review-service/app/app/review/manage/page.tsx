@@ -12,6 +12,7 @@ import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { ensureDiverSchema } from "@/lib/diver"
 import { ensureWorkflowSchema } from "@/lib/workflow"
 import { typedInfo } from "@/lib/typed-review"
+import { parseVideoId } from "@/lib/youtube"
 
 export const metadata = {
   title: "Review Manager | Miadi",
@@ -95,12 +96,13 @@ export default async function ReviewManagePage({
                     key={review.id}
                     id={review.id}
                     title={review.title ?? "Untitled review"}
-                    subtitle={review.video_id ?? review.id}
+                    subtitle={review.video_id ?? parseVideoId(review.video_url) ?? review.id}
                     version={review.latest_version}
                     type={review.review_type}
                     active={review.id === selected?.id}
                     updatedAt={review.updated_at}
                     searchQuery={searchTerm || undefined}
+                    searchMatch={hits?.find((hit) => hit.id === review.id)?.matchedOn}
                   />
                 ))
               ) : (

@@ -38,6 +38,7 @@ import {
 } from "@miadi/episodic-memory-schema"
 import { JSON_SCHEMA, load } from "js-yaml"
 import { chronicleRoot } from "./getManifest"
+import { readPiecesOf, type PieceView } from "./pieces"
 
 const AUDIO_EXT = new Set([".mp3", ".ogg"])
 const MAX_TEXT_BYTES = 400_000
@@ -90,36 +91,6 @@ export interface RoomDocView {
   label: string
 }
 
-/** One version of a film, from its record (film/<folder>/film.json, miadi.film.v1). */
-export interface FilmVersionView {
-  version: string
-  inForce: boolean
-  state?: string
-  seconds?: number
-  /** Present when the version is stored by the media door (versions[].media). */
-  address?: string
-  src?: string
-}
-
-/** A film the episode made, with its versions, the one in force first. */
-export interface FilmView {
-  name: string
-  title: string
-  /** Its short address on the media host, `<door>/<episode number>/<name>`. */
-  href?: string
-  versions: FilmVersionView[]
-}
-
-/** A film an episode holds under `media:`, played through the media door (jgwill/Miadi#1218). */
-export interface MediaVideoView {
-  /** Its address, `miadi-media:<digest>`. */
-  id: string
-  label: string
-  mime: string
-  /** `/media/o/<digest>` on the app's own host. */
-  src: string
-}
-
 export interface EpisodeRoom {
   name: string
   title?: string
@@ -138,10 +109,8 @@ export interface EpisodeRoom {
   segments: RoomSegmentView[]
   docs: RoomDocView[]
   audioTracks: AudioTrackView[]
-  /** Films the episode holds under `media:`, played through the media door. */
-  videos?: MediaVideoView[]
-  /** The films the episode made (film/<folder>/film.json), each with its versions. */
-  films?: FilmView[]
+  /** The finished films and music the episode holds, whoever may see them: the page decides that. */
+  pieces?: PieceView[]
   /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`.
    *  Server-side only: it carries session names, so the page leaves it out of what it sends. */
   companionVoices: CompanionVoice[]
@@ -196,95 +165,17 @@ async function filesUnder(dir: string, folder: string): Promise<string[]> {
   }
 }
 
-const MEDIA_ADDRESS = /^miadi-media:(?:\/\/)?([0-9a-f]{64})$/
-
 /**
- * Audio an episode's `episode.yaml` holds under `media:` ({address, title, mime, segment?}), kept by the factory's
+ * The sounds an episode's `episode.yaml` holds under `media:`, as tracks of its Voice card, kept by the factory's
  * media door (packages/media-door) and played through it at `/media/o/<digest>` on the app's own host, where the
  * door reads the visitor's sign-in cookie (jgwill/Miadi#1218). A visitor who is not signed in is refused there.
- * A `segment` naming a chapter's stem puts the track in that chapter. Films (`video/*`) are read by mediaVideos.
+ * A `segment` naming a chapter's stem puts the track in that chapter. A piece that says `kind: music` is not one
+ * of them: it stands with the films at the top of the page (jgwill/Miadi#1430).
  */
-const VERSION_NUMBER = (v: string) => Number(/^v(\d+)$/.exec(v)?.[1] ?? -1)
-
-/**
- * The films of an episode, read from film/<folder>/film.json (schema miadi.film.v1): the version in force first,
- * then the others, newest first. A version whose `media` names a stored object plays through the media door.
- */
-export async function filmsOf(dir: string, episodeNumber?: number): Promise<FilmView[]> {
-  const door = (process.env.MIADI_MEDIA_DOOR_URL ?? "https://media.sanctuaireagentique.com").replace(/\/+$/, "")
-  let folders: string[]
-  try {
-    folders = await fs.readdir(/*turbopackIgnore: true*/ path.join(dir, "film"))
-  } catch {
-    return []
-  }
-  const films: FilmView[] = []
-  for (const folder of folders.sort()) {
-    let record: { schema?: string; name?: string; title?: string; in_force?: { version?: string }; versions?: Record<string, unknown>[] }
-    try {
-      record = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ path.join(dir, "film", folder, "film.json"), "utf8"))
-    } catch {
-      continue
-    }
-    if (record?.schema !== "miadi.film.v1" || typeof record.name !== "string") continue
-    const inForce = record.in_force?.version
-    const versions = (Array.isArray(record.versions) ? record.versions : []).flatMap((v): FilmVersionView[] => {
-      if (typeof v?.version !== "string") return []
-      const m = typeof v.media === "string" ? MEDIA_ADDRESS.exec(v.media.trim()) : null
-      return [{
-        version: v.version,
-        inForce: v.version === inForce,
-        ...(typeof v.state === "string" ? { state: v.state } : {}),
-        ...(typeof v.seconds === "number" ? { seconds: v.seconds } : {}),
-        ...(m ? { address: `miadi-media:${m[1]}`, src: `/media/o/${m[1]}?raw=1` } : {}),
-      }]
-    })
-    versions.sort((a, b) => Number(b.inForce) - Number(a.inForce) || VERSION_NUMBER(b.version) - VERSION_NUMBER(a.version))
-    films.push({
-      name: record.name,
-      title: typeof record.title === "string" && record.title.trim() ? record.title.trim() : record.name,
-      ...(episodeNumber !== undefined && versions.some((v) => v.inForce && v.src) ? { href: `${door}/${episodeNumber}/${record.name}` } : {}),
-      versions,
-    })
-  }
-  return films
-}
-
-export function mediaTracks(raw: string | undefined): AudioTrackView[] {
-  return heldMedia(raw)
-    .filter((e) => e.mime.startsWith("audio/"))
-    .map((e) => ({ id: e.id, file: "", label: e.label, sub: e.segment, primary: false, corpus: "media" as const, src: e.src }))
-}
-
-/** The films (`video/*`) an episode holds under `media:`, in the order written. */
-export function mediaVideos(raw: string | undefined): MediaVideoView[] {
-  return heldMedia(raw)
-    .filter((e) => e.mime.startsWith("video/"))
-    .map(({ id, label, mime, src }) => ({ id, label, mime, src }))
-}
-
-function heldMedia(raw: string | undefined): { id: string; label: string; mime: string; segment: string; src: string }[] {
-  if (!raw?.includes("media:")) return []
-  let entries: unknown
-  try {
-    entries = (load(raw, { schema: JSON_SCHEMA }) as { media?: unknown } | null)?.media
-  } catch {
-    return []
-  }
-  if (!Array.isArray(entries)) return []
-  return entries.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") return []
-    const { address, title, mime, segment } = entry as Record<string, unknown>
-    const m = typeof address === "string" ? MEDIA_ADDRESS.exec(address.trim()) : null
-    if (!m || typeof mime !== "string") return []
-    return [{
-      id: `miadi-media:${m[1]}`,
-      label: typeof title === "string" && title.trim() ? title.trim() : `miadi-media:${m[1].slice(0, 12)}`,
-      mime,
-      segment: typeof segment === "string" ? segment : "",
-      src: `/media/o/${m[1]}?raw=1`,
-    }]
-  })
+export function mediaTracks(pieces: readonly PieceView[]): AudioTrackView[] {
+  return pieces
+    .filter((piece) => piece.kind === "sound")
+    .flatMap((piece) => piece.versions.map((version) => ({ id: version.address!, file: "", label: piece.title, sub: piece.segment ?? "", primary: false, corpus: "media" as const, src: version.src })))
 }
 
 /** The chapter records of an `episode.yaml`; none when it does not parse, and the room still opens. */
@@ -474,10 +365,9 @@ export async function getEpisodeRoom(
   room.audioTracks = observed.audio.map(({ file, label, sub }) => ({ id: file, file, label, sub, primary: false, corpus: "folder" }))
   electPrimary(room.audioTracks)
   // Media the factory keeps for this episode (`media:` in episode.yaml), before the segments read their tracks.
-  room.audioTracks.push(...mediaTracks(rawYaml))
-  room.films = await filmsOf(dir, room.number)
-  const filmed = new Set(room.films.flatMap((f) => f.versions.flatMap((v) => (v.address ? [v.address] : []))))
-  room.videos = mediaVideos(rawYaml).filter((v) => !filmed.has(v.id))
+  const pieces = await readPiecesOf(dir, rawYaml, room.number)
+  room.audioTracks.push(...mediaTracks(pieces))
+  room.pieces = pieces.filter((piece) => piece.kind === "film" || piece.kind === "music")
 
   room.segments = await Promise.all(
     observed.segments.map(async (segment): Promise<RoomSegmentView> => {

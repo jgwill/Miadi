@@ -2,6 +2,7 @@ import { writingHostRedirects, writingHostRewrites } from './lib/writing-host.mj
 import { explorerHostRewrites } from './lib/explorer-host.mjs'
 import { chapterRewrites } from './lib/chapter-address.mjs'
 import { mediaDoorRewrites } from './lib/media-door.mjs'
+import { phonePageFrameHeaders } from './lib/phone-page-frame.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -48,6 +49,22 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+  },
+  poweredByHeader: false, // jgwill/Miadi#515
+  async headers() {
+    // Keep same-origin viewer frames working. Leave sandbox and referrer
+    // policies to the routes that serve the content (jgwill/Miadi#1435).
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+      // Nothing unless this host names its phone page, the one other address that frames Miadi.
+      ...phonePageFrameHeaders(),
+    ]
   },
   async redirects() {
     return [

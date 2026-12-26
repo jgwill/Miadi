@@ -763,6 +763,13 @@ export {
 export type { FeatureRef, FeatureRelation, EpisodeFeatureEntry } from "./episode-feature.js"
 
 /**
+ * The finished pieces an episode holds, films and music among them, from `film/<folder>/film.json` and the
+ * `media:` list in `episode.yaml` (jgwill/Miadi#1430).
+ */
+export { EPISODE_PIECE_KINDS, mediaDigest, pieceOfFilm, piecesOfMedia, readEpisodePieces } from "./episode-piece.js"
+export type { EpisodePiece, EpisodePieceKind, EpisodePieceSource, EpisodePieceVersion } from "./episode-piece.js"
+
+/**
  * What an episode holds, every kind in one list: a host offers, gates or
  * counts holdings from it, and a kind added here reaches all of them
  * (jgwill/Miadi#830).
