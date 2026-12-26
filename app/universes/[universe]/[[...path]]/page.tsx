@@ -9,17 +9,19 @@
  * stay where they are. Nothing is written from here.
  */
 
+import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { BookOpen, Library, Orbit, ScrollText } from "lucide-react"
+import { ChevronRight } from "lucide-react"
+import { linkBareReferences } from "@miadi/inquiry-weave/references"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { Card } from "@/app/chronicle/components/Card"
-import { Reference } from "@/app/chronicle/components/Reference"
 import { canonicalUniverseRef, parseUniverseUri, universePageRoute } from "@/app/chronicle/lib/dsl"
 import { hasReferences, prepareReferences } from "@/app/chronicle/lib/references"
-import { PROSE_VARS } from "@/app/chronicle/lib/theme"
+import { PALETTE, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
 import { addressParts, readersOf, routeOfTarget, textsOf, universeTarget, type OpenSeries, type OpenUniverse, type UniverseEpisode } from "@/lib/universes"
-import { LINE, OpenRow, ROWS, UniversePage, count } from "../../components"
+import { LINE, ROWS, UniversePage, count, whoReads } from "../../components"
+import { OpenRow, UniverseAddress } from "../../rows"
 
 export const dynamic = "force-dynamic"
 
@@ -34,19 +36,26 @@ const decoded = (segment: string): string => {
 const numberLabel = (n: number) => String(n).padStart(3, "0")
 const readBy = (open: OpenUniverse, episode: UniverseEpisode) => (episode.audience === "public" ? "public: read by everyone" : `read by ${readersOf(open.universe)}`)
 
-function SeriesCard({ open, one }: { open: OpenUniverse; one: OpenSeries }) {
+/** The episodes of a series. On the universe's page its name opens the series; on its own page the title has said it. */
+function SeriesCard({ open, one, alone }: { open: OpenUniverse; one: OpenSeries; alone: boolean }) {
+  const title = alone ? "Episodes" : (
+    <Link href={universePageRoute(addressParts(open.universe, one.series))} className="miadi-press" title={`Open the series ${one.series.title}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 34, margin: "-8px 0", paddingRight: 6, borderRadius: 8, color: PALETTE.accent, textDecoration: "none" }}>
+      {one.series.title}
+      <ChevronRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+    </Link>
+  )
   return (
-    <Card title={one.series.title}>
+    <Card title={title}>
       <div style={ROWS}>
-        {one.isChronicle && <OpenRow href="/chronicle" icon={ScrollText} kind="chronicle" name="Its episodes, in the Chronicle" label={`Open ${one.series.title}`} />}
+        {one.isChronicle && <OpenRow href="/chronicle" about="chronicle" kind="chronicle" name="Its episodes, in the Chronicle" label={`Open ${one.series.title}`} />}
         {one.episodes.map((episode) => (
           <OpenRow
             key={episode.name}
             href={universePageRoute(addressParts(open.universe, one.series, episode))}
-            icon={BookOpen}
+            about="episode"
             kind={`ep ${numberLabel(episode.number)}`}
             name={episode.title}
-            fact={episode.audience === "public" ? "public" : undefined}
+            audience={episode.audience}
             label={`Open episode ${episode.number}, ${episode.title}`}
           />
         ))}
@@ -57,7 +66,8 @@ function SeriesCard({ open, one }: { open: OpenUniverse; one: OpenSeries }) {
 }
 
 async function EpisodeTexts({ one, episode }: { one: OpenSeries; episode: UniverseEpisode }) {
-  const texts = textsOf(one.series, episode)
+  // An address written as it is, with no brackets around it, is a link too: it is how one goes elsewhere from a text.
+  const texts = textsOf(one.series, episode).map((text) => ({ ...text, markdown: linkBareReferences(text.markdown) }))
   if (texts.length === 0) return <Card title="Text"><p style={LINE}>{episode.goal || "Nothing is written here yet."}</p></Card>
   const references = texts.some((text) => hasReferences(text.markdown)) ? await prepareReferences(texts.map((text) => text.markdown), { externalLinksInNewTab: true }) : null
   return texts.map((text) => (
@@ -87,8 +97,8 @@ export default async function OneUniversePage({ params }: { params: Promise<{ un
     const { series, episode } = target
     const parts = addressParts(universe, series.series, episode)
     return (
-      <UniversePage back={into} title={episode.title} facts={[`episode ${numberLabel(episode.number)}`, series.series.title, episode.date, readBy(target.open, episode)]}>
-        <Reference address={canonicalUniverseRef(parts)} kind="episode" icon={BookOpen} copies="address" />
+      <UniversePage up={[into, { href: universePageRoute(addressParts(universe, series.series)), label: series.series.title }]} title={episode.title} facts={[`episode ${numberLabel(episode.number)}`, episode.date, readBy(target.open, episode)]}>
+        <UniverseAddress address={canonicalUniverseRef(parts)} about="episode" />
         <EpisodeTexts one={series} episode={episode} />
       </UniversePage>
     )
@@ -98,12 +108,12 @@ export default async function OneUniversePage({ params }: { params: Promise<{ un
   const parts = addressParts(universe, target.at === "series" ? target.series.series : undefined)
   return (
     <UniversePage
-      back={target.at === "series" ? into : all}
+      up={target.at === "series" ? [all, into] : [all]}
       title={target.at === "series" ? target.series.series.title : universe.title}
-      facts={[count(shown.length, "series", "series"), ...(target.open.reads || universe.first ? [`read by ${readersOf(universe)}`] : ["what is public here"])].slice(target.at === "series" ? 1 : 0)}
+      facts={[count(shown.length, "series", "series"), whoReads(universe, target.open.reads)].slice(target.at === "series" ? 1 : 0)}
     >
-      <Reference address={canonicalUniverseRef(parts)} kind={target.at} icon={target.at === "series" ? Library : Orbit} copies="address" />
-      {shown.map((one) => <SeriesCard key={one.series.id} open={target.open} one={one} />)}
+      <UniverseAddress address={canonicalUniverseRef(parts)} about={target.at} />
+      {shown.map((one) => <SeriesCard key={one.series.id} open={target.open} one={one} alone={target.at === "series"} />)}
     </UniversePage>
   )
 }

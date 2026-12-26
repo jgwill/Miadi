@@ -186,7 +186,8 @@ export async function universeInfoOf(
   const found = { kind: "universe" as const, id: parsed.id, exists: true, universe, route: routeOfTarget(target, parsed.fragment) }
   if (target.at === "universe") return { ...found, title: universe }
   if (target.at === "series") return { ...found, title: target.series.series.title }
-  if (target.at === "episode") return { ...found, title: target.episode.title, episode: { name: target.episode.name, number: target.episode.number } }
+  // A chapter's address says which chapter: two chips of one episode would read the same without it.
+  if (target.at === "episode") return { ...found, title: target.segment ? `${target.episode.title}, ${target.segment}` : target.episode.title, episode: { name: target.episode.name, number: target.episode.number } }
   const episode = await chronicle(target.episode)
   return episode ? { ...found, ...(episode.title ? { title: episode.title } : {}), episode: { name: episode.name, ...(episode.number !== undefined ? { number: episode.number } : {}) } } : nothing
 }

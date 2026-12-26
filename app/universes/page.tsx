@@ -5,12 +5,12 @@
  * the page does not say that there are others.
  */
 
-import { Orbit } from "lucide-react"
 import { Card } from "@/app/chronicle/components/Card"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
-import { addressParts, readersOf, universesOpenTo } from "@/lib/universes"
+import { addressParts, universesOpenTo } from "@/lib/universes"
 import { universePageRoute } from "@/app/chronicle/lib/dsl"
-import { LINE, OpenRow, ROWS, UniversePage, count } from "./components"
+import { LINE, ROWS, UniversePage, count, whoReads } from "./components"
+import { OpenRow } from "./rows"
 
 export const dynamic = "force-dynamic"
 
@@ -25,10 +25,9 @@ export default async function UniversesPage() {
             <OpenRow
               key={universe.name}
               href={universePageRoute(addressParts(universe))}
-              icon={Orbit}
-              kind="universe"
+              about="universe"
               name={universe.title}
-              fact={`${count(series.length, "series", "series")}, ${reads || universe.first ? `read by ${readersOf(universe)}` : "what is public"}`}
+              note={`${count(series.length, "series", "series")}, ${whoReads(universe, reads)}`}
               label={`Open the universe ${universe.title}`}
             />
           ))}

@@ -69,6 +69,7 @@ test("two episodes 1 are two addresses, and the one the factory writes names the
   assert.equal(route("miadi-universe://harbour-test/lamps/1#going"), "/universes/harbour-test/lamps/1#script-going")
   const said = await info("miadi-universe://harbour-test/lamps/1", SIGNED_IN)
   assert.deepEqual([said.title, said.universe, said.episode.number], ["The first lamp", "The Harbour, an invented universe", 1])
+  assert.equal((await info("miadi-universe://harbour-test/lamps/1/chapter-01", SIGNED_IN)).title, "The first lamp, chapter-01")
 })
 
 test("the Miadi Chronicle is reached by its universe's address, and its episodes are looked for by the Chronicle's own reading", async () => {
