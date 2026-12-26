@@ -50,11 +50,11 @@ function SessionRow({ seat, view }: { seat: SeatParticipation; view?: SeatView }
       <SeatGlyph run={run} />
       <div className="min-w-0 flex-1 leading-snug" title={seat.id}>
         {/* Cut at its start, so the end that tells it from another shows. The marks keep it written left to right. */}
-        <p dir="rtl" title={address ?? name} className="truncate text-left font-mono text-[13px]"><bdi dir="ltr">{name}</bdi></p>
-        <p>{seatVoice(view?.who)}{seat.role && <span className="text-muted-foreground">, as {seat.role}</span>}</p>
+        <p dir="rtl" title={address ?? name} className="truncate text-left font-mono text-sm font-medium"><bdi dir="ltr">{name}</bdi></p>
+        <p className="text-[13px]">{seatVoice(view?.who)}{seat.role && <span className="text-muted-foreground">, as {seat.role}</span>}</p>
         {/* A fact is never cut, and the dot stays at the end of a line. */}
         <p className="text-xs text-muted-foreground">
-          {facts.map((fact, i) => <Fragment key={fact}><span className="inline-block">{fact}{i < facts.length - 1 && <span aria-hidden className="mx-1.5">·</span>}</span>{" "}</Fragment>)}
+          {facts.map((fact, i) => <Fragment key={fact}><span className="inline-block">{fact}{i < facts.length - 1 && <span aria-hidden className="ml-1.5 mr-0.5">·</span>}</span>{" "}</Fragment>)}
         </p>
         {copied === "refused" && <p role="status" className="text-xs [overflow-wrap:anywhere]">This browser refused to copy. The address: <span className="select-all font-mono">{address}</span></p>}
       </div>

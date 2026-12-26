@@ -30,7 +30,7 @@ test("a human's name is the account's, an agent's is its own", () => {
 
 test("a session with no address says why", () => {
   assert.match(whyNoAddress({ id: "p", ceremony_id: "c", session: { tmux: "t8" } }), /its account is not recorded/)
-  assert.match(whyNoAddress({ id: "p", ceremony_id: "c", session: {} }), /outside tmux/)
+  assert.match(whyNoAddress({ id: "p", ceremony_id: "c", session: {} }), /no tmux session is recorded/)
 })
 
 test("those that wait for a person come first, then those that run, then the newest", () => {

@@ -48,8 +48,8 @@ export function SessionCeremonies({ sessionId }: { sessionId: string }) {
         return (
           <Link key={seat.id} data-seat={run} href={`/ceremony/${encodeURIComponent(seat.ceremony_id)}`} className="tide-sc__ceremony miadi-press" title={`miadi-ceremony://${seat.ceremony_id}`}>
             <span>
-              <strong>{ceremony?.circle?.name ?? type}</strong>
-              <small>{[ceremony?.circle ? type : null, momentOf(ceremony?.timestamp)?.words].filter(Boolean).join(", ")}</small>
+              <strong>{[type, momentOf(ceremony?.timestamp)?.words].filter(Boolean).join(", ")}</strong>
+              {ceremony?.circle && <small>{ceremony.circle.name}</small>}
               <small data-place><SeatGlyph run={run} size={13} />{seat.role ? `this session, as ${seat.role}: ` : "this session: "}{SEAT_RUN_WORDS[run]}</small>
             </span>
             <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
