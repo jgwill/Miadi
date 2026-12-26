@@ -2,7 +2,9 @@
 
 A person makes a universe of their own in the factory, names its first series, opens its episode 1, and goes from one universe to another. The people they invite read it and make in it, and keep what they make. Nobody else sees it.
 
-> RISE specification. **Proposed, nothing is built.** Asked by Guillaume on 2026-12-24 (Episode 587, miadi-chronicle://587). Issue: jgwill/Miadi#1264.
+The factory is where the universes meet. It owns none of them, and being in it opens nobody's universe ([Where they meet](#where-they-meet)).
+
+> RISE specification. **Proposed.** A first branch tries steps A1 to A3 with an invented second universe (jgwill/Miadi#1450, a draft). Nothing is released. Asked by Guillaume on 2026-12-24 (Episode 587, miadi-chronicle://587). Issue: jgwill/Miadi#1264.
 > Second version, the same evening. The first was written before the research, and sixteen changes came from it (CH1 to CH16). The last one answers how universes relate to one another.
 > Research: the foundation [`several-universes`](../../foundations/several-universes/README.md). The codes SF, SW, SI, PR, KW, RA and RU after a rule name the findings it rests on. A rule marked *choice* rests on none.
 > Words: [`universe-series-season-episode.md`](../../foundations/universe-and-perspective-vocabulary/universe-series-season-episode.md).
@@ -228,7 +230,7 @@ sequenceDiagram
 
 ## The rules
 
-Codes V1 to V17 keep the subject they had in the first version. V18 to V33 are new.
+Codes V1 to V17 keep the subject they had in the first version. V18 to V34 are new.
 
 ### People
 
@@ -247,6 +249,21 @@ Codes V1 to V17 keep the subject they had in the first version. V18 to V33 are n
 - **V5. The factory's `admin` role opens no universe by itself**, the rule already written for sessions in `../community/10-trust-between-accounts.spec.md` (D2). There is one emergency way in, for a person who administers the host. It is recorded, and the owner is told each time. (PR13)
 - **V6. The machine.** Whoever administers the host can read the files on it, whatever the pages show. Every person who is offered a place reads this, with the administrator's name, and not the owner only. A machine of their own is the way to change it (V15). (PR11, PR12)
 - **V23. Reading is closed by the system.** The rights on a universe's folder and memory are set for the accounts that have a place in it. An agent's own rules come second, because a script can pass beside them. Each person with a universe has their own account on the machine. (RA1 to RA3, KW15, PR16)
+
+### Where they meet
+
+- **V34. The factory is a meeting place, and not an owner.** People come into it once, and from there each universe answers for itself. It is Guillaume's idea of 2026-12-25. What the factory may hold for several universes is what they need to find one another. What a universe is made of stays in that universe. (V2, V5, V7, *choice*)
+
+| meets in the factory | stays in each universe |
+|---|---|
+| people, with one identity and one sign-in | who has a place in it, given by its owner and read at each act (V2, V18) |
+| the list of the universes open to the person who looks, and to nobody else (V3) | its title, its series, its episodes, and who reads them (V4) |
+| addresses: the factory reads which universe an address names, and goes to its door (V9, V14) | the answer at that door |
+| what passes between two owners: a request to visit, word of an influence, an agreement (V28 to V31) | each side's own record of it, and the work itself, which has one home (V8) |
+| the tools, the pages, and the foundations and specifications everyone may read | what is made with them, and its credits (V21) |
+| the machine and those who look after it (V6) | the files, the memory, the search and the backups, one of each (V7, V24) |
+
+The first universe is one of those who meet there. It has the factory's oldest work, and no right over the others. Today the factory's people and that universe's memory are in the same store. Step A5 separates what can be read of each: a place in another universe gives nothing in the first one's memory, and reading that memory shows nobody's places.
 
 ### What stays separate
 
