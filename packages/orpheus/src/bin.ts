@@ -9,5 +9,9 @@
 
 import { runCli } from './cli/run.js'
 
+// Standard output is the answer and nothing else. abcjs prints its remarks with
+// `console.log`, and one of them in front of a MIDI file or an SVG breaks the file.
+console.log = console.error
+
 const code = await runCli(process.argv.slice(2))
 process.exitCode = code

@@ -16,7 +16,8 @@ performance), which is not built yet.
 **ESM only.** Every one of them is `"type": "module"` with a single `import`
 condition and no CommonJS build. `require('@miadi/orpheus')` fails with
 `ERR_PACKAGE_PATH_NOT_EXPORTED`; from a CommonJS file, reach it with
-`await import('@miadi/orpheus')`. Node 18.17 or newer.
+`await import('@miadi/orpheus')`. Node 20.19 or newer in the 20 line, 22.13 or newer in
+the 22 line, or 24 and later: `render`, `tunebook` and `frames` run in jsdom, which works on these.
 
 ## Prototype status
 
@@ -28,6 +29,25 @@ The current line does not settle the participatory studio surface, generative
 composition practice, end-to-end film and performance orchestration, consent
 governance, or field validation with performers and audiences. Those relations
 remain design work, and the APIs may change while the family remains in 0.x.
+
+## 0.5.2
+
+What `orpheus midi` writes, what it says about it, and a check for a continued piece.
+
+- **`%%MIDI gchordoff` is obeyed wherever it stands.** Before `K:`, or after it with no part, it was
+  ignored, and the names of the chords were played: 24 notes where a score wrote 8. A score that says
+  it there now has fewer notes. `I:MIDI …` is read as `%%MIDI …`.
+- **`orpheus midi score.abc > score.mid` is a MIDI file and nothing else.** A remark of abcjs could come
+  before the first byte. The same is true of `orpheus render`.
+- **`orpheus midi` says on stderr what is not as written**: how many notes it added for the names of
+  the chords, which `%%MIDI` instructions it did not handle (`control 7`, the volume of a part, is one),
+  and that only the first tune of a file was made.
+- **`orpheus verify new.mid --keeps old.mid`** says whether every note of `old.mid` is still there, how
+  many are new, and where a missing one was.
+- **The drawing.** Part names have their own room, and the note of the tempo and the 8 of a clef are in
+  place in Inkscape and rsvg.
+- **Node.** The range is the one jsdom 29 works on: `^20.19.0 || ^22.13.0 || >=24.0.0`. On an older one,
+  `render` now says so instead of asking for jsdom.
 
 ## 0.4.0
 
@@ -422,7 +442,7 @@ Bin name `orpheus`, compiled to `dist/bin.js`.
 | `orpheus render <file.abc\|-> [-o out.svg]` | headless standalone SVG via jsdom |
 | `orpheus tunebook <file.abc\|-> -o <dir>` | one SVG per tune of a multi-tune file |
 | `orpheus frames <file.abc\|-> -o <dir>` | one SVG per frame, cursor on the sounding note |
-| `orpheus midi <file.abc\|-> [-o out.mid]` | ABC → MIDI |
+| `orpheus midi <file.abc\|-> [-o out.mid]` | ABC → MIDI. On stderr: the notes added for the names of the chords, and the `%%MIDI` instructions that were not handled |
 | `orpheus export <glyph> [-o out.mid]` | glyph melody → MIDI |
 | `orpheus symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]` | compose a multi-movement score |
 | `orpheus measure <file\|->` | read a rendered artefact — MIDI, WAV or a movement capture — and print what is in it |
@@ -564,6 +584,7 @@ orpheus verify render.mid \
 | `--kick <0,2,4,6>` | note 36 lands on exactly those eighth-note slots within the bar, and nowhere else |
 | `--seconds <s>` `--tolerance <s>` | the last note ends there, give or take. Tolerance defaults to `0.5` s, which is tick arithmetic and not a judgement |
 | `--source <f.mid>` | the same material as another render, note-for-note; `--multiset` forgives the order and nothing else |
+| `--keeps <f.mid>` | every note of that file is still in this one, at the same moment (within 0.05 of a quarter note) and pitch. The answer counts the new notes and says where each missing one was. Track, channel, length and loudness are not compared |
 | `--notes <n>` | there are exactly that many notes |
 | `--json` | the whole verdict as JSON on stdout, **and nothing else on stdout** |
 

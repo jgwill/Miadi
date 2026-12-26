@@ -44,6 +44,8 @@ export interface AbcjsVisualObj {
   getTotalTime?: () => number | undefined
   getTotalBeats?: () => number | undefined
   getBpm?: (tempo?: unknown) => number
+  /** The tune as abcjs plays it: one track per part, then the chords, then the drum. */
+  setUpAudio?: (options?: Record<string, unknown>) => { tracks?: Array<Array<{ cmd?: string }>> }
   /** Populated by `setTiming` — the material a cursor is driven from. */
   noteTimings?: AbcjsNoteTimingEvent[]
   metaText?: { title?: string; composer?: string; tempo?: unknown; [key: string]: unknown }
@@ -131,7 +133,8 @@ export interface AbcjsSynthNamespace {
   CreateSynth: new () => AbcjsSynthInstance
   /** Never existed in abcjs 6.6 — the prototype called it behind a guard, and so do we. */
   stopAll?: () => void
-  getMidiFile?: (abc: string, options?: Record<string, unknown>) => unknown
+  /** Takes the text, or one tune `parseOnly` returned. */
+  getMidiFile?: (source: string | AbcjsVisualObj, options?: Record<string, unknown>) => unknown
   [key: string]: unknown
 }
 
@@ -143,6 +146,8 @@ export interface AbcjsModule {
   ) => AbcjsVisualObj[]
   /** abcjs >= 6.1. Absent on older CDN builds, so every read is guarded. */
   numberOfTunes?: (abc: string) => number
+  /** Parse every tune and draw nothing. Needs no DOM. */
+  parseOnly?: (abc: string, options?: Record<string, unknown>) => AbcjsVisualObj[]
   /** abcjs >= 6.0. The cursor driver; absent on some minimal builds. */
   TimingCallbacks?: new (
     visualObj: AbcjsVisualObj,

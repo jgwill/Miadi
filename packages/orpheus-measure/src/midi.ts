@@ -24,6 +24,7 @@
  *     pitchClasses()    what mode does the rendered piece actually sit in
  *     modePurity()      how much of it stays inside the field
  *     samePitches()     were his notes changed between source and render
+ *     keepsNotes()      are the old notes still there in a piece someone continued
  *     drumPositions()   is the kick really on the floor, eighth by eighth
  *     tempos            did the mid-tune tempo change survive (a bare Q: does not)
  *
@@ -687,6 +688,139 @@ export function samePitches(a: NoteSource, b: NoteSource): SamePitches {
   }
 }
 
+/** A note of the source that the other file does not have, and where it was. */
+export interface MissingNote {
+  pitch: number
+  /** `"A4"`, or the drum's name on the drum channel. */
+  name: string
+  /** Quarter notes from the start of the file. */
+  beat: number
+  /** From one, as a musician counts, by the meter of the source. */
+  bar: number
+  /** From one, in the unit of the meter: an eighth note in 6/8. */
+  beatInBar: number
+}
+
+export interface KeptNotes {
+  /** How many notes the source has. */
+  source: number
+  kept: number
+  missing: MissingNote[]
+  /** Notes of the other file that answer for no note of the source. */
+  added: number
+}
+
+/** How far a note may have moved and still be the same note, in quarter notes. */
+export const KEEPS_TOLERANCE_BEATS = 0.05
+
+/**
+ * Are the notes of `source` still in `piece`, and how many notes are new?
+ *
+ * {@link samePitches} compares two lists in order and stops at the first
+ * difference. A piece someone continued is longer, and one played again has the
+ * notes of a chord a few ticks apart, so its order changes. Here each note of the
+ * source looks for one note of the same pitch at the same moment, and a note of
+ * the piece answers once.
+ *
+ * Moments are in quarter notes, so the two files may have another division or
+ * another tempo. Track, channel, length and loudness are not compared: another
+ * program renumbers the first two, and a player changes the others.
+ *
+ * Refuses SMPTE division, which has no beat.
+ */
+export function keepsNotes(
+  source: Uint8Array | MidiRead,
+  piece: Uint8Array | MidiRead,
+  toleranceBeats: number = KEEPS_TOLERANCE_BEATS,
+): KeptNotes {
+  const a = source instanceof Uint8Array ? read(source) : source
+  const b = piece instanceof Uint8Array ? read(piece) : piece
+  const tpbA = ticksPerBeat(a.division)
+  const tpbB = ticksPerBeat(b.division)
+  if (tpbA === null || tpbB === null) {
+    throw new RangeError("SMPTE division carries no beat, so the notes of two files cannot be compared by moment")
+  }
+
+  const moments = new Map<number, number[]>()
+  for (const note of b.notes) {
+    const at = moments.get(note.pitch)
+    if (at) at.push(note.startTick / tpbB)
+    else moments.set(note.pitch, [note.startTick / tpbB])
+  }
+
+  // `read` gives the notes by start, so per pitch both sides run forward and
+  // the earliest free note within reach is always the right one to take.
+  const next = new Map<number, number>()
+  const barOf = barFinder(tpbA, a.timeSignatures)
+  const missing: MissingNote[] = []
+  for (const note of a.notes) {
+    const beat = note.startTick / tpbA
+    const at = moments.get(note.pitch) ?? []
+    let i = next.get(note.pitch) ?? 0
+    while (i < at.length && at[i]! < beat - toleranceBeats - 1e-9) i += 1
+    const found = i < at.length && at[i]! <= beat + toleranceBeats + 1e-9
+    next.set(note.pitch, found ? i + 1 : i)
+    if (found) continue
+
+    const { bar, within, den } = barOf(note.startTick)
+    missing.push({
+      pitch: note.pitch,
+      name: note.channel === DRUM_CHANNEL ? (GM_DRUM_NAMES[note.pitch] ?? `midi ${note.pitch}`) : pitchName(note.pitch),
+      beat: Number(beat.toFixed(3)),
+      bar: bar + 1,
+      beatInBar: Number((1 + within / ((tpbA * 4) / den)).toFixed(3)),
+    })
+  }
+
+  const kept = a.notes.length - missing.length
+  return { source: a.notes.length, kept, missing, added: b.notes.length - kept }
+}
+
+interface BarPlace {
+  /** From zero. */
+  bar: number
+  /** Ticks since the bar line. */
+  within: number
+  barTicks: number
+  num: number
+  den: number
+}
+
+/**
+ * In which bar a tick falls, by the time-signature map. 4/4 is assumed before
+ * the first declaration and when there is none.
+ */
+function barFinder(tpb: number, timeSignatures: readonly TimeSignature[]): (tick: number) => BarPlace {
+  const segs: Array<[number, number, number]> =
+    timeSignatures.length > 0
+      ? timeSignatures.map((ts) => [ts.tick, ts.numerator, ts.denominator])
+      : [[0, 4, 4]]
+  if (segs[0]![0] !== 0) segs.unshift([0, 4, 4])
+
+  return (tick) => {
+    let segI = 0
+    for (let i = 0; i < segs.length; i += 1) {
+      if (segs[i]![0] <= tick) segI = i
+      else break
+    }
+    const [st, num, den] = segs[segI]!
+    const barTicks = num * (4 / den) * tpb
+    const off = tick - st
+    let barsBefore = 0
+    for (let k = 0; k < segI; k += 1) {
+      barsBefore +=
+        Math.max(0, segs[k + 1]![0] - segs[k]![0]) / (segs[k]![1] * (4 / segs[k]![2]) * tpb)
+    }
+    return {
+      bar: Math.trunc(barsBefore + Math.floor(off / barTicks)),
+      within: off % barTicks,
+      barTicks,
+      num,
+      den,
+    }
+  }
+}
+
 export interface DrumHit {
   pitch: number
   name: string
@@ -746,36 +880,7 @@ export function drumPositions(
     throw new RangeError("SMPTE division carries no beat grid; bar positions are undefined")
   }
   const eighth = tpb / 2
-  const segs: Array<[number, number, number]> =
-    timeSignatures.length > 0
-      ? timeSignatures.map((ts) => [ts.tick, ts.numerator, ts.denominator])
-      : [[0, 4, 4]]
-  if (segs[0]![0] !== 0) segs.unshift([0, 4, 4])
-
-  const barOf = (
-    tick: number,
-  ): { bar: number; within: number; barTicks: number; num: number; den: number } => {
-    let segI = 0
-    for (let i = 0; i < segs.length; i += 1) {
-      if (segs[i]![0] <= tick) segI = i
-      else break
-    }
-    const [st, num, den] = segs[segI]!
-    const barTicks = num * (4 / den) * tpb
-    const off = tick - st
-    let barsBefore = 0
-    for (let k = 0; k < segI; k += 1) {
-      barsBefore +=
-        Math.max(0, segs[k + 1]![0] - segs[k]![0]) / (segs[k]![1] * (4 / segs[k]![2]) * tpb)
-    }
-    return {
-      bar: Math.trunc(barsBefore + Math.floor(off / barTicks)),
-      within: off % barTicks,
-      barTicks,
-      num,
-      den,
-    }
-  }
+  const barOf = barFinder(tpb, timeSignatures)
 
   const hits: DrumHit[] = []
   for (const n of notes) {

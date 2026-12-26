@@ -238,6 +238,35 @@ test('--source compares the material, and --multiset forgives only the order', a
   assert.equal(different.code, 1, 'a different pitch is a different multiset, reordered or not')
 })
 
+test('--keeps says whether the old notes are still there, and how many are new', async () => {
+  const score = (body) => `X:1\nT:Continued\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n${body}\n`
+  const paths = {}
+  for (const [name, body] of Object.entries({
+    old: 'CDEF|',
+    continued: 'CDEF|GABc|]',
+    changed: 'CD^DF|GABc|]',
+  })) {
+    paths[name] = join(dir, `keeps-${name}.mid`)
+    const made = await runAva8(['midi', '-', '-o', paths[name]], { input: score(body) })
+    assert.equal(made.code, 0, made.stderr)
+  }
+
+  const kept = await runAva8(['verify', paths.continued, '--keeps', paths.old])
+  assert.equal(kept.code, 0, kept.text)
+  assert.match(kept.text, /all 4 notes of the source are still there, and 4 are new/)
+
+  const lost = await runAva8(['verify', paths.changed, '--keeps', paths.old, '--json'])
+  assert.equal(lost.code, 1)
+  const [finding] = JSON.parse(lost.text).findings
+  assert.equal(finding.claim, 'keeps')
+  assert.deepEqual(finding.found.missing, [{ pitch: 64, name: 'E4', beat: 2, bar: 1, beatInBar: 3 }])
+  assert.equal(finding.found.added, 5)
+
+  const notMidi = await runAva8(['verify', paths.continued, '--keeps', wavPath])
+  assert.equal(notMidi.code, 2)
+  assert.match(notMidi.stderr, /--keeps .* is not a Standard MIDI file/)
+})
+
 test('a claim about a mode is checked against the atelier vocabulary, not guessed at', async () => {
   const held = await runAva8(['verify', midiPath, '--mode', 'ddorian', '--min-purity', '1'])
   assert.equal(held.code, 0)
@@ -396,7 +425,7 @@ test('--help documents the two reading verbs and every claim flag', async () => 
   }
   for (const flag of [
     '--empty', '--mode', '--min-purity', '--tempo-tolerance',
-    '--kick', '--seconds', '--tolerance', '--source', '--multiset', '--notes',
+    '--kick', '--seconds', '--tolerance', '--source', '--multiset', '--keeps', '--notes',
   ]) {
     assert.match(result.text, new RegExp(`\\${flag}\\b`), `--help does not document ${flag}`)
   }

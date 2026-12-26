@@ -40,11 +40,28 @@ beat. Read placement, not totals.
 
 | subpath | reads | answers |
 |---|---|---|
-| `./midi` | Standard MIDI bytes | registers per track and their overlap, band occupancy, duration-weighted pitch classes, mode purity, drum position within the bar, note-for-note and multiset identity between two files |
+| `./midi` | Standard MIDI bytes | registers per track and their overlap, band occupancy, duration-weighted pitch classes, mode purity, drum position within the bar, note-for-note and multiset identity between two files, and whether the notes of one are still in the other |
 | `./audio` | PCM WAV bytes | spectral share in a named band, stridence, f0 by autocorrelation with octave folding, held notes, motif versus drone, recurring interval cells, crossfade seams |
 | `./movement` | OSC capture text | held-value ratio and the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants, stillness spans |
 | `./voice` | mono samples, pitch-class counts | YIN pitch per window, notes of a sung phrase, the key of a histogram |
 | `./acted` | a WAV and the JSON record its engine wrote beside it | whether every tag in the script reached the engine, the tagless text is clean, the length is the one stated, and the consent names the person whose voice it is |
+
+## A piece someone continued — `keeps` (0.2.2)
+
+```js
+import { midi, verify, formatVerdict } from "@miadi/orpheus-measure"
+
+const verdict = verify(continued, { keeps: old })
+console.log(formatVerdict(verdict))
+//   ok   keeps  all 8 notes of the source are still there, and 12 are new
+
+midi.keepsNotes(old, continued) // { source: 8, kept: 8, missing: [], added: 12 }
+```
+
+`source` compares two files in order and stops at the first difference, so a piece played again
+with small delays reads as another piece. `keeps` looks for each old note at the same moment
+(within 0.05 of a quarter note, or `keepsTolerance`) and the same pitch. A missing note comes with
+its bar and beat. Track, channel, length and loudness are not compared.
 
 ## A sung phrase — `@miadi/orpheus-measure/voice`
 

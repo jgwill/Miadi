@@ -167,7 +167,8 @@ test('the manifest carries the metadata a consumer looks for on the npm page', (
   assert.equal(typeof pkg.bugs?.url, 'string')
   assert.ok(pkg.bugs.url.startsWith('https://'), `bugs.url must be absolute, got ${pkg.bugs.url}`)
   assert.equal(typeof pkg.engines?.node, 'string', 'an ESM-only package has to state its node floor')
-  assert.match(pkg.engines.node, /^>=/)
+  // `render`, `tunebook` and `frames` run in jsdom. A wider range here names a Node on which they fail.
+  assert.equal(pkg.engines.node, require('jsdom/package.json').engines.node, 'the range is the one jsdom works on')
   assert.ok(pkg.description.includes('ESM only'), 'the CommonJS wall belongs in the one line npm shows first')
 
   // `jgwill/Miadi` is the true source of record and is private. It stays.

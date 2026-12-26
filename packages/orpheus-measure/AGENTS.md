@@ -7,6 +7,7 @@ only. Pointers into this repo's issues, episodes and other repos live here. Conv
 jgwill/Miadi#685.
 
 - Renamed from `@miadi/ava8-measure` on 2026-12-25 (jgwill/Miadi#1420).
+- `keepsNotes` and the `keeps` claim: jgwill/Miadi#1432.
 - The manifest names no author yet: leave the field empty. The name comes with a later patch release.
 - Source prototype: `jgwill/Ava8@3cf080a` (private). The family's contracts ship no longer:
   `packages/orpheus/rispecs/ABSORPTION-CONTRACT.md` (the four-package API surface and testing

@@ -70,6 +70,7 @@ export { renderScoreFrameToSvgString, scoreTimings } from './frames.js'
 export type { PlayerOptions, Ava8Player } from './player.js'
 export { createPlayer, stopAllAudio, defaultSoundFontUrl, clampVolume } from './player.js'
 
-export { abcToMidiBytes, abcToMidiBlob } from './midi.js'
+export type { AbcMidi } from './midi.js'
+export { abcToMidi, abcToMidiBytes, abcToMidiBlob } from './midi.js'
 
 export { getAudioContext, unlockAudio, isIOSDevice } from './audio.js'
