@@ -291,7 +291,8 @@ export function PieceCard({ piece }: { piece: PieceView }) {
               <ArrowRight size={14} {...ICON} />
             </Link>
           )}
-          {(!piece.episode || chosen !== null) && current.version && <span>{current.version}</span>}
+          {/* Named when it is not the one in force: a turn may speak about an earlier version. */}
+          {(!piece.episode || chosen !== null || !current.inForce) && current.version && <span>{current.version}</span>}
           {current.seconds && !(audio && current.src) && <span>{clock(current.seconds)}</span>}
           {piece.key && <span>{piece.key}</span>}
           {piece.language && <span>{languageName(piece.language)}</span>}
