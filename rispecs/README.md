@@ -46,6 +46,14 @@ Circle opens, and talking with a companion or starting one are permissions given
 
 - **Spec**: `SPEC.md`, with `companion-access.kin.md` and `STATUS.md`
 
+### 🤝 [shared-creation/](./shared-creation/)
+**A ceremony is a shared creation: one agreement when a person takes a seat, and no question after it** — 🔧 The agreement is built, what follows from it is next (jgwill/Miadi#1440)
+
+A person reads six points and accepts them once, by their own touch. One answer says who accepted, which
+version, and whether it holds, and the companions read it instead of asking.
+
+- **Spec**: `SPEC.md`, with `shared-creation.kin.md` and `STATUS.md`
+
 ### 🎯 [stcgoal-factory-role/](./stcgoal-factory-role/)
 **stcgoal: the factory role that keeps the structural tension work** — 📋 Specified, not built
 

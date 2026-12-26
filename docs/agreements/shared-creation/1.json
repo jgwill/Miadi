@@ -1,0 +1,32 @@
+{
+  "id": "shared-creation",
+  "version": 1,
+  "date": "2026-12-25",
+  "license": "CC-BY-SA-4.0",
+  "title": {
+    "en": "We make this together",
+    "fr": "On crée ceci ensemble"
+  },
+  "points": {
+    "en": [
+      "What I sing, play, say, write or add in this ceremony becomes part of a creation that we make together. This includes what I already put here.",
+      "Everyone who takes part in the ceremony, and the companions who work with us, may continue it, change it, combine it and play it there. Nobody asks again.",
+      "Each version names the people who gave something to it and says what it starts from. The earlier versions stay.",
+      "Any of us may publish the finished piece, with every name on it, under the licence Creative Commons BY-SA 4.0: others may use it and change it, if they name us and share under the same licence. Once a piece is published this way, the licence cannot be taken back.",
+      "The recording of my voice is not published and my voice is not copied, unless I ask for it. A sound to which a person gave a rule of its own keeps that rule.",
+      "I accept once, when I take my seat. It holds for every conversation of this ceremony. I can stop for what comes after. What we already made stays shared."
+    ],
+    "fr": [
+      "Ce que je chante, joue, dis, écris ou ajoute dans cette cérémonie fait partie d'une création que nous faisons ensemble. Cela comprend ce que j'y ai déjà mis.",
+      "Chaque personne qui participe à la cérémonie, et les compagnons qui travaillent avec nous, peuvent la continuer, la changer, la combiner et la jouer ici. Personne ne redemande.",
+      "Chaque version nomme les personnes qui y ont donné quelque chose et dit d'où elle part. Les versions précédentes restent.",
+      "Chacun de nous peut publier la pièce terminée, avec tous les noms, sous la licence Creative Commons BY-SA 4.0 : d'autres peuvent l'utiliser et la changer, s'ils nous nomment et partagent sous la même licence. Une fois la pièce publiée ainsi, la licence ne peut pas être retirée.",
+      "L'enregistrement de ma voix n'est pas publié et ma voix n'est pas copiée, sauf si je le demande. Un son auquel une personne a donné sa propre règle garde cette règle.",
+      "J'accepte une fois, quand je prends ma place. Cela vaut pour toutes les conversations de cette cérémonie. Je peux arrêter pour la suite. Ce que nous avons déjà fait reste partagé."
+    ]
+  },
+  "button": {
+    "en": "We make this together",
+    "fr": "On crée ceci ensemble"
+  }
+}
