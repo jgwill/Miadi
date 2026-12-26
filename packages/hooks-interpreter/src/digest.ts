@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { promptTextOf } from "./classify";
 import { withFrontmatter } from "./memory";
 import type { PromptImage, SessionProjection } from "./project";
+import type { SessionCeremony } from "./sessions";
 import { buildTodoTimeline, summarizeCounts } from "./todos";
 import type { InterpreterEvent } from "./types";
 
@@ -185,6 +186,8 @@ export type SessionDigest = {
     host?: string;
     /** the miadi-run mission: id, pinned prompt reference and trace reference */
     mission?: { id: string; prompt?: string; trace?: string };
+    /** the ceremonies it was started for; `participation` once its place is written. Since 0.19.0. */
+    ceremonies?: SessionCeremony[];
   } | null;
   subagent_replies: number;
   tool_counts: Record<string, number>;
@@ -631,7 +634,8 @@ export function buildDigest(
                   ...(projection.binding.mission.trace ? { trace: projection.binding.mission.trace } : {})
                 }
               }
-            : {})
+            : {}),
+          ...(projection.binding.ceremonies ? { ceremonies: projection.binding.ceremonies } : {})
         }
       : null,
     images: digestImages(projection),
@@ -694,6 +698,12 @@ function imageLine(images: DigestImage[]): string {
   return `${images.length} image(s) · ${shown} in ${folder}/ · from ${from}${kept ? ` · ${kept} listed, not kept` : ""}`;
 }
 
+/** `miadi-ceremony://<id> as worker (participation p2)`: the address opens it, and the place is named in it. */
+export function ceremonyLine(c: SessionCeremony): string {
+  const place = c.participation ? `participation ${c.participation.split("/").pop()}` : "named, no participation written";
+  return `miadi-ceremony://${c.id}${c.role ? ` as ${c.role}` : ""} (${place})`;
+}
+
 export function renderDigest(d: SessionDigest): string[] {
   const out: string[] = [];
   out.push(`session   ${d.session_id}`);
@@ -701,6 +711,7 @@ export function renderDigest(d: SessionDigest): string[] {
   if (d.binding) {
     const b = d.binding;
     out.push(`binding   ${[b.name, b.team && `team ${b.team}`, b.episode && `episode ${b.episode}`, b.tmux && `pane ${b.tmux}`, b.host].filter(Boolean).join(" · ") || "(no fields)"}`);
+    for (const c of b.ceremonies ?? []) out.push(`ceremony  ${ceremonyLine(c)}`);
     if (b.mission) out.push(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"}`);
   }
   out.push(`state     ${d.state.status} — ${d.state.detail}`);

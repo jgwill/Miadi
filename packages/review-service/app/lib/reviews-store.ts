@@ -83,6 +83,7 @@ export async function getLatestVersion(reviewId: string): Promise<ReviewVersionR
 }
 
 export type ReviewSort = "recent" | "created_desc" | "created_asc"
+export type ReviewListCategory = "all" | "miadi" | "screenwalk"
 
 export async function listFeedReviews(kind: string | null, full: boolean) {
   return (await sql`
@@ -103,6 +104,7 @@ export async function listReviews(
   offset = 0,
   sort: ReviewSort = "recent",
   includeTyped = true,
+  category: ReviewListCategory = "all",
 ) {
   // The SELECT is identical across sorts; only ORDER BY differs. We branch on a
   // fixed whitelist of sort values so no user input is ever interpolated into
@@ -115,6 +117,12 @@ export async function listReviews(
     FROM reviews r
     LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
     WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
+      AND CASE ${category}::text
+        WHEN 'all' THEN TRUE
+        WHEN 'miadi' THEN latest.data->>'type' IS NULL
+        WHEN 'screenwalk' THEN latest.data->>'type' = 'screenwalk'
+        ELSE FALSE
+      END
     ORDER BY r.created_at DESC
     LIMIT ${limit} OFFSET ${offset}
     `) as ReviewRow[]
@@ -128,6 +136,12 @@ export async function listReviews(
     FROM reviews r
     LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
     WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
+      AND CASE ${category}::text
+        WHEN 'all' THEN TRUE
+        WHEN 'miadi' THEN latest.data->>'type' IS NULL
+        WHEN 'screenwalk' THEN latest.data->>'type' = 'screenwalk'
+        ELSE FALSE
+      END
     ORDER BY r.created_at ASC
     LIMIT ${limit} OFFSET ${offset}
     `) as ReviewRow[]
@@ -140,14 +154,20 @@ export async function listReviews(
   FROM reviews r
   LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
   WHERE (${includeTyped}::boolean OR latest.data->>'type' IS NULL)
+    AND CASE ${category}::text
+      WHEN 'all' THEN TRUE
+      WHEN 'miadi' THEN latest.data->>'type' IS NULL
+      WHEN 'screenwalk' THEN latest.data->>'type' = 'screenwalk'
+      ELSE FALSE
+    END
   ORDER BY r.updated_at DESC
   LIMIT ${limit} OFFSET ${offset}
   `) as ReviewRow[]
 }
 
 /**
- * Phase-1 search: match a keyword or a partial/full review UUID against the
- * review's id, title, video id, channel, and the latest version's Markdown.
+ * Phase-1 search: match a keyword, partial/full review UUID, or partial video
+ * ID against the review's id, title, video ID/URL, channel, and latest Markdown.
  *
  * The return shape is a `ReviewRow` plus `matchedOn`/`score` so it satisfies
  * `ReviewSearchHit` structurally without this module importing the search layer
@@ -157,7 +177,7 @@ export async function listReviews(
 export async function searchReviewsInDb(
   q: string,
   limit = 50,
-): Promise<Array<ReviewRow & { matchedOn: "id" | "keyword"; score: number }>> {
+): Promise<Array<ReviewRow & { matchedOn: "id" | "video_id" | "keyword"; score: number }>> {
   const trimmed = q.trim()
   if (!trimmed) return []
 
@@ -174,7 +194,12 @@ export async function searchReviewsInDb(
         'Untitled review'
       ) AS title,
       r.channel, r.latest_version, latest.data->>'type' AS review_type, r.created_at, r.updated_at,
-      CASE WHEN r.id::text ILIKE ${pattern} THEN 'id' ELSE 'keyword' END AS matched_on
+      CASE
+        WHEN COALESCE(r.video_id, '') ILIKE ${pattern}
+          OR COALESCE(r.video_url, '') ILIKE ${pattern} THEN 'video_id'
+        WHEN r.id::text ILIKE ${pattern} THEN 'id'
+        ELSE 'keyword'
+      END AS matched_on
     FROM reviews r
     LEFT JOIN review_versions latest
       ON latest.review_id = r.id
@@ -184,20 +209,26 @@ export async function searchReviewsInDb(
        OR COALESCE(latest.title, '') ILIKE ${pattern}
        OR COALESCE(latest.data->>'title', '') ILIKE ${pattern}
        OR COALESCE(r.video_id, '') ILIKE ${pattern}
+       OR COALESCE(r.video_url, '') ILIKE ${pattern}
        OR COALESCE(r.channel, '') ILIKE ${pattern}
        OR COALESCE(latest.markdown, '') ILIKE ${pattern}
     ORDER BY
-      CASE WHEN r.id::text ILIKE ${pattern} THEN 0 ELSE 1 END,
+      CASE
+        WHEN COALESCE(r.video_id, '') ILIKE ${pattern}
+          OR COALESCE(r.video_url, '') ILIKE ${pattern} THEN 0
+        WHEN r.id::text ILIKE ${pattern} THEN 1
+        ELSE 2
+      END,
       r.updated_at DESC
     LIMIT ${limit}
-  `) as Array<ReviewRow & { matched_on: "id" | "keyword" }>
+  `) as Array<ReviewRow & { matched_on: "id" | "video_id" | "keyword" }>
 
   return rows.map((row) => {
     const { matched_on, ...rest } = row
     return {
       ...(rest as ReviewRow),
       matchedOn: matched_on,
-      score: matched_on === "id" ? 1 : 0.5,
+      score: matched_on === "keyword" ? 0.5 : 1,
     }
   })
 }

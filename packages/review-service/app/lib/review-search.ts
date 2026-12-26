@@ -10,7 +10,7 @@ export type ReviewSearchHit = ReviewRow & {
   /** Coarse relevance score in [0,1]. Higher is more relevant. */
   score: number
   /** Which signal produced the match. Phase 2 will add "semantic". */
-  matchedOn: "id" | "keyword" | "semantic"
+  matchedOn: "id" | "video_id" | "keyword" | "semantic"
   /** Optional human-readable snippet explaining the match (phase 2). */
   snippet?: string
 }
