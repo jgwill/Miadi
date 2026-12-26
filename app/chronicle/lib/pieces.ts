@@ -29,6 +29,8 @@ export interface PieceView extends Omit<EpisodePiece, "versions"> {
 export interface SaidAt {
   ceremony: string
   in: "turn" | "diary"
+  /** The turn's or the entry's own id: the ceremony's page goes to it by `#<in>-<id>`. */
+  id: string
   at: string
 }
 

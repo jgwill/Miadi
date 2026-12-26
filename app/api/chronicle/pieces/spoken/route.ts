@@ -2,7 +2,7 @@
  *   GET /api/chronicle/pieces/spoken?episode=<folder name>
  *
  * The finished pieces that people named in this episode's ceremonies, for the person who asks (jgwill/Miadi#1430):
- * `{ pieces: [{ address, piece, said: [{ ceremony, in, at }] }] }`, the last one spoken about first. Two rules apply,
+ * `{ pieces: [{ address, piece, said: [{ ceremony, in, id, at }] }] }`, the last one spoken about first. Two rules apply,
  * each as its own page applies it: only a ceremony this person may read is read, and only a piece in an episode this
  * person may open is shown. What either leaves out is not said.
  */
@@ -47,8 +47,8 @@ export async function GET(request: Request) {
     }
     readable.forEach((ceremony, i) => {
       const { turns } = splitResponses(beats.items.filter((beat) => beat.ceremonies?.includes(ceremony)))
-      for (const turn of turns) hear(turn.prose ?? turn.description, { ceremony, in: "turn", at: turn.timestamp })
-      for (const entry of diaries[i]!.items) hear(entry.content, { ceremony, in: "diary", at: entry.timestamp })
+      for (const turn of turns) hear(turn.prose ?? turn.description, { ceremony, in: "turn", id: turn.id, at: turn.timestamp })
+      for (const entry of diaries[i]!.items) hear(entry.content, { ceremony, in: "diary", id: entry.id, at: entry.timestamp })
     })
 
     // Two addresses may name one version: a short one, and the file's own. They are one piece here.

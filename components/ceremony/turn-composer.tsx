@@ -25,7 +25,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
 import { AddPiece } from "@/components/pieces/add-piece";
 import { appendSaid, RecordButton } from "@/components/voice/voice";
-import { addPieceAddress } from "@/lib/piece-address";
 import { insertMention, mentionAt, mentionCandidates, mentionOf, type MentionPerson } from "@/lib/mentions";
 
 export interface TurnComposerProps {
@@ -142,7 +141,7 @@ export function TurnComposer({ ceremonyId, onSpoken, value, onValueChange, id = 
       <div className="flex flex-wrap items-center gap-2">
         {hint && <p className="mr-auto text-xs text-muted-foreground">{hint}</p>}
         <RecordButton onText={(t) => setSaid(appendSaid(said, t.text))} disabled={busy} />
-        <AddPiece onPick={(address) => { setSaid(addPieceAddress(said, address)); box.current?.focus(); }} disabled={busy} />
+        <AddPiece text={said} onText={(text) => { setSaid(text); box.current?.focus(); }} disabled={busy} />
         {onCancel && <Button type="button" variant="outline" onClick={onCancel}><X aria-hidden className="mr-1.5 h-4 w-4" />Cancel</Button>}
         <Button type="submit" disabled={busy}>{busy ? <LoaderCircle aria-hidden className="mr-1.5 h-4 w-4 animate-spin" /> : <Feather aria-hidden className="mr-1.5 h-4 w-4" />}{busy ? "Speaking…" : "Speak"}</Button>
       </div>

@@ -87,10 +87,10 @@ test("the list leaves out an episode the reader may not open, and a visitor is r
 })
 
 test("an address goes on a line of its own, once", () => {
-  assert.equal(addPieceAddress("", `${DOOR}/101/one`), `${DOOR}/101/one`)
-  assert.equal(addPieceAddress("I watched it. \n", `${DOOR}/101/one`), `I watched it.\n${DOOR}/101/one`)
+  assert.equal(addPieceAddress("", `${DOOR}/101/one`), `${DOOR}/101/one\n`)
+  assert.equal(addPieceAddress("I watched it. \n", `${DOOR}/101/one`), `I watched it.\n${DOOR}/101/one\n`)
   assert.equal(addPieceAddress(`See ${DOOR}/101/one?raw=1 again`, `${DOOR}/101/one`), `See ${DOOR}/101/one?raw=1 again`)
-  assert.equal(addPieceAddress(`${DOOR}/101/one/v1`, `${DOOR}/101/one`), `${DOOR}/101/one/v1\n${DOOR}/101/one`)
+  assert.equal(addPieceAddress(`${DOOR}/101/one/v1`, `${DOOR}/101/one`), `${DOOR}/101/one/v1\n${DOOR}/101/one\n`)
 })
 
 test("an episode shows what its ceremonies named, the last spoken about first, with every place it was said", async () => {
@@ -98,7 +98,7 @@ test("an episode shows what its ceremonies named, the last spoken about first, w
   assert.equal(answer.status, 200)
   assert.deepEqual(titles(answer), ["Film twin", "Film one", "A song"])
   const one = answer.body.pieces[1]
-  assert.deepEqual(one.said.map((s) => [s.ceremony, s.in]), [["c1", "diary"], ["c1", "turn"]], "a short address and the file's own are one piece")
+  assert.deepEqual(one.said.map((s) => [s.ceremony, s.in, s.id]), [["c1", "diary", "d1"], ["c1", "turn", "t1"]], "a short address and the file's own are one piece")
 })
 
 test("a ceremony this person may not read gives nothing, and says nothing", async () => {

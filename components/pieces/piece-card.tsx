@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { Archive, ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw } from "lucide-react"
+import { Archive, ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, type LucideIcon } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { clock, languageName, makerLine } from "./words"
@@ -224,6 +224,11 @@ function NotStored({ film }: { film: boolean }) {
 
 const FACTS = { display: "flex", flexWrap: "wrap", alignItems: "center", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.faint } as const
 
+/** A state among the facts: its sign and its words. It stands inside a fact of its own, which carries the dot. */
+function Told({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}><Icon size={15} {...ICON} />{children}</span>
+}
+
 /** One name and what it holds, in the opened part. */
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -243,10 +248,10 @@ function VersionLine({ version, only, shown, onPlay }: { version: PieceVersionVi
       <div style={{ flex: "1 1 auto", minWidth: 0 }}>
         <div className="miadi-facts" style={{ ...FACTS, color: PALETTE.textDim }}>
           <span>{name}</span>
-          {version.inForce && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleCheck size={15} {...ICON} />in force</span>}
+          {version.inForce && <span><Told icon={CircleCheck}>in force</Told></span>}
           {shown && !only && version.src && <span>in the player</span>}
           {version.seconds !== undefined && !only && <span>{clock(version.seconds)}</span>}
-          {!version.src && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleDashed size={15} {...ICON} />not stored</span>}
+          {!version.src && <span><Told icon={CircleDashed}>not stored</Told></span>}
         </div>
         {version.watchedBy && <div style={{ fontSize: 12.5, color: PALETTE.faint }}>watched by {version.watchedBy}</div>}
       </div>
@@ -297,8 +302,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
             </Link>
           )}
           {/* Named when it is not the one in force: a turn may speak about an earlier version. */}
-          {(!piece.episode || chosen !== null || !current.inForce) && current.version && <span>{current.version}</span>}
-          {earlier && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: PALETTE.textDim }}><Archive size={14} {...ICON} />an earlier version</span>}
+          {earlier ? (
+            <span style={{ color: PALETTE.textDim }}><Told icon={Archive}>{current.version ? `${current.version}, an earlier version` : "an earlier version"}</Told></span>
+          ) : (!piece.episode || chosen !== null) && current.version && <span>{current.version}</span>}
           {current.seconds && !(audio && current.src) && <span>{clock(current.seconds)}</span>}
           {piece.key && <span>{piece.key}</span>}
           {piece.language && <span>{languageName(piece.language)}</span>}

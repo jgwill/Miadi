@@ -27,5 +27,5 @@ export function NamedPieces({ text }: { text: string }) {
   }, [query])
 
   if (pieces.length === 0) return null
-  return <div className="py-2"><PieceGrid pieces={pieces} /></div>
+  return <div className="py-2 last:pb-0"><PieceGrid pieces={pieces} /></div>
 }

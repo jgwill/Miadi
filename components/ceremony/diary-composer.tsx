@@ -14,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AddPiece } from "@/components/pieces/add-piece";
 import { api } from "@/lib/community/client";
-import { addPieceAddress } from "@/lib/piece-address";
 
 export const DIARY_PHASES: [string, string][] = [["miigwechiwendam", "Miigwechiwendam · sacred space"], ["nindokendaan", "Nindokendaan · gathering"], ["ningwaab", "Ningwaab · integration"], ["nindoodam", "Nindoodam · creative expression"], ["migwech", "Migwech · closing"]];
 export const DIARY_ENTRY_TYPES = ["intention", "observation", "hypothesis", "data", "synthesis", "action", "reflection", "learning"];
@@ -54,7 +53,7 @@ export function DiaryComposer({ ceremonyId, onWritten, idPrefix = "entry" }: Dia
       </div>
       <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-content`}>Entry</Label><Textarea ref={box} id={`${idPrefix}-content`} required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
       <div className="flex flex-wrap items-center gap-2">
-        <AddPiece onPick={(address) => { setEntry({ ...entry, content: addPieceAddress(entry.content, address) }); box.current?.focus(); }} disabled={busy} />
+        <AddPiece text={entry.content} onText={(content) => { setEntry({ ...entry, content }); box.current?.focus(); }} disabled={busy} />
         <Button type="submit" variant="secondary" disabled={busy}><NotebookPen aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Writing…" : "Write"}</Button>
       </div>
     </form>

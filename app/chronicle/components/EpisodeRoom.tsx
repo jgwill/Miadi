@@ -35,6 +35,7 @@ import { EpisodeMissions } from "./EpisodeMissions"
 import { EpisodeComments } from "./EpisodeComments"
 import { EpisodePieces } from "./EpisodePieces"
 import { SpokenPieces } from "./SpokenPieces"
+import { holdInView } from "@/lib/hold-in-view"
 import { EpisodeMembers } from "./EpisodeMembers"
 import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
@@ -64,17 +65,6 @@ interface Panel {
 }
 
 const SEGMENT_ICON: Record<RoomSegmentView["kind"], LucideIcon> = { chapter: BookOpenText, interlude: Milestone, part: Layers }
-
-/** Keeps `element` in view while the cards above it fill, until the page rests or the person moves. Returns its undo. */
-function holdInView(element: HTMLElement): () => void {
-  const watch = new ResizeObserver(() => element.scrollIntoView())
-  const stop = () => watch.disconnect()
-  const moves = ["wheel", "touchmove", "keydown", "pointerdown"] as const
-  watch.observe(document.body)
-  moves.forEach((m) => window.addEventListener(m, stop, { once: true, passive: true }))
-  const rest = setTimeout(stop, 8000)
-  return () => { stop(); clearTimeout(rest); moves.forEach((m) => window.removeEventListener(m, stop)) }
-}
 
 export function EpisodeRoomView({
   entry,
