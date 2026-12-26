@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { Archive, ArrowUpRight, BookOpen, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
+import { Archive, ArrowUpRight, BookText, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { clock, languageName, makerLine } from "./words"
@@ -317,13 +317,13 @@ export function PieceCard({ piece }: { piece: PieceView }) {
         )}
         {/* The book of the version in the player. A tab of its own, so the film keeps its place. */}
         {current.book && (
-          <a href={current.book} target="_blank" rel="noopener" className="miadi-press miadi-row" style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, padding: "3px 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, fontSize: 15, fontWeight: 700, color: PALETTE.accent }}>
-            <BookOpen size={17} {...ICON} />
+          <a href={current.book} target="_blank" rel="noopener" className="miadi-press miadi-row" style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, marginTop: 4, padding: "3px 3px 3px 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, fontSize: 15, fontWeight: 700, color: PALETTE.accent }}>
+            <BookText size={17} {...ICON} />
             <span style={{ flex: "1 1 auto", minWidth: 0 }}>
               Read its book
               <span className="sr-only">, {piece.title}, in a new tab</span>
             </span>
-            <ArrowUpRight size={15} {...ICON} />
+            <span style={{ display: "flex", justifyContent: "center", width: 34, flex: "0 0 auto" }}><ArrowUpRight size={16} {...ICON} /></span>
           </a>
         )}
       </div>

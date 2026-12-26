@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ArrowUpRight, Film } from "lucide-react"
+import { ArrowUpRight, BookText, Film } from "lucide-react"
 import { SignInPrompt } from "@/components/community/page-shell"
 import { mediaDigest } from "@miadi/episodic-memory-schema"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
@@ -31,7 +31,7 @@ export default async function FilmBookPage({ params }: Params) {
   if (!(await readerIsSignedIn())) {
     return (
       <main className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center p-4">
-        <SignInPrompt what="The films of the Chronicle and their books open for people signed in." />
+        <SignInPrompt what="The films of the Miadi Chronicle and their books open for people signed in." />
       </main>
     )
   }
@@ -42,9 +42,14 @@ export default async function FilmBookPage({ params }: Params) {
   if (!piece || !book) notFound()
   return (
     <main style={{ display: "flex", flexDirection: "column", height: "100dvh", background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "0 8px 0 14px", borderBottom: `1px solid ${PALETTE.border}`, background: PALETTE.panel }}>
-        <h1 style={{ flex: "1 1 auto", minWidth: 0, margin: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, fontSize: 13.5, lineHeight: 1.3, fontWeight: 700 }} title={piece.title}>
-          {piece.title}
+      <header style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 8px 0 20px", borderBottom: `1px solid ${PALETTE.border}`, background: PALETTE.panel }}>
+        <BookText size={18} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: PALETTE.textDim }} />
+        {/* What it is and whose, whole at any width. The film's title takes the room that is left. */}
+        <h1 style={{ flex: "1 1 auto", minWidth: 0, margin: 0, lineHeight: 1.3 }} title={piece.title}>
+          <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: PALETTE.textDim }}>
+            Book, episode {episode}
+          </span>
+          <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, fontWeight: 700 }}>{piece.title}</span>
         </h1>
         {/* A tab of its own, so the book stays at the page being read. */}
         <a href={filmPagePath(Number(episode), film)} target="_blank" rel="noopener" className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 7, flex: "0 0 auto", minHeight: 40, padding: "0 8px", borderRadius: 8, fontSize: 14, fontWeight: 700, color: PALETTE.accent }}>

@@ -36,8 +36,9 @@ export default async function OneFilmPage({ params }: Params) {
       <div style={{ maxWidth: 672, margin: "0 auto", padding: "16px 16px 60px" }}>
         <Link href="/chronicle/film" className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 34, marginBottom: 10, paddingRight: 8, borderRadius: 8, fontSize: 13, color: PALETTE.textDim }}>
           <ArrowLeft size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-          Film
+          All the films
         </Link>
+        <h1 className="sr-only">{piece.title}</h1>
         <PieceGrid pieces={[piece]} />
       </div>
     </main>
