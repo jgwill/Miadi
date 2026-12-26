@@ -14,6 +14,7 @@
 
 import { NextResponse } from "next/server"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
+import { readableFromPhonePage } from "@/lib/phone-page-origin"
 import { parsePieceAddress } from "@/lib/piece-address"
 import { piecesNamed } from "@/app/chronicle/lib/namedPieces"
 import { piecesIn } from "@/app/chronicle/lib/pieceList"
@@ -24,6 +25,11 @@ export const runtime = "nodejs"
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
 
 export async function GET(request: Request) {
+  // A companion's phone page asks too, from its own address and with its reader's sign-in here, to play a piece in a card.
+  return readableFromPhonePage(request, await answer(request))
+}
+
+async function answer(request: Request) {
   if (!(await requestIsSignedIn(request))) return reply({ error: "sign_in", message: "A finished piece plays for a person signed in to Miadi." }, 401)
   const addresses = new URL(request.url).searchParams.getAll("address")
   if (addresses.length === 0) {

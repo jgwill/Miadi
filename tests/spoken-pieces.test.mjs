@@ -7,6 +7,7 @@
 
 import { after, beforeEach, test } from "node:test"
 import assert from "node:assert/strict"
+import { createServer } from "node:http"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -132,4 +133,23 @@ test("a visitor, a wrong name and an episode this person may not see are refused
 test("a wheel that does not answer is an error, not an empty list", async () => {
   Object.defineProperty(globalThis.__spoken, "ceremonies", { get() { throw new Error("no wheel") } })
   assert.equal((await heard(ANA)).status, 502)
+})
+
+test("a companion's phone page reads a piece with its reader's sign-in, and no other page does", async () => {
+  const PHONE = "https://phone.example:8443"
+  const service = createServer((_, response) => response.end(JSON.stringify({ page: `${PHONE}/` })))
+  await new Promise((ready) => service.listen(0, "127.0.0.1", ready))
+  process.env.MIADI_PHONE_CAPTURE_URL = `http://127.0.0.1:${service.address().port}`
+  try {
+    const from = async (origin, person = "ana") => {
+      const answer = await pieces.GET(new Request(`https://miadi.test/api/chronicle/pieces?address=${encodeURIComponent(`${DOOR}/101/one`)}`, { headers: { origin, ...(person ? { "x-test-person": person } : {}) } }))
+      return { status: answer.status, allowed: answer.headers.get("access-control-allow-origin"), credentials: answer.headers.get("access-control-allow-credentials"), vary: answer.headers.get("vary") }
+    }
+    assert.deepEqual(await from(PHONE), { status: 200, allowed: PHONE, credentials: "true", vary: "origin" })
+    assert.deepEqual(await from(PHONE, null), { status: 401, allowed: PHONE, credentials: "true", vary: "origin" })
+    for (const other of ["https://phone.example", "https://elsewhere.example", "null"]) assert.deepEqual(await from(other), { status: 200, allowed: null, credentials: null, vary: "origin" }, other)
+  } finally {
+    delete process.env.MIADI_PHONE_CAPTURE_URL
+    await new Promise((closed) => service.close(closed))
+  }
 })

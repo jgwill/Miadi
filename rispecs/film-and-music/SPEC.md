@@ -65,6 +65,10 @@ No new record. The two that exist take the same optional fields. An old record s
 
 First the words: the page finds an address in what was said and plays the piece. The medicine wheel does not change.
 
+A person who speaks or writes does not type an address. "Add a piece" lists the films and the music they may open, newest first, and a press puts the address on a line of its own in their text. They read it before they speak, and may remove it.
+
+An episode says what was spoken about in its ceremonies, in one line under its title, closed by default: "2 pieces spoken about here". Opened, each piece plays, with the ways to the last three places that spoke about it. Two rules hold together. Only a ceremony this person may read is read, and only a piece this person may open is shown. What either leaves out is not said.
+
 Then a field: `media: [{ address, title }]`, optional, on a turn and on a diary entry, in jgwill/medicine-wheel. It keeps the exact version. The wheel checks that the address is a URI, and Miadi checks that it is a finished piece. A person then adds a piece from a list, and every turn about a piece can be found by its address.
 
 A relation between two records was considered and set aside: relations are read as one whole list, so one from a private turn would have to be hidden in every place that reads them.
