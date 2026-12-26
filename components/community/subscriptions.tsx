@@ -179,7 +179,12 @@ export function SubscriptionsCard() {
       <CardContent className="space-y-3">
         {!data && !error && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><LoaderCircle aria-hidden size={16} strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} />Asking each account…</p>}
         {error && <p className={`flex items-center gap-2 text-sm ${WARN}`} role="alert"><CircleSlash aria-hidden size={16} strokeWidth={1.9} style={ICON} /><span className="min-w-0 flex-1">{error}</span></p>}
-        {empty && <p className="text-sm text-muted-foreground">No subscriptions are available for the accounts you can reach.</p>}
+        {empty && (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="mt-0.5 shrink-0" />
+            No subscriptions are available for the accounts you can reach.
+          </p>
+        )}
         {data && !empty && (
           <ul className="space-y-2">
             {data.subscriptions.map((s) => <SubscriptionRow key={`${s.program}|${s.accounts[0]!.address}`} item={s} again={again("-mr-1.5")} />)}

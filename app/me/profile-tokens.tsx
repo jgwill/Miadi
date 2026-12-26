@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TokenList } from "@miadi/profile-ui";
 import { Ban, KeyRound, LoaderCircle, LockKeyhole, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
   const [issuing, setIssuing] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const revokeTrigger = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLDivElement>(null);
 
   const reload = useCallback(async () => {
     setError(null);
@@ -33,6 +35,7 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
     if (!result?.ok) return toast.error(result?.data.error ?? "Could not revoke the token");
     setConfirmId(null);
     setTokens((records) => records?.map((token) => token.id === id ? { ...token, revoked_at: new Date().toISOString() } : token) ?? null);
+    title.current?.focus();
     toast.success("Token revoked");
   }
 
@@ -40,7 +43,7 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
     <Card>
       <CardHeader className="flex flex-wrap flex-row items-start justify-between gap-3 space-y-0">
         <div className="space-y-1.5">
-          <CardTitle>My tokens</CardTitle>
+          <CardTitle ref={title} tabIndex={-1}>My tokens</CardTitle>
           <CardDescription>Issue a token for each device or site you connect to Miadi.</CardDescription>
         </div>
         {canIssue && (
@@ -72,7 +75,10 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
                 aria-label={confirmId === token.id ? `Close revoke confirmation for ${token.label}` : `Revoke ${token.label}`}
                 aria-expanded={confirmId === token.id}
                 disabled={revoking}
-                onClick={() => setConfirmId(confirmId === token.id ? null : token.id)}
+                onClick={(event) => {
+                  revokeTrigger.current = event.currentTarget;
+                  setConfirmId(confirmId === token.id ? null : token.id);
+                }}
                 className="miadi-press min-h-9"
               >
                 <Ban strokeWidth={1.9} aria-hidden="true" />Revoke
@@ -85,7 +91,7 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
                   Devices and sites using this token will lose access.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)} disabled={revoking} className="miadi-press min-h-9">
+                  <Button size="sm" variant="ghost" onClick={() => { revokeTrigger.current?.focus(); setConfirmId(null); }} disabled={revoking} className="miadi-press min-h-9">
                     <X strokeWidth={1.9} aria-hidden="true" />Cancel
                   </Button>
                   <Button size="sm" onClick={() => void revoke(token.id)} disabled={revoking} className="miadi-press miadi-filled min-h-9 bg-[#d4a843] text-[#151515] hover:bg-[#e8c471]">

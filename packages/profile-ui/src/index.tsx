@@ -51,7 +51,6 @@ export function CircleMemberships({
           <input
             id={searchId}
             type="search"
-            placeholder="Find a circle by name"
             value={query}
             onChange={(event) => { setQuery(event.target.value); setPage(0); }}
           />
