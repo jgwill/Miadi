@@ -2,9 +2,11 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
 import { NextRequest, NextResponse } from "next/server"
+import { COMPANION_SEATS, seatLabel } from "@miadi/companion-ui/seat"
+import { resolveEpisode } from "@miadi/inquiry-weave"
 import { openCompanion, TideError } from "@miadi/tide"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
-import { mayOpenCompanion, personFor, placeForCompanion } from "@/lib/companion-place"
+import { episodeOpensTo, personFor, placeForCompanion, startableCompanions } from "@/lib/companion-place"
 import { loadSessionModels } from "@/lib/factory-models"
 import { identityOf } from "@/lib/identity"
 import { isSessionModel } from "@/lib/tide-team-session"
@@ -36,6 +38,10 @@ import { isSessionModel } from "@/lib/tide-team-session"
  * token leaked on 2026-07-29. Opening a seat starts an agent with permissions
  * bypassed in a tmux session, so the gate runs before the body is read.
  *
+ * A person an administrator gave "Start <companion>" passes too (jgwill/Miadi#1427), for that companion, in an
+ * episode their seat in its Root Circle opens, or in a ceremony that opens to them. They archive no session:
+ * the one that runs may be answering somebody else.
+ *
  * Answers: 200 with the plan, or the steps taken (`exitCode` 0, or 3 when done
  * with warnings); 409 when tide refused (`exitCode` 4: another seat listens, the
  * seat to archive still listens, the pane runs something else, or the episode has no
@@ -66,37 +72,54 @@ function exitTwo(output: string): { status: number; error: string } {
   return { status: 502, error: output.trim() || "tide exited 2 and said nothing" }
 }
 
-/** GET — may this caller open a companion's seat? The gate of POST, asked by a page before it draws the door. */
+/** GET — may this caller open a companion's seat, and which ones? The gate of POST, asked by a page before it draws the door. */
 export async function GET(req: NextRequest) {
-  return NextResponse.json({ open: await mayOpenCompanion(req) }, { headers: { "cache-control": "no-store" } })
+  const { companions } = await startableCompanions(req)
+  return NextResponse.json({ open: companions.length > 0, companions }, { headers: { "cache-control": "no-store" } })
 }
 
-export async function POST(req: NextRequest) {
+/** What a writer passes, as before the permissions: their hold on the factory's account, then the writer tier. Null admits. */
+async function writerDenied(req: NextRequest): Promise<Response | null> {
   // A companion seat is a session in the factory's own account: what the person holds there comes first (jgwill/Miadi#1165).
   const seat = await factorySeatDenied(req, "write")
   if (seat) return seat
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
-  if (!(await isAuthorizedWriter(req))) {
-    return NextResponse.json(
-      { error: "Unauthorized", message: "Opening a companion seat needs your Miadi identity on the tailnet or a writer token" },
-      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
-    )
+  if (await isAuthorizedWriter(req)) return null
+  return NextResponse.json(
+    { error: "Unauthorized", message: "Opening a companion seat needs your Miadi identity on the tailnet or a writer token" },
+    { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+  )
+}
+
+export async function POST(req: NextRequest) {
+  const starts = await startableCompanions(req)
+  const given = starts.by === "given" && starts.companions.length > 0
+  if (!given) {
+    const denied = await writerDenied(req)
+    if (denied) return denied
   }
 
   let body: { episode?: unknown; ceremony?: unknown; seat?: unknown; archive?: unknown; run?: unknown; model?: unknown; codeMode?: unknown }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const given = typeof body.episode === "number" ? String(body.episode) : body.episode
+  const named = typeof body.episode === "number" ? String(body.episode) : body.episode
   const ceremony = body.ceremony === undefined || body.ceremony === null || body.ceremony === "" ? undefined : body.ceremony
   if (ceremony !== undefined && typeof ceremony !== "string") {
     return NextResponse.json({ error: "ceremony must be a ceremony's id" }, { status: 400 })
   }
-  if (ceremony === undefined ? typeof given !== "string" || !given.trim() : given !== undefined && typeof given !== "string") {
+  if (ceremony === undefined ? typeof named !== "string" || !named.trim() : named !== undefined && typeof named !== "string") {
     return NextResponse.json({ error: "episode (number or vessel folder) or ceremony (its id) is required" }, { status: 400 })
   }
   if (body.seat !== undefined && typeof body.seat !== "string") {
     return NextResponse.json({ error: "seat must be a string" }, { status: 400 })
+  }
+  if (given) {
+    const companion = body.seat ?? COMPANION_SEATS[0]!
+    if (!starts.companions.includes(companion as string)) {
+      return NextResponse.json({ error: `You may not start ${seatLabel(String(companion))}. An administrator gives "Start ${seatLabel(String(companion))}" in /admin.` }, { status: 403 })
+    }
+    if (body.archive === true) return NextResponse.json({ error: "Only an administrator archives a companion's session" }, { status: 403 })
   }
   // A model of the list the cockpit offers (lib/factory-models.ts), or the launcher's own (jgwill/Miadi#1082).
   const model = body.model === undefined || body.model === null || body.model === "" ? undefined : body.model
@@ -105,7 +128,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `model is one of ${models.map((m) => m.id).join(", ")}, or absent for the launcher's own` }, { status: 400 })
   }
 
-  let episode = typeof given === "string" ? given.trim() : ""
+  let episode = typeof named === "string" ? named.trim() : ""
   let place: { ceremony?: string; person?: string } = {}
   try {
     // Without a ceremony the wheel is asked only for the person's name, and a wheel that is away does not hold the seat.
@@ -115,6 +138,12 @@ export async function POST(req: NextRequest) {
       if ("error" in answer) return NextResponse.json({ error: answer.error }, { status: answer.status })
       episode = answer.episode
       place = { ceremony: answer.ceremony }
+    } else if (given) {
+      const folder = await resolveEpisode(chronicleRoot(), episode).then((e) => e.name, () => null)
+      if (!folder || !(await episodeOpensTo(identity, folder))) {
+        return NextResponse.json({ error: "This episode's Root Circle is not open to you: you start a companion in an episode where you have a seat" }, { status: 403 })
+      }
+      episode = folder
     }
     const person = personFor(identity)
     if (person) place.person = person

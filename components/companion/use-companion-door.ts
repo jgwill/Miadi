@@ -4,28 +4,34 @@ import { useEffect, useState } from "react"
 import type { CompanionPlaces } from "@miadi/companion-ui"
 import { placesOfEpisode } from "@/lib/companion-places"
 
-let asked: Promise<boolean> | null = null
+const NONE: readonly string[] = []
+let asked: Promise<readonly string[]> | null = null
 
-/** May this reader open a companion's seat (`GET /api/tide/companion`)? False until the door says so. Read once per page. */
-export function useMayOpenCompanion(): boolean {
-  const [may, setMay] = useState(false)
+/** The companions this reader may start (`GET /api/tide/companion`). None until the door says so. Read once per page. */
+export function useStartableCompanions(): readonly string[] {
+  const [startable, setStartable] = useState(NONE)
   useEffect(() => {
     let live = true
     asked ??= fetch("/api/tide/companion", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.open === true)
+      .then((d) => (d?.open === true && Array.isArray(d.companions) ? (d.companions as string[]) : NONE))
       .catch(() => {
         asked = null
-        return false
+        return NONE
       })
-    void asked.then((open) => {
-      if (live) setMay(open)
+    void asked.then((companions) => {
+      if (live) setStartable(companions)
     })
     return () => {
       live = false
     }
   }, [])
-  return may
+  return startable
+}
+
+/** May this reader open a companion's seat, whichever it is? */
+export function useMayOpenCompanion(): boolean {
+  return useStartableCompanions().length > 0
 }
 
 /** The places of the episode a page stands in; undefined until read, and when the wheel's door does not answer. */
