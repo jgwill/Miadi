@@ -47,6 +47,9 @@ export function renderTerms(terms, lang) {
   for (const paragraph of terms.preamble[lang]) out.push(paragraph, "")
   out.push(countSentence(terms, lang), "")
 
+  // Creative work follows the text a ceremony's people accept (docs/agreements/shared-creation, jgwill/Miadi#1440).
+  out.push(`## ${terms.creative_work.title[lang]}`, "", terms.creative_work.text[lang], "", terms.creative_work.lawyer[lang], "")
+
   for (const section of terms.sections) {
     out.push(`## ${section.id}. ${section.title[lang]}`, "")
     for (const clause of section.clauses) {

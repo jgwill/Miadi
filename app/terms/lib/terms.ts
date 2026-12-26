@@ -48,6 +48,8 @@ export interface Terms {
   mark: Words
   labels: Record<string, Words>
   preamble: Record<Lang, string[]>
+  /** Creative work follows the text a ceremony's people accept (docs/agreements/shared-creation), not these clauses. */
+  creative_work: { title: Words; text: Words; lawyer: Words }
   passages: Passage[]
   sections: Section[]
   left_out: { title: Words; items: Words[] }
