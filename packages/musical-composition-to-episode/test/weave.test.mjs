@@ -12,6 +12,7 @@ import {
 } from "../dist/index.js"
 
 import { editorManifest, makeComposition, makeRoots } from "./fixtures.mjs"
+import { makeHost } from "../../inquiry-weave/test/universes.mjs"
 
 async function setup(slug = "ep250-routing-ep255-ep256", overrides = {}) {
   const roots = await makeRoots()
@@ -240,4 +241,15 @@ test("every key it does not own is left exactly as written: quotes, comments and
   const reread = parse(after)
   assert.equal(typeof reread.rispecs[0].added, "string")
   assert.equal(reread.source_composition.manifest, "composition.json")
+})
+
+test("with several universes, a composition enters the one that was named, and none when none was", async (t) => {
+  const roots = await setup()
+  const host = await makeHost(t)
+  const { chronicleRoot: _named, ...options } = baseOptions(roots)
+  const weave = (over) => weaveComposition({ ...options, env: host.env, number: 1, issue: "miadisabelle/gmtermux#31", ...over })
+  await assert.rejects(() => weave({}), { name: "UniverseError", code: "universe_not_named" })
+  const { episode } = await weave({ universe: "harbour-test", series: "lamps" })
+  assert.equal(episode.dir, join(host.harbour, "lamps", episode.name))
+  assert.equal(parse(await readFile(join(episode.dir, "episode.yaml"), "utf8")).series, "lamps")
 })

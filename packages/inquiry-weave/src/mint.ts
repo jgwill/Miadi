@@ -32,6 +32,7 @@ import {
 } from "./lineage.js"
 import { projectLineageEdge, type LineageEdgeOutcome } from "./lineage-edge.js"
 import { resolveMwUrl, resolveEnv, type WeaveEnv } from "./env.js"
+import { refuseWithoutMemory } from "./universe.js"
 import {
   episodeNumbersOf,
   episodeSequence,
@@ -372,6 +373,8 @@ export function resolveDoorContext(
     { chronicleRoot: options.chronicleRoot, inquiryRoot: options.inquiryRoot },
     env,
   )
+  // Every door here reads or writes the Chronicle's memory (jgwill/Miadi#1264).
+  refuseWithoutMemory(weave, "this door")
   return {
     chronicleRoot: weave.chronicleRoot,
     inquiryRoot: weave.inquiryRoot,
@@ -1043,7 +1046,7 @@ async function weaveInquiry(
   if (!input.dryRun) {
     try {
       registered = await registerEpisode(
-        { chronicleRoot: context.chronicleRoot, inquiryRoot: context.inquiryRoot, mwUrl: context.wheelUrl, repo: resolveEnv().repo },
+        { ...resolveEnv({ chronicleRoot: context.chronicleRoot, inquiryRoot: context.inquiryRoot }), mwUrl: context.wheelUrl },
         identity,
         { now: context.now },
       )

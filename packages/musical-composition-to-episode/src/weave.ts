@@ -26,6 +26,7 @@ import {
   type ArtefactIdentity,
   type EpisodeIdentity,
   type RelateResult,
+  type WeaveEnv,
   type WeaveEnvOptions,
 } from "@miadi/inquiry-weave"
 import { Document, isMap, parseDocument } from "yaml"
@@ -120,7 +121,7 @@ export async function weaveComposition(
   }
 
   const { episode, created } = await resolveOrCreateEpisode(
-    env.chronicleRoot,
+    env,
     composition,
     options,
     dryRun,
@@ -166,7 +167,7 @@ export async function weaveComposition(
   })
   diagnostics.push(...relation.diagnostics)
 
-  await applyEpisodeOverlay(episode, overlay, diagnostics)
+  await applyEpisodeOverlay(episode, overlay, diagnostics, env.series)
 
   return {
     composition,
@@ -183,7 +184,7 @@ export async function weaveComposition(
 }
 
 async function resolveOrCreateEpisode(
-  chronicleRoot: string,
+  { chronicleRoot, series }: Pick<WeaveEnv, "chronicleRoot" | "series">,
   composition: CompositionSource,
   options: WeaveCompositionOptions,
   dryRun: boolean,
@@ -232,6 +233,7 @@ async function resolveOrCreateEpisode(
     slug,
     title: options.title ?? composition.observation.sourceMetadata.title,
     number: options.number,
+    series,
   })
   return { episode, created: true }
 }
@@ -264,6 +266,7 @@ async function applyEpisodeOverlay(
   episode: EpisodeIdentity,
   overlay: EpisodeOverlay,
   diagnostics: string[],
+  series: string,
 ): Promise<void> {
   const manifestPath = join(episode.dir, "episode.yaml")
 
@@ -295,7 +298,7 @@ async function applyEpisodeOverlay(
       title: episode.slug ?? episode.name,
       slug: episode.slug,
       date: episode.date,
-      series: "miadi-chronicle",
+      series,
       status: "vessel",
       // Without this line the site shows the episode to everyone (jgwill/Miadi#950).
       ...(manifestExisted ? {} : { audience: "community" }),

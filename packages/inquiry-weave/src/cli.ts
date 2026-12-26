@@ -6,7 +6,7 @@
 
 import { readFile, writeFile } from "node:fs/promises"
 import { isAbsolute, join, resolve } from "node:path"
-import { hasMwUrlEnv, resolveEnv, type WeaveEnv } from "./env.js"
+import { hasMwUrlEnv, resolveEnv, type WeaveEnv, type WeaveEnvOptions } from "./env.js"
 import {
   ArtefactResolutionError,
   buildArtefactName,
@@ -36,6 +36,7 @@ import { isFoundationUri } from "./foundation-dsl.js"
 import { isWheelRefUri } from "./chronicle-dsl.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
+  FIRST_UNIVERSE,
   indexStoriesByEpisode,
   type ChronicleManifest,
   type CompatibilityDiagnostic,
@@ -65,6 +66,7 @@ import { openInquiry, type OpenedIssue, type OpenInquiryResult } from "./open.js
 import { EpisodeServiceError, resolveDoorContext } from "./mint.js"
 import { episodeAudience, type VisitorFiles } from "./audience.js"
 import { resumeSavedResearch } from "./research.js"
+import { UniverseError, hostUniverses, isMiadiChronicle, refuseWithoutMemory, resolveUniverse } from "./universe.js"
 import { landOwed, landWritten, type LandPathsResult } from "./git-landing.js"
 import { listUncommitted, type UncommittedFile } from "./uncommitted.js"
 
@@ -163,7 +165,10 @@ Commands:
   uncommitted [--json]
            What the chronicle checkout holds that is not committed, since when,
            and the door or session that wrote it. Commits nothing.
-  catalog  [--chronicle-root <dir>] [--series <name>] [--json]
+  catalog  [--chronicle-root <dir>] [--universe <name>] [--series <id>] [--json]
+  universes [--json]
+           The universes of this host, the one this folder and session are in, and
+           what the host's list names that cannot be read. Writes nothing.
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
   terminal moved: the Terminator plugin and the desktop handler that make a
@@ -172,7 +177,13 @@ Commands:
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
-  --chronicle-root <dir>  (default: $MIADI_CHRONICLE_ROOT)
+  --universe <name|id>    the universe to work in. Default: $MIADI_UNIVERSE, then the
+                          folder one is in, then the only universe of this host. With
+                          several and none named, nothing is written.
+  --series <id>           a series of that universe. Default: the folder one is in, then
+                          the only one it has
+  --chronicle-root <dir>  the folder of the episodes itself (default: the series' folder,
+                          which for the Miadi Chronicle is $MIADI_CHRONICLE_ROOT)
   --stories-root <dir>    (default: $MIADI_STORIES_ROOT, then the Twine shelf)
   --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
   --mw-url <url>          (default: $MIADI_CHRONICLE_MW_URL, then the legacy
@@ -198,6 +209,7 @@ const VALUE_FLAGS = new Set([
   "chronicle-root",
   "stories-root",
   "series",
+  "universe",
   "mw-url",
   "from",
   "to",
@@ -369,6 +381,7 @@ async function commandPromote(context: CommandContext): Promise<number> {
   const episode = newSlug
     ? await scaffoldEpisode(context.env.chronicleRoot, {
         slug: newSlug,
+        series: context.env.series,
         title: stringFlag(context.flags, "title"),
         dryRun,
       })
@@ -398,6 +411,7 @@ async function commandInquire(context: CommandContext): Promise<number> {
   const episode = newEpisodeSlug !== undefined
     ? await scaffoldEpisode(context.env.chronicleRoot, {
         slug: newEpisodeSlug,
+        series: context.env.series,
         title: stringFlag(context.flags, "title"),
         dryRun,
       })
@@ -491,6 +505,7 @@ async function commandInquire(context: CommandContext): Promise<number> {
   const registerEpisode =
     newEpisodeSlug !== undefined &&
     !dryRun &&
+    isMiadiChronicle(context.env) &&
     (context.flags.has("mw-url") || hasMwUrlEnv(context.processEnv))
   if (registerEpisode) {
     episodeRegistration = await registerEpisodeNode(context.env.mwUrl, {
@@ -901,7 +916,8 @@ async function commandCatalog(context: CommandContext): Promise<number> {
   const chronicleRoot = context.env.chronicleRoot
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, {
-      series: stringFlag(context.flags, "series"),
+      series: stringFlag(context.flags, "series") ?? context.env.series,
+      ...(context.env.universe ? { universe: context.env.universe } : {}),
       now: context.now,
     }),
   )
@@ -1564,6 +1580,47 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   uncommitted: commandUncommitted,
 }
 
+/** Read, or done, wherever one stands: they name no episode, or their address says whose it is. */
+const NEEDS_NO_UNIVERSE = new Set(["skill", "stories", "issue", "research", "resolve"])
+/** They write in the memory store, which the Miadi Chronicle alone has today. */
+const NEEDS_MEMORY = new Set(["register", "open", "audience"])
+const READS_ONLY = new Set(["status", "catalog", "uncommitted"])
+
+/** What a command says about the universe it is in. */
+function universeOf(command: string, flags: ParsedArgs["flags"], processEnv: NodeJS.ProcessEnv): Pick<WeaveEnvOptions, "universe" | "series" | "write"> {
+  const universe = stringFlag(flags, "universe")
+  const series = stringFlag(flags, "series")
+  const host = hostUniverses(processEnv)
+  if (NEEDS_NO_UNIVERSE.has(command)) return { universe: host.universes[0]!.name, series: FIRST_UNIVERSE.series.id, write: false }
+  // `catalog --series <name>` has always been the name its manifest is given.
+  if (command === "catalog" && universe === undefined && host.named === 1) return { write: false }
+  return { universe, series, write: !READS_ONLY.has(command) }
+}
+
+/** The universes of this host, and which one a command run here would be in. */
+async function runUniverses(flags: ParsedArgs["flags"], processEnv: NodeJS.ProcessEnv, out: CliStreams["stdout"]): Promise<number> {
+  const host = hostUniverses(processEnv)
+  let here: { universe: string; series: string; by: string } | { refused: string }
+  try {
+    const place = resolveUniverse({ universe: stringFlag(flags, "universe"), series: stringFlag(flags, "series"), write: false }, processEnv, host)
+    here = { universe: place.universe.name, series: place.series.id, by: place.by }
+  } catch (error) {
+    if (!(error instanceof UniverseError)) throw error
+    here = { refused: error.message }
+  }
+  if (flags.get("json") === true) out.write(`${JSON.stringify({ ...host, here }, null, 2)}\n`)
+  else {
+    const lines = host.universes.flatMap((one) => [
+      `${one.name}: ${one.title}${one.first ? " (the first one)" : ""}, read by ${one.readers === "members" ? "the people with a place in it" : "everyone signed in"}`,
+      ...one.series.map((series) => `  ${series.id}: ${series.title}, ${series.state}, ${series.folder}`),
+    ])
+    lines.push("refused" in here ? `here: ${here.refused}` : `here: ${here.universe}, series ${here.series} (${here.by})`)
+    lines.push(...host.problems.map((problem) => `not read: ${problem}`))
+    out.write(`${lines.join("\n")}\n`)
+  }
+  return host.problems.length > 0 ? 1 : 0
+}
+
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
   const stdout = options.stdout ?? process.stdout
   const stderr = options.stderr ?? process.stderr
@@ -1594,6 +1651,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       stdout.write(USAGE)
       return command === undefined && flags.get("help") !== true && argv.length > 0 ? 2 : 0
     }
+    if (command === "universes") return await runUniverses(flags, processEnv, stdout)
     const handler = COMMANDS[command]
     if (!handler) throw new UsageError(`unknown command '${command}'`)
     const context: CommandContext = {
@@ -1603,6 +1661,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
           chronicleRoot: stringFlag(flags, "chronicle-root"),
           repo: stringFlag(flags, "repo"),
           mwUrl: stringFlag(flags, "mw-url"),
+          ...universeOf(command, flags, processEnv),
         },
         processEnv,
       ),
@@ -1613,10 +1672,14 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       out: stdout,
       operands,
     }
+    if (NEEDS_MEMORY.has(command) || (command === "lineage" && flags.get("no-wheel") !== true)) {
+      refuseWithoutMemory(context.env, `inquiry-weave ${command}`)
+    }
     return await handler(context)
   } catch (error) {
     if (
       error instanceof UsageError ||
+      error instanceof UniverseError ||
       error instanceof EpisodeResolutionError ||
       error instanceof AmbiguousEpisodeError ||
       error instanceof ArtefactResolutionError

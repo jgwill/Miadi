@@ -215,6 +215,8 @@ export interface ScaffoldEpisodeOptions {
   title?: string
   date?: string
   number?: number
+  /** The series it belongs to (`resolveEnv().series`). Default: the Miadi Chronicle. */
+  series?: string
   dryRun?: boolean
 }
 
@@ -247,7 +249,7 @@ export async function scaffoldEpisode(
     title: options.title ?? options.slug,
     slug: options.slug,
     date,
-    series: "miadi-chronicle",
+    series: options.series ?? "miadi-chronicle",
     status: "scaffold",
     // Without this line the site shows the episode to everyone (jgwill/Miadi#950).
     audience: "community",

@@ -6,6 +6,7 @@ import { existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import mk from "../lib/mkepisode.js"
+import { makeHost } from "../../../inquiry-weave/test/universes.mjs"
 
 const {
   runMkepisode,
@@ -728,4 +729,42 @@ test("a new episode continues the sequence: above 999 or past the next is refuse
 
   assert.equal((await mint(580)).code, 0)
   assert.equal((await mint(1004, "--out-of-sequence")).code, 0, "the person's word mints it")
+})
+
+// Several universes on one host (jgwill/Miadi#1264). The second and the third are invented.
+const VESSEL = ["-n", "1", "-t", "first-light", "-g", "Say how the light is lit.", "-r", "a test"]
+
+test("several universes and none named: nothing is made, with MIADI_CHRONICLE_ROOT set", async (t) => {
+  const host = await makeHost(t)
+  const before = (await readdir(host.root, { recursive: true })).sort()
+  const options = { env: host.env, loadInquiryWeave: loadSiblingInquiryWeave }
+  const none = await run(VESSEL, options)
+  assert.equal(none.code, 1)
+  assert.match(none.stderr, /several universes and none was named/)
+  const series = await run([...VESSEL, "--universe", "harbour-test"], options)
+  assert.equal(series.code, 1)
+  assert.match(series.stderr, /several series and none was named/)
+  assert.deepEqual((await readdir(host.root, { recursive: true })).sort(), before)
+})
+
+test("an episode is made in the universe that was named, says its series, and reaches no wheel", async (t) => {
+  const host = await makeHost(t)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const options = { env: { ...host.env, MIADI_CHRONICLE_MW_URL: server.url }, loadInquiryWeave: loadSiblingInquiryWeave }
+  const made = await run([...VESSEL, "--universe", "orchard-test"], options)
+  assert.equal(made.code, 0, made.stderr)
+  assert.match(made.stdout, /read by the people with a place in this universe/)
+  const dir = join(host.orchard, "seasons", `${LOCAL_TODAY}-episode-001-first-light`)
+  assert.match(await readFile(join(dir, "episode.yaml"), "utf8"), /^series: seasons$/m)
+  assert.deepEqual(await readdir(dir), ["episode.yaml"])
+  assert.deepEqual(await readdir(host.chronicle), [])
+  assert.deepEqual(server.requests, [], "the Chronicle's memory hears nothing of it")
+  const asked = await run(["-n", "2", ...VESSEL.slice(2), "--universe", "orchard-test", "--register"], options)
+  assert.equal(asked.code, 1)
+  assert.match(asked.stderr, /memory store/)
+  // The Chronicle's own episode goes on as before, by the session's word.
+  const first = await run(VESSEL, { ...options, env: { ...options.env, MIADI_UNIVERSE: "miadi" } })
+  assert.equal(first.code, 0, first.stderr)
+  assert.match(first.stdout, /registration: registered chronicle:/)
 })

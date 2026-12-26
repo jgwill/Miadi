@@ -46,12 +46,13 @@
  */
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { TRACING_DOMAINS } from "@miadi/episodic-memory-schema"
+import { TRACING_DOMAINS, findUniverse } from "@miadi/episodic-memory-schema"
 import { CHAPTER_OR_EPISODE_RULE, EPISODE_BRANCHES } from "./chapter-or-episode.js";
 import { LINEAGE_FIELDS } from "./lineage.js";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
+import { NOTHING_OPEN_TO_YOU, UNIVERSE_ENV, hostUniverses } from "./universe.js";
 import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
@@ -104,9 +105,24 @@ const ISSUES_BASE = (
 ).replace(/\/$/, "");
 const CHRONICLE_ROOT = process.env.MIADI_CHRONICLE_ROOT || "";
 
+/**
+ * These tools read and write the Miadi Chronicle, and their names say so. A
+ * session its launcher put in another universe (`MIADI_UNIVERSE`) is refused
+ * before anything is written: its episode would land in the Chronicle, where
+ * other people read (jgwill/Miadi#1264).
+ */
+function requireTheChronicle(): void {
+  const session = process.env[UNIVERSE_ENV]?.trim();
+  if (!session) return;
+  const universe = findUniverse(hostUniverses().universes, session);
+  if (universe?.first) return;
+  throw new Error(universe ? `this session is in the universe '${universe.name}', and this tool works in the Miadi Chronicle. Nothing was done.` : NOTHING_OPEN_TO_YOU);
+}
+
 type Json = Record<string, unknown>;
 
 function chronicleRoot(): string {
+  requireTheChronicle();
   if (!CHRONICLE_ROOT) {
     throw new Error(
       "MIADI_CHRONICLE_ROOT is not set — Chronicle attention identity cannot be resolved without its vessel root.",
@@ -128,6 +144,7 @@ type EpisodeDoor = { mode: "library"; context: EpisodeDoorContext } | { mode: "h
 
 /** Library when the chronicle is on this host; the HTTP door otherwise. */
 function episodeDoor(): EpisodeDoor {
+  requireTheChronicle();
   if (process.env.MIADI_EPISODE_DOOR === "http") {
     if (API_BASE) return { mode: "http" };
     throw new Error("MIADI_EPISODE_DOOR=http needs MIADI_INQUIRY_API_BASE (the app's /api/chronicle/episodes door).");

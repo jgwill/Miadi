@@ -229,7 +229,9 @@ async function runAttention(argv, options = {}) {
   try {
     const weave = await loadWeave()
     const schema = await loadSchemaImpl()
-    const mw = wheelUrl(env)
+    // The Chronicle's memory, and none for an episode of another universe (jgwill/Miadi#1264).
+    const { universe, series } = weave.resolveEnv({ chronicleRoot: flags.chronicleRoot, write: verb !== "list" }, env)
+    const mw = weave.isMiadiChronicle && !weave.isMiadiChronicle({ universe, series }) ? "" : wheelUrl(env)
 
     if (verb === "answer") {
       if (!flags.episode) throw new UsageError("--episode is required")

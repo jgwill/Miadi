@@ -6,9 +6,13 @@
  * For the medicine wheel this means `MIADI_CHRONICLE_MW_URL` is read FIRST —
  * it is the wheel variable of record (chronicle commit 1900c1b, 2026-09-04).
  * `MW_API_URL_OVERRIDE` and `MW_API_URL` remain as legacy fallbacks only.
+ *
+ * Where the episodes are is asked of the universe resolver (`universe.ts`). On a
+ * host with one universe that is `MIADI_CHRONICLE_ROOT`, then the default, as
+ * before. With several and none named it refuses (jgwill/Miadi#1264).
  */
 
-import { DEFAULT_CHRONICLE_ROOT } from "./universe.js"
+import { DEFAULT_CHRONICLE_ROOT, UniverseError, hostUniverses, isMiadiChronicle, placeOfSeriesFolder, resolveUniverse, type HostedUniverse } from "./universe.js"
 
 export { DEFAULT_CHRONICLE_ROOT }
 export const DEFAULT_INQUIRY_ROOT = "/a/src/IAIP/prototypes/artefacts"
@@ -17,16 +21,30 @@ export const DEFAULT_MW_URL = "http://127.0.0.1:8040"
 
 export interface WeaveEnvOptions {
   inquiryRoot?: string
+  /** The folder that holds the episodes, named outright. */
   chronicleRoot?: string
   repo?: string
   mwUrl?: string
+  /** A universe by name, former name or id (`--universe`). */
+  universe?: string
+  /** One of its series (`--series`). */
+  series?: string
+  /** The folder the caller is in. Default: the process's. */
+  cwd?: string | null
+  /** False when the caller only reads. */
+  write?: boolean
 }
 
 export interface WeaveEnv {
   inquiryRoot: string
   chronicleRoot: string
   repo: string
+  /** Empty outside the Miadi Chronicle: another universe is never sent to the first one's memory. */
   mwUrl: string
+  /** The universe `chronicleRoot` belongs to. Null for a folder no universe of this host holds. */
+  universe: HostedUniverse | null
+  /** The series an episode made there says it belongs to. */
+  series: string
 }
 
 function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
@@ -67,10 +85,28 @@ export function resolveMwUrl(
   return (mwUrlFromEnv(env) ?? fallback).replace(/\/+$/, "")
 }
 
+/** Where the episodes are, and whose. A folder named outright is taken as it is. */
+function placeOf(options: WeaveEnvOptions, env: NodeJS.ProcessEnv): Pick<WeaveEnv, "chronicleRoot" | "universe" | "series"> {
+  const folder = firstNonEmpty(options.chronicleRoot)
+  if (folder === undefined) {
+    const { universe, series } = resolveUniverse(options, env)
+    return { chronicleRoot: series.folder, universe, series: series.id }
+  }
+  const place = placeOfSeriesFolder(folder, hostUniverses(env))
+  if (firstNonEmpty(options.universe) !== undefined) {
+    const named = resolveUniverse(options, env)
+    if (place?.series.folder !== named.series.folder) {
+      throw new UniverseError("universe_disagreement", `${folder} is not the folder of '${named.series.id}' in the universe '${named.universe.name}'. Nothing was done. Name one or the other.`)
+    }
+  }
+  return { chronicleRoot: folder, universe: place?.universe ?? null, series: firstNonEmpty(options.series) ?? place?.series.id ?? "miadi-chronicle" }
+}
+
 export function resolveEnv(
   options: WeaveEnvOptions = {},
   env: NodeJS.ProcessEnv = process.env,
 ): WeaveEnv {
+  const place = placeOf(options, env)
   return {
     inquiryRoot:
       firstNonEmpty(
@@ -80,11 +116,10 @@ export function resolveEnv(
         env.INQUIRY_ROOT,
       ) ??
       DEFAULT_INQUIRY_ROOT,
-    chronicleRoot:
-      firstNonEmpty(options.chronicleRoot, env.MIADI_CHRONICLE_ROOT) ?? DEFAULT_CHRONICLE_ROOT,
     repo:
       firstNonEmpty(options.repo, env.MIADI_INQUIRY_GITHUB_REPO, env.MIADI_INQUIRY_REPO) ??
       DEFAULT_INQUIRY_REPO,
-    mwUrl: firstNonEmpty(options.mwUrl)?.trim() ?? resolveMwUrl(env),
+    mwUrl: isMiadiChronicle(place) ? (firstNonEmpty(options.mwUrl)?.trim() ?? resolveMwUrl(env)) : "",
+    ...place,
   }
 }

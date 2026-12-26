@@ -10,6 +10,7 @@
  * what it is handed, so the app and forgewright never fork the read-side.
  */
 
+import { universeEpisodeNodeId } from "./universe.js"
 import type {
   CompatibilityDiagnostic,
   EpisodeObservation,
@@ -108,6 +109,8 @@ export interface ChronicleManifest {
 export interface ObserveChronicleManifestOptions {
   series?: string
   parentNodeId?: string
+  /** Whose episodes these are. Default: the first universe, whose nodes keep the form they have (jgwill/Miadi#1264). */
+  universe?: { id: string | null; first: boolean }
   /** When provided, stamps `generatedAt`; omit for a deterministic manifest. */
   now?: () => Date
 }
@@ -131,14 +134,15 @@ export function observeChronicleManifest(
   options: ObserveChronicleManifestOptions = {},
 ): ChronicleManifest {
   const series = options.series ?? CHRONICLE_SERIES
-  const parentNodeId = options.parentNodeId ?? CHRONICLE_PARENT_NODE_ID
+  const universe = options.universe ?? { id: null, first: true }
+  const parentNodeId = options.parentNodeId ?? (universe.first ? CHRONICLE_PARENT_NODE_ID : universeEpisodeNodeId(universe, series))
   const diagnostics: CompatibilityDiagnostic[] = []
 
   const episodes: EpisodeManifestEntry[] = inputs.map((input) => {
     const obs = input.observation
     const entry: EpisodeManifestEntry = {
       name: input.name,
-      nodeId: chronicleEpisodeNodeId(input.name),
+      nodeId: universeEpisodeNodeId(universe, input.name),
       relativePath: `${input.name}/episode.yaml`,
       number: input.number,
       slug: input.slug,
