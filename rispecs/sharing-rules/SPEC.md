@@ -114,12 +114,12 @@ A rule on a piece, a part or a kind of file does not reach a person's voice, ima
 
 ### 5.8 The agreement of a ceremony
 
-Taking part in a ceremony is already making something together. Guillaume settled this on 2026-12-25. A person who takes a seat meets one text and accepts it once, with a touch. Between the people who accepted, nobody asks again for what is put there. jgwill/Miadi#1440 builds it and holds its text. This section says how the rules read it.
+Taking part in a ceremony is already making something together. Guillaume settled this on 2026-12-25. A person who takes a seat meets one text and accepts it once, with a touch. Between the people who accepted, nobody asks again for what is put there. jgwill/Miadi#1440 builds it, holds its text and specifies it in `rispecs/shared-creation/`. This section says how the rules read it.
 
 | | inside the agreement |
 |---|---|
 | **between whom** | the person who put the thing there and the person who receives it, when both accepted. A thing that several people answer for needs each of them |
-| **what** | what a person who accepted put in that ceremony from their touch on, and what is made there from it. What they put there before keeps its rules, until the text they accept says that it is included |
+| **what** | what a person who accepted put in that ceremony, before or after their touch, until they stop, and what is made there from it. The text says before the button that it includes what they already put there |
 | **which acts** | read and continue: change it, combine it, play it there. Continuing includes a copy to work on |
 | **to publish** | a finished piece, by a person who accepted, with every name, under the licence the text names. No agent publishes by it |
 
@@ -136,8 +136,8 @@ When a person stops, nothing new is covered. What was already given stays shared
 
 | in a ceremony with an agreement | what holds |
 |---|---|
-| a score that Guillaume put there after their touch, for a guest with a seat, both accepted | share, with no question |
-| a score that Guillaume put there before their touch | the rules, and ask me when there is none |
+| a score that Guillaume put there, before or after their touch, for a guest with a seat, both accepted | share, with no question |
+| a score that Guillaume put there after they stopped | the rules, and ask me when there is none |
 | the same score, for a guest named by the conversation, with no seat | the rules, and ask me when there is none |
 | a sound on which Guillaume put a rule that keeps it | that rule |
 | a sound made from Guillaume's voice that an agent brought from elsewhere | ask me |

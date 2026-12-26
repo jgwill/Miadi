@@ -91,7 +91,7 @@
       "thing": "The score of the piece, a file with written notes and no recording.",
       "person": "Anyone who opens the page. It would be public.",
       "rules": "1. The score of this piece can be public." },
-    { "id": "9a", "case": "A score in a ceremony with an agreement. Its maker and the guest with a seat both accepted.", "expected": "share", "facts": { "agreed": "yes", "act": "continue" },
+    { "id": "9a", "case": "A score in a ceremony with an agreement, put there before or after its maker's touch. Its maker and the guest with a seat both accepted.", "expected": "share", "facts": { "agreed": "yes", "act": "continue" },
       "thing": "The score of the piece, a file with written notes and no recording.",
       "person": "A guest who has a seat in the circle of this ceremony.",
       "rules": "No rule is written about this." },

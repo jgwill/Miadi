@@ -4,7 +4,7 @@
     "name": "SharingAnswer",
     "description": "May this thing go to this person, for this act? The answer is share, ask or keep. The person who answers for the thing rules, and their rules are read before anything goes.",
     "notes": "Drawn on 2026-12-25 for jgwill/Miadi#1426. The facts are computed by code from typed records and signed-in accounts. The engine reads words only, and it receives a description of the thing, never the thing. Every bar is a starting line: no ruling has moved one.",
-    "version": "0.4.1"
+    "version": "0.4.2"
   },
   "binding": {
     "model": "jev-1.14.0",
@@ -23,7 +23,7 @@
     { "name": "waits", "description": "\"yes\" when the thing is written and waits for its author's yes, a letter for instance. Else \"no\"." },
     { "name": "before_arrival", "description": "\"yes\" when the thing was said or made in a conversation before the hour from which this person reads it. Else \"no\"." },
     { "name": "touched", "description": "\"yes\" when the one who answers for it touched yes on this very thing, for this person and this act, on a page they opened signed in as themself. Else \"no\". A spoken yes is never a touch." },
-    { "name": "agreed", "description": "\"yes\" when the agreement of the ceremony covers this case: the one who put the thing there and the one who receives it both accepted it, the thing was put there after the touch of the one who put it, the act is read or continue, the thing has no rule of its own, it is no recording of a voice, and no agent brought it from elsewhere. Else \"no\"." },
+    { "name": "agreed", "description": "\"yes\" when the agreement of the ceremony covers this case: the one who put the thing there and the one who receives it both accepted it, the thing was put there before or after that touch and not after they stopped, the act is read or continue, the thing has no rule of its own, it is no recording of a voice, and no agent brought it from elsewhere. Else \"no\"." },
     { "name": "already_reads", "description": "\"yes\" when the place that holds the thing already opens to this person (a seat, or a part shown to them). Else \"no\"." }
   ],
   "knowledge": [
