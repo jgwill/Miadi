@@ -67,9 +67,11 @@ Taking part in a ceremony is already making something together. What a person pu
 
 A line says the person, their login, the ceremony, the version of the text with its checksum, the language they read, the time, and which door it came by. It is kept in `agreements.jsonl` beside the identity records of the host, read by the host's service account alone, and never in an episode's folder.
 
-The site has no door that accepts. The button of the ceremony's page is a form that goes to the companion's page and comes back with `agreement=accepted`, `agreement=stopped` or `agreement_refused=<code>`. The site says what a code means in its own words, in the person's language, because an address could carry anybody's words. The codes: `login`, `device`, `network`, `guest`, `away`, `nobody`, `seat`, `other`, `changed`, `failed`.
+The site has no door that accepts. The button of the ceremony's page is a form that goes to the companion's page and comes back with `agreement=accepted`, `agreement=stopped` or `agreement_refused=<code>`. The site says what a code means in its own words, in the person's language, because an address could carry anybody's words. A refused stop says that the person is still in the agreement, and a refused acceptance that nothing was kept: `agreement_act=stop` in the address the form names tells the two apart. The codes: `login`, `device`, `network`, `guest`, `away`, `nobody`, `seat`, `other`, `changed`, `failed`.
 
-A device that cannot touch the button reads the text and is told why, and where to touch: it does not reach that page, it is a Linux computer, or the host has no such page. Whoever accepted is told the same about stopping.
+A device that cannot touch the button reads the text and is told why, and where to touch: it does not reach that page, it is a Linux computer, or that page does not answer (`accept_at` is null). Whoever accepted is told where they can stop, which is another place of that page than where they accept.
+
+A closed ceremony asks nobody on its page. Whoever accepted an earlier version reads that it holds, and that a later one exists.
 
 ## What the agreement covers
 

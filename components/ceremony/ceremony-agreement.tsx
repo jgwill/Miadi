@@ -6,7 +6,7 @@
  *
  * The button posts to the companion's page, which knows the person by their network login and writes what they
  * accepted. Nothing here can accept: a sign-in on this site is a token. A device that cannot touch it reads the text
- * here, and is told why and where to touch.
+ * here, and is told why and where to touch. Where the person can stop is another place than where they accept.
  *
  * The companion's page answers with a code, and the words are this card's: an address could carry anybody's words.
  * Nothing shows to a reader with no seat before anybody accepted, nor when the answer cannot be read.
@@ -30,14 +30,18 @@ interface Answer {
   accept_at: string | null;
 }
 
+type Act = "accept" | "stop";
 /** Whether this device can touch the button: it is asked, it can, or why it cannot. */
-type Reach = "asking" | "yes" | "unset" | "linux" | "unreached";
+type Reach = "asking" | "yes" | "away" | "linux" | "unreached";
 /** After one of these the same touch can succeed. After any other, something else has to change first. */
 const AGAIN = new Set(["away", "network", "changed"]);
 
 const SAID = {
   en: {
-    once: (name: string) => `You accept once, as ${name}, for this ceremony. Kept with it: your login, the version of this text and the time.`,
+    once: (name: string) => `You accept once, as ${name}, for this ceremony.`,
+    onceMore: (name: string) => `You accept again, as ${name}, for this ceremony.`,
+    onceNew: (name: string, version: number, before: number) => `You accept version ${version}, as ${name}, for this ceremony. It takes the place of version ${before}.`,
+    kept: "Kept with it: your login, the version of this text and the time.",
     lawyer: "A lawyer has not read this text.",
     version: (version: number, when: string) => `Version ${version}, ${when}.`,
     accepted: "You accepted on ",
@@ -45,6 +49,7 @@ const SAID = {
     stays: "What was made before stays shared.",
     waits: "A new version of the text waits for you.",
     until: (version: number) => `Version ${version}, which you accepted, holds until then.`,
+    after: (version: number) => `Version ${version} came later. This ceremony is closed, so nobody accepts it here, and the version you accepted holds.`,
     earlier: (version: number) => `Read version ${version}, which you accepted`,
     closeEarlier: (version: number) => `Close version ${version}`,
     read: "Read the text",
@@ -54,33 +59,45 @@ const SAID = {
     on: (version: number) => `version ${version}, `,
     notYet: "has not accepted yet",
     hasStopped: "stopped on ",
-    asking: "Looking for the page where you accept…",
+    asking: "Looking for the companion's page…",
     retry: "Try again",
-    unset: "The page where a person accepts is not set up on this host, so nobody can touch the button here yet.",
-    linux: "Agents work on Linux computers, so this one cannot say that it is you. Touch the button on your phone or your tablet.",
-    unreached: "This device does not reach the page that knows you by your own login. Connect it to your network, then try again. The same button is at the top of this ceremony's conversation on that page.",
-    toStop: "To stop for what comes after, use a device where that page knows you.",
+    agreement: "Agreement",
+    readVersion: (version: number) => `Read version ${version}`,
+    away: "The companion's page, where the button is kept, does not answer now.",
+    linux: "Agents work on Linux computers, so this one cannot say that it is you.",
+    unreached: "This device does not reach the companion's page, which knows you by your own login. Connect it to your network, then try again.",
+    where: {
+      linux: { accept: "Touch the button on your phone or your tablet: here, or on the companion's page, at the top of this ceremony's conversation.", stop: "Stop on your phone or your tablet: here, or on the companion's page, where you touch the second line at the top, then \"We make this together\"." },
+      unreached: { accept: "The same button is on that page, at the top of this ceremony's conversation.", stop: "You can stop on that page too: touch the second line at the top, then \"We make this together\"." },
+    },
+    lost: "Miadi does not say now who accepted.",
+    lostKept: "What you touched on the companion's page is kept. Miadi does not say now who accepted.",
+    ready: "Show the button again",
     stopping: "How to stop",
     closeStopping: "Keep it as it is",
     stop: "Stop for what comes after",
     plan: "What you add from now on will not be part of the shared creation.",
     planStays: "What we already made stays shared.",
     other: "Lire en français",
+    nothing: { accept: "Nothing was kept.", stop: "Nothing changed: you are still in the agreement." },
     refused: {
-      login: "That was not a touch from a device of yours, so nothing was kept. Touch the button on your phone or your tablet.",
-      device: "That device cannot say that it is you, so nothing was kept. Touch the button on your phone or your tablet.",
-      network: "Your network did not say which device it was, so nothing was kept. Try again in a moment.",
-      guest: "This host does not ask yet who the people of your network are, so nothing was kept.",
-      away: "Miadi did not answer in time, so nothing was kept. Try again in a moment.",
-      nobody: "Miadi knows nobody by that device's login, so nothing was kept. An administrator can add it to your profile.",
-      seat: "The person of that device's login has no seat in this ceremony, so nothing was kept. Whoever facilitates it can give a seat.",
-      other: "That device is signed in to its network as another person than this page, so nothing was kept. Use a device of your own.",
-      changed: "The text changed since you read it, so nothing was kept. Read it again below, then touch the button.",
-      failed: "It could not be kept. Nothing changed.",
-    } as Record<string, string>,
+      login: ["That was not a touch from a device of yours.", "Use your phone or your tablet."],
+      device: ["That device cannot say that it is you.", "Use your phone or your tablet."],
+      network: ["Your network did not say which device it was.", "Try again in a moment."],
+      guest: ["This host does not ask yet who the people of your network are.", ""],
+      away: ["Miadi did not answer in time.", "Try again in a moment."],
+      nobody: ["Miadi knows nobody by that device's login.", "An administrator can add it to your profile."],
+      seat: ["The person of that device's login has no seat in this ceremony.", "Whoever facilitates it can give a seat."],
+      other: ["That device is signed in to its network as another person than this page.", "Use a device of your own."],
+      changed: ["The text changed since you read it.", "Read it again, then touch the button."],
+      failed: ["It did not work.", ""],
+    } as Record<string, [string, string]>,
   },
   fr: {
-    once: (name: string) => `Vous acceptez une fois, comme ${name}, pour cette cérémonie. On garde avec cela votre compte, la version de ce texte et l'heure.`,
+    once: (name: string) => `Vous acceptez une fois, comme ${name}, pour cette cérémonie.`,
+    onceMore: (name: string) => `Vous acceptez à nouveau, comme ${name}, pour cette cérémonie.`,
+    onceNew: (name: string, version: number, before: number) => `Vous acceptez la version ${version}, comme ${name}, pour cette cérémonie. Elle prend la place de la version ${before}.`,
+    kept: "On garde avec cela votre compte, la version de ce texte et l'heure.",
     lawyer: "Aucun avocat n'a lu ce texte.",
     version: (version: number, when: string) => `Version ${version}, ${when}.`,
     accepted: "Vous avez accepté le ",
@@ -88,6 +105,7 @@ const SAID = {
     stays: "Ce qui était déjà fait reste partagé.",
     waits: "Une nouvelle version du texte vous attend.",
     until: (version: number) => `La version ${version}, que vous avez acceptée, tient jusque-là.`,
+    after: (version: number) => `La version ${version} est venue plus tard. Cette cérémonie est fermée : personne ne l'accepte ici, et la version que vous avez acceptée tient.`,
     earlier: (version: number) => `Lire la version ${version}, que vous avez acceptée`,
     closeEarlier: (version: number) => `Fermer la version ${version}`,
     read: "Lire le texte",
@@ -97,30 +115,39 @@ const SAID = {
     on: (version: number) => `version ${version}, `,
     notYet: "n'a pas encore accepté",
     hasStopped: "a arrêté le ",
-    asking: "Recherche de la page où vous acceptez…",
+    asking: "Recherche de la page du compagnon…",
     retry: "Essayer encore",
-    unset: "La page où une personne accepte n'est pas installée sur cet hôte : personne ne peut encore toucher le bouton ici.",
-    linux: "Des agents travaillent sur les ordinateurs Linux, celui-ci ne peut donc pas dire que c'est vous. Touchez le bouton sur votre téléphone ou votre tablette.",
-    unreached: "Cet appareil n'atteint pas la page qui vous connaît par votre propre compte. Connectez-le à votre réseau, puis essayez encore. Le même bouton est en haut de la conversation de cette cérémonie, sur cette page.",
-    toStop: "Pour arrêter pour la suite, prenez un appareil où cette page vous connaît.",
+    agreement: "Accord",
+    readVersion: (version: number) => `Lire la version ${version}`,
+    away: "La page du compagnon, où le bouton est gardé, ne répond pas en ce moment.",
+    linux: "Des agents travaillent sur les ordinateurs Linux, celui-ci ne peut donc pas dire que c'est vous.",
+    unreached: "Cet appareil n'atteint pas la page du compagnon, qui vous connaît par votre propre compte. Connectez-le à votre réseau, puis essayez encore.",
+    where: {
+      linux: { accept: "Touchez le bouton sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, en haut de la conversation de cette cérémonie.", stop: "Arrêtez sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, où vous touchez la deuxième ligne du haut, puis « We make this together »." },
+      unreached: { accept: "Le même bouton est sur cette page, en haut de la conversation de cette cérémonie.", stop: "Vous pouvez aussi arrêter sur cette page : touchez la deuxième ligne du haut, puis « We make this together »." },
+    },
+    lost: "Miadi ne dit pas en ce moment qui a accepté.",
+    lostKept: "Ce que vous avez touché sur la page du compagnon est gardé. Miadi ne dit pas en ce moment qui a accepté.",
+    ready: "Montrer encore le bouton",
     stopping: "Comment arrêter",
     closeStopping: "Laisser comme c'est",
     stop: "Arrêter pour la suite",
     plan: "Ce que vous ajouterez à partir de maintenant ne fera pas partie de la création partagée.",
     planStays: "Ce que nous avons déjà fait reste partagé.",
     other: "Read in English",
+    nothing: { accept: "Rien n'a été gardé.", stop: "Rien n'a changé : vous êtes encore dans l'accord." },
     refused: {
-      login: "Ce n'était pas le geste d'un de vos appareils, rien n'a été gardé. Touchez le bouton sur votre téléphone ou votre tablette.",
-      device: "Cet appareil ne peut pas dire que c'est vous, rien n'a été gardé. Touchez le bouton sur votre téléphone ou votre tablette.",
-      network: "Votre réseau n'a pas dit de quel appareil il s'agissait, rien n'a été gardé. Essayez encore dans un moment.",
-      guest: "Cet hôte ne demande pas encore qui sont les personnes de votre réseau, rien n'a été gardé.",
-      away: "Miadi n'a pas répondu à temps, rien n'a été gardé. Essayez encore dans un moment.",
-      nobody: "Miadi ne connaît personne par le compte de cet appareil, rien n'a été gardé. Une personne qui administre peut l'ajouter à votre profil.",
-      seat: "La personne du compte de cet appareil n'a pas de place dans cette cérémonie, rien n'a été gardé. La personne qui l'anime peut en donner une.",
-      other: "Cet appareil est connecté à son réseau comme une autre personne que cette page, rien n'a été gardé. Prenez un appareil à vous.",
-      changed: "Le texte a changé depuis que vous l'avez lu, rien n'a été gardé. Relisez-le ci-dessous, puis touchez le bouton.",
-      failed: "Cela n'a pas pu être gardé. Rien n'a changé.",
-    } as Record<string, string>,
+      login: ["Ce n'était pas le geste d'un de vos appareils.", "Prenez votre téléphone ou votre tablette."],
+      device: ["Cet appareil ne peut pas dire que c'est vous.", "Prenez votre téléphone ou votre tablette."],
+      network: ["Votre réseau n'a pas dit de quel appareil il s'agissait.", "Essayez encore dans un moment."],
+      guest: ["Cet hôte ne demande pas encore qui sont les personnes de votre réseau.", ""],
+      away: ["Miadi n'a pas répondu à temps.", "Essayez encore dans un moment."],
+      nobody: ["Miadi ne connaît personne par le compte de cet appareil.", "Une personne qui administre peut l'ajouter à votre profil."],
+      seat: ["La personne du compte de cet appareil n'a pas de place dans cette cérémonie.", "La personne qui l'anime peut en donner une."],
+      other: ["Cet appareil est connecté à son réseau comme une autre personne que cette page.", "Prenez un appareil à vous."],
+      changed: ["Le texte a changé depuis que vous l'avez lu.", "Relisez-le, puis touchez le bouton."],
+      failed: ["Cela n'a pas marché.", ""],
+    } as Record<string, [string, string]>,
   },
 };
 
@@ -145,26 +172,29 @@ function Line({ icon: Icon, tone = "text-muted-foreground", spin, role, children
   );
 }
 
-function Points({ text, lang }: { text: Text; lang: Lang }) {
+function Points({ text, lang, titled }: { text: Text; lang: Lang; titled?: boolean }) {
+  const version = SAID[lang].version(text.version, day(text.date, lang));
   return (
     <>
+      {titled && <h3 className="font-medium">{version}</h3>}
       <ol className="list-decimal space-y-2 pl-6 leading-relaxed marker:text-muted-foreground">
         {text.points[lang].map((point, i) => <li key={i}>{point}</li>)}
       </ol>
-      <p className="text-xs text-muted-foreground">{SAID[lang].version(text.version, day(text.date, lang))} {SAID[lang].lawyer}</p>
+      <p>{SAID[lang].lawyer}</p>
+      {!titled && <p className="text-muted-foreground">{version}</p>}
     </>
   );
 }
 
-/** Whether the companion's page just sent the person back here, and its code if it refused. The address is then cleaned. */
-function takeReturn(): { refused: string | null } | null {
+/** Whether the companion's page just sent the person back here, from which touch, and its code if it refused. The address is then cleaned. */
+function takeReturn(): { act: Act; refused: string | null } | null {
   const url = new URL(window.location.href);
   const code = url.searchParams.get("agreement_refused");
   if (!url.searchParams.has("agreement") && code === null) return null;
-  url.searchParams.delete("agreement");
-  url.searchParams.delete("agreement_refused");
+  const act = url.searchParams.get("agreement_act") === "stop" ? "stop" : "accept";
+  for (const name of ["agreement", "agreement_refused", "agreement_act"]) url.searchParams.delete(name);
   window.history.replaceState(window.history.state, "", url);
-  return { refused: code === null ? null : Object.hasOwn(SAID.en.refused, code) ? code : "failed" };
+  return { act, refused: code === null ? null : Object.hasOwn(SAID.en.refused, code) ? code : "failed" };
 }
 
 export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId: string; closed: boolean; onShown?: (shown: boolean) => void }) {
@@ -173,17 +203,30 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
   const [open, setOpen] = useState(false);
   const [older, setOlder] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ act: Act; code: string } | null>(null);
   const [returned, setReturned] = useState(false);
   const [reach, setReach] = useState<Reach>("asking");
   const [tries, setTries] = useState(0);
   const [sending, setSending] = useState(false);
+  const [lost, setLost] = useState(false);
+  const [reading, setReading] = useState(false);
   const card = useRef<HTMLDivElement>(null);
+  // The button a person asked for with "Try again": the focus goes to it when it is there.
+  const awaited = useRef<Act | null>(null);
+  const buttons = useRef<Partial<Record<Act, HTMLButtonElement | null>>>({});
   const ids = useId();
 
   const read = useCallback(async () => {
-    const r = await fetch(`/api/ceremony/${encodeURIComponent(ceremonyId)}/agreement`, { cache: "no-store" }).catch(() => null);
-    if (r?.ok) setAnswer((await r.json()) as Answer);
+    for (const wait of [0, 1500, 4000]) {
+      if (wait) await new Promise((done) => setTimeout(done, wait));
+      const r = await fetch(`/api/ceremony/${encodeURIComponent(ceremonyId)}/agreement`, { cache: "no-store" }).catch(() => null);
+      if (r?.ok) {
+        setAnswer((await r.json()) as Answer);
+        return setLost(false);
+      }
+      if (r && r.status < 500) break;
+    }
+    setLost(true);
   }, [ceremonyId]);
 
   useEffect(() => {
@@ -192,7 +235,8 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     const back = takeReturn();
     if (back) {
       setReturned(true);
-      setRefused(back.refused);
+      setRefused(back.refused === null ? null : { act: back.act, code: back.refused });
+      if (back.refused !== null && back.act === "stop") setStopping(true);
     }
     void read();
     // Going back from the companion's page shows this page as it was left: it reads who accepted again.
@@ -207,18 +251,19 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
 
   const seated = answer?.you?.seat === true;
   const visible = answer !== null && (answer.shared_creation || (seated && !closed));
-  useEffect(() => { onShown?.(visible); }, [visible, onShown]);
+  const unread = !answer && lost && returned;
+  useEffect(() => { onShown?.(visible || unread); }, [visible, unread, onShown]);
 
   // Whoever comes back from the touch finds the card again, with what it says now.
   useEffect(() => {
-    if (visible && returned) card.current?.scrollIntoView({ block: "start" });
-  }, [visible, returned]);
+    if ((visible || unread) && returned) card.current?.scrollIntoView({ block: "start" });
+  }, [visible, unread, returned]);
 
   const known = answer !== null;
   const acceptAt = answer?.accept_at ?? null;
   useEffect(() => {
     if (!known || !seated) return;
-    if (!acceptAt) return setReach("unset");
+    if (!acceptAt) return setReach("away");
     if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) return setReach("linux");
     let live = true;
     setReach("asking");
@@ -231,78 +276,151 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     };
   }, [known, seated, acceptAt, tries]);
 
+  useEffect(() => {
+    if (reach === "asking" || awaited.current === null) return;
+    buttons.current[awaited.current]?.focus();
+    awaited.current = null;
+  }, [reach, refused]);
+
+  const said = SAID[lang];
+  const warning = refused && <Line icon={TriangleAlert} tone="text-red-700 dark:text-red-400" role="alert">{[said.refused[refused.code][0], said.nothing[refused.act], said.refused[refused.code][1]].filter(Boolean).join(" ")}</Line>;
+  const busy = reading || (reach === "asking" && answer !== null);
+  const tryAgain = (act: Act) => {
+    if (busy) return;
+    awaited.current = act;
+    // The address of the companion's page is in Miadi's answer, so that is read again too.
+    if (!answer || reach === "away") {
+      setReading(true);
+      void read().finally(() => setReading(false));
+    }
+    setTries(tries + 1);
+  };
+  const again = (act: Act) => (
+    <button type="button" onClick={() => tryAgain(act)} aria-disabled={busy} aria-busy={busy} className={PRESS}>
+      {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <RefreshCw aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+      {said.retry}
+    </button>
+  );
+
+  const header = (title: string) => (
+    <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-3">
+      <h2 className="flex min-w-0 items-start gap-2 text-lg font-semibold leading-snug tracking-tight">
+        <Handshake aria-hidden size={16} strokeWidth={1.9} style={ICON} className="mt-1.5 text-muted-foreground" />
+        <span>{title}</span>
+      </h2>
+      <button type="button" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")} className="miadi-press inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-sm" aria-label={said.other} title={said.other}>
+        <Languages aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+        {lang === "en" ? "FR" : "EN"}
+      </button>
+    </CardHeader>
+  );
+
+  // The person came back from the companion's page and Miadi does not answer: what that page said is not lost.
+  if (unread) {
+    return (
+      <Card ref={card} id="agreement" className="scroll-mt-12" lang={lang}>
+        {header(said.agreement)}
+        <CardContent className="space-y-4 text-sm">
+          {warning}
+          <Line icon={Unplug} role="status">{refused ? said.lost : said.lostKept}</Line>
+          {again("accept")}
+        </CardContent>
+      </Card>
+    );
+  }
   if (!answer || !visible) return null;
   const { text, people } = answer;
-  const said = SAID[lang];
   const mine = seated ? people.find((one) => one.person === answer.you?.person) ?? null : null;
-  const waits = mine?.holds === true && mine.accepted?.current === false;
+  const outdated = mine?.holds === true && mine.accepted?.current === false;
+  const waits = outdated && !closed;
   const offered = seated && !closed && (!mine?.holds || waits);
   const holding = people.filter((one) => one.holds);
   const others = people.filter((one) => !one.holds && (one.seat || one.accepted));
   // The versions this person accepted before, the latest first. The words they read are theirs to read again.
   const before = answer.earlier_texts.filter((one) => [mine?.accepted, ...(mine?.before ?? [])].some((mineOne) => mineOne?.sha256 === one.sha256)).sort((a, b) => b.version - a.version);
 
-  const touch = (act: "accept" | "stop", label: string) => {
-    const fields = { act, ceremony: answer.ceremony, version: String(text.version), sha256: text.sha256, lang, person: answer.you?.person ?? "", back: window.location.href };
+  const touch = (act: Act, label: string) => {
+    const back = new URL(window.location.href);
+    if (act === "stop") back.searchParams.set("agreement_act", act);
+    const fields = { act, ceremony: answer.ceremony, version: String(text.version), sha256: text.sha256, lang, person: answer.you?.person ?? "", back: back.toString() };
     const Icon = sending ? LoaderCircle : act === "accept" ? Handshake : CirclePause;
     return (
       <form method="post" action={acceptAt ?? undefined} onSubmit={() => setSending(true)}>
         {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-        <Button type="submit" disabled={sending} className="h-auto min-h-[44px] w-full whitespace-normal text-left sm:w-auto">
+        <Button ref={(button) => { buttons.current[act] = button; }} type="submit" disabled={sending} className="h-auto min-h-[44px] w-full whitespace-normal text-left sm:w-auto">
           <Icon aria-hidden strokeWidth={1.9} className={sending ? "motion-safe:animate-spin" : ""} />
           {label}
         </Button>
       </form>
     );
   };
-  const again = (
-    <button type="button" onClick={() => { setRefused(null); setTries(tries + 1); }} className={PRESS}>
-      <RefreshCw aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-      {said.retry}
-    </button>
-  );
-  /** Why this device cannot touch the button now, or null when it can. */
-  const unable = reach === "asking" ? <Line icon={LoaderCircle} spin role="status">{said.asking}</Line>
-    : reach === "yes" ? null
-    : <div className="space-y-3"><Line icon={Unplug} role="status">{said[reach]}</Line>{reach === "unreached" && again}</div>;
+  /** The button of a touch, or why this device cannot make it now and where the person can. */
+  const place = (act: Act, label: string) => {
+    if (refused?.act === act && !AGAIN.has(refused.code)) {
+      return (
+        <button type="button" onClick={() => { awaited.current = act; setRefused(null); }} className={PRESS}>
+          <ChevronDown aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          {said.ready}
+        </button>
+      );
+    }
+    if (reach === "yes") return touch(act, label);
+    return (
+      <div className="space-y-3">
+        {reach === "asking" ? <Line icon={LoaderCircle} spin role="status">{said.asking}</Line> : <Line icon={Unplug} role="status">{said[reach]}</Line>}
+        {(reach === "linux" || reach === "unreached") && (
+          <div className="space-y-1 pl-6">
+            <p>{said.where[reach][act]}</p>
+            {acceptAt && <p className="break-all font-mono text-xs text-muted-foreground">{new URL(acceptAt).origin}</p>}
+          </div>
+        )}
+        {reach !== "linux" && (reach !== "asking" || tries > 0) && again(act)}
+      </div>
+    );
+  };
 
   return (
     <Card ref={card} id="agreement" className="scroll-mt-12" lang={lang}>
-      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-3">
-        <h2 className="flex min-w-0 items-start gap-2 text-lg font-semibold leading-snug tracking-tight">
-          <Handshake aria-hidden size={16} strokeWidth={1.9} style={ICON} className="mt-1.5 text-muted-foreground" />
-          <span>{text.title[lang]}</span>
-        </h2>
-        <button type="button" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")} className="miadi-press inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-sm" aria-label={said.other} title={said.other}>
-          <Languages aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-          {lang === "en" ? "FR" : "EN"}
-        </button>
-      </CardHeader>
+      {header(text.title[lang])}
       <CardContent className="space-y-4 text-sm">
-        {refused && <Line icon={TriangleAlert} tone="text-red-700 dark:text-red-400" role="alert">{said.refused[refused]}</Line>}
+        {!(refused?.act === "stop" && mine?.holds && !closed) && warning}
         {waits && mine?.accepted && (
           <div className="space-y-1">
             <Line icon={CircleDashed} tone="text-foreground"><span className="font-medium">{said.waits}</span></Line>
             <p className="pl-6 text-muted-foreground">{said.until(mine.accepted.version)}</p>
           </div>
         )}
-        {mine?.holds && !waits && mine.accepted && <Line icon={CircleCheck}>{said.accepted}<When iso={mine.accepted.at} lang={lang} /></Line>}
-        {mine?.stopped_at && <Line icon={CirclePause}>{said.stopped}<When iso={mine.stopped_at} lang={lang} />. {said.stays}</Line>}
+        {mine?.holds && !waits && mine.accepted && (
+          <div className="space-y-1">
+            <Line icon={CircleCheck}>{said.accepted}<When iso={mine.accepted.at} lang={lang} /></Line>
+            {outdated && <p className="pl-6 text-muted-foreground">{said.after(text.version)}</p>}
+          </div>
+        )}
+        {mine?.stopped_at && (
+          <div className="space-y-1">
+            <Line icon={CirclePause}>{said.stopped}<When iso={mine.stopped_at} lang={lang} /></Line>
+            <p className="pl-6 text-muted-foreground">{said.stays}</p>
+          </div>
+        )}
 
         {!offered && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={`${ids}-text`} className={PRESS}>
             {open ? <ChevronUp aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <ChevronDown aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-            {open ? said.close : said.read}
+            {open ? said.close : outdated ? said.readVersion(text.version) : said.read}
           </button>
         )}
         <div id={`${ids}-text`} hidden={!offered && !open} className="space-y-3"><Points text={text} lang={lang} /></div>
 
-        {offered && (refused && !AGAIN.has(refused) ? again : unable ?? (
+        {offered && (
           <div className="space-y-2">
-            {touch("accept", text.button[lang])}
-            <p className="text-muted-foreground">{said.once(answer.you?.name ?? "")}</p>
+            {place("accept", text.button[lang])}
+            {reach === "yes" && !(refused?.act === "accept" && !AGAIN.has(refused.code)) && (
+              <p className="text-muted-foreground">
+                {waits && mine?.accepted ? said.onceNew(answer.you?.name ?? "", text.version, mine.accepted.version) : mine?.accepted ? said.onceMore(answer.you?.name ?? "") : said.once(answer.you?.name ?? "")} {said.kept}
+              </p>
+            )}
           </div>
-        ))}
+        )}
 
         {before.map((one) => (
           <div key={one.sha256} className="space-y-3">
@@ -310,7 +428,7 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
               {older === one.sha256 ? <ChevronUp aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <History aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
               {older === one.sha256 ? said.closeEarlier(one.version) : said.earlier(one.version)}
             </button>
-            <div id={`${ids}-${one.version}`} hidden={older !== one.sha256} className="space-y-3 rounded-md border p-3"><Points text={one} lang={lang} /></div>
+            <div id={`${ids}-${one.version}`} hidden={older !== one.sha256} className="space-y-3 rounded-md border p-3"><Points text={one} lang={lang} titled /></div>
           </div>
         ))}
 
@@ -320,7 +438,7 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
             <ul className="space-y-1">
               {holding.map((one) => (
                 <li key={one.person}>
-                  <Line icon={CircleCheck} tone="text-foreground">{one.name} <span className="text-muted-foreground">{one.accepted && !one.accepted.current && said.on(one.accepted.version)}{one.accepted && <When iso={one.accepted.at} lang={lang} />}</span></Line>
+                  <Line icon={CircleCheck}>{one.name} <span className="text-muted-foreground">{one.accepted && !one.accepted.current && said.on(one.accepted.version)}{one.accepted && <When iso={one.accepted.at} lang={lang} />}</span></Line>
                 </li>
               ))}
             </ul>
@@ -348,7 +466,8 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
             <div id={`${ids}-stop`} hidden={!stopping} className="space-y-3 rounded-md border border-foreground/40 p-3">
               <Line icon={CirclePause}>{said.plan}</Line>
               <Line icon={CircleCheck}>{said.planStays}</Line>
-              {unable ? <>{unable}{reach !== "asking" && <p className="pl-6 text-muted-foreground">{said.toStop}</p>}</> : stopping && touch("stop", said.stop)}
+              {refused?.act === "stop" && warning}
+              {stopping && place("stop", said.stop)}
             </div>
           </div>
         )}
