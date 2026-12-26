@@ -7,7 +7,7 @@
  * that holds the button.
  */
 
-import { useId, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { CircleCheck, CircleDashed, CircleX, Film, ListPlus, LoaderCircle, Music, RefreshCw, X } from "lucide-react"
 import type { PieceView } from "@/app/chronicle/lib/pieces"
 import { Button } from "@/components/ui/button"
@@ -44,12 +44,20 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
     }
     setOpen(!open)
   }
-  function escape(e: KeyboardEvent) {
-    if (e.key !== "Escape") return
-    e.preventDefault()
-    setOpen(false)
-    button.current?.focus()
-  }
+  // Escape closes the list and nothing else. It is heard on the window first, because a sheet that holds this box
+  // (the wall's diary) closes on Escape too, and what the person wrote would go with it.
+  useEffect(() => {
+    if (!open) return
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+      button.current?.focus()
+    }
+    window.addEventListener("keydown", escape, true)
+    return () => window.removeEventListener("keydown", escape, true)
+  }, [open])
   const named = open ? pieceAddressesIn(text, Infinity) : []
   const shown = Array.isArray(offers) ? offers.filter((offer) => find.toLowerCase().split(/\s+/).every((word) => words(offer).includes(word))) : []
 
@@ -58,7 +66,7 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
       <Button ref={button} type="button" variant="outline" disabled={disabled} onClick={toggle} aria-expanded={open} aria-controls={panel}>
         {open ? <X {...ICON} className="h-4 w-4" /> : <ListPlus {...ICON} className="h-4 w-4" />}{open ? "Close the list" : "Add a piece"}
       </Button>
-      <div id={panel} hidden={!open} onKeyDown={escape} className="order-last basis-full">
+      <div id={panel} hidden={!open} className="order-last basis-full">
         {open && (
           <div className="max-w-md overflow-hidden rounded-md border bg-popover text-sm shadow-sm">
             {offers === "asking" ? (
@@ -81,8 +89,8 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
                         <button type="button" className="miadi-press flex min-h-[44px] w-full items-center gap-2.5 px-3 py-1.5 text-left" style={{ outlineOffset: -3 }} onClick={() => { onText(addPieceAddress(text, offer.address)); setOpen(false) }}>
                           <Kind {...ICON} size={16} className="text-muted-foreground" />
                           <span className="min-w-0 flex-1 leading-snug"><span className="sr-only">Add the {offer.piece.kind === "film" ? "film" : "music"} </span>{offer.piece.title}</span>
-                          {named.includes(offer.address) && <span className="flex items-center gap-1 text-xs text-muted-foreground" style={{ flex: "0 0 auto" }}><CircleCheck {...ICON} size={14} />in your text</span>}
-                          {offer.piece.episode?.number !== undefined && <span className="font-mono text-xs text-muted-foreground" style={{ flex: "0 0 auto" }}>episode {offer.piece.episode.number}</span>}
+                          {named.includes(offer.address) ? <span className="flex items-center gap-1 text-xs text-muted-foreground" style={{ flex: "0 0 auto" }}><CircleCheck {...ICON} size={14} />in your text</span>
+                            : offer.piece.episode?.number !== undefined && <span className="font-mono text-xs text-muted-foreground" style={{ flex: "0 0 auto" }}>episode {offer.piece.episode.number}</span>}
                         </button>
                       </li>
                     )

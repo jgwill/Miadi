@@ -226,7 +226,7 @@ const FACTS = { display: "flex", flexWrap: "wrap", alignItems: "center", fontFam
 
 /** A state among the facts: its sign and its words. It stands inside a fact of its own, which carries the dot. */
 function Told({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}><Icon size={15} {...ICON} />{children}</span>
+  return <span style={{ whiteSpace: "nowrap" }}><Icon size={14} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />{children}</span>
 }
 
 /** One name and what it holds, in the opened part. */
