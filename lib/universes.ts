@@ -166,17 +166,25 @@ export function routeOfTarget(target: UniverseTarget, fragment?: string): string
   }
 }
 
+/** An episode of the Miadi Chronicle a reader may see. `route` is its room, absent when the address names a thing in it, which the Chronicle's door finds. */
+export interface ChronicleEpisode {
+  name: string
+  number?: number
+  title?: string
+  route?: string
+}
+
 /** The episode of the Miadi Chronicle an address names, among the entries this reader may see. */
-export function chronicleTarget(episode: ParsedChronicleUri, entries: Parameters<typeof resolveChronicleRef>[1]): { name: string; number?: number; title?: string } | null {
+export function chronicleTarget(episode: ParsedChronicleUri, entries: Parameters<typeof resolveChronicleRef>[1]): ChronicleEpisode | null {
   const { target } = resolveChronicleRef(episode, entries)
-  return target.resolved && target.name ? { name: target.name, number: target.number, title: target.title } : null
+  return target.resolved && target.name ? { name: target.name, number: target.number, title: target.title, ...(episode.artifact ? {} : { route: target.route }) } : null
 }
 
 /** What a chip or the resolve door may say of an address. `chronicle` finds an episode of the Miadi Chronicle among those this reader may see. */
 export async function universeInfoOf(
   parsed: ParsedUniverseUri,
   reader: UniverseReader,
-  chronicle: (episode: ParsedChronicleUri) => Promise<{ name: string; number?: number; title?: string } | null>,
+  chronicle: (episode: ParsedChronicleUri) => Promise<ChronicleEpisode | null>,
   host: HostUniverses = hostUniverses(),
 ): Promise<ArtefactInfo> {
   const nothing: ArtefactInfo = { kind: "universe", id: parsed.id, exists: false }
@@ -189,7 +197,7 @@ export async function universeInfoOf(
   // A chapter's address says which chapter: two chips of one episode would read the same without it.
   if (target.at === "episode") return { ...found, title: target.segment ? `${target.episode.title}, ${target.segment}` : target.episode.title, episode: { name: target.episode.name, number: target.episode.number } }
   const episode = await chronicle(target.episode)
-  return episode ? { ...found, ...(episode.title ? { title: episode.title } : {}), episode: { name: episode.name, ...(episode.number !== undefined ? { number: episode.number } : {}) } } : nothing
+  return episode ? { ...found, ...(episode.route ? { route: episode.route } : {}), ...(episode.title ? { title: episode.title } : {}), episode: { name: episode.name, ...(episode.number !== undefined ? { number: episode.number } : {}) } } : nothing
 }
 
 export interface EpisodeText {

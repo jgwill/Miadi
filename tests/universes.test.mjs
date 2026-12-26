@@ -78,6 +78,11 @@ test("the Miadi Chronicle is reached by its universe's address, and its episodes
   assert.equal(lib.routeOfTarget(target), `/api/chronicle/open?uri=${encodeURIComponent(parseMiadiChronicleUri("miadi-chronicle:587").canonical)}`)
   assert.equal((await info("miadi-universe://miadi/miadi-chronicle/587", VISITOR)).title, "The threshold")
   assert.equal((await info("miadi-universe://miadi/588", VISITOR)).exists, false, "one this reader may not see is not there")
+  // Among the entries a reader sees, the chip opens the very room the Chronicle's own address opens.
+  const entries = [{ name: "2026-12-03-episode-587-a", number: 587, title: "The threshold", date: "2026-12-03" }]
+  const room = async (uri) => (await lib.universeInfoOf(parseUniverseUri(uri), VISITOR, async (episode) => lib.chronicleTarget(episode, entries), host)).route
+  assert.equal(await room("miadi-universe://miadi/587"), "/chronicle/2026-12-03-episode-587-a")
+  assert.equal(await room("miadi-universe://miadi/587/foundations/lattice"), `/api/chronicle/open?uri=${encodeURIComponent("miadi-chronicle:587/foundations/lattice")}`, "a thing the episode holds is found by the Chronicle's door")
 })
 
 test("with one universe there is the Chronicle and nothing else (T3)", () => {
