@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react"
 import { SignInPrompt } from "@/components/community/page-shell"
 import { PieceGrid } from "@/components/pieces/piece-card"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
-import { pageTitle } from "@/lib/page-title"
+import { fitTitle, pageTitle } from "@/lib/page-title"
 import { filmAtAddress } from "../../../lib/filmAtAddress"
 import { FONT_SANS, PALETTE } from "../../../lib/theme"
 
@@ -16,7 +16,7 @@ type Params = { params: Promise<{ episode: string; film: string }> }
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { episode, film } = await params
   const piece = (await readerIsSignedIn()) ? await filmAtAddress(episode, film) : null
-  return { title: pageTitle(piece?.title ?? "Film") }
+  return { title: pageTitle(piece ? fitTitle(`Film ${episode}`, "Film") : "Film") }
 }
 
 /** One film, played where it stands, with the way to its book. A visitor is asked to sign in, whatever the address names. */

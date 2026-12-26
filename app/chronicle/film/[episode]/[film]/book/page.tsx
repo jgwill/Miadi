@@ -5,7 +5,7 @@ import { SignInPrompt } from "@/components/community/page-shell"
 import { mediaDigest } from "@miadi/episodic-memory-schema"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
 import { FILM_BOOK_SANDBOX, filmPagePath, framedFilmBook, readFilmBook } from "@/lib/film-book.mjs"
-import { pageTitle } from "@/lib/page-title"
+import { fitTitle, pageTitle } from "@/lib/page-title"
 import { filmAtAddress } from "../../../../lib/filmAtAddress"
 import { FONT_SANS, PALETTE } from "../../../../lib/theme"
 
@@ -16,7 +16,7 @@ type Params = { params: Promise<{ episode: string; film: string }> }
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { episode, film } = await params
   const piece = (await readerIsSignedIn()) ? await filmAtAddress(episode, film) : null
-  return { title: pageTitle(piece?.versions[0]?.book ? `The book of ${piece.title}` : "Film") }
+  return { title: pageTitle(piece?.versions[0]?.book ? fitTitle(`Book ${episode}`, "Film book") : "Film") }
 }
 
 /**
