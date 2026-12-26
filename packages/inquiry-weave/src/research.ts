@@ -18,6 +18,7 @@ import { openArtefactIssue, type OpenArtefactIssueResult } from "./artefact-issu
 import { findIssueNaming, GITHUB_ISSUE_BODY_LIMIT, shelfCredentialSource, shelfGhEnv } from "./issue.js"
 import { normalizeSlug } from "./mint.js"
 import { landShelf, type ShelfLanding } from "./open.js"
+import { openToGroup } from "./shared-files.js"
 import {
   ARTEFACT_VISIBILITIES,
   newArtefactWeave,
@@ -232,6 +233,9 @@ export async function saveResearchArtefact(input: SaveResearchInput): Promise<Sa
       }
     }
   }
+
+  // A closed umask must not close the report to the shelf's group. One saved closed before is opened now.
+  if (!dryRun) await openToGroup(artefact.dir)
 
   // An artefact saved before whose issue or landing failed gets them now; one already recorded is reused.
   const issue = await issueStep({

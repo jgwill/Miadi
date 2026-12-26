@@ -118,6 +118,11 @@ and commits and pushes the folder in the shelf's repository. The same owner savi
 bytes gets the folder already saved. The folder is woven into an episode afterwards like any
 other artefact. A `.weave.yaml` with no `visibility` reads as `private` (`artefactVisibility`).
 
+`visibility` says who sees the report through an app. On the host, the folder, its copy in an episode
+and every file a door lands are readable and writable by the group their parent folder belongs to
+(`openToGroup`), whatever the umask of the process that wrote them. Other accounts get nothing more.
+Git's own files follow the repository's setting: `git config core.sharedRepository group`.
+
 ## Give an artefact its issue, before any episode
 
 ```bash

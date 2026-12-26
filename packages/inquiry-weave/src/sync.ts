@@ -9,6 +9,7 @@
 import { cp, rename, rm } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { basename, join } from "node:path"
+import { openToGroup } from "./shared-files.js"
 import { hashTree, type TreeManifest } from "./tree.js"
 import {
   readEpisodeWeave,
@@ -80,12 +81,15 @@ export async function syncArtefact(
   const entry = requireEntry(weave, artefactName)
 
   if (entry.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
+    await openToGroup(copyDir)
     return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
   }
 
   const tmpDir = join(episodeDir, "inquiry", `.${artefactName}.tmp-${process.pid}`)
   try {
     await cp(artefactDir, tmpDir, { recursive: true })
+    // cp keeps each source mode, so a closed artefact would close the episode's copy.
+    await openToGroup(tmpDir)
     if (existsSync(copyDir)) await rm(copyDir, { recursive: true })
     await rename(tmpDir, copyDir)
   } finally {

@@ -47,7 +47,9 @@ Environment=MIADI_TRANSCRIPT_LOCAL=faster-whisper
 # (MIADI_TRANSCRIPT_LOCAL_MODEL, default base; MIADI_TRANSCRIPT_LOCAL_MAX_MINUTES, default 90.)
 Restart=on-failure
 RestartSec=10
-UMask=0077
+# The group reads and writes what the connector and its git leave on the shelf and in the chronicle; other
+# accounts get nothing (jgwill/Miadi#1275). Its tokens stay its own: MIADI_CONNECTOR_STATE_DIR is 0700.
+UMask=0007
 
 [Install]
 WantedBy=default.target
