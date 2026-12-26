@@ -1,7 +1,7 @@
 {
   "name": "@miadi/orpheus-measure",
-  "version": "0.2.2",
-  "description": "Read a rendered artefact and hold it to a claim. Standard MIDI decoding with register, mode, drum-position and note-for-note measures; spectral share and f0 over PCM; OSC movement analysis whose first act is always to drop held values; and an acted voice clip held to the record its engine wrote beside it. The family's other packages write; this one reads back and refuses. ESM only, zero dependencies, a hand-written FFT so nothing is trusted that cannot be audited in one sitting.",
+  "version": "0.3.0",
+  "description": "Read a rendered artefact and hold it to a claim. Standard MIDI decoding with register, mode, drum-position and note-for-note measures; spectral share and f0 over PCM; OSC movement analysis whose first act is always to drop held values; a whole recording cut into speech, singing and mouth drums, with its sounds, notes, tempos and bars; and an acted voice clip held to the record its engine wrote beside it. The family's other packages write; this one reads back and refuses. ESM only, zero dependencies, a hand-written FFT so nothing is trusted that cannot be audited in one sitting.",
   "publishConfig": {
     "access": "public"
   },
@@ -29,6 +29,10 @@
     "./voice": {
       "types": "./dist/voice.d.ts",
       "import": "./dist/voice.js"
+    },
+    "./recording": {
+      "types": "./dist/recording.d.ts",
+      "import": "./dist/recording.js"
     },
     "./acted": {
       "types": "./dist/acted.d.ts",
@@ -62,6 +66,8 @@
     "movement",
     "verification",
     "voice",
+    "recording",
+    "tempo",
     "tts",
     "esm"
   ],

@@ -6,8 +6,8 @@
  * tools sit between that intention and the bytes on disk. Each of them has
  * silently changed something at least once.
  *
- * The four measurement surfaces stay behind namespaces, because they are
- * three different subjects and their vocabularies collide on purpose — `read`
+ * The measurement surfaces stay behind namespaces, because they are
+ * different subjects and their vocabularies collide on purpose — `read`
  * means one thing for a MIDI file and another for a movement capture, and
  * flattening them into one namespace would force one of them to be renamed to
  * something less honest.
@@ -26,6 +26,7 @@ export * as movement from "./movement.js"
 export * as fft from "./fft.js"
 export * as audio from "./audio.js"
 export * as voice from "./voice.js"
+export * as recording from "./recording.js"
 export * as acted from "./acted.js"
 export { verifyActed, formatActedVerdict, DEFAULT_ACTED_SECONDS_TOLERANCE } from "./acted.js"
 export type { ActedRecord, ActedClaim, ActedFinding, ActedVerdict } from "./acted.js"

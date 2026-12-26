@@ -36,7 +36,7 @@ wrote zero bytes while reporting success.
 **A count that comes out right is not proof.** The right number of drum hits can land off the
 beat. Read placement, not totals.
 
-## Five surfaces
+## Six surfaces
 
 | subpath | reads | answers |
 |---|---|---|
@@ -44,6 +44,7 @@ beat. Read placement, not totals.
 | `./audio` | PCM WAV bytes | spectral share in a named band, stridence, f0 by autocorrelation with octave folding, held notes, motif versus drone, recurring interval cells, crossfade seams |
 | `./movement` | OSC capture text | held-value ratio and the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants, stillness spans |
 | `./voice` | mono samples, pitch-class counts | YIN pitch per window, notes of a sung phrase, the key of a histogram |
+| `./recording` | mono samples of a whole recording | which parts are speech, singing, mouth drums or silence, and in each musical part its sounds, notes, hits, tempos and bars, with what is in doubt |
 | `./acted` | a WAV and the JSON record its engine wrote beside it | whether every tag in the script reached the engine, the tagless text is clean, the length is the one stated, and the consent names the person whose voice it is |
 
 ## A piece someone continued — `keeps` (0.2.2)
@@ -84,6 +85,34 @@ It is not `./audio`'s `f0Track` and `heldNotes`. Those read a rendered piece for
 atelier: autocorrelation, median smoothing, 20 ms hops, notes of 200 ms or more. This
 reads a voice as Songbird does. The two give different notes for the same take. The
 module imports nothing, so the live lane runs `yinPitch` in a browser.
+
+## A whole recording — `@miadi/orpheus-measure/recording` (0.3.0)
+
+```js
+import { readRecording, beatsOf } from "@miadi/orpheus-measure/recording"
+
+const { seconds, parts } = readRecording(samples, 22050)   // mono samples, a Float32Array
+// [{ kind: "speech", from, to },
+//  { kind: "sung with mouth drums", from, to, tempo: { said: "sure", readings: [...] }, sounds: [...] }]
+
+const beat = beatsOf(parts[1])                             // { bpm: 138, beats: [6.4, 6.835, ...] }
+```
+
+- A part is `speech`, `sung`, `mouth drums`, `sung with mouth drums` or `silence`.
+- A sound is a note, with how many cents off it is, or a hit with no pitch: `low`, `click`, `bright short`, `bright long`.
+- `tempo.readings` lists the tempos the part can be read at, the best first, each with its bars and the sixteenth every sound
+  falls on. `said` is `"sure"` or `"unsure"`.
+- `unsure`, on a part or a sound, says what is in doubt.
+- `{ spoken }` takes the timed pieces of a transcript, which lean the choice between speech and music and never make it.
+  `{ asMusic: true }` reads everything as one musical part, and `{ offset }` is added to every time.
+
+`beatsOf(part)` gives even beats at the first tempo, in the form
+[jamai-core](https://github.com/gmusic1007/jamai-core) reads. Write it to a file as JSON and pass its path to
+`jamai_chords_audio` as `beats_path`: Orpheus brings the beat, jamai-core brings the chords. It is null when the part has no tempo.
+
+The numbers were chosen at 22,050 samples a second (`RATE`). It follows one pitch at a time, so under chords the notes it lists
+are not all that was played. It gives one tempo to a part whose tempo changes. Words sung low and quickly between two
+stretches of speech can be read as speech.
 
 ## An acted voice clip — `@miadi/orpheus-measure/acted` (0.2.0)
 
