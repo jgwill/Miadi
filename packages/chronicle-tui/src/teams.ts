@@ -26,7 +26,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { insideTmux, tmuxEnv } from "./sessions.js"
 import { accountModels, formatAccountModels, jsonAccountModels, readAccountFacts, seatModel, shellAccountModels } from "./models.js"
-import { ceremonyEnv, namedCeremony, whyNotJoin, type NamedCeremony } from "./ceremony.js"
+import { ceremonyEnv, namedCeremonies, whyNotJoin, type NamedCeremony } from "./ceremony.js"
 
 /** The kit's checkout on gaia, used only when no variable names the list and the path exists. */
 export const DEFAULT_KIT_ROOT = "/workspace/repos/jgwill/miadi-orchestration-kit"
@@ -385,8 +385,8 @@ export interface NewSessionPlan {
   agent: string | null
   /** The file the primer prompt is pasted from once the agent is ready, when there is one. */
   primerFile: string | null
-  /** The ceremony its agent takes part in, when the launch names one. */
-  ceremony?: NamedCeremony
+  /** The ceremonies its agent takes part in, when the launch names any. */
+  ceremonies?: NamedCeremony[]
   commands: string[][]
 }
 
@@ -465,8 +465,8 @@ export function planNewSession(
     agentEnv?: Record<string, string>
     /** Claude Code's `--model`, appended to the launch (jgwill/Miadi#1081). */
     model?: string | null
-    /** The ceremony its agent takes part in, exported for the agent as the mission is (jgwill/Miadi#1124). */
-    ceremony?: NamedCeremony | null
+    /** The ceremonies its agent takes part in, exported for the agent as the mission is (jgwill/Miadi#1124). */
+    ceremonies?: NamedCeremony[]
   },
 ): NewSessionPlan {
   if (catalog.error) throw new Error(`No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`)
@@ -496,7 +496,7 @@ export function planNewSession(
     throw new Error("Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) does not start with Remote Control: add --no-remote (mctgo turns Remote Control on).")
   }
   if (!launch && (options.remote || primerFile)) throw new Error("Remote Control and a primer prompt need an agent: leave out --no-launch.")
-  const agentEnv = { ...options.agentEnv, ...(options.ceremony ? ceremonyEnv(options.ceremony) : {}) }
+  const agentEnv = { ...options.agentEnv, ...ceremonyEnv(options.ceremonies ?? []) }
   const names = Object.keys(agentEnv)
   for (const key of names) if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error(`Not an environment name: ${key}`)
   const exports = names.map((key) => `export ${key}=${shellQuote(agentEnv[key]!)}; `).join("")
@@ -521,7 +521,7 @@ export function planNewSession(
     const unsets = names.length ? `; unset ${names.join(" ")}` : ""
     commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${exports}${agent}${unsets}; exec ${shell} -i`)}`])
   }
-  return { team, session: options.session, cwd: options.cwd, launch, agent, primerFile, ...(options.ceremony ? { ceremony: options.ceremony } : {}), commands }
+  return { team, session: options.session, cwd: options.cwd, launch, agent, primerFile, ...(options.ceremonies?.length ? { ceremonies: options.ceremonies } : {}), commands }
 }
 
 /** The commands as a person would type them. */
@@ -532,7 +532,7 @@ export function planText(plan: NewSessionPlan): string {
 /** Sixteen hex characters naming what a plan does, so a confirm can start what was shown and no other plan. */
 export function planFingerprint(plan: NewSessionPlan, primer: string | null): string {
   return createHash("sha256")
-    .update(JSON.stringify([plan.team.id, plan.session, plan.cwd, plan.agent, primer, ...(plan.ceremony ? [plan.ceremony] : [])]))
+    .update(JSON.stringify([plan.team.id, plan.session, plan.cwd, plan.agent, primer, ...(plan.ceremonies ?? [])]))
     .digest("hex")
     .slice(0, 16)
 }
@@ -549,7 +549,7 @@ export interface NewSessionAnswer {
   bypass?: boolean
   remote?: boolean
   primer?: boolean
-  ceremony?: NamedCeremony
+  ceremonies?: NamedCeremony[]
   commands?: string[]
   fingerprint?: string
   pane?: string | null
@@ -567,7 +567,7 @@ export function planAnswer(state: NewSessionAnswer["state"], plan: NewSessionPla
     bypass: bypassesPermissions(plan.launch),
     remote,
     primer: primer !== null,
-    ...(plan.ceremony ? { ceremony: plan.ceremony } : {}),
+    ...(plan.ceremonies ? { ceremonies: plan.ceremonies } : {}),
     commands: plan.commands.map((command) => command.map(shellQuote).join(" ")),
     fingerprint: planFingerprint(plan, primer),
   }
@@ -588,7 +588,7 @@ export interface NewSessionChoices {
   primer?: string | null
   agentEnv?: Record<string, string>
   model?: string | null
-  ceremony?: NamedCeremony | null
+  ceremonies?: NamedCeremony[]
   /** Take the id a `mctgo` draft in this shell or tmux session was given. Only the draft's own line should: the browser's form says false. */
   draft?: boolean
 }
@@ -617,7 +617,7 @@ export function planChoices(catalog: TeamsCatalog, choices: NewSessionChoices, e
     sessionId,
     agentEnv: choices.agentEnv,
     model: choices.model,
-    ceremony: choices.ceremony,
+    ceremonies: choices.ceremonies,
   })
   return { plan, primer }
 }
@@ -936,7 +936,7 @@ miadi-chronicle teams models [--json | --shell] [<model>...]
                                             the models this account can start a seat on, and why the others are left out
 miadi-chronicle teams new <id> <session> ["primer prompt"] [--cwd <dir>] [--launch <command> | --no-launch]
                           [--model <id>] [--env NAME=value]... [--remote | --no-remote] [--prompt <text> | --prompt-file <file>]
-                          [--mission <prompt>.v<N> --authorized-by <who>] [--ceremony <id> [--role <role>]]
+                          [--mission <prompt>.v<N> --authorized-by <who>] [--ceremony <id>... [--role <role>]]
                           [--no-name] [-a | -d] [--dry-run]
 
 A team is a group of agent sessions with a human lead and an agent lead, named
@@ -1016,14 +1016,19 @@ new        Start a tmux session on a team, with an agent in it:
   --authorized-by <who> the person whose word starts the mission, as miadi-run
                         records it. Needed with --mission, never assumed.
   --ceremony <id>       the ceremony the session takes part in, by its whole id or
-                        its address miadi-ceremony://<id>. Miadi is asked first,
-                        with this account's key (MIADI_ACCOUNT_TOKEN): when the
+                        its address miadi-ceremony://<id>; repeat it for several.
+                        It goes with a session that is resumed too:
+                        --launch "claude --resume <session id>". Miadi is asked first,
+                        with this account's key (MIADI_ACCOUNT_TOKEN): when a
                         ceremony is not open to it, or is closed, nothing starts
                         and the answer says why. The agent runs with
                         MIADI_CEREMONY, and its own hooks (the plugin
                         miadi-session-observability, for Claude Code) write its
-                        participation at the start and change it at the end.
-  --role <role>         what it does there: worker (the default), witness,
+                        participation at the start and change it at the end
+                        (several ceremonies need the plugin 0.1.72). A place a
+                        person suspended stays so: the session is told how to
+                        take it again.
+  --role <role>         what it does there, the same in each: worker (the default), witness,
                         coordinator or companion
 
 The list is MIADI_TEAMS_FILE, else $MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json,
@@ -1116,7 +1121,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let json = false
     let expect: string | null = null
     let model: string | null = null
-    let ceremonyGiven: string | null = null
+    const ceremoniesGiven: string[] = []
     let role: string | null = null
     const userEnv: Record<string, string> = {}
     for (let index = 1; index < argv.length; index++) {
@@ -1141,7 +1146,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (arg === "--prompt-file") promptFile = argv[++index] ?? ""
       else if (arg === "--mission") missionId = argv[++index] ?? ""
       else if (arg === "--authorized-by") authorizedBy = argv[++index] ?? ""
-      else if (arg === "--ceremony") ceremonyGiven = argv[++index] ?? ""
+      else if (arg === "--ceremony") ceremoniesGiven.push(argv[++index] ?? "")
       else if (arg === "--role") role = argv[++index] ?? ""
       else if (arg === "-d" || arg === "--detached") detached = true
       else if (arg === "-a" || arg === "--attach") detached = false
@@ -1183,9 +1188,9 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let plan: NewSessionPlan
     let primer: string | null = null
     let mission: PreparedMission | null = null
-    let ceremony: NamedCeremony | null = null
+    let ceremonies: NamedCeremony[] = []
     try {
-      if (ceremonyGiven !== null) ceremony = namedCeremony(ceremonyGiven, role)
+      if (ceremoniesGiven.length) ceremonies = namedCeremonies(ceremoniesGiven, role)
       else if (role !== null) throw new Error("--role goes with --ceremony.")
       const words = positional.slice(2).join(" ")
       const sources = [prompt !== null, promptFile !== null, words !== "", missionId !== null].filter(Boolean).length
@@ -1199,13 +1204,14 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (promptFile === "-") primer = io.stdin !== undefined ? io.stdin : fs.readFileSync(0, "utf8")
       else primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt ?? (words || null)
       const agentEnv: Record<string, string> = { ...userEnv, ...(mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}) }
-      ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv, model, ceremony }, env))
+      ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv, model, ceremonies }, env))
     } catch (error) {
       if (json) return refused((error as Error).message)
       io.err(`${(error as Error).message}\n`)
       return 2
     }
-    const notJoined = ceremony ? await whyNotJoin(ceremony, env) : null
+    // One that refuses starts nothing: a session half in its ceremonies is not what was asked.
+    const notJoined = (await Promise.all(ceremonies.map((one) => whyNotJoin(one, env)))).filter(Boolean).join("\n")
     if (notJoined) {
       if (json) return refused(notJoined)
       io.err(`${notJoined}\n`)
@@ -1261,7 +1267,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
         (plan.agent && name ? `The agent is named ${plan.session}.\n` : "") +
         (remote ? `Remote Control is on, named ${plan.session}: the Claude app lists it once the agent is up.\n` : "") +
         (plan.primerFile ? `The primer (${plan.primerFile}) is pasted once the agent is ready; ${path.basename(plan.primerFile)}.sent says when.\n` : "") +
-        (ceremony ? `It takes part in miadi-ceremony://${ceremony.id} as ${ceremony.role}: its binding line will say session.ceremony, once its hooks have written its participation.\n` : "") +
+        ceremonies.map((one) => `It takes part in miadi-ceremony://${one.id} as ${one.role}: its binding line will say session.ceremony, once its hooks have written its participation.\n`).join("") +
         (mission ? `It starts mission ${mission.id}; ${path.basename(plan.primerFile ?? "")}.given keeps what miadi-run given recorded.\n` : ""),
     )
     if (detached || io.tty === false) {

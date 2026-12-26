@@ -1,9 +1,10 @@
 /**
- * The ceremony a session takes part in, named at its launch: `mct new … --ceremony <id>` (jgwill/Miadi#1124).
+ * The ceremonies a session takes part in, named at its launch, new or resumed: `mct new … --ceremony <id>`, once for
+ * each (jgwill/Miadi#1124).
  *
- * `mct` asks Miadi one question before it starts anything: may a session of this account take part in it? The
+ * `mct` asks Miadi one question of each before it starts anything: may a session of this account take part in it? The
  * participation itself is written by the session, at its start, with the account's own key: the capture plugin
- * `miadi-session-observability` reads `MIADI_CEREMONY` in the agent's environment.
+ * `miadi-session-observability` reads `MIADI_CEREMONY` in the agent's environment (several since 0.1.72).
  */
 
 import { ACCOUNT_TOKEN_ENV, ApiError, connectApi, PERSON_TOKEN_ENV, TOKEN_ENV } from "./api.js"
@@ -33,9 +34,15 @@ export function namedCeremony(given: string, role: string | null): NamedCeremony
   return { id, role: named as CeremonyRole }
 }
 
-/** What the agent's environment carries, for its hooks to read. */
-export function ceremonyEnv(ceremony: NamedCeremony): Record<string, string> {
-  return { MIADI_CEREMONY: ceremony.id, MIADI_CEREMONY_ROLE: ceremony.role }
+/** Each ceremony named, once, all in the one role the launch gives. */
+export function namedCeremonies(given: readonly string[], role: string | null): NamedCeremony[] {
+  const named = given.map((one) => namedCeremony(one, role))
+  return named.filter((one, at) => named.findIndex((other) => other.id === one.id) === at)
+}
+
+/** What the agent's environment carries, for its hooks to read: the ids, separated by commas, and their one role. */
+export function ceremonyEnv(ceremonies: readonly NamedCeremony[]): Record<string, string> {
+  return ceremonies.length ? { MIADI_CEREMONY: ceremonies.map((one) => one.id).join(","), MIADI_CEREMONY_ROLE: ceremonies[0]!.role } : {}
 }
 
 /**

@@ -210,7 +210,7 @@ export {
   type HoldingKind,
   type Holdings,
 } from "./holdings.js"
-export { CEREMONY_ROLES, ceremonyEnv, ceremonyIdOf, namedCeremony, whyNotJoin, type CeremonyRole, type NamedCeremony } from "./ceremony.js"
+export { CEREMONY_ROLES, ceremonyEnv, ceremonyIdOf, namedCeremonies, namedCeremony, whyNotJoin, type CeremonyRole, type NamedCeremony } from "./ceremony.js"
 export { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"
 export {

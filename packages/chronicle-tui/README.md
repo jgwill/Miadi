@@ -77,7 +77,8 @@ mct new T1 t1-url-return --cwd ~/src/app --launch claude -d
 mct new T1 t1-url-return --dry-run     # the tmux commands, nothing run
 mct new T1 t1-url-return --remote -d "Read the AGENTS.md here, then wait for me."
 mct new T1 t1-url-return --mission <prompt>.v2 --authorized-by <who> -a
-mct new T1 t1-url-return --ceremony miadi-ceremony://<id>   # its agent takes part in that ceremony
+mct new T1 t1-url-return --ceremony miadi-ceremony://<id>   # its agent takes part in that ceremony (repeat --ceremony for several)
+mct new T1 t1-url-return --launch "claude --resume <session id>" --ceremony <id> --ceremony <id>
 mct --help                             # the options, then the team list
 mct list --json                        # the teams and what this host may launch, for a program
 mct new T1 t1-x --dry-run --json       # the plan and its fingerprint, for a program
@@ -170,6 +171,13 @@ start, says `session.ceremony` in the binding line, and changes the
 participation when the session ends. `--role` says what it does there: `worker`
 (the default), `witness`, `coordinator` or `companion`. `--dry-run` asks Miadi
 too, and `--json` answers a refusal like any other (exit 4).
+
+Repeat `--ceremony` when the session takes part in several, new or resumed with
+`--launch "claude --resume <session id>"`. Miadi is asked about each, and one
+that refuses starts nothing. The role is the same in each. `MIADI_CEREMONY` then
+holds the ids separated by commas, which the plugin reads since 0.1.72: an older
+one takes no place at all. At a resume, a place that a person suspended stays
+suspended, and the session is told how to take it again.
 
 A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
 in the agent's environment), its name in a team's `sessions`, the longest of
