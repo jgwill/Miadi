@@ -44,12 +44,14 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
     }
     setOpen(!open)
   }
-  // Escape closes the list and nothing else. It is heard on the window first, because a sheet that holds this box
-  // (the wall's diary) closes on Escape too, and what the person wrote would go with it.
+  // Escape pressed on the button or in the list closes the list and nothing else. It is heard on the window first,
+  // because a sheet that holds this box (the wall's diary) closes on Escape too, and what the person wrote would go with
+  // it. Pressed anywhere else, in the text for example, it keeps the meaning it has there.
   useEffect(() => {
     if (!open) return
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
+      const from = document.activeElement
+      if (e.key !== "Escape" || !(from === button.current || document.getElementById(panel)?.contains(from))) return
       e.preventDefault()
       e.stopPropagation()
       setOpen(false)
@@ -57,7 +59,7 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
     }
     window.addEventListener("keydown", escape, true)
     return () => window.removeEventListener("keydown", escape, true)
-  }, [open])
+  }, [open, panel])
   const named = open ? pieceAddressesIn(text, Infinity) : []
   const shown = Array.isArray(offers) ? offers.filter((offer) => find.toLowerCase().split(/\s+/).every((word) => words(offer).includes(word))) : []
 

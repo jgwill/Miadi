@@ -249,7 +249,7 @@ function VersionLine({ version, only, shown, onPlay }: { version: PieceVersionVi
         <div className="miadi-facts" style={{ ...FACTS, color: PALETTE.textDim }}>
           <span>{name}</span>
           {version.inForce && <span><Told icon={CircleCheck}>in force</Told></span>}
-          {shown && !only && version.src && <span>in the player</span>}
+          {shown && !only && version.src && <span><Told icon={CircleDot}>in the player</Told></span>}
           {version.seconds !== undefined && !only && <span>{clock(version.seconds)}</span>}
           {!version.src && <span><Told icon={CircleDashed}>not stored</Told></span>}
         </div>
