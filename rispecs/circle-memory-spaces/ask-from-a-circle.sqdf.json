@@ -1,0 +1,78 @@
+{
+  "settings": {
+    "namespace": "miadi.circleMemory",
+    "name": "AskFromACircle",
+    "description": "Miadi resolves the place and caller before the Wheel recalls memory and rechecks prior material on each turn."
+  },
+  "participants": [
+    {
+      "name": "Caller",
+      "actor": "Caller"
+    },
+    {
+      "name": "Miadi",
+      "actor": "Miadi"
+    },
+    {
+      "name": "Wheel",
+      "actor": "Wheel"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Caller",
+      "to": "Miadi",
+      "label": "Ask from the personal or episode place, or continue its conversation"
+    },
+    {
+      "from": "Miadi",
+      "to": "Miadi",
+      "label": "Resolve the canonical place and check caller, reach and prior material"
+    },
+    {
+      "from": "Miadi",
+      "to": "Wheel",
+      "label": "Send verified authority, opening place, space selection and allowed ceremony IDs"
+    },
+    {
+      "from": "Wheel",
+      "to": "Miadi",
+      "label": "Return scoped results with status and evidence ancestry",
+      "reply": true
+    },
+    {
+      "from": "Miadi",
+      "to": "Caller",
+      "label": "Show the answered place and currently authorized evidence",
+      "reply": true
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "after": 2,
+      "label": "Anchor or caller authority cannot be verified",
+      "messages": [
+        {
+          "from": "Miadi",
+          "to": "Caller",
+          "label": "Refuse the affected recall and prior material",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "after": 2,
+      "label": "The caller can ask here but prior answers include withdrawn material",
+      "messages": [
+        {
+          "from": "Miadi",
+          "to": "Caller",
+          "label": "Withhold prior material and allow a fresh question under current reach",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}
