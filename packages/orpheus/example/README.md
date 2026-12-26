@@ -13,7 +13,7 @@ npm run build
 
 | Example | Shape | Needs |
 | --- | --- | --- |
-| [`node/compose.mjs`](./node/compose.mjs) | a script | node 20+ |
+| [`node/compose.mjs`](./node/compose.mjs) | a script | node 20.19+ |
 | [`vanilla/index.html`](./vanilla/index.html) + [`vanilla/app.js`](./vanilla/app.js) | a page with no framework and no build step | any static server, serving the directory above `node_modules` + network for the abcjs CDN |
 | [`react/App.tsx`](./react/App.tsx) | a React component | any React 18/19 app |
 

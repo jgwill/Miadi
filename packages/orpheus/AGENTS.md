@@ -8,6 +8,8 @@ jgwill/Miadi#685.
 
 - Renamed from `@miadi/ava8` on 2026-12-25 (jgwill/Miadi#1420). Consumers' code and stylesheets hold the
   `Ava8…` exports, the `ava8-cursor` class and the `data-ava8-*` attributes, so those keep their names.
+- 0.5.2 (`orpheus midi`'s answer, `verify --keeps`, the node range): jgwill/Miadi#1432. The range is jsdom's own, and
+  `test/publish.test.mjs` fails when the two differ, so a jsdom bump carries the new range here.
 - Source prototype: `jgwill/Ava8@3cf080a` (private). The family's contracts ship no longer:
   `packages/orpheus/rispecs/ABSORPTION-CONTRACT.md` (the four-package API surface and testing
   bar), `ava8-umbrella.spec.md`, `MIGRATION-from-Ava8-app.md`.

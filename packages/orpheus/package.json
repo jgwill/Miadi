@@ -1,6 +1,6 @@
 {
   "name": "@miadi/orpheus",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Miadi's music packages in one install — umbrella re-export of the ABC core, abcjs binding, React layer, atelier law and measurement, plus the orpheus CLI (render, tunebook, frames, midi, symphony, measure, verify, acted, serve) and a standalone symphony server. ESM only.",
   "license": "MIT",
   "publishConfig": {
@@ -43,7 +43,7 @@
     "url": "https://github.com/jgwill/Miadi/issues"
   },
   "engines": {
-    "node": ">=18.17"
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "keywords": [
     "miadi",

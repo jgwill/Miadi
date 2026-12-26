@@ -112,6 +112,16 @@ export async function createJsdomView(cause?: unknown): Promise<DomView> {
   try {
     loaded = (await import(specifier)) as { JSDOM?: JsdomConstructor }
   } catch (err) {
+    // Installed and unable to load is another fault than not installed. jsdom
+    // names the versions of node it works on, and an older node cannot load it.
+    if ((err as { code?: unknown } | null)?.code !== 'ERR_MODULE_NOT_FOUND') {
+      const node = (globals['process'] as { version?: string } | undefined)?.version
+      throw new MissingDomError(
+        `This call needs a DOM, and the installed \`jsdom\` does not load on this version of node${node ? ` (${node})` : ''}: ` +
+          `${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
+      )
+    }
     throw new MissingDomError(
       'This call needs a DOM. Run it in a browser, pass your own `document`, or install the optional `jsdom` dependency.',
       { cause: cause ?? err },

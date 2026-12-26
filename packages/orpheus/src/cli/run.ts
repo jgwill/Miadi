@@ -19,13 +19,14 @@ import {
   type Ava8MusicData,
 } from '@miadi/orpheus-core'
 import {
-  abcToMidiBytes,
+  abcToMidi,
   renderScoreFrameToSvgString,
   renderScoreToSvgString,
   renderTunebookToSvgStrings,
   scoreTimings,
   type SvgExportOptions,
 } from '@miadi/orpheus-abcjs'
+import { midi as midiMeasures } from '@miadi/orpheus-measure'
 
 import { createAva8Server, defaultAva8Port } from '../server/index.js'
 import {
@@ -134,6 +135,11 @@ Frames (frames):
       --tempo <bpm>      tempo the timeline is computed at. Omit it and the
                          tune's own Q: decides.
 
+MIDI (midi):
+  On stderr: how many notes were added for the names of the chords ("C"), and
+  which %%MIDI instructions of the score were not handled. %%MIDI gchordoff
+  leaves the chord notes out.
+
 \`frames\` writes SVG, exactly as \`render\` and \`tunebook\` do. Turning a frame
 directory into a video is \`ffmpeg\`'s work, not this package's.
 
@@ -157,6 +163,9 @@ Claims (verify):
       --tolerance <s>    how far --seconds may be out. Default ${DEFAULT_SECONDS_TOLERANCE}.
       --source <f.mid>   the render this one claims to be the same material as
       --multiset         compare --source as the same notes in any order
+      --keeps <f.mid>    the piece this one continues: every note of it is still
+                         there, by moment (within ${midiMeasures.KEEPS_TOLERANCE_BEATS} of a quarter note) and
+                         pitch. Says how many notes are new, and where one is missing.
       --notes <n>        how many notes there are
       --json             the whole verdict as JSON, and nothing else, on stdout
 
@@ -458,15 +467,33 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
 
 async function verbMidi(args: ParsedArgs): Promise<number> {
   const abc = await readAbcArgument(args, 'midi')
-  assertValidAbc(abc, sourceLabel(args))
+  const label = sourceLabel(args)
+  assertValidAbc(abc, label)
 
   const tempo = numberFlag(args, 'tempo')
   const instrumentId = flagValue(args, 'instrument')
-  const bytes = await abcToMidiBytes(abc, {
+  const made = await abcToMidi(abc, {
     ...(tempo === undefined ? {} : { tempo }),
     ...(instrumentId === undefined ? {} : { instrumentId }),
   })
-  await emit(args, bytes)
+
+  // What the file holds beyond the score, and what the score asks for that the
+  // file does not hold. A person who only has the file cannot find out alone.
+  if (made.tuneCount > 1) {
+    err(`orpheus: ${label} holds ${made.tuneCount} tunes; the MIDI is of tune 1 only.\n`)
+  }
+  if (made.chordNotes > 0) {
+    err(
+      `orpheus: ${made.chordNotes} note${made.chordNotes === 1 ? ' was' : 's were'} added for the names of the chords. ` +
+        'Write %%MIDI gchordoff in the score to leave them out.\n',
+    )
+  }
+  if (made.unhandled.length > 0) {
+    err(`orpheus: not handled, so not in the MIDI: ${made.unhandled.join(', ')}\n`)
+  }
+  for (const message of made.messages) err(`orpheus: abcjs said: ${message}\n`)
+
+  await emit(args, made.bytes)
   return 0
 }
 

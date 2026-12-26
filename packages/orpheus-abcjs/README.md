@@ -390,7 +390,7 @@ A runtime with no Web Audio graph cannot have a live level, and says so on
 ### ABC → MIDI
 
 ```js
-import { abcToMidiBytes, abcToMidiBlob } from '@miadi/orpheus-abcjs'
+import { abcToMidi, abcToMidiBytes, abcToMidiBlob } from '@miadi/orpheus-abcjs'
 
 const bytes = await abcToMidiBytes(abc, { instrumentId: 'sawtooth', tempo: 90 })
 bytes instanceof Uint8Array           // true — node and browser get the same value
@@ -398,6 +398,18 @@ await fs.writeFile('tune.mid', bytes) // node
 
 const blob = await abcToMidiBlob(abc)  // additive browser convenience, type 'audio/midi'
 ```
+
+`abcToMidi` returns the same bytes with what a person should know about them:
+
+```js
+const { bytes, tuneCount, chordNotes, unhandled, messages } = await abcToMidi(abc)
+chordNotes // how many notes come from the names of the chords, and not from the staff
+unhandled  // ['%%MIDI control 7 70'] — instructions abcjs did not handle, as they are written
+```
+
+`%%MIDI gchordoff` leaves the chord notes out wherever it stands: before `K:`, after it, or in a
+part. `I:MIDI …` is read as `%%MIDI …`. abcjs's own remarks are kept off standard output:
+`abcToMidi` returns them, and `abcToMidiBytes` gives them to `console.warn`.
 
 `abcToMidiBytes` is the contract export and returns bytes so node and the browser
 agree. `abcToMidiBlob` is **additive**: it exists so a download button does not
@@ -420,6 +432,7 @@ Beyond the frozen absorption contract:
 | Export | Why |
 | --- | --- |
 | `abcToMidiBlob` | the browser wrapper around `abcToMidiBytes` |
+| `abcToMidi` | the bytes, with the chord notes that were added and the instructions that were not handled |
 | `abcjsPinnedVersion`, `defaultAbcjsCdnUrl` | the one version constant, readable by consumers |
 | `abcjsRenderParams` | the reconciled defaults as data, so `@miadi/orpheus-react` and the `orpheus` CLI apply one set rather than three |
 | `resetAbcjsCache`, `getDefaultAbcjsSource` | loader control for tests and for runtime CDN swaps |

@@ -149,6 +149,9 @@ That intent has three parts:
   button.
 - exposes `abcToMidiBytes(abc, opts)` returning `Uint8Array`, so node and the
   browser receive the same value.
+- exposes `abcToMidi(abc, opts)`: the same bytes with the number of notes added for the names of the
+  chords, the `%%MIDI` instructions abcjs did not handle, and its remarks, which never reach standard
+  output (jgwill/Miadi#1432).
 - exposes `getAudioContext()`, `unlockAudio()`, `isIOSDevice()` with the listener
   leak closed.
 - pins **one** abcjs version and builds the default CDN URL from it, so the two

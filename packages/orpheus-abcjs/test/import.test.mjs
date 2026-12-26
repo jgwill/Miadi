@@ -117,3 +117,26 @@ test("every DOM reach in the built output goes through env.js", async () => {
   }
   assert.deepEqual(offenders, [], "these lines dereference a DOM global without a guard")
 })
+
+test("a jsdom that is installed and does not load is not reported as missing", async () => {
+  // What node 18 does with jsdom 29: the package is there, and evaluating it throws.
+  const hooks = `
+    export async function resolve(specifier, context, next) {
+      return specifier === "jsdom" ? { url: "stub:jsdom", shortCircuit: true } : next(specifier, context)
+    }
+    export async function load(url, context, next) {
+      if (url !== "stub:jsdom") return next(url, context)
+      return { format: "module", shortCircuit: true, source: "throw new Error('needs another node')" }
+    }`
+  const probe = [
+    "const { register } = await import('node:module')",
+    `register('data:text/javascript,' + encodeURIComponent(${JSON.stringify(hooks)}))`,
+    "const { renderScoreToSvgString } = await import('@miadi/orpheus-abcjs')",
+    "await renderScoreToSvgString('X:1\\nT:t\\nM:4/4\\nK:C\\nC|').catch((e) => console.log(e.name + ' ' + e.message))",
+  ].join("\n")
+  const { stdout } = await run(process.execPath, ["--input-type=module", "-e", probe], { cwd: packageDir })
+
+  assert.match(stdout, /^MissingDomError .*does not load on this version of node \(v\d+/)
+  assert.match(stdout, /needs another node/)
+  assert.doesNotMatch(stdout, /install the optional/)
+})

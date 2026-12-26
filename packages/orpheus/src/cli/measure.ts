@@ -66,6 +66,7 @@ export const VERIFY_FLAGS = [
   'tolerance',
   'source',
   'multiset',
+  'keeps',
   'notes',
 ] as const
 
@@ -481,16 +482,16 @@ function numberList(raw: string, flag: string): number[] {
   })
 }
 
-/** Read the artefact a `--source` claim compares against. */
-async function readSource(path: string): Promise<Uint8Array> {
+/** Read the artefact a `--source` or a `--keeps` claim compares against. */
+async function readSource(path: string, flag: 'source' | 'keeps'): Promise<Uint8Array> {
   let bytes: Uint8Array
   try {
     bytes = await readFile(resolve(path))
   } catch (error) {
-    throw new CliError(`Cannot read --source ${path}: ${(error as Error).message}`)
+    throw new CliError(`Cannot read --${flag} ${path}: ${(error as Error).message}`)
   }
   if (sniff(bytes) !== 'midi') {
-    throw new CliUsageError(`--source ${path} is not a Standard MIDI file; the comparison is note-for-note`)
+    throw new CliUsageError(`--${flag} ${path} is not a Standard MIDI file; the comparison is of notes`)
   }
   return bytes
 }
@@ -552,9 +553,12 @@ async function buildClaim(args: ParsedArgs): Promise<Claim> {
     throw new CliUsageError('--multiset says how --source is compared, and --source was not given')
   }
   if (source !== undefined) {
-    claim.source = await readSource(source)
+    claim.source = await readSource(source, 'source')
     claim.sourceMatch = multiset ? 'multiset' : 'notes'
   }
+
+  const keeps = flagValue(args, 'keeps')
+  if (keeps !== undefined) claim.keeps = await readSource(keeps, 'keeps')
 
   const notes = numberFlag(args, 'notes')
   if (notes !== undefined) {
@@ -653,7 +657,7 @@ export async function verbVerify(args: ParsedArgs): Promise<number> {
   if (verdict.findings.length === 0) {
     err(
       `orpheus: ${label} was read and nothing was claimed about it, so nothing was checked. ` +
-        'Pass at least one of --empty, --mode, --tempo, --kick, --seconds, --source or --notes.\n',
+        'Pass at least one of --empty, --mode, --tempo, --kick, --seconds, --source, --keeps or --notes.\n',
     )
     return 2
   }

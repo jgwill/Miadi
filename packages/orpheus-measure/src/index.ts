@@ -63,6 +63,10 @@ export interface Claim {
   readonly source?: Uint8Array
   /** How `source` must match: note-for-note, or the same multiset in any order. */
   readonly sourceMatch?: "notes" | "multiset"
+  /** A piece this one continues: each of its notes must still be there, by moment and pitch. */
+  readonly keeps?: Uint8Array
+  /** How far a kept note may have moved, in quarter notes. Defaults to 0.05. */
+  readonly keepsTolerance?: number
   /** The number of notes the piece claims to have. */
   readonly noteCount?: number
 }
@@ -112,6 +116,23 @@ const DRUM_CHANNEL = 9
  */
 const named = (pitch: number | null): string =>
   pitch === null ? "no note (the file ended)" : `${pitch} (${midiNS.pitchName(pitch)})`
+
+/** How many missing notes a sentence names. `found.missing` always holds all of them. */
+const NAMED_MISSING = 10
+
+function keepsDetail({ source, missing, added }: midiNS.KeptNotes): string {
+  if (source === 0) return "the source has no note, so nothing was compared"
+  const fresh = added === 0 ? "none is new" : added === 1 ? "1 is new" : `${added} are new`
+  if (missing.length === 0) {
+    return `${source === 1 ? "the 1 note of the source is" : `all ${source} notes of the source are`} still there, and ${fresh}`
+  }
+  const named = missing.slice(0, NAMED_MISSING).map((m) => `${m.name} at bar ${m.bar}, beat ${m.beatInBar}`)
+  const rest = missing.length - named.length
+  return (
+    `${missing.length} of the ${source} notes of the source ${missing.length === 1 ? "is" : "are"} missing: ` +
+    `${named.join("; ")}${rest > 0 ? `; and ${rest} more` : ""}. ${fresh[0]!.toUpperCase()}${fresh.slice(1)}.`
+  )
+}
 
 /**
  * Hold a rendered MIDI to what its author says about it.
@@ -275,6 +296,18 @@ export function verify(
             `source ${named(same.firstDivergence.a)}, this file ${named(same.firstDivergence.b)}`
           : `${same.countA} notes in the source, ${same.countB} here`,
     )
+  }
+
+  // -- the old notes of a piece someone continued ----------------------------
+  if (claim.keeps) {
+    const claimed = "every note of the source, by moment and pitch"
+    try {
+      const kept = midiNS.keepsNotes(claim.keeps, read, claim.keepsTolerance)
+      note("keeps", kept.source > 0 && kept.missing.length === 0, claimed, kept, keepsDetail(kept))
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      note("keeps", false, claimed, null, error.message)
+    }
   }
 
   // -- how many notes there are ---------------------------------------------

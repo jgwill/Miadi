@@ -334,6 +334,49 @@ test('midi -o writes a MIDI file to disk', async () => {
   assert.equal(bytes.subarray(0, 4).toString('latin1'), 'MThd')
 })
 
+/** The example of jgwill/Miadi#1432, and the same score with a volume the tool cannot write. */
+const EXAMPLE = 'X:1\nT:Example\nM:4/4\nL:1/4\nQ:1/4=60\n%%MIDI gchordoff\nK:C\n"C"CDEF|"G"GABc|]\n'
+const WITH_VOLUME = 'X:1\nT:Part\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nV:1\n%%MIDI control 7 70\nCDEF|GABc|]\n'
+
+test('midi makes the eight notes the example writes, and measure counts them', async () => {
+  const target = join(dir, 'example.mid')
+  const made = await runAva8(['midi', '-', '-o', target], { input: EXAMPLE })
+  assert.equal(made.code, 0, made.stderr)
+  assert.equal(made.stderr, `Wrote ${target}\n`, 'nothing was added or left out, so nothing else is said')
+
+  const measured = await runAva8(['measure', target, '--json'])
+  assert.equal(JSON.parse(measured.text).notes, 8)
+})
+
+test('midi on stdout is a MIDI file and nothing else, whatever abcjs prints', async () => {
+  const target = join(dir, 'volume.mid')
+  const toFile = await runAva8(['midi', '-', '-o', target], { input: WITH_VOLUME })
+  const toStdout = await runAva8(['midi', '-'], { input: WITH_VOLUME })
+  assert.equal(toStdout.code, 0, toStdout.stderr)
+  assert.equal(toStdout.stdout.subarray(0, 4).toString('latin1'), 'MThd')
+  assert.deepEqual(toStdout.stdout, await readFile(target))
+
+  for (const result of [toFile, toStdout]) {
+    assert.match(result.stderr, /not handled[^\n]*%%MIDI control 7 70/, 'the volume is lost, and the answer says which')
+  }
+})
+
+test('render on stdout is a drawing and nothing else, whatever abcjs prints', async () => {
+  const result = await runAva8(['render', '-'], { input: 'X:1\nT:Short\nM:4/4\nL:1/4\nK:C\nC/128 D/256|\n' })
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stderr, /noteSymbol/, 'abcjs still has something to say about this score')
+  assert.match(result.text, /^<svg/)
+})
+
+test('midi says what it added for the chord names, and which tune it made', async () => {
+  const played = await runAva8(['midi', '-'], { input: EXAMPLE.replace('%%MIDI gchordoff\n', '') })
+  assert.match(played.stderr, /16 notes were added for the names of the chords[^\n]*%%MIDI gchordoff/)
+
+  const two = await runAva8(['midi', '-'], { input: `${TUNE}\nX:2\nT:Second\nK:C\nCDEF|\n` })
+  assert.equal(two.code, 0, two.stderr)
+  assert.match(two.stderr, /stdin holds 2 tunes; the MIDI is of tune 1 only/)
+})
+
 test('export turns a glyph melody into MIDI', async () => {
   const target = join(dir, 'spiral.mid')
   const result = await runAva8(['export', 'spiral', '--tempo', '132', '--instrument', 'triangle', '-o', target])
