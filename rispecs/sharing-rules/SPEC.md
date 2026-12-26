@@ -131,7 +131,7 @@ What it does not open:
 
 - **A thing with a rule of its own.** That rule was said about this very thing, so it is read first.
 - **A person's voice.** The recording is not published and the voice is not copied, unless that person asks for it. A sound made from their voice, which they put there or which was made there from what they put, is a thing of the ceremony. It goes, unless a rule on that sound keeps it.
-- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change. *As built,* the folder tells: a file in the ceremony's folder was put or made there. So an agent that uses a sound from elsewhere names it where it is, and does not copy it into the ceremony.
+- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change. *As built,* the folder tells: a file in the ceremony's folder was put or made there. So an agent that uses a sound from elsewhere names it where it is, and does not copy it into the ceremony. The companion's skill says so since jgwill/miadi-orchestration-kit#341. No code checks it.
 - **An earlier hour.** A guest who reads from 14:00 still reads from 14:00.
 - **What waits for a yes** (N3), and what no rule can do (5.7).
 - **Anything, for a person who did not accept.** A guest whom the conversation names, with no seat, cannot accept. The rules hold for them. Being named in a ceremony is not accepting.
