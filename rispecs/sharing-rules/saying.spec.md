@@ -38,7 +38,7 @@ What the page or the companion checks on a yes:
 - The yes answers the read-back that was given, by its number. A yes said later about something else does not confirm it.
 - For copying, continuing and publishing, the yes is a touch, given after the read-back. For reading, a spoken yes is enough (Q1).
 
-**An agent does not confirm.** No tool writes a confirmation, as no tool writes the standing permission to steer (jgwill/Miadi#1306). One thing is different here: an agent may work with a token that answers as its person. So a token alone is not enough. A confirmation comes from the page the person opened and signed in to, from a touch on the companion page, or from a take their own login recorded, and the rule keeps which one. This stops an agent that acts by mistake or by zeal. It does not stop a program that controls the machine, and nothing in this specification does.
+**An agent does not confirm.** No tool writes a confirmation, as no tool writes the standing permission to steer (jgwill/Miadi#1306). One thing is different here: an agent may work with a token that answers as its person. So a token alone is not enough. A confirmation is a touch on the companion page, or a take, that carries the person's own network login from their own device. The rule keeps which one. The site's sign-in is a token in a cookie, so a touch on `/me/sharing` counts only when the network login comes with it. Without it, that page shows the rules and leads to the companion page for the yes. The agreement of a ceremony asks for the same touch (jgwill/Miadi#1440). A person who comes only by the public site has no network login. They can make a rule that holds something back, and until another proof exists they cannot confirm one that opens something. This stops an agent that acts by mistake or by zeal. It does not stop a program that controls the machine, and nothing in this specification does.
 
 ## 4. Someone else is in the conversation
 
@@ -62,6 +62,8 @@ What was already shared:
 | copy | no new copy | the copies they hold. The companion says how many, which ones and when, and offers to write a message that asks for them to be removed. It leaves on the person's yes |
 | continue | no new file goes to them | what they made is theirs |
 | publish | the page and the links the factory holds are closed | every copy made elsewhere |
+
+This is for a rule. A person who stops an agreement of a ceremony stops for what comes after, and what was already given stays shared (`SPEC.md`, 5.8).
 
 The companion says this before the person ends the rule, in one sentence: "It ends now. They have 3 files on their computer since Tuesday, and I cannot take those back."
 

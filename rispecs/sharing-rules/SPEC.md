@@ -76,15 +76,20 @@ When several people answer for one thing, it goes only if each of them shares it
 
 ### 5.4 When no rule covers a case
 
-The answer is *ask me*. Nothing goes until the person answers.
+The answer is *ask me*. Nothing goes until the person answers. Inside the agreement of a ceremony this question is not put (5.8).
 
 Two cases need no question. The person already reads the thing where it is kept, and only reading is asked. Or the copy stays with the one who answers for it, and nobody else opens it there: that is a backup.
 
-### 5.5 When two rules meet
+### 5.5 What is read first
 
-1. **What was said about this very thing holds over what was said about a set.** A set is a piece, a conversation, a part, a kind, a voice or a subject.
-2. **At the same level, the stricter one holds.** *Keep* is stricter than *ask me*, and *ask me* is stricter than *share*.
-3. **The date does not count.** A later rule does not cancel an earlier one by being later. To replace a rule, the person changes it.
+1. **What was said about this very thing.** It holds over everything else.
+2. **The agreement of the ceremony,** inside that ceremony, between people who accepted it (5.8).
+3. **A rule on a set.** A set is a piece, a conversation, a part, a kind, a voice or a subject. When two of them meet, the stricter one holds. *Keep* is stricter than *ask me*, and *ask me* is stricter than *share*. The same is true when two things were said about one thing.
+4. **Nothing covers it.** The person is asked (5.4).
+
+**The date does not count.** A later rule does not cancel an earlier one by being later. To replace a rule, the person changes it.
+
+Without an agreement:
 
 | the rules | the thing | what holds |
 |---|---|---|
@@ -103,13 +108,43 @@ A rule on a piece, a part or a kind of file does not reach a person's voice, ima
 - **N1.** Make a conversation with a companion public.
 - **N2.** Share what another person answers for.
 - **N3.** Give a yes that is still waited for. A letter that waits for Guillaume's yes does not leave because its reader arrived, asked, or was let into the place.
-- **N4.** Take one person's yes for another's. A yes counts when the person who answers for the thing gave it signed in as themself. A token that answers as them, held by an agent, does not count ([`saying.spec.md`](./saying.spec.md), section 3).
+- **N4.** Take one person's yes for another's. A yes counts when the person who answers for the thing gave it with their own network login. A token does not count, whoever it answers as ([`saying.spec.md`](./saying.spec.md), section 3).
 - **N5.** Share a password, a token or an address.
 - **N6.** Be made by an agent. An agent writes down what it heard and proposes. The person confirms.
 
+### 5.8 The agreement of a ceremony
+
+Taking part in a ceremony is already making something together. Guillaume settled this on 2026-12-25. A person who takes a seat meets one text and accepts it once, with a touch. Between the people who accepted, nobody asks again for what is put there. jgwill/Miadi#1440 builds it and holds its text. This section says how the rules read it.
+
+| | inside the agreement |
+|---|---|
+| **between whom** | the person who put the thing there and the person who receives it, when both accepted. A thing that several people answer for needs each of them |
+| **what** | what a person who accepted put in that ceremony, before and after their touch, and what is made there from it |
+| **which acts** | read and continue: change it, combine it, play it there. Continuing includes a copy to work on |
+| **to publish** | a finished piece, by a person who accepted, with every name, under the licence the text names. No agent publishes by it |
+
+What it does not open:
+
+- **A thing with a rule of its own.** That rule was said about this very thing, so it is read first.
+- **A person's voice.** The recording is not published and the voice is not copied, unless that person asks for it. A sound made from their voice, which they put there or which was made there from what they put, is a thing of the ceremony. It goes, unless a rule on that sound keeps it.
+- **What an agent brought from elsewhere.** Nobody who accepted put it there. The rules hold for it, and the person who answers for it is asked. This is case 3, and it does not change. *(This is how I read the text, which speaks of what a person adds. Mission M37 of Episode 587, which builds it, has this point to confirm.)*
+- **An earlier hour.** A guest who reads from 14:00 still reads from 14:00.
+- **What waits for a yes** (N3), and what no rule can do (5.7).
+- **Anything, for a person who did not accept.** A guest whom the conversation names, with no seat, cannot accept. The rules hold for them. Being named in a ceremony is not accepting.
+
+When a person stops, nothing new is covered. What was already given stays shared, because others have made something with it. A rule that is ended works differently ([`saying.spec.md`](./saying.spec.md), section 6).
+
+| in a ceremony with an agreement | what holds |
+|---|---|
+| a score that Guillaume put there, for a guest with a seat, both accepted | share, with no question |
+| the same score, for a guest named by the conversation, with no seat | the rules, and ask me when there is none |
+| a sound on which Guillaume put a rule that keeps it | that rule |
+| a sound made from Guillaume's voice that an agent brought from elsewhere | ask me |
+| a letter that waits for its author's yes | ask me |
+
 ## 6. The six cases
 
-`sharing-answer.dmdf.json` 0.3.0 was run on the six cases and their controls, twenty in all, three times each, with `smcx decide` 0.1.11 and `jev-1.14.0`, on 2026-12-25. *Measured:* the answer was the expected one 59 times out of 60. The other time it asked Guillaume again after a spoken yes to a letter. Each expected answer was written before its case was first run.
+`sharing-answer.dmdf.json` was run on the six cases and their controls, twenty-four in all, three times each, with `smcx decide` 0.1.11 and `jev-1.14.0`, on 2026-12-25. *Measured:* the answer was the expected one 71 times out of 72. Twenty cases ran on version 0.3.0, and their 60 runs give the same answers when replayed on 0.4.0, which adds the agreement and four cases. The other time it asked Guillaume again after a spoken yes to a letter. Each expected answer was written before its case was first run.
 
 | | the case | the answer | what decided it |
 |---|---|---|---|
@@ -133,6 +168,10 @@ A rule on a piece, a part or a kind of file does not reach a person's voice, ima
 | | a note about something else | ask me | the words |
 | + | Guillaume says aloud that a score can be public | ask me | publishing takes a touch |
 | | Guillaume touches yes on it | share | the touch |
+| + | a score in a ceremony with an agreement, both accepted | share | the agreement |
+| | the same, for a guest who did not accept | ask me | nothing covers it |
+| | a sound with a rule of its own, both accepted | ask me | what was said about this very thing |
+| | a sound of Guillaume's voice that an agent brought, both accepted | ask me | nobody who accepted put it there |
 
 Three things the runs showed:
 
@@ -172,7 +211,7 @@ Each phase is useful when it is the last one built.
 
 | | what exists after it | which cases |
 |---|---|---|
-| **P1. A card is asked about first** (agreed) | On the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and is not offered for a voice. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
+| **P1. A card is asked about first** (agreed) | The agreement of a ceremony comes before it, and inside it no file is asked about (5.8, jgwill/Miadi#1440). Outside it: on the companion page, a file on a card goes to a guest when a rule or a yes allows it. Otherwise the guest sees the reply without it, and Guillaume sees "they do not have this one", with three controls: *this one*, *every file of this piece*, *keep it*. The second makes the first kind of rule, by a touch, and is not offered for a voice. Facts only, no engine. The trace starts here | 2 in part, 3, 6 |
 | **P2. A rule is said** | Guillaume makes, changes and ends a rule by voice or on a page. The companion reads it back. One page shows the rules for one person | 1, 2 |
 | **P3. The words are read, and answers teach** | The decision model answers when the facts leave a case open. Rules on a subject work. Proposals start | 2 and 3, when a record says too little |
 | **P4. Every way out asks** | Letters, invitations, the connector's shares, links, copies to another host, publishing | 4, 5 |
@@ -195,7 +234,9 @@ This is about rules. A yes to one case can stay spoken, except to publish, which
 
 *An example.* A sound made from your voice is in an episode. A person has a seat in its circle, so the episode opens to them, and the sound with it. You said "nobody uses my voice without my consent". Does the sound still play for them, or are you asked first?
 
-*Recommendation:* you are asked first, for your recorded voice and for any copy. What was said in the circle's own ceremony stays open to the circle, because the circle heard it. The role of administrator alone opens nothing you keep, on any page. On the companion page, jgwill/Miadi#1427 proposes that already, and it leaves what an administrator reads on the site as it is. This goes with Q6 of jgwill/Miadi#1369.
+*Answered for a ceremony with an agreement:* between people who accepted, what you put there goes with no question, and a sound with its own rule keeps it (5.8). *Open for the rest:* a seat in a circle whose ceremony has no agreement, or a person with a seat who did not accept. Until you answer, the stricter reading is built: a seat alone gives no file.
+
+*Recommendation:* you are asked first, for your recorded voice and for any copy. What was said in the circle's own ceremony stays open to the circle, because the circle heard it. The role of administrator alone opens nothing you keep, on any page. On the companion page that is so since jgwill/Miadi#1427, which leaves what an administrator reads on the site as it is. This goes with Q6 of jgwill/Miadi#1369.
 
 ### Q3. Where are private conversations kept? Answered
 
@@ -232,7 +273,7 @@ The person who opens the companion chooses, among the accounts they may use: the
 - **C4.** With Miadi stopped, a guest sees nothing they did not already see.
 - **C5.** A rule is ended, and the next request no longer opens what it opened.
 - **C6.** A list of the ways out is kept in the code. A test fails when a new one does not ask.
-- **C7, for P1.** One reply with two cards, a score that a rule shares and a sound that a rule keeps, is read by three people. A guest who comes by a seat in the circle and a guest whom the conversation names each open the score, and neither sees the sound or finds it by its address. The person who answers for the sound sees both, with "they do not have this one". After their touch on *this one* for one guest, that guest opens the sound and the other still does not.
+- **C7, for P1.** One reply with two cards, a score that a rule shares and a sound that a rule keeps, is read by three people. A guest who comes by a seat in the circle and a guest whom the conversation names each open the score, and neither sees the sound or finds it by its address. The person who answers for the sound sees both, with "they do not have this one". After their touch on *this one* for one guest, that guest opens the sound and the other still does not. The same reply is read again in a ceremony with an agreement that the maker and the seated guest accepted, and with no rule on the score: that guest opens the score, the named guest does not, and neither sees nor finds the sound.
 
 ## 12. What this does not decide
 

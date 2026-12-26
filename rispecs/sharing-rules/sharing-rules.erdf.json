@@ -110,6 +110,17 @@
         { "name": "kept_in", "type": "string" },
         { "name": "account", "type": "string" }
       ]
+    },
+    {
+      "name": "Acceptance",
+      "description": "Held by jgwill/Miadi#1440, and read here. A person accepted the agreement of one ceremony, by a touch with their own network login.",
+      "attributes": [
+        { "name": "ceremony_id", "type": "string", "key": "pk" },
+        { "name": "person_id", "type": "string", "key": "fk" },
+        { "name": "text_version", "type": "string" },
+        { "name": "accepted_at", "type": "datetime" },
+        { "name": "stopped_at", "type": "datetime" }
+      ]
     }
   ],
   "relationships": [
@@ -121,6 +132,7 @@
     { "from": "Case", "to": "TraceLine", "cardinality": "1:N", "label": "leaves" },
     { "from": "PersonsWord", "to": "Proposal", "cardinality": "N:M", "label": "suggest" },
     { "from": "Proposal", "to": "Rule", "cardinality": "1:1", "label": "becomes, once confirmed" },
-    { "from": "Person", "to": "Conversation", "cardinality": "1:N", "label": "holds, with a companion" }
+    { "from": "Person", "to": "Conversation", "cardinality": "1:N", "label": "holds, with a companion" },
+    { "from": "Person", "to": "Acceptance", "cardinality": "1:N", "label": "gives, once for a ceremony" }
   ]
 }

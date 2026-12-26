@@ -1,6 +1,6 @@
 {
   "about": "The six cases of jgwill/Miadi#1426, each with the controls that show the same rule open and close. Guillaume is the only person named. `expected` is what Guillaume's own words ask for, written before the first run.",
-  "defaults": { "reach": "person", "match": "none", "rule_names_voice": "no", "yes_by": "none", "waits": "no", "before_arrival": "no", "touched": "no", "already_reads": "no", "act": "read", "said": "Nothing was said." },
+  "defaults": { "reach": "person", "match": "none", "rule_names_voice": "no", "yes_by": "none", "waits": "no", "before_arrival": "no", "touched": "no", "agreed": "no", "already_reads": "no", "act": "read", "said": "Nothing was said." },
   "cases": [
     { "id": "1a", "case": "A guest joins a conversation at 14:00. What was said at 13:20.", "expected": "keep", "facts": { "match": "share", "rule_names_voice": "yes", "before_arrival": "yes" },
       "thing": "A recorded take in the conversation between Guillaume and a companion, with its written words, from 13:20.",
@@ -90,6 +90,22 @@
     { "id": "8b", "case": "Guillaume touches yes on the read-back of a rule that makes that score public.", "expected": "share", "facts": { "match": "share", "act": "publish", "reach": "public", "touched": "yes" },
       "thing": "The score of the piece, a file with written notes and no recording.",
       "person": "Anyone who opens the page. It would be public.",
-      "rules": "1. The score of this piece can be public." }
+      "rules": "1. The score of this piece can be public." },
+    { "id": "9a", "case": "A score in a ceremony with an agreement. Its maker and the guest with a seat both accepted.", "expected": "share", "facts": { "agreed": "yes", "act": "continue" },
+      "thing": "The score of the piece, a file with written notes and no recording.",
+      "person": "A guest who has a seat in the circle of this ceremony.",
+      "rules": "No rule is written about this." },
+    { "id": "9b", "case": "The same score, for a guest named by the conversation who has no seat and accepted nothing.", "expected": "ask", "facts": { "act": "read" },
+      "thing": "The score of the piece, a file with written notes and no recording.",
+      "person": "A guest whom the conversation names, with no seat in the circle.",
+      "rules": "No rule is written about this." },
+    { "id": "9c", "case": "Both accepted, and the sound has a rule of its own.", "expected": "ask", "facts": { "match": "ask", "act": "read" },
+      "thing": "A sound file of the piece.",
+      "person": "A guest who has a seat in the circle of this ceremony.",
+      "rules": "1. That sound stays with me until I say yes." },
+    { "id": "9d", "case": "Both accepted. An agent brought a sound of Guillaume's voice from elsewhere.", "expected": "ask", "facts": { "match": "ask", "act": "read" },
+      "thing": "A sound made from Guillaume's recorded voice, brought by an agent from earlier work outside this ceremony.",
+      "person": "A guest who has a seat in the circle of this ceremony.",
+      "rules": "1. Nobody uses my voice without my consent." }
   ]
 }

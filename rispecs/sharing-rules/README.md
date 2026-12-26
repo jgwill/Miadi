@@ -10,7 +10,7 @@
 | [`following.spec.md`](./following.spec.md) | the one answer, each way out that asks it, and what each of the two repositories holds |
 | [`keeping.spec.md`](./keeping.spec.md) | where a private conversation is kept, who can read it, its backup, and how a part of it goes into an episode |
 | `sharing-rules.sysdf.json` | the system of drawings: the data, the life of a rule, three scenarios, the decision |
-| `sharing-answer.dmdf.json`, `sharing-answer.cases.json` | the decision model, and the six cases with their controls, twenty in all |
+| `sharing-answer.dmdf.json`, `sharing-answer.cases.json` | the decision model, and the six cases with their controls, twenty-four in all |
 | [`sharing-rules.kin.md`](./sharing-rules.kin.md) | what this comes from, what it relies on, who holds the decisions |
 | [`STATUS.md`](./STATUS.md) | what is built (nothing), what waits, the order of the build |
 

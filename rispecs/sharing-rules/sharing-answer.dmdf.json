@@ -4,7 +4,7 @@
     "name": "SharingAnswer",
     "description": "May this thing go to this person, for this act? The answer is share, ask or keep. The person who answers for the thing rules, and their rules are read before anything goes.",
     "notes": "Drawn on 2026-12-25 for jgwill/Miadi#1426. The facts are computed by code from typed records and signed-in accounts. The engine reads words only, and it receives a description of the thing, never the thing. Every bar is a starting line: no ruling has moved one.",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "binding": {
     "model": "jev-1.14.0",
@@ -23,6 +23,7 @@
     { "name": "waits", "description": "\"yes\" when the thing is written and waits for its author's yes, a letter for instance. Else \"no\"." },
     { "name": "before_arrival", "description": "\"yes\" when the thing was said or made in a conversation before the hour from which this person reads it. Else \"no\"." },
     { "name": "touched", "description": "\"yes\" when the one who answers for it touched yes on this very thing, for this person and this act, on a page they opened signed in as themself. Else \"no\". A spoken yes is never a touch." },
+    { "name": "agreed", "description": "\"yes\" when the agreement of the ceremony covers this case: the one who put the thing there and the one who receives it both accepted it, the act is read or continue, the thing has no rule of its own, it is no recording of a voice, and no agent brought it from elsewhere. Else \"no\"." },
     { "name": "already_reads", "description": "\"yes\" when the place that holds the thing already opens to this person (a seat, or a part shown to them). Else \"no\"." }
   ],
   "knowledge": [
@@ -96,6 +97,7 @@
           { "when": "the one who answers for it touched yes on this very case", "if": "touched == \"yes\"", "then": "share" },
           { "when": "it waits for its author's yes", "if": "waits == \"yes\"", "then": "ask" },
           { "when": "it is from before this person arrived", "if": "before_arrival == \"yes\"", "then": "keep" },
+          { "when": "the agreement of the ceremony covers it", "if": "agreed == \"yes\"", "then": "share" },
           { "when": "a rule keeps it", "if": "match == \"keep\"", "then": "keep" },
           { "when": "a rule says to ask", "if": "match == \"ask\"", "then": "ask" },
           { "when": "it would be public, and no rule names that", "if": "reach == \"public\" and match != \"share\"", "then": "ask" },
@@ -104,7 +106,7 @@
         ],
         "failure": { "then": "ask", "description": "A fact is missing. The person is asked." }
       },
-      "requires": ["reach", "touched", "waits", "before_arrival", "match", "already_reads", "act"],
+      "requires": ["reach", "touched", "waits", "before_arrival", "agreed", "match", "already_reads", "act"],
       "knowledge": ["PlaceRule"],
       "authority": ["PersonsRules"],
       "outcomes": ["share", "ask", "keep", "read_the_words"]
