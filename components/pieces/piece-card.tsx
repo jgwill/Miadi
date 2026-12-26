@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, Volume2 } from "lucide-react"
+import { Archive, ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { clock, languageName, makerLine } from "./words"
@@ -224,6 +224,11 @@ function NotStored({ film }: { film: boolean }) {
 
 const FACTS = { display: "flex", flexWrap: "wrap", alignItems: "center", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.faint } as const
 
+/** A state among the facts: its sign and its words. It stands inside a fact of its own, which carries the dot. */
+function Told({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return <span style={{ whiteSpace: "nowrap" }}><Icon size={14} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />{children}</span>
+}
+
 /** One name and what it holds, in the opened part. */
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -234,24 +239,25 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   )
 }
 
-/** One version of the piece. Its button stays when it is the one in the player, so a key press keeps its place. */
-function VersionLine({ version, only, playing, onPlay }: { version: PieceVersionView; only: boolean; playing: boolean; onPlay: () => void }) {
+/** One version of the piece. Its button plays it from its start, also when it is the one in the player. */
+function VersionLine({ version, only, shown, onPlay }: { version: PieceVersionView; only: boolean; shown: boolean; onPlay: () => void }) {
   const name = version.version ?? (version.inForce ? "This one" : "An earlier one")
-  const does = playing ? `${name} is in the player` : `Play ${name}`
+  const does = `Play ${name}`
   return (
     <li style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34 }}>
       <div style={{ flex: "1 1 auto", minWidth: 0 }}>
         <div className="miadi-facts" style={{ ...FACTS, color: PALETTE.textDim }}>
           <span>{name}</span>
-          {version.inForce && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleCheck size={15} {...ICON} />in force</span>}
+          {version.inForce && <span><Told icon={CircleCheck}>in force</Told></span>}
+          {shown && !only && version.src && <span><Told icon={SquarePlay}>in the player</Told></span>}
           {version.seconds !== undefined && !only && <span>{clock(version.seconds)}</span>}
-          {!version.src && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleDashed size={15} {...ICON} />not stored</span>}
+          {!version.src && <span><Told icon={CircleDashed}>not stored</Told></span>}
         </div>
         {version.watchedBy && <div style={{ fontSize: 12.5, color: PALETTE.faint }}>watched by {version.watchedBy}</div>}
       </div>
       {version.src && !only && (
-        <button type="button" className="miadi-press" onClick={() => { if (!playing) onPlay() }} aria-pressed={playing} title={does} aria-label={does} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", border: "none", borderRadius: 8, color: playing ? PALETTE.textDim : PALETTE.accent }}>
-          {playing ? <Volume2 size={16} {...ICON} /> : <Play size={16} {...ICON} />}
+        <button type="button" className="miadi-press" onClick={onPlay} title={does} aria-label={does} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", border: "none", borderRadius: 8, color: PALETTE.accent }}>
+          <Play size={16} {...ICON} fill="currentColor" />
         </button>
       )}
     </li>
@@ -262,14 +268,18 @@ export function PieceCard({ piece }: { piece: PieceView }) {
   const [open, setOpen] = useState(false)
   // The version in the player: the one in force, until another is chosen from the list.
   const [chosen, setChosen] = useState<number | null>(null)
+  // Counts the choices: each one gives a new player, which starts by itself.
+  const [take, setTake] = useState(0)
   const details = useId()
   const current = piece.versions[chosen ?? 0]!
+  // The list starts with the version in force, except when words named one: then that one is first.
+  const earlier = !current.inForce && piece.versions.some((version) => version.inForce)
   const audio = piece.kind !== "film"
   const maker = makerLine(piece)
   const player = current.src
     ? audio
-      ? <MusicPlayer key={current.address} src={current.src} title={piece.title} seconds={current.seconds} playNow={chosen !== null} />
-      : <FilmPlayer key={current.address} src={current.src} title={piece.title} playNow={chosen !== null} />
+      ? <MusicPlayer key={take} src={current.src} title={piece.title} seconds={current.seconds} playNow={chosen !== null} />
+      : <FilmPlayer key={take} src={current.src} title={piece.title} playNow={chosen !== null} />
     : <NotStored film={!audio} />
   // One version with no name and no watcher has nothing to say for itself.
   const tellsVersions = piece.versions.length > 1 || Boolean(current.watchedBy)
@@ -292,7 +302,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
             </Link>
           )}
           {/* Named when it is not the one in force: a turn may speak about an earlier version. */}
-          {(!piece.episode || chosen !== null || !current.inForce) && current.version && <span>{current.version}</span>}
+          {earlier ? (
+            <span style={{ color: PALETTE.textDim }}><Told icon={Archive}>{current.version ? `${current.version}, an earlier version` : "an earlier version"}</Told></span>
+          ) : (!piece.episode || chosen !== null) && current.version && <span>{current.version}</span>}
           {current.seconds && !(audio && current.src) && <span>{clock(current.seconds)}</span>}
           {piece.key && <span>{piece.key}</span>}
           {piece.language && <span>{languageName(piece.language)}</span>}
@@ -308,7 +320,7 @@ export function PieceCard({ piece }: { piece: PieceView }) {
         <div style={{ borderTop: `1px solid ${PALETTE.border}` }}>
           <button type="button" className="miadi-press" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={details} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "0 14px", border: "none", color: PALETTE.textDim, font: "inherit", fontSize: 14, textAlign: "left", outlineOffset: -3 }}>
             {open ? <ChevronUp size={16} {...ICON} /> : <ChevronDown size={16} {...ICON} />}
-            {open ? "Less" : "More"}
+            {open ? "Less" : piece.versions.length > 1 ? `More, and ${piece.versions.length} versions` : "More"}
             <span className="sr-only"> about {piece.title}</span>
           </button>
           <dl id={details} hidden={!open} style={{ margin: 0, padding: "0 14px 14px" }}>
@@ -316,7 +328,7 @@ export function PieceCard({ piece }: { piece: PieceView }) {
               <Fact name={piece.versions.length > 1 ? "Versions" : "Version"}>
                 <ul style={{ flex: "1 1 auto", minWidth: 0, listStyle: "none", margin: 0, padding: 0 }}>
                   {piece.versions.map((version, i) => (
-                    <VersionLine key={version.address ?? version.version ?? i} version={version} only={piece.versions.length === 1} playing={i === (chosen ?? 0)} onPlay={() => setChosen(i)} />
+                    <VersionLine key={version.address ?? version.version ?? i} version={version} only={piece.versions.length === 1} shown={i === (chosen ?? 0)} onPlay={() => { setChosen(i); setTake(take + 1) }} />
                   ))}
                 </ul>
               </Fact>
@@ -324,8 +336,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
             {piece.tempo && <Fact name="Tempo">{piece.tempo}</Fact>}
             {piece.href && (
               <Fact name="Address">
-                {/* One line, cut at its start: the end is what tells two addresses apart. */}
-                <a href={piece.href} title={piece.href} className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", minWidth: 0, minHeight: 34, borderRadius: 6, fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.accent }}>
+                {/* One line, cut at its start: the end is what tells two addresses apart. A tab of its own, because a
+                    person may be writing on this page. */}
+                <a href={piece.href} target="_blank" rel="noreferrer" title={piece.href} className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", minWidth: 0, minHeight: 34, borderRadius: 6, fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.accent }}>
                   <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left" }}><bdi>{piece.href.replace(/^https?:\/\//, "")}</bdi></span>
                   <ArrowUpRight size={15} {...ICON} />
                 </a>
@@ -338,11 +351,16 @@ export function PieceCard({ piece }: { piece: PieceView }) {
   )
 }
 
-/** The cards of one kind, one column on a phone. */
-export function PieceGrid({ pieces }: { pieces: PieceView[] }) {
+/** The cards of one kind, one column on a phone. A card alone is wider. `under` is what a page adds below each card, by its place in the list. */
+export function PieceGrid({ pieces, under }: { pieces: PieceView[]; under?: (index: number) => ReactNode }) {
   return (
-    <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", alignItems: "start" }}>
-      {pieces.map((piece) => <PieceCard key={`${piece.episode?.name ?? ""}/${piece.name ?? ""}/${piece.versions[0]?.address ?? piece.title}`} piece={piece} />)}
+    <div style={{ display: "grid", gap: 14, gridTemplateColumns: pieces.length === 1 ? "minmax(0, 640px)" : "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", alignItems: "start" }}>
+      {pieces.map((piece, i) => (
+        <div key={`${piece.episode?.name ?? ""}/${piece.name ?? ""}/${piece.versions[0]?.address ?? piece.title}`} style={{ minWidth: 0 }}>
+          <PieceCard piece={piece} />
+          {under?.(i)}
+        </div>
+      ))}
     </div>
   )
 }

@@ -33,6 +33,7 @@ import { CeremonyAgreement } from "@/components/ceremony/ceremony-agreement";
 import { CeremonyDrawingsLink } from "@/components/ceremony/ceremony-drawings-link";
 import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
+import { holdInView } from "@/lib/hold-in-view";
 import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feather, Handshake, LoaderCircle, MessagesSquare, MoonStar, NotebookPen, Rows3, Shapes, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
@@ -108,6 +109,29 @@ export default function CeremonyPage() {
   const askAgain = useCallback(() => void read(true), [read]);
 
   useEffect(() => { void read(false); }, [read]);
+
+  // An address may name a turn, a diary entry or a part of the page (jgwill/Miadi#1430). It is here only once the wheel
+  // has answered, so the page goes to it then, and marks the turn or the entry it was sent to.
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const answered = view !== null;
+  useEffect(() => {
+    if (!answered) return;
+    let undo: (() => void) | undefined;
+    const go = () => {
+      undo?.();
+      let named = "";
+      try { named = decodeURIComponent(window.location.hash.slice(1)); } catch { /* it names no place */ }
+      const place = named ? document.getElementById(named) : null;
+      undo = place ? holdInView(place) : undefined;
+      setSentTo(place?.id ?? null);
+      if (place?.matches("li")) place.focus({ preventScroll: true });
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => { undo?.(); window.removeEventListener("hashchange", go); };
+  }, [answered]);
+  /** What a turn and a diary entry need to be an address of their own. */
+  const placeOf = (id: string, look = "rounded-lg") => ({ id, tabIndex: -1, className: `scroll-mt-14 outline-none ${look} ${sentTo === id ? "ring-2 ring-ring" : ""}` });
 
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
@@ -235,7 +259,7 @@ export default function CeremonyPage() {
         {turns.length === 0 ? <p className="text-sm text-muted-foreground">No one has spoken yet.</p> : (
           <ol className="space-y-3">
             {turns.map((t, i) => (
-              <li key={t.id}>
+              <li key={t.id} {...placeOf(`turn-${t.id}`)}>
                 <TurnCard
                   turn={t}
                   index={i + 1}
@@ -276,7 +300,7 @@ export default function CeremonyPage() {
             {diary.length === 0 ? <p className="text-sm text-muted-foreground">The diary is empty.</p> : (
               <ul className="space-y-3">
                 {diary.map((d) => (
-                  <li key={d.id} className="rounded-md border p-3 text-sm">
+                  <li key={d.id} {...placeOf(`diary-${d.id}`, "rounded-md border p-3 text-sm")}>
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
                     <p className="whitespace-pre-wrap"><TurnText text={d.content} people={people} /></p>
                     <NamedPieces text={d.content} />

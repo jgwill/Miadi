@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleDashed } from "lucide-react"
 import { SignInPrompt } from "@/components/community/page-shell"
 import { PieceGrid } from "@/components/pieces/piece-card"
 import { countWords } from "@/components/pieces/words"
@@ -51,7 +51,7 @@ export async function PieceShelf({ kind }: { kind: ShelfKind }) {
           <PieceGrid pieces={pieces} />
         ) : (
           <div style={{ maxWidth: 440, padding: 16, border: `1px dashed ${PALETTE.border}`, borderRadius: 10 }}>
-            <div style={{ fontSize: 16, fontWeight: 800 }}>{words.none}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 800 }}><CircleDashed size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: PALETTE.faint }} />{words.none}</div>
             <p style={{ margin: "6px 0 0", fontSize: 15, lineHeight: 1.55, color: PALETTE.textDim }}>{words.how}</p>
           </div>
         )}

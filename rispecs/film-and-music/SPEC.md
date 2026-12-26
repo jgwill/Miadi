@@ -65,16 +65,57 @@ No new record. The two that exist take the same optional fields. An old record s
 
 First the words: the page finds an address in what was said and plays the piece. The medicine wheel does not change.
 
+A person who speaks or writes does not type an address. "Add a piece" lists the films and the music they may open, newest first, and a press puts the address on a line of its own in their text. They read it before they speak, and may remove it.
+
+An episode says what was spoken about in its ceremonies, in one line under its title, closed by default: "2 pieces spoken about here". Opened, each piece plays, with the ways to the last three places that spoke about it. Two rules hold together. Only a ceremony this person may read is read, and only a piece this person may open is shown. What either leaves out is not said.
+
 Then a field: `media: [{ address, title }]`, optional, on a turn and on a diary entry, in jgwill/medicine-wheel. It keeps the exact version. The wheel checks that the address is a URI, and Miadi checks that it is a finished piece. A person then adds a piece from a list, and every turn about a piece can be found by its address.
 
 A relation between two records was considered and set aside: relations are read as one whole list, so one from a private turn would have to be hidden in every place that reads them.
 
+## A companion's card
+
+A companion names a finished piece in its reply, by its short address or by `miadi-media:<sha256>`. The card plays it above its link, in jgwill/miadi-orchestration-kit.
+
+- The reader's own browser asks `GET /api/chronicle/pieces?address=`, with their sign-in on Miadi, and the file comes from Miadi the same way. The companion's service is asked nothing and keeps no address of a file.
+- A reader who may not open the piece, or whom Miadi does not know, keeps the link. So does a reader whose file does not play.
+- A share link is given to one person. It stays a link.
+
 ## Specified, not built
 
 - **A piece leaves a companion's folder by a yes.** The storage keeps refusing everything under `companion/`, also when a file is renamed. One file passes when a line beside it holds its checksum, who said yes and when. The yes comes from the person whose work or sound is in the piece, and not only from the one who talks with the companion. The companion asks and never answers for the person. In a ceremony that its people accepted as a shared creation, a finished piece enters the episode's record without that question: `GET /api/ceremony/<id>/agreement` says whether they did. This waits for jgwill/Miadi#1428.
-- **A recording made for a turn.** It belongs to its ceremony, stays private with it, and has no place in the storage of finished pieces.
-- **A turn that names a moment inside a film.** The address takes the second, `#t=40`, and the card starts there.
+- **A recording made for a turn**, below.
+- **A turn that names a moment inside a film**, below.
 - **The connector and the media door** read with the same reader.
+
+### A recording made for a turn
+
+Today "Record" turns what a person says into text, and the sound is not kept (jgwill/Miadi#884). A person who wants their voice or their playing to be heard in the circle has no way to leave it on their turn.
+
+What will exist: beside the words of a turn, the circle hears the recording its speaker chose to leave.
+
+| code | rule |
+|---|---|
+| T1 | Keeping the sound is a choice made for each recording, and it starts as no. The person hears it before they speak the turn, and may take it out |
+| T2 | The recording belongs to its ceremony. Whoever may read the turn may hear it, and nobody else |
+| T3 | It never enters the storage of finished pieces, has no short address and no share link, and is never listed in FILM, in MUSIC or on an episode's page |
+| T4 | `media` on a turn names finished pieces only. A recording has its own field, so no reader of `media` can show one by mistake |
+| T5 | Its speaker may remove it later. The words of the turn stay, and the turn says that a recording was removed |
+| T6 | When it is worth publishing, it becomes a finished piece the way every other does, by a yes to that one file. The recording stays where it is |
+
+To settle before it is built: the place on disk beside the ceremony, and how long it is kept. Both follow what the circle decided for a ceremony's files.
+
+Tests: a person of the circle hears it, a person outside gets the answer they get for the turn, a visitor gets nothing, and the storage of finished pieces refuses the file.
+
+### A moment inside a film
+
+What will exist: a person writes "look at this" about one second of a film, and the film opens there for everyone who reads the turn.
+
+- The address carries the second: `https://media.sanctuaireagentique.com/587/heard#t=40`, the form browsers already use for a video. The version keeps its place before it. A turn that already carries such an address plays the piece today, from its start.
+- The card shows the picture of that second, says "from 0:40", and plays from there. A second press on the same control plays from the start.
+- A second past the end is left out, and the film plays from its start.
+- The player's own menu gives the address of the second on the screen, so nobody writes it by hand.
+- Two turns that name two moments of one film are two places of the same piece under "spoken about here".
 
 ## Exportation
 

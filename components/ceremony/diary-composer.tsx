@@ -6,12 +6,13 @@
  */
 
 import { NotebookPen } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AddPiece } from "@/components/pieces/add-piece";
 import { api } from "@/lib/community/client";
 
 export const DIARY_PHASES: [string, string][] = [["miigwechiwendam", "Miigwechiwendam · sacred space"], ["nindokendaan", "Nindokendaan · gathering"], ["ningwaab", "Ningwaab · integration"], ["nindoodam", "Nindoodam · creative expression"], ["migwech", "Migwech · closing"]];
@@ -28,6 +29,7 @@ export interface DiaryComposerProps {
 export function DiaryComposer({ ceremonyId, onWritten, idPrefix = "entry" }: DiaryComposerProps) {
   const [entry, setEntry] = useState({ phase: "nindokendaan", entryType: "reflection", content: "" });
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   async function write(e: React.FormEvent) {
     e.preventDefault();
@@ -49,8 +51,11 @@ export function DiaryComposer({ ceremonyId, onWritten, idPrefix = "entry" }: Dia
           <Select value={entry.entryType} onValueChange={(v) => setEntry({ ...entry, entryType: v })}><SelectTrigger id={`${idPrefix}-type`} className="w-40"><SelectValue /></SelectTrigger><SelectContent>{DIARY_ENTRY_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>
         </div>
       </div>
-      <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-content`}>Entry</Label><Textarea id={`${idPrefix}-content`} required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
-      <Button type="submit" variant="secondary" disabled={busy}><NotebookPen aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Writing…" : "Write"}</Button>
+      <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-content`}>Entry</Label><Textarea ref={box} id={`${idPrefix}-content`} required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
+      <div className="flex flex-wrap items-center gap-2">
+        <AddPiece text={entry.content} onText={(content) => { setEntry({ ...entry, content }); box.current?.focus(); }} disabled={busy} />
+        <Button type="submit" variant="secondary" disabled={busy}><NotebookPen aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Writing…" : "Write"}</Button>
+      </div>
     </form>
   );
 }
