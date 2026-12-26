@@ -2,6 +2,7 @@ import { writingHostRedirects, writingHostRewrites } from './lib/writing-host.mj
 import { explorerHostRewrites } from './lib/explorer-host.mjs'
 import { chapterRewrites } from './lib/chapter-address.mjs'
 import { mediaDoorRewrites } from './lib/media-door.mjs'
+import { phonePageFrameHeaders } from './lib/phone-page-frame.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -61,6 +62,8 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         ],
       },
+      // Nothing unless this host names its phone page, the one other address that frames Miadi.
+      ...phonePageFrameHeaders(),
     ]
   },
   async redirects() {
