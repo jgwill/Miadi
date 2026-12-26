@@ -18,6 +18,11 @@ jgwill/Miadi#685.
   all 199 gaia episodes (233 edges) at about 8 ms against 1.3 s.
 - jgwill/Miadi#879: `saveResearchArtefact` (`src/research.ts`) and the artefact's `owner`,
   `visibility`, `source`; the Miadi connector's `save_research` calls it.
+- jgwill/Miadi#1275: `openToGroup` (`src/shared-files.ts`). `saveResearchArtefact`, `syncArtefact` and
+  `landPaths` open what they write to the group. A door that writes there without landing calls it. On gaia
+  the group is `miadi-factory`, inherited from the folder (setgid) on the shelf and in the chronicle. Files
+  git writes in a merge follow the service's umask (`UMask=0007` in `miadi-connector.user.service`), and
+  git's own files follow `core.sharedRepository=group`, set in both checkouts.
 - The chronicle→book edge and who owns which half: `packages/AGENTS.md` (jgwill/Miadi#592).
 - Registration implements `rispecs/medicine-wheel-registration.spec.md` against the storage
   contract in `jgwill/medicine-wheel:rispecs/inquiry-weave-registration.spec.md`.

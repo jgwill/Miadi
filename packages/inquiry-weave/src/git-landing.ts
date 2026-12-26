@@ -23,6 +23,7 @@
  *   - A merge that conflicts is taken back, so the shared checkout is never left
  *     with another host's conflict markers in it.
  *   - Raw recordings and what `.gitignore` names are never landed: `keptOut` says so.
+ *   - What is landed is opened to its folder's group first (shared-files.ts).
  *
  * Ref: jgwill/Miadi#621, jgwill/Miadi#501, jgwill/Miadi#1229.
  */
@@ -40,6 +41,7 @@ import {
   takeLandingLock,
   type OwedLanding,
 } from "./landing-ledger.js"
+import { openToGroupWithin } from "./shared-files.js"
 
 const exec = promisify(execFile)
 
@@ -309,6 +311,7 @@ const PUSH_REJECTED = /rejected|non-fast-forward|fetch first|failed to push/i
 
 /** Stage exactly `paths` and commit exactly `paths`. Another seat's staged files stay as staged. */
 async function commitPaths(gitRoot: string, paths: string[], subject: string, body: string): Promise<CommitOutcome & { done: boolean }> {
+  for (const path of paths) await openToGroupWithin(gitRoot, path)
   const added = await writeGit(gitRoot, ["add", "--", ...paths])
   if (!added.ok) return { done: false, state: "owed", subject, observed: `git add -- ${paths.join(" ")}: ${added.out}` }
 
