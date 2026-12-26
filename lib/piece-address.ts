@@ -33,6 +33,12 @@ export function pieceAddressKey(a: PieceAddress): string {
   return "digest" in a ? `miadi-media:${a.digest}` : `https://media.sanctuaireagentique.com/${a.episode}/${a.name}${a.version ? `/${a.version}` : ""}`;
 }
 
+/** The text with a piece's address on a line of its own, or the text as it is when it names that piece already. */
+export function addPieceAddress(text: string, address: string): string {
+  if (pieceAddressesIn(text, Infinity).includes(address)) return text;
+  return text.trim() ? `${text.trimEnd()}\n${address}` : address;
+}
+
 /** The pieces a text names, each once, in the order they are said. */
 export function pieceAddressesIn(text: string, most = 6): string[] {
   const found = new Set<string>();

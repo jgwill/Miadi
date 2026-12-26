@@ -18,7 +18,7 @@ export function PieceDoors({ current }: { current?: ShelfKind }) {
           href={`/chronicle/${kind}`}
           aria-current={kind === current ? "page" : undefined}
           className="miadi-press"
-          style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "0 16px", border: `1px solid ${PALETTE.accent}`, borderRadius: 10, ...(kind === current ? { background: "#2e2716" } : {}), color: PALETTE.text, fontSize: 18, fontWeight: 800, letterSpacing: "0.03em" }}
+          style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "0 16px", border: `1px solid ${kind === current ? PALETTE.border : PALETTE.accent}`, borderRadius: 10, color: PALETTE.text, fontSize: 18, fontWeight: 800, letterSpacing: "0.03em" }}
         >
           <Icon size={24} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: PALETTE.accent }} />
           <span style={{ flex: "1 1 auto" }}>{label}</span>

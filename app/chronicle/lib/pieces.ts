@@ -25,6 +25,20 @@ export interface PieceView extends Omit<EpisodePiece, "versions"> {
   episode?: { name: string; number?: number; title?: string }
 }
 
+/** Where a piece was spoken about: a turn or a diary entry of one ceremony. */
+export interface SaidAt {
+  ceremony: string
+  in: "turn" | "diary"
+  at: string
+}
+
+/** A piece that people named in an episode's ceremonies, the last place first. */
+export interface SpokenPiece {
+  address: string
+  piece: PieceView
+  said: SaidAt[]
+}
+
 /** The kinds that have a page of their own. A sound stays in the episode's Voice card. */
 export type ShelfKind = "film" | "music"
 

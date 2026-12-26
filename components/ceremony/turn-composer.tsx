@@ -11,6 +11,9 @@
  *
  * Given the circle's people, `@` offers them as the draft composer does, and
  * the turn links each `@Name` to that person's page (jgwill/Miadi#1061).
+ *
+ * "Add a piece" puts a finished film or piece of music in what is said, by its
+ * address, and the turn plays it (jgwill/Miadi#1430).
  */
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -20,7 +23,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
+import { AddPiece } from "@/components/pieces/add-piece";
 import { appendSaid, RecordButton } from "@/components/voice/voice";
+import { addPieceAddress } from "@/lib/piece-address";
 import { insertMention, mentionAt, mentionCandidates, mentionOf, type MentionPerson } from "@/lib/mentions";
 
 export interface TurnComposerProps {
@@ -137,6 +142,7 @@ export function TurnComposer({ ceremonyId, onSpoken, value, onValueChange, id = 
       <div className="flex flex-wrap items-center gap-2">
         {hint && <p className="mr-auto text-xs text-muted-foreground">{hint}</p>}
         <RecordButton onText={(t) => setSaid(appendSaid(said, t.text))} disabled={busy} />
+        <AddPiece onPick={(address) => { setSaid(addPieceAddress(said, address)); box.current?.focus(); }} disabled={busy} />
         {onCancel && <Button type="button" variant="outline" onClick={onCancel}><X aria-hidden className="mr-1.5 h-4 w-4" />Cancel</Button>}
         <Button type="submit" disabled={busy}>{busy ? <LoaderCircle aria-hidden className="mr-1.5 h-4 w-4 animate-spin" /> : <Feather aria-hidden className="mr-1.5 h-4 w-4" />}{busy ? "Speaking…" : "Speak"}</Button>
       </div>
