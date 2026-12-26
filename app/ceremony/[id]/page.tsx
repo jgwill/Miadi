@@ -14,6 +14,7 @@ import { ReturnLink } from "@/components/community/return-link";
 import { api, readAgain, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { TurnText } from "@/components/ceremony/turn-text";
+import { NamedPieces } from "@/components/pieces/named-pieces";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { CeremonyCompanion } from "@/components/companion/ceremony-companion";
@@ -269,6 +270,7 @@ export default function CeremonyPage() {
                   <li key={d.id} className="rounded-md border p-3 text-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
                     <p className="whitespace-pre-wrap"><TurnText text={d.content} people={people} /></p>
+                    <NamedPieces text={d.content} />
                   </li>
                 ))}
               </ul>

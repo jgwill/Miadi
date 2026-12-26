@@ -16,6 +16,7 @@ import Link from "next/link";
 import { CircleCheck, CircleDashed, Eye, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { NamedPieces } from "@/components/pieces/named-pieces";
 import { parsePagePost } from "@/lib/page-post";
 import { WhenLabel } from "./ceremony-parts";
 import { PagePostPreview, type PagePostStatus } from "./page-post-preview";
@@ -79,7 +80,10 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
             📣 Published{post.version ? ` ${post.version}` : ""}: <a href={post.permalink} target="_blank" rel="noreferrer" className="break-all text-primary underline">{post.permalink}</a>
           </p>
         ) : (
-          (frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} people={people} /></p>)
+          <>
+            {(frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} people={people} /></p>)}
+            <NamedPieces text={said} />
+          </>
         )}
         {(witnessLine === "always" || t.witness_names.length > 0 || onWitness || (post?.kind === "proposal" && onRevise)) && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
