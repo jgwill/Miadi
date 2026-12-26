@@ -131,7 +131,24 @@ A page that draws the passages itself from the reader's form needs no frame, and
 
 ## Hosting
 
-- The address proposed is `/chronicle/<episode>/films/<film>/companion`, resolved from the episode's catalog. The caller names an episode and a film and never a path, as the book route does [S10]. Exposure is H3.
+Two things are hosted, and they are not the same. **The hosted book** is built. The viewer above, with its player beside the passages, is not.
+
+### The hosted book
+
+A book is a companion that a story format drew as one HTML file. It has no player: its links open the film in a tab, at a moment. Decided on 2026-12-26 (H3).
+
+- **Address** `/chronicle/film/<episode>/<film>/book`, under the film's own page, `/chronicle/film/<episode>/<film>`. The two words are those of the film's address at the media host.
+- **Who opens it** Whoever may open the film. A visitor is asked to sign in, with the same page whatever the address names. For a person signed in, a film they may not open, one that does not exist and one with no book are the same "not found".
+- **Where it is kept** Outside the episode, by the rule "Where the files wait" of [`03`](./03-manifest-and-graph.spec.md): `<MIADI_FILM_BOOKS_DIR>/<SHA-256 of the film>/book.html`, `/srv/miadi/factory/film-books` when nothing is said. When another version of the film comes in force, the book of the earlier one is not shown beside it.
+- **How one is given** `node scripts/ops/film-book.mjs <book.html> <the film's address>`. It refuses a book that names another film than the version in force. No code changes and nothing is restarted. Taking the file away closes the page.
+- **From one to the other** The film's card has "Read its book", on every page that shows the card. The book's page has "Watch the film". Each opens a tab, so the other keeps its place. The film's page at the media host has the link too, from the door's next release.
+- **What holds the book apart** Its bytes answer at no address. The page puts them in the `srcdoc` of a frame, under I2 and I4, with one difference: the frame also has `allow-popups` and `allow-popups-to-escape-sandbox`, because a book opens its film in a tab, where the film needs the reader's sign-in. It never has `allow-same-origin`. The page sends `frame-src 'none'`, so the frame cannot be moved to another address. The page and the book exchange no message, so I5 and I6 have nothing to rule.
+- **Not kept** The place in the book, after a reload: the frame has no storage (I3), and a book does not yet tell its page where the reader is.
+- **Proof** T6, by `tests/film-book-frame.test.mjs` with a book written to do harm. Access, versions and the command by `tests/film-book.test.mjs`.
+
+### The hosted viewer
+
+- The address proposed is `/chronicle/film/<episode>/<film>/companion`, resolved from the episode's catalog. The caller names an episode and a film and never a path, as the book route does [S10].
 - A reader the episode is hidden from receives the same "not found" as for a film that does not exist.
 - The host page carries the media session, and gives the film only while the stored file has the digest the companion names ([`10`](./10-two-copies-and-acceptance.spec.md), Opening). The page's policy is sent as a header, and the frame's document, which is inside the page, inherits it and carries I4.
 - The film sheet of an episode links to the companion when one is `Offered`.
