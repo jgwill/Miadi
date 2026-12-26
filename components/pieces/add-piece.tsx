@@ -41,6 +41,7 @@ export function AddPiece({ text, onText, disabled }: { text: string; onText: (te
     if (!open) {
       setFind("")
       void ask()
+      button.current?.focus() // Safari does not focus a pressed button, and Escape is heard from where the focus is.
     }
     setOpen(!open)
   }

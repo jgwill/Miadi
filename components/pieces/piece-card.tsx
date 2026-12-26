@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { Archive, ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, type LucideIcon } from "lucide-react"
+import { Archive, ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { clock, languageName, makerLine } from "./words"
@@ -249,7 +249,7 @@ function VersionLine({ version, only, shown, onPlay }: { version: PieceVersionVi
         <div className="miadi-facts" style={{ ...FACTS, color: PALETTE.textDim }}>
           <span>{name}</span>
           {version.inForce && <span><Told icon={CircleCheck}>in force</Told></span>}
-          {shown && !only && version.src && <span><Told icon={CircleDot}>in the player</Told></span>}
+          {shown && !only && version.src && <span><Told icon={SquarePlay}>in the player</Told></span>}
           {version.seconds !== undefined && !only && <span>{clock(version.seconds)}</span>}
           {!version.src && <span><Told icon={CircleDashed}>not stored</Told></span>}
         </div>
