@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-24. The repository was read at `4c5c003e` on 2026-12-22. **Specified. Nothing is built.** What exists is this folder and an interactive mockup with example data.
+As of 2026-12-26. The repository was read at `4c5c003e` on 2026-12-22. **Specified. The page of a film's book is built** (04, The hosted book). The viewer with its own player is not. An interactive mockup with example data shows it.
 
 ## By phase
 
@@ -8,7 +8,7 @@ As of 2026-12-24. The repository was read at `4c5c003e` on 2026-12-22. **Specifi
 |---|---|---|
 | R Reverse-engineer | done | [`01-reverse-engineer.md`](./01-reverse-engineer.md) |
 | I Intent | done | [`02-intent.md`](./02-intent.md), [`film-companion.kin.md`](./film-companion.kin.md) |
-| S Specify | done, four held decisions stay open (H1 to H4) | [`SPEC.md`](./SPEC.md), parts 03, 04, 07, 08, 10, the schema and its example, six drawings and their system |
+| S Specify | done, three held decisions stay open (H1, H2, H4). H3 was decided on 2026-12-26 | [`SPEC.md`](./SPEC.md), parts 03, 04, 07, 08, 10, the schema and its example, six drawings and their system |
 | E Export | done | [`05-export.md`](./05-export.md), [`09-film-companion-mockup.html`](./09-film-companion-mockup.html), the rows of `rispecs/README.md` and `.miadi/capabilities.jsonl` |
 | Return | not run. It waits for the first offline companion. One dated correction, below | [`05-export.md`](./05-export.md) |
 
@@ -21,7 +21,8 @@ As of 2026-12-24. The repository was read at `4c5c003e` on 2026-12-22. **Specifi
 | checks C1 to C13 | not written. Their code belongs to the kit's family |
 | renderer | not chosen. The kit's family measures three |
 | viewer | not built. The mockup shows its behaviour |
-| hosted page | not built, H3 |
+| page of a book | built, jgwill/Miadi#1309: `app/chronicle/film/[episode]/[film]/`, `lib/film-book.mjs`, `scripts/ops/film-book.mjs` |
+| hosted viewer | not built, V13 |
 | reading tools RT1 to RT4 | not built, after the connector's capability review |
 | comparison | not run |
 
@@ -136,7 +137,7 @@ The sentence came from a field left empty in the film's sheet [OB31]. The citati
 
 ## Open
 
-- H1 to H4, in [`SPEC.md`](./SPEC.md).
+- H1, H2 and H4, in [`SPEC.md`](./SPEC.md).
 - V1 to V5, V13 and V15, in [`05-export.md`](./05-export.md).
 - Clark and Brennan (1991), cited by jgwill/Miadi#1309, was not read. No sentence rests on it.
 - The article behind S23 was read by its abstract.

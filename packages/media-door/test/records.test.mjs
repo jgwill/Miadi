@@ -139,3 +139,22 @@ test("bytes the door streams itself run nothing in the host that serves them", a
   }
   assert.ok(h1("<h1>x</h1>"))
 })
+
+test("the page of a film links to its book when one is kept for the version in force, and to nothing else", async (t) => {
+  const books = mkdtempSync(path.join(tmpdir(), "media-books-"))
+  const s = await setup({ door: { appUrl: "https://app.example", filmBooksDir: books } })
+  t.after(() => { s.close(); rmSync(books, { recursive: true, force: true }) })
+  const [a, b] = [await s.put(Buffer.from("AAAA"), "video/mp4", "a.mp4", EP), await s.put(Buffer.from("BBBB"), "video/mp4", "b.mp4", EP)]
+  s.episode(EP, { films: { x: film(a.address, { short: "x", in_force: { version: "v2" }, versions: [{ version: "v1", media: a.address }, { version: "v2", media: b.address }] }) } })
+  const linked = async (at) => /href="([^"]*\/book)"/.exec((await s.get(at, { ...HTML, ...reader })).text)?.[1]
+  assert.equal(await linked("/700/un-film"), undefined)
+  for (const { digest } of [a, b]) { mkdirSync(path.join(books, digest)); writeFileSync(path.join(books, digest, "book.html"), "a book") }
+  const book = "https://app.example/chronicle/film/700/un-film/book"
+  assert.deepEqual([await linked("/700/un-film"), await linked("/700/x"), await linked("/700/un-film/v2")], [book, book, book])
+  assert.equal(await linked("/700/un-film/v1"), undefined, "the book's page is that of the version in force")
+  assert.equal(await linked(`/o/${b.digest}`), undefined)
+  // Whoever holds a share, and whoever is not signed in, is not told that there is a book.
+  const share = s.state.addShare({ digest: b.digest, purpose: "stream", by: "G" })
+  assert.equal(await linked(`/m/${share.id}`), undefined)
+  assert.ok(!(await s.get("/700/un-film", HTML)).text.includes("/book"))
+})

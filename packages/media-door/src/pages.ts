@@ -20,6 +20,8 @@ export interface NamedPiece {
   title?: string
   /** The film's version, when the name is a film's. */
   version?: string
+  /** True for the version of a film that is in force: the one its page in the Chronicle plays. */
+  inForce?: boolean
 }
 
 export const VERSION = /^v\d{1,3}$/
@@ -93,7 +95,7 @@ export function resolveNamedPiece(root: string, episodeNumber: number, name: str
     const m = typeof v?.media === "string" ? ADDRESS.exec(v.media.trim()) : null
     if (!v || !m) return null
     const called = text(film.name) ?? name
-    return { episode: dir, name: called, digest: m[1], version: v.version, title: `${text(film.title) ?? called}, ${v.version}` }
+    return { episode: dir, name: called, digest: m[1], version: v.version, inForce: v.version === film.in_force?.version, title: `${text(film.title) ?? called}, ${v.version}` }
   }
   if (version !== undefined) return null
   const file = path.join(root, dir, "episode.yaml")
@@ -196,8 +198,10 @@ const page = (title: string, body: string, style = STYLE) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title><style>${style}</style></head><body>${body}</body></html>`
 
 /** The page of one piece: its title, a player whose source is the door, and the links it has. */
-export function piecePage(o: { title: string; mime: string; src: string; episodeHref?: string; downloadHref?: string; freshSeconds?: number }): string {
+export function piecePage(o: { title: string; mime: string; src: string; bookHref?: string; episodeHref?: string; downloadHref?: string; freshSeconds?: number }): string {
   const links = [
+    // A tab of its own, so the film keeps its place.
+    o.bookHref ? `<a href="${escapeHtml(o.bookHref)}" target="_blank" rel="noopener">Its book</a>` : "",
     o.episodeHref ? `<a href="${escapeHtml(o.episodeHref)}">The episode's page</a>` : "",
     o.downloadHref ? `<a href="${escapeHtml(o.downloadHref)}">Download</a>` : "",
   ].filter(Boolean)
@@ -220,6 +224,15 @@ export function saidPage(o: { title: string; say?: string; again?: { href: strin
 export function readingPage(reading: Reading, href?: string): string {
   const [title, ...rest] = reading.say.split(/(?<=\.) /)
   return saidPage({ title, say: rest.join(" "), again: href && reading.open ? { href, label: "Open it again" } : undefined })
+}
+
+/**
+ * Where the book of a film opens in the app, when one is kept for that very file (lib/film-book.mjs in jgwill/Miadi:
+ * `<booksDir>/<sha256 of the film>/book.html`). The app asks again who may open it.
+ */
+export function bookHrefOf(booksDir: string | undefined, appUrl: string, episodeNumber: number, piece: NamedPiece): string | undefined {
+  if (!booksDir || !piece.inForce || !isFile(path.join(booksDir, piece.digest, "book.html"))) return undefined
+  return `${appUrl}/chronicle/film/${episodeNumber}/${piece.name}/book`
 }
 
 /** The single directory of an episode in the chronicle, or null. */

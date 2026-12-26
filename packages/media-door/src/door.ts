@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises"
 import { MediaError, isMediaError, fileSource, type ByteRange, type MediaService, type Stage, STAGES } from "@miadi/media-provider"
 import { refusePrivateMedia } from "@miadi/inquiry-weave/private-media"
 import { IDENTITY_COOKIE, MiadiUnavailable, cookieValue, tokenOf, type Credentials, type Identify, type Identity } from "./identity.js"
-import { EMBED_CSP, PAGE_CSP, PIECE_NAME, READINGS, VERSION, embedPage, episodeDirOf, piecePage, readingPage, resolveNamedPiece, saidPage, signInPage, whyNothingOpens, type NamedPiece, type Reading } from "./pages.js"
+import { EMBED_CSP, PAGE_CSP, PIECE_NAME, READINGS, VERSION, bookHrefOf, embedPage, episodeDirOf, piecePage, readingPage, resolveNamedPiece, saidPage, signInPage, whyNothingOpens, type NamedPiece, type Reading } from "./pages.js"
 import { asShared, digestOf, type MediaState, type Purpose, type StoredRecord } from "./state.js"
 
 /** The media host's own sign-in, host-only, made from a hand-off. */
@@ -51,6 +51,8 @@ export interface DoorOptions {
   appUrl?: string
   /** The chronicle, where /<episode number>/<name> finds the piece an episode names under media:. */
   chronicleRoot?: string
+  /** Where the app keeps the books of films, by the film's SHA-256. A film that has one links to its page. */
+  filmBooksDir?: string
   /** More folders of this host whose files are private, beside those of the chronicle (MIADI_PRIVATE_MEDIA_DIRS). */
   privateFolders?: readonly string[]
   /** How long the storage has to give a first byte before the door says it does not answer, in ms. */
@@ -495,7 +497,8 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         if (nav) {
           const episode = piece?.episode ?? record.episode
           const episodeHref = episode ? `${appUrl}/chronicle/${encodeURIComponent(episode)}${record.mimeType.startsWith("video/") ? "#film" : ""}` : undefined
-          sendPage(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }))
+          const bookHref = piece ? bookHrefOf(options.filmBooksDir, appUrl, Number(parts[0]), piece) : undefined
+          sendPage(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, bookHref, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }))
           return
         }
         await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream", again ?? target)

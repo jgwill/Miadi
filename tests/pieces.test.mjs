@@ -29,6 +29,7 @@ const SEAMS = {
   "@/lib/chronicle-audience": "./audience.mjs",
   "./getManifest": "./audience.mjs",
   "./pieces": "./pieces.mjs",
+  "../../../lib/film-book.mjs": pathToFileURL(join(repoRoot, "lib/film-book.mjs")).href,
 }
 writeFileSync(join(outDir, "audience.mjs"), "export const seen = { episodes: [] }\nexport const getVisibleManifest = async () => seen\nexport const chronicleRoot = () => process.env.MIADI_CHRONICLE_ROOT\n")
 for (const [source, out] of [["app/chronicle/lib/pieces.ts", "pieces.mjs"], ["app/chronicle/lib/pieceList.ts", "pieceList.mjs"], ["components/pieces/words.ts", "words.mjs"]]) {
@@ -36,6 +37,7 @@ for (const [source, out] of [["app/chronicle/lib/pieces.ts", "pieces.mjs"], ["ap
   writeFileSync(join(outDir, out), outputText.replace(/from "([^"]+)"/g, (whole, name) => (SEAMS[name] ? `from "${SEAMS[name]}"` : whole)))
 }
 process.env.MIADI_CHRONICLE_ROOT = chronicle
+process.env.MIADI_FILM_BOOKS_DIR = join(outDir, "books")
 delete process.env.MIADI_MEDIA_DOOR_URL
 const from = (file) => import(pathToFileURL(join(outDir, file)).href)
 const { readPiecesOf } = await from("pieces.mjs")

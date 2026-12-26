@@ -11,10 +11,14 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import { JSON_SCHEMA, load } from "js-yaml"
 import { mediaDigest, readEpisodePieces, type EpisodePiece, type EpisodePieceVersion } from "@miadi/episodic-memory-schema"
+// By its path and its ending: scripts/ops/film-book.mjs reads this file with node alone.
+import { filmBookPath, hasFilmBook } from "../../../lib/film-book.mjs"
 
 export interface PieceVersionView extends EpisodePieceVersion {
   /** Where it plays. Absent when the version is not stored. */
   src?: string
+  /** The page of the book made for this exact file, on the version in force of a film (jgwill/Miadi#1309). */
+  book?: string
 }
 
 export interface PieceView extends Omit<EpisodePiece, "versions"> {
@@ -105,5 +109,13 @@ export async function readPiecesOf(dir: string, rawYaml: string | undefined, epi
   // A film opens by its name and by its short one, so either may be the name of another piece.
   const names = pieces.flatMap((piece) => [piece.name, piece.shortName])
   const shared = new Set(names.filter((name, i): name is string => name !== undefined && names.indexOf(name) !== i))
-  return pieces.map((piece) => pieceView(piece, number, shared))
+  return Promise.all(pieces.map((piece) => withBook(pieceView(piece, number, shared), number)))
+}
+
+/** The film with the address of its book. The book's page is found by the film's short address, so without one there is none. */
+async function withBook(piece: PieceView, episodeNumber: number | undefined): Promise<PieceView> {
+  const digest = mediaDigest(piece.versions[0]?.address)
+  if (piece.kind !== "film" || !piece.href || !piece.name || episodeNumber === undefined || !digest || !(await hasFilmBook(digest))) return piece
+  const [inForce, ...earlier] = piece.versions
+  return { ...piece, versions: [{ ...inForce!, book: filmBookPath(episodeNumber, piece.name) }, ...earlier] }
 }

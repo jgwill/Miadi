@@ -3,6 +3,7 @@ import { explorerHostRewrites } from './lib/explorer-host.mjs'
 import { chapterRewrites } from './lib/chapter-address.mjs'
 import { mediaDoorRewrites } from './lib/media-door.mjs'
 import { phonePageFrameHeaders } from './lib/phone-page-frame.mjs'
+import { filmBookHeaders } from './lib/film-book.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -64,6 +65,8 @@ const nextConfig = {
       },
       // Nothing unless this host names its phone page, the one other address that frames Miadi.
       ...phonePageFrameHeaders(),
+      // The page of a film's book loads no address in a frame. After the line above, whose rule it repeats (jgwill/Miadi#1309).
+      ...filmBookHeaders(),
     ]
   },
   async redirects() {

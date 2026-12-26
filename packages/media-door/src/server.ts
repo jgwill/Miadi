@@ -31,6 +31,7 @@ export async function startDoor(env: Readonly<Record<string, string | undefined>
     signInPage: env.MIADI_MEDIA_SIGN_IN_PAGE ?? "/me",
     appUrl: env.MIADI_MEDIA_APP_URL ?? "https://miadi.sanctuaireagentique.com",
     chronicleRoot: places.chronicleRoot,
+    filmBooksDir: env.MIADI_FILM_BOOKS_DIR || "/srv/miadi/factory/film-books",
     privateFolders: places.folders,
     sessionHours: env.MIADI_MEDIA_SESSION_HOURS ? Number(env.MIADI_MEDIA_SESSION_HOURS) : undefined,
   })
