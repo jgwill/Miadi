@@ -1,0 +1,128 @@
+.miadi-profile-stack,
+.miadi-profile-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.miadi-profile-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.miadi-profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.625rem;
+  border: 1px solid var(--miadi-profile-border, hsl(var(--border, 0 0% 25%)));
+  border-radius: 10px;
+  background: var(--miadi-profile-row, hsl(var(--muted, 0 0% 15%) / 0.45));
+  font-size: 0.875rem;
+}
+
+.miadi-profile-membership {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.miadi-profile-name,
+.miadi-profile-role,
+.miadi-profile-actions,
+.miadi-profile-pagination,
+.miadi-profile-search label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.miadi-profile-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.miadi-profile-row svg,
+.miadi-profile-search svg {
+  flex: none;
+}
+
+.miadi-profile-actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.miadi-profile-role,
+.miadi-profile-muted {
+  margin: 0;
+  color: var(--miadi-profile-dim, color-mix(in srgb, currentColor 75%, transparent));
+  font-size: 0.875rem;
+}
+
+.miadi-profile-role {
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.miadi-profile-token {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-block: 0.375rem;
+}
+
+.miadi-profile-token .miadi-profile-muted {
+  margin-block-start: 0.125rem;
+  font-size: 0.75rem;
+}
+
+.miadi-profile-search {
+  display: grid;
+  gap: 0.375rem;
+  width: min(100%, 22rem);
+  margin-block-end: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.miadi-profile-search input,
+.miadi-profile-page-button {
+  border: 1px solid var(--miadi-profile-border, hsl(var(--border, 0 0% 25%)));
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.miadi-profile-search input {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding-inline: 0.625rem;
+}
+
+.miadi-profile-pagination {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.miadi-profile-page-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+.miadi-profile-page-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.miadi-profile-search input:focus-visible,
+.miadi-profile-page-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

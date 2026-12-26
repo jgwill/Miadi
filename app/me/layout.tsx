@@ -1,3 +1,5 @@
+import "@miadi/profile-ui/styles.css";
+
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
 
