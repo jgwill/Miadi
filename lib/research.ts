@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { activeShares, artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
+import { activeShares, artefactVisibility, readArtefactWeave, resolveChronicleEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
 import { folderTitle } from "@miadi/connector/research-digest"
 import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
@@ -218,7 +218,7 @@ export function readLedger(dir: string = connectorStateDir()): ConnectorRecord[]
   return current(out)
 }
 
-export async function readShelf(inquiryRoot: string = resolveEnv().inquiryRoot): Promise<Array<{ name: string; weave: ArtefactWeave }>> {
+export async function readShelf(inquiryRoot: string = resolveChronicleEnv().inquiryRoot): Promise<Array<{ name: string; weave: ArtefactWeave }>> {
   if (!existsSync(inquiryRoot)) return []
   const out: Array<{ name: string; weave: ArtefactWeave }> = []
   for (const entry of await readdir(inquiryRoot, { withFileTypes: true })) {
@@ -366,7 +366,7 @@ export async function sharedWithPerson(
 ): Promise<{ shared: ShelfListing[]; notes: string[] }> {
   const notes: string[] = []
   const shelf = options.shelf ?? (await readShelf())
-  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const shelfRoot = options.shelfRoot ?? resolveChronicleEnv().inquiryRoot
   const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
   let circles: Iterable<string> = []
   if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
@@ -421,7 +421,7 @@ export async function sharedWithCircles(circleIds: string[], options: { shelf?: 
   if (!circleIds.length) return []
   const circles = new Set(circleIds)
   const shelf = options.shelf ?? (await readShelf())
-  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const shelfRoot = options.shelfRoot ?? resolveChronicleEnv().inquiryRoot
   return shelf
     .flatMap((f) => {
       const share = activeShares(f.weave).find((x) => x.circle && circles.has(x.circle))
@@ -530,7 +530,7 @@ export async function readResearch(
 
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
-  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const shelfRoot = options.shelfRoot ?? resolveChronicleEnv().inquiryRoot
   const shelfEntries = folders.map((f) => listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, { as: "owner", routes: [] })).sort(newestFirst)
 
   const { shared, notes: sharedNotes } = await sharedWithPerson(person, { shelf, shelfRoot, ...(options.circles ? { circles: options.circles } : {}) })

@@ -9,7 +9,7 @@
  */
 
 import { NextResponse } from "next/server"
-import { resolveEnv } from "@miadi/inquiry-weave"
+import { resolveChronicleEnv } from "@miadi/inquiry-weave"
 import { MAX_SHELF_FILE_BYTES, ShelfRefusal, readShelfArtefact } from "@miadi/connector/research-shelf"
 import { personAccess } from "@/lib/api-access"
 import { readerCircles } from "@/lib/research-shares"
@@ -27,7 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ artefac
   const file = new URL(request.url).searchParams.get("file") ?? undefined
   try {
     const me = access.identity.person.id
-    const read = await readShelfArtefact(resolveEnv().inquiryRoot, artefact, { id: me, api_tier: access.tier }, { ...(file ? { file } : {}), maxBytes: MAX_SHELF_FILE_BYTES, circles: () => readerCircles(me) })
+    const read = await readShelfArtefact(resolveChronicleEnv().inquiryRoot, artefact, { id: me, api_tier: access.tier }, { ...(file ? { file } : {}), maxBytes: MAX_SHELF_FILE_BYTES, circles: () => readerCircles(me) })
     const { text, ...facts } = read as typeof read & { text?: string }
     return NextResponse.json({ ...facts, ...(text !== undefined ? { markdown: text } : {}) }, { headers: noStore })
   } catch (error) {

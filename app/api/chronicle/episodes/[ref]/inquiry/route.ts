@@ -19,7 +19,7 @@ import { join } from "node:path";
 import {
   episodeStatus,
   readArtefactWeave,
-  resolveEnv,
+  resolveChronicleEnv,
   resolveEpisode,
   weaveEpisodeInquiry,
 } from "@miadi/inquiry-weave";
@@ -132,7 +132,7 @@ export async function GET(request: Request, context: RefRouteContext) {
     const params = new URL(request.url).searchParams;
     const query = (params.get("q") ?? "").trim().toLowerCase();
     const limit = Math.min(Math.max(Number(params.get("limit")) || 40, 1), 200);
-    const env = resolveEnv();
+    const env = resolveChronicleEnv();
     const episode = await resolveEpisode(chronicleRoot(), await refOf(context));
     // A community episode is not named to a visitor (jgwill/Miadi#712).
     if (await episodeHiddenFromRequest(request, episode.name)) {

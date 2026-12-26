@@ -6,7 +6,7 @@
  */
 
 import { NextResponse } from "next/server"
-import { resolveEnv } from "@miadi/inquiry-weave"
+import { resolveChronicleEnv } from "@miadi/inquiry-weave"
 import { personAccess } from "@/lib/api-access"
 import { listInquiries } from "@/lib/inquiries"
 import { readLedger, readShelf, recordStatus, recordTitle } from "@/lib/research"
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   try {
     const listing = await listInquiries(
       { id, api_tier: access.tier },
-      { ledger: readLedger(), shelf: await readShelf(), shelfRoot: resolveEnv().inquiryRoot, circles: () => readerCircles(id), status: (r) => recordStatus(r), title: recordTitle },
+      { ledger: readLedger(), shelf: await readShelf(), shelfRoot: resolveChronicleEnv().inquiryRoot, circles: () => readerCircles(id), status: (r) => recordStatus(r), title: recordTitle },
     )
     return NextResponse.json({ person: { id, name }, ...listing, read_at: new Date().toISOString() }, { headers: noStore })
   } catch (error) {

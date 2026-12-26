@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { stringify } from "yaml"
-import { UniverseError, resolveDoorContext, resolveEnv, runCli } from "../dist/index.js"
+import { UniverseError, resolveChronicleEnv, resolveDoorContext, resolveEnv, runCli } from "../dist/index.js"
 import { HARBOUR_ID, makeEpisode, makeHost } from "./universes.mjs"
 
 const WHEEL = "http://127.0.0.1:9"
@@ -90,6 +90,18 @@ test("an act that writes in a memory store is refused in another universe, and n
   assert.throws(() => resolveDoorContext({ chronicleRoot: join(host.orchard, "seasons") }, host.env), UniverseError)
   assert.equal(resolveDoorContext({ chronicleRoot: host.chronicle }, host.env).wheelUrl, WHEEL)
   assert.ok(dir)
+})
+
+test("what serves the Chronicle alone goes on when the host has several universes and none is named", async (t) => {
+  const host = await makeHost(t)
+  const env = { ...host.env, MIADI_CHRONICLE_MW_URL: WHEEL, MIADI_INQUIRY_DIR: "/shelf" }
+  assert.throws(() => resolveEnv({ cwd: "/" }, env), UniverseError)
+  const { chronicleRoot, inquiryRoot, mwUrl, series } = resolveChronicleEnv({}, env)
+  assert.deepEqual([chronicleRoot, inquiryRoot, mwUrl, series], [host.chronicle, "/shelf", WHEEL, "miadi-chronicle"])
+  const { env: alone } = await makeHost(t, { list: false })
+  const { universe: _one, ...before } = resolveEnv({}, alone)
+  const { universe: _two, ...after } = resolveChronicleEnv({}, alone)
+  assert.deepEqual(after, before, "with one universe the two are the same")
 })
 
 test("a folder and a universe that do not go together are refused", async (t) => {

@@ -123,3 +123,13 @@ export function resolveEnv(
     ...place,
   }
 }
+
+/**
+ * The roots of the Miadi Chronicle, whatever other universes this host has. It
+ * is for what serves the Chronicle and nothing else: the site's `/chronicle` and
+ * `/research` pages and the connector. A tool a person runs calls `resolveEnv`,
+ * which asks them which universe they mean.
+ */
+export function resolveChronicleEnv(options: Omit<WeaveEnvOptions, "universe" | "series"> = {}, env: NodeJS.ProcessEnv = process.env): WeaveEnv {
+  return resolveEnv({ ...options, chronicleRoot: firstNonEmpty(options.chronicleRoot, env.MIADI_CHRONICLE_ROOT) ?? DEFAULT_CHRONICLE_ROOT }, env)
+}
