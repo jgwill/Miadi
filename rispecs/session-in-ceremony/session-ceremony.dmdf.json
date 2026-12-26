@@ -1,0 +1,66 @@
+{
+ "settings": {
+  "namespace": "miadi.factory",
+  "name": "SessionCeremony",
+  "description": "Whether one ceremony is proposed to a session that names none. One run reads one session and one open ceremony its account may read. It proposes and places nothing.",
+  "notes": "Drawn on 2026-12-25 for jgwill/Miadi#1124 to smcraft rispec 85. The specification is rispecs/session-in-ceremony/SPEC.md of jgwill/Miadi. The facts come first: a ceremony named at the launch, then the ceremony where the work was asked for. The engine is asked only about the intention. The bars are starting lines and no ruling has moved them.",
+  "version": "0.1.0"
+ },
+ "binding": { "model": "jev-1.14.0", "credentials": "JEV_AI_API_KEY" },
+ "inputs": [
+  { "name": "mission", "description": "What the session was asked to do, in one or two sentences: its brief's title and purpose, or its inventory record's mission." },
+  { "name": "intention", "description": "The intention of one open ceremony, as its record states it." },
+  { "name": "named", "description": "\"yes\" when the session was started for this ceremony (mct --ceremony), else \"no\". Read by the table, never sent to the engine." },
+  { "name": "asked_here", "description": "\"yes\" when the take, the turn or the diary page that asked for this work is recorded in this ceremony, or the brief names this ceremony as the one it works for. Else \"no\". Read by the table, never sent to the engine." }
+ ],
+ "knowledge": [
+  { "name": "SessionsTakeTheirPlace", "kind": "source", "ref": "miadi-chronicle://583/circle-sheet-261130.md", "description": "A session can take part in several ceremonies. The factory proposes a place and does not place by itself." },
+  { "name": "PersonsWord", "kind": "authority", "description": "The person's word on a proposal, kept beside the decision it answers." }
+ ],
+ "groups": [
+  { "name": "fit", "questions": ["serves"], "description": "One request for one session and one ceremony." }
+ ],
+ "bars": [
+  { "name": "yes_at", "value": 0.7, "calibrated_from": 0, "description": "At or above it, the ceremony is proposed. A starting line until twenty rulings exist." },
+  { "name": "no_at", "value": 0.3, "calibrated_from": 0, "description": "At or below it, the ceremony is left out." }
+ ],
+ "decisions": [
+  {
+   "name": "serves",
+   "logic": {
+    "kind": "question",
+    "type": "noul",
+    "instructions": "Does the work in `mission` do something that `intention` asks for?",
+    "criteria": { "true": "The mission makes, repairs or decides something the intention names.", "false": "The mission is about something the intention does not name, even when both belong to the same project." }
+   },
+   "requires": ["mission", "intention"],
+   "knowledge": ["SessionsTakeTheirPlace"]
+  },
+  {
+   "name": "place",
+   "logic": {
+    "kind": "table",
+    "hit": "first",
+    "rules": [
+     { "when": "the session was started for this ceremony", "if": "named == \"yes\"", "then": "named" },
+     { "when": "the work was asked for in this ceremony", "if": "asked_here == \"yes\"", "then": "propose" },
+     { "when": "the mission does what the intention asks for", "if": "serves.yes >= yes_at", "then": "propose" },
+     { "when": "it does not", "if": "serves.yes <= no_at", "then": "leave_out" },
+     { "when": "otherwise", "if": "otherwise", "then": "show_as_possible" }
+    ],
+    "failure": { "then": "leave_out", "description": "Without an answer nothing is proposed, and the session goes on with its work." }
+   },
+   "requires": ["serves", "named", "asked_here"],
+   "knowledge": ["SessionsTakeTheirPlace"],
+   "outcomes": ["named", "propose", "leave_out", "show_as_possible"]
+  },
+  {
+   "name": "ruling",
+   "logic": { "kind": "person", "who": "the person the session works for, or whoever holds the ceremony when it is another person's", "description": "Yes, another ceremony, or none. Written beside the decision it answers. The latest one is in force." },
+   "requires": ["place"],
+   "authority": ["PersonsWord"],
+   "outcomes": ["named", "propose", "leave_out", "show_as_possible"]
+  }
+ ],
+ "rulings": { "ledger": "~/.miadi/decisions/session-ceremony.jsonl", "key": "decision_id", "bar_after": 20, "decision": "ruling" }
+}

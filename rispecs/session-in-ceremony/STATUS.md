@@ -12,7 +12,7 @@
 | The wheel keeps the session's `account` | built, tested, to be released (jgwill/medicine-wheel#211). Until then the address of a session of another computer is not shown |
 | Codex, Hermes and pi sessions | not built. Their launcher can write the place with `launchers.spec.md` |
 | `Waiting` written by itself | not built. A session says it |
-| Who proposes a ceremony to a session that names none, and who closes a session | specified, not built, in a pull request of its own |
+| Who proposes a ceremony to a session that names none, and who closes a session | specified, not built: `who-proposes-and-who-closes.spec.md`, with a decision model run on 23 real pieces of work |
 
 Known limits:
 
