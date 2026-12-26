@@ -10,7 +10,8 @@ import { PALETTE } from "../lib/theme"
 /**
  * The films and the music an episode holds, as one line each under its title that opens the cards in place
  * (jgwill/Miadi#1430). Nothing shows for a kind the episode does not hold. `#film` and `#music` open theirs:
- * the media door's pages link to `#film`.
+ * the media door's pages link to `#film`. The scroll stops well above the section, so the episode's own title
+ * stays on the screen of the person who came.
  */
 export function EpisodePieces({ pieces }: { pieces: PieceView[] }) {
   return (
@@ -40,7 +41,7 @@ function Kind({ kind, pieces }: { kind: ShelfKind; pieces: PieceView[] }) {
   if (count === 0) return null
   const Icon = kind === "film" ? Film : Music
   return (
-    <section ref={place} id={kind} aria-label={kind === "film" ? "Film" : "Music"} style={{ marginTop: 14, border: `1px solid ${PALETTE.border}`, borderRadius: 10, background: PALETTE.panel }}>
+    <section ref={place} id={kind} aria-label={kind === "film" ? "Film" : "Music"} style={{ marginTop: 14, scrollMarginTop: "60vh", border: `1px solid ${PALETTE.border}`, borderRadius: 10, background: PALETTE.panel }}>
       <button type="button" className="miadi-press" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={cards} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 46, padding: "0 12px", border: "none", borderRadius: 10, color: PALETTE.text, font: "inherit", fontSize: 15, fontWeight: 700, textAlign: "left" }}>
         <Icon size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: PALETTE.accent }} />
         <span style={{ flex: "1 1 auto" }}>{countWords(kind, count)}</span>

@@ -91,6 +91,8 @@ await test("a version that is not stored has no player and no address", async ()
 await test("two pieces of one name have no short address, since it opens neither", async () => {
   const pieces = await read(episode(1, "2026-05-04", { films: { one: film("same"), two: film("same") } }))
   assert.deepEqual(pieces.map((p) => p.href), [undefined, undefined])
+  const short = await read(episode(2, "2026-05-04", { films: { one: film("same"), two: film("other", { short: "same" }) } }))
+  assert.deepEqual(short.map((p) => p.href), [undefined, "https://media.sanctuaireagentique.com/2/other"], "a short name counts as a name")
 })
 
 await test("when two episodes share a number, its short address opens nothing, so none is given", async () => {
@@ -127,7 +129,7 @@ await test("an episode the reader may not see gives nothing", async () => {
 })
 
 await test("the words of a card", () => {
-  assert.deepEqual([114.75, 202, 59.6, 3700, 0].map(clock), ["1:55", "3:22", "1:00", "1:01:40", "0:00"])
+  assert.deepEqual([114.75, 202, 59.6, 3700, 0].map(clock), ["1:54", "3:22", "0:59", "1:01:40", "0:00"])
   assert.deepEqual(["fr", "en", "not a code"].map(languageName), ["French", "English", "not a code"])
   assert.deepEqual([countWords("film", 1), countWords("film", 2), countWords("music", 1), countWords("music", 3)], ["1 film", "2 films", "1 piece of music", "3 pieces of music"])
   assert.equal(makerLine({ startsFrom: [] }), "")

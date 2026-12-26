@@ -71,7 +71,7 @@ A relation between two records was considered and set aside: relations are read 
 
 ## Specified, not built
 
-- **A piece leaves a companion's folder by a yes.** The storage keeps refusing everything under `companion/`, also when a file is renamed. One file passes when a line beside it holds its checksum, who said yes and when. The yes comes from the person whose work or sound is in the piece, and not only from the one who talks with the companion. The companion asks and never answers for the person. This waits for jgwill/Miadi#1428.
+- **A piece leaves a companion's folder by a yes.** The storage keeps refusing everything under `companion/`, also when a file is renamed. One file passes when a line beside it holds its checksum, who said yes and when. The yes comes from the person whose work or sound is in the piece, and not only from the one who talks with the companion. The companion asks and never answers for the person. In a ceremony that its people accepted as a shared creation, a finished piece enters the episode's record without that question: `GET /api/ceremony/<id>/agreement` says whether they did. This waits for jgwill/Miadi#1428.
 - **A recording made for a turn.** It belongs to its ceremony, stays private with it, and has no place in the storage of finished pieces.
 - **A turn that names a moment inside a film.** The address takes the second, `#t=40`, and the card starts there.
 - **The connector and the media door** read with the same reader.

@@ -86,7 +86,8 @@ export async function readPiecesOf(dir: string, rawYaml: string | undefined, epi
   const pieces = readEpisodePieces({ films: await filmRecords(dir), media: mediaValue(rawYaml) })
   if (pieces.length === 0) return []
   const number = episodeNumber !== undefined && (await aloneWithNumber(dir, episodeNumber)) ? episodeNumber : undefined
-  const names = pieces.map((piece) => piece.name)
+  // A film opens by its name and by its short one, so either may be the name of another piece.
+  const names = pieces.flatMap((piece) => [piece.name, piece.shortName])
   const shared = new Set(names.filter((name, i): name is string => name !== undefined && names.indexOf(name) !== i))
   return pieces.map((piece) => pieceView(piece, number, shared))
 }

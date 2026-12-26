@@ -50,6 +50,8 @@ export interface EpisodePiece {
   kind: EpisodePieceKind
   /** The name its short address uses. */
   name?: string
+  /** A film's second, shorter name. Its short address opens with either. */
+  shortName?: string
   title: string
   mime?: string
   /** BCP 47, as written: `fr`, `en`. */
@@ -157,7 +159,8 @@ export function pieceOfFilm(raw: unknown): EpisodePiece | null {
     .map((version) => versionOf(version, version.media, text(version.version, 40) === inForce))
     .sort((a, b) => Number(b.inForce) - Number(a.inForce) || versionNumber(b.version) - versionNumber(a.version))
   if (versions.length === 0) return null
-  return { kind: "film", name, title: text(record.title) ?? name, ...rest, versions }
+  const shortName = text(record.short)
+  return { kind: "film", name, ...(shortName && shortName !== name ? { shortName } : {}), title: text(record.title) ?? name, ...rest, versions }
 }
 
 /**

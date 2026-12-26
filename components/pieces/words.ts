@@ -1,8 +1,8 @@
 /** The words and figures a piece's card shows (jgwill/Miadi#1430). Dependency-free, so tests/pieces.test.mjs compiles it alone. */
 
-/** `114.75` → `1:55`, `3700` → `1:01:40`. */
+/** `114.75` → `1:54`, as a browser's own player shows it; `3700` → `1:01:40`. */
 export function clock(seconds: number): string {
-  const all = Math.max(0, Math.round(seconds))
+  const all = Math.max(0, Math.floor(seconds))
   const h = Math.floor(all / 3600)
   const m = Math.floor((all % 3600) / 60)
   const s = String(all % 60).padStart(2, "0")

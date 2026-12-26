@@ -1,8 +1,8 @@
 "use client"
 
 /**
- * One finished piece, a film or a piece of music, that plays where it stands (jgwill/Miadi#1430). The FILM and
- * MUSIC pages of the Chronicle and the top of an episode's page show it.
+ * One finished piece, a film, a piece of music or a narration, that plays where it stands (jgwill/Miadi#1430). The
+ * FILM and MUSIC pages of the Chronicle, the top of an episode's page, a turn and a diary page show it.
  *
  * It says what the record says and leaves out the rest: no maker is named when none is written, and a piece
  * with no stored file says so in place of a player. The order of a music card (who made it, the player, the
@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { ArrowUpRight, ChevronDown, ChevronUp, CircleDashed, CircleDot, CircleX, Hand, Pause, Play, RefreshCw } from "lucide-react"
+import { ArrowUpRight, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, Volume2 } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { clock, languageName, makerLine } from "./words"
@@ -74,6 +74,17 @@ function DoesNotPlay({ onAgain }: { onAgain: () => void }) {
 function FilmPlayer({ src, title, playNow }: { src: string; title: string; playNow: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
+  // Until its picture is here. A browser that stops reading before a press (a phone that saves data) may never
+  // bring it, so the mark then goes away by itself.
+  const [reading, setReading] = useState(true)
+  const seen = () => setReading(false)
+  const stopped = () => window.setTimeout(seen, 3000)
+  useEffect(() => {
+    const player = video.current
+    if (!player) return
+    if (player.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) seen()
+    else if (player.networkState === HTMLMediaElement.NETWORK_IDLE) stopped()
+  }, [])
   const { failed, onError, again } = useRecovery(video, started)
   const start = () => {
     const player = video.current
@@ -101,9 +112,17 @@ function FilmPlayer({ src, title, playNow }: { src: string; title: string; playN
         playsInline
         preload="metadata"
         onPlay={(event) => pauseTheOthers(event.currentTarget)}
+        onLoadedData={seen}
+        onSuspend={stopped}
         onError={onError}
         style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
       />
+      {reading && !started && !failed && (
+        <div role="status" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: PALETTE.textDim, pointerEvents: "none" }}>
+          <LoaderCircle size={24} {...ICON} className="motion-safe:animate-spin" />
+          <span className="sr-only">The picture is loading.</span>
+        </div>
+      )}
       {!started && !failed && (
         <button type="button" className="miadi-press miadi-filled" onClick={start} title="Play" aria-label={`Play ${title}`} style={{ ...GOLD_ROUND, position: "absolute", left: 12, bottom: 12 }}>
           <Play size={20} {...ICON} fill="currentColor" />
@@ -122,6 +141,8 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
   const audio = useRef<HTMLAudioElement>(null)
   const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(false)
+  // True once it is heard: a press on a slow line plays nothing for a moment.
+  const [heard, setHeard] = useState(false)
   const [at, setAt] = useState(0)
   const [length, setLength] = useState(seconds ?? 0)
   const { failed, onError, again } = useRecovery(audio, started)
@@ -144,8 +165,10 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
         data-piece-player
         preload={seconds ? "none" : "metadata"}
         onPlay={(event) => { setPlaying(true); pauseTheOthers(event.currentTarget) }}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlaying={() => setHeard(true)}
+        onWaiting={() => setHeard(false)}
+        onPause={() => { setPlaying(false); setHeard(false) }}
+        onEnded={() => { setPlaying(false); setHeard(false) }}
         onTimeUpdate={(event) => setAt(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => { if (Number.isFinite(event.currentTarget.duration)) setLength(event.currentTarget.duration) }}
         onError={onError}
@@ -176,9 +199,9 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
             />
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.textDim }}>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {playing && <CircleDot size={15} {...ICON} style={{ flex: "0 0 auto", color: "#6cc28a" }} />}
+                {playing && (heard ? <CircleDot size={15} {...ICON} style={{ flex: "0 0 auto", color: "#6cc28a" }} /> : <LoaderCircle size={15} {...ICON} className="motion-safe:animate-spin" />)}
                 {started ? clock(at) : ""}
-                {playing && <span className="sr-only">playing</span>}
+                {playing && <span className="sr-only">{heard ? "playing" : "loading"}</span>}
               </span>
               <span>{length ? clock(length) : ""}</span>
             </div>
@@ -189,6 +212,16 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
   )
 }
 
+/** A film with no stored file keeps the place its picture will take, so the cards of a row stand alike. */
+function NotStored({ film }: { film: boolean }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: PALETTE.textDim, ...(film ? { justifyContent: "center", aspectRatio: "16 / 9", background: PALETTE.canvas } : {}) }}>
+      <CircleDashed size={16} {...ICON} style={{ flex: "0 0 auto", color: PALETTE.faint }} />
+      not stored yet
+    </div>
+  )
+}
+
 const FACTS = { display: "flex", flexWrap: "wrap", alignItems: "center", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.faint } as const
 
 /** One name and what it holds, in the opened part. */
@@ -196,25 +229,29 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div style={{ marginTop: 10 }}>
       <dt style={{ fontSize: 12.5, color: PALETTE.faint }}>{name}</dt>
-      <dd style={{ margin: "2px 0 0", fontSize: 14, lineHeight: 1.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{children}</dd>
+      <dd style={{ display: "flex", alignItems: "center", minHeight: 34, margin: 0, fontSize: 14, lineHeight: 1.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{children}</dd>
     </div>
   )
 }
 
-function VersionLine({ version, playing, onPlay }: { version: PieceVersionView; playing: boolean; onPlay: () => void }) {
+/** One version of the piece. Its button stays when it is the one in the player, so a key press keeps its place. */
+function VersionLine({ version, only, playing, onPlay }: { version: PieceVersionView; only: boolean; playing: boolean; onPlay: () => void }) {
   const name = version.version ?? (version.inForce ? "This one" : "An earlier one")
+  const does = playing ? `${name} is in the player` : `Play ${name}`
   return (
     <li style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34 }}>
-      <span className="miadi-facts" style={{ ...FACTS, flex: "1 1 auto", minWidth: 0, color: PALETTE.textDim }}>
-        <span>{name}</span>
-        {version.inForce && <span>in force</span>}
-        {version.seconds && <span>{clock(version.seconds)}</span>}
-        {version.watchedBy && <span>watched by {version.watchedBy}</span>}
-        {!version.src && <span>not stored</span>}
-      </span>
-      {version.src && !playing && (
-        <button type="button" className="miadi-press" onClick={onPlay} title={`Play ${name}`} aria-label={`Play ${name}`} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", border: "none", borderRadius: 8, color: PALETTE.accent }}>
-          <Play size={16} {...ICON} />
+      <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <div className="miadi-facts" style={{ ...FACTS, color: PALETTE.textDim }}>
+          <span>{name}</span>
+          {version.inForce && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleCheck size={15} {...ICON} />in force</span>}
+          {version.seconds !== undefined && !only && <span>{clock(version.seconds)}</span>}
+          {!version.src && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CircleDashed size={15} {...ICON} />not stored</span>}
+        </div>
+        {version.watchedBy && <div style={{ fontSize: 12.5, color: PALETTE.faint }}>watched by {version.watchedBy}</div>}
+      </div>
+      {version.src && !only && (
+        <button type="button" className="miadi-press" onClick={() => { if (!playing) onPlay() }} aria-pressed={playing} title={does} aria-label={does} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", border: "none", borderRadius: 8, color: playing ? PALETTE.textDim : PALETTE.accent }}>
+          {playing ? <Volume2 size={16} {...ICON} /> : <Play size={16} {...ICON} />}
         </button>
       )}
     </li>
@@ -227,52 +264,48 @@ export function PieceCard({ piece }: { piece: PieceView }) {
   const [chosen, setChosen] = useState<number | null>(null)
   const details = useId()
   const current = piece.versions[chosen ?? 0]!
-  const music = piece.kind === "music"
+  const audio = piece.kind !== "film"
   const maker = makerLine(piece)
   const player = current.src
-    ? music
+    ? audio
       ? <MusicPlayer key={current.address} src={current.src} title={piece.title} seconds={current.seconds} playNow={chosen !== null} />
       : <FilmPlayer key={current.address} src={current.src} title={piece.title} playNow={chosen !== null} />
-    : null
+    : <NotStored film={!audio} />
   // One version with no name and no watcher has nothing to say for itself.
   const tellsVersions = piece.versions.length > 1 || Boolean(current.watchedBy)
   const hasMore = tellsVersions || Boolean(piece.href || piece.tempo)
 
   return (
     <article style={{ minWidth: 0, overflow: "hidden", border: `1px solid ${PALETTE.border}`, borderRadius: 10, background: PALETTE.card }}>
-      {!music && player}
+      {!audio && player}
       <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 14 }}>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, lineHeight: 1.3, color: PALETTE.text, overflowWrap: "anywhere" }}>{piece.title}</h3>
         {maker && <div style={{ fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>{maker}</div>}
-        {music && player}
-        {piece.instruments.length > 0 && <div style={{ fontSize: 15, color: PALETTE.text }}>{piece.instruments.join(", ")}</div>}
+        {audio && player}
+        {piece.instruments.length > 0 && <div style={{ fontSize: 15, color: PALETTE.textStrong }}>{piece.instruments.join(", ")}</div>}
         <div className="miadi-facts" style={FACTS}>
+          {/* The link is 34 px tall to press and takes the height of the line it stands in. */}
           {piece.episode && (
-            <Link href={`/chronicle/${encodeURIComponent(piece.episode.name)}#${piece.kind}`} title={piece.episode.title} style={{ display: "inline-flex", alignItems: "center", minHeight: 34, color: PALETTE.accent }}>
+            <Link href={`/chronicle/${encodeURIComponent(piece.episode.name)}${piece.kind === "film" || piece.kind === "music" ? `#${piece.kind}` : ""}`} title={piece.episode.title} className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 34, margin: "-8px 0", borderRadius: 6, color: PALETTE.accent }}>
               episode {piece.episode.number ?? piece.episode.name}
+              <ArrowRight size={14} {...ICON} />
             </Link>
           )}
-          {!piece.episode && current.version && <span>{current.version}</span>}
-          {current.seconds && !(music && current.src) && <span>{clock(current.seconds)}</span>}
+          {(!piece.episode || chosen !== null) && current.version && <span>{current.version}</span>}
+          {current.seconds && !(audio && current.src) && <span>{clock(current.seconds)}</span>}
           {piece.key && <span>{piece.key}</span>}
           {piece.language && <span>{languageName(piece.language)}</span>}
         </div>
-        {!current.src && (
-          <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: PALETTE.textDim }}>
-            <CircleDashed size={16} {...ICON} style={{ flex: "0 0 auto", color: PALETTE.faint }} />
-            not stored yet
-          </div>
-        )}
         {piece.boundary && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>
-            <Hand size={16} {...ICON} style={{ flex: "0 0 auto", marginTop: 2, color: PALETTE.faint }} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 14, lineHeight: 1.45, color: PALETTE.text }}>
+            <Hand size={16} {...ICON} style={{ flex: "0 0 auto", marginTop: 2, color: PALETTE.textDim }} />
             {piece.boundary}
           </div>
         )}
       </div>
       {hasMore && (
         <div style={{ borderTop: `1px solid ${PALETTE.border}` }}>
-          <button type="button" className="miadi-press" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={details} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "0 14px", border: "none", color: PALETTE.textDim, font: "inherit", fontSize: 14, textAlign: "left" }}>
+          <button type="button" className="miadi-press" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={details} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "0 14px", border: "none", color: PALETTE.textDim, font: "inherit", fontSize: 14, textAlign: "left", outlineOffset: -3 }}>
             {open ? <ChevronUp size={16} {...ICON} /> : <ChevronDown size={16} {...ICON} />}
             {open ? "Less" : "More"}
             <span className="sr-only"> about {piece.title}</span>
@@ -280,9 +313,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
           <dl id={details} hidden={!open} style={{ margin: 0, padding: "0 14px 14px" }}>
             {tellsVersions && (
               <Fact name={piece.versions.length > 1 ? "Versions" : "Version"}>
-                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                <ul style={{ flex: "1 1 auto", minWidth: 0, listStyle: "none", margin: 0, padding: 0 }}>
                   {piece.versions.map((version, i) => (
-                    <VersionLine key={version.address ?? version.version ?? i} version={version} playing={i === (chosen ?? 0)} onPlay={() => setChosen(i)} />
+                    <VersionLine key={version.address ?? version.version ?? i} version={version} only={piece.versions.length === 1} playing={i === (chosen ?? 0)} onPlay={() => setChosen(i)} />
                   ))}
                 </ul>
               </Fact>
@@ -290,8 +323,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
             {piece.tempo && <Fact name="Tempo">{piece.tempo}</Fact>}
             {piece.href && (
               <Fact name="Address">
-                <a href={piece.href} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.accent }}>
-                  {piece.href.replace(/^https?:\/\//, "")}
+                {/* One line, cut at its start: the end is what tells two addresses apart. */}
+                <a href={piece.href} title={piece.href} className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", minWidth: 0, minHeight: 34, borderRadius: 6, fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.accent }}>
+                  <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left" }}><bdi>{piece.href.replace(/^https?:\/\//, "")}</bdi></span>
                   <ArrowUpRight size={15} {...ICON} />
                 </a>
               </Fact>

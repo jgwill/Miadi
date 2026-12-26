@@ -32,6 +32,12 @@ test("a film's record gives its versions, the one in force first, and a version 
   assert.equal(piece.versions[0].watchedBy, "Guillaume", "the name, not what the person said")
 })
 
+test("a film keeps its short name when it has one of its own", () => {
+  assert.equal(pieceOfFilm({ ...film, short: "une-session" }).shortName, "une-session")
+  assert.equal(pieceOfFilm(film).shortName, undefined)
+  assert.equal(pieceOfFilm({ ...film, short: film.name }).shortName, undefined)
+})
+
 test("a session's name, a source's path and a render's path never leave the record", () => {
   const said = JSON.stringify(pieceOfFilm(film))
   for (const word of ["a-session-name", "~someone", "exports/", "great"]) assert.ok(!said.includes(word), word)
