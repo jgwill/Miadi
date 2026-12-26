@@ -5,6 +5,7 @@
 | part | state |
 |---|---|
 | `mct new --ceremony`, `--role`, and the refusal before a start | built, tested: `@miadi/chronicle-tui` 0.31.0, to be published |
+| `mct new` with several `--ceremony`, for a new session and for one that is resumed | built, tested: `@miadi/chronicle-tui` 0.31.0, to be published. The session needs `miadi-session-observability` 0.1.72 |
 | A Claude Code session writes its place, once, and says when it ends and comes back | built, tested: `miadi-session-observability` 0.1.70 (jgwill/miadi-orchestration-kit#329) |
 | The doors that start, change and read a participation | built, tested (jgwill/Miadi#1433) |
 | The page of a ceremony lists its sessions, and a session's record in the cockpit names its ceremonies | built, tested (jgwill/Miadi#1439) |
