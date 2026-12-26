@@ -1,0 +1,215 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "cca44f84-f7d5-436e-a806-352206951a28",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": true,
+  "resumed_session": "07829476-b737-4843-870c-e4ea56df5192",
+  "generated_at": "2026-12-03T18:13:18.183Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: prepare → a session room ready to receive William's walkthrough of Jerry's 'Décisions du matin — 3 décembre' page, together with the Orpheus episode companion context: file lists in columns, a four-part interface design, this session's place among ceremony types, and the open points.\n\nRead the working directory: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): 'addrsss' is a typo (suggested: Read as 'address': what Jerry's space will address)\n- `ambiguities[1]` (ambiguity): 'MCP studio' was corrected in speech to 'NCP' (suggested: Treat as the Narrative Context Protocol studio; confirm its repository)\n- `ambiguities[2]` (ambiguity): 'Eva's workspace' may be a transcription of 'Ava's workspace' (the avaMia exchange names Ava) (suggested: Confirm whether Eva or Ava is meant, and which repository holds that workspace)\n- `ambiguities[3]` (ambiguity): 'the factories repository' does not name a repository (suggested: Likely 'the factory's repository', jgwill/Miadi; confirm)\n- `ambiguities[4]` (ambiguity): 'getting influence' reads oddly (suggested: Possibly 'getting in flow' or 'in sync'; ask what navigation help is needed)\n- `ambiguities[5]` (ambiguity): 'what another brother has prepared with this space' is vague (suggested: Likely Jerry (Gérico) and his 'Décisions du matin' page; confirm)\n- `ambiguities[6]` (ambiguity): 'the PDE folder' does not say which repository or path (suggested: Confirm .pde/ in jgwill/Miadi, or another repository's PDE folder)\n- `ambiguities[7]` (ambiguity): The ceremony type for this session is unnamed and 'still unclear' (suggested: Propose candidates from the kit's ~10 'teams' and let William choose)\n- `ambiguities[8]` (ambiguity): Whether the teams → ceremony types rename happens today, and where (suggested: Ask before editing the orchestration kit; open an issue there first)\n- `ambiguities[9]` (ambiguity): The Mia episode companion's source location is not given (suggested: Search the kit and Mia's workspace; ask if not found)\n- `ambiguities[10]` (ambiguity): How Jerry's JamAI and Accounts decisions relate to Orpheus is not stated (suggested: Ask whether Orpheus should consume the JamAI tools through the planned door, and under which D1 option)\n- `ambiguities[11]` (ambiguity): 'William/Guillaume' names one person in two forms (suggested: Treat as the same person unless told otherwise)\n- `actionStack[0]` (action): Clarify the request: room ready for Jerry's page, Orpheus four-part interface, ceremony placement, open points\n- `actionStack[1]` (action): Locate the relevant repositories (Miadi, orchestration kit, Mia's workspace, Eva's workspace) among the ~130\n- `actionStack[2]` (action): Reach episodes 587 and 339 on the chronicle and note what they contain\n- `actionStack[3]` (action): Locate the Mia episode companion, StateLoom plugin, NCP studio and film plugin sources without reading them\n- `actionStack[4]` (action): Map Jerry's page (JamAI door, G.Music Accounts, D1–D8, AC1–AC3) to what it may mean for Orpheus\n- `actionStack[5]` (action): Build the candidate file list and organise it into context-set columns\n- `actionStack[6]` (action): Design the Orpheus four-part resizable interface artifact (music studio left, companion top centre, diagrams bottom centre, storytelling and cinema right)\n- `actionStack[7]` (action): Place this session among ceremony types and note the teams → ceremony types correction\n- `actionStack[8]` (action): List the points only William or Jerry can settle\n- `actionStack[9]` (action): Open or find the tracking issue in jgwill/Miadi for commit traceability\n- `actionStack[10]` (action): Store the columns, design and ceremony note in the PDE folder on the session branch\n- `actionStack[11]` (action): Commit the intended paths with the issue reference and push the branch\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "'addrsss' is a typo (suggested: Read as 'address': what Jerry's space will address)",
+      "status": "settled",
+      "answer": "It is a typo for \"address\": the sentence asks what Jerry's space will address, judging from the screenshots.",
+      "evidence": [
+        "prompt: \"you might have insight already to what it will addrsss based on screenshots given\""
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "'MCP studio' was corrected in speech to 'NCP' (suggested: Treat as the Narrative Context Protocol studio; confirm its repository)",
+      "status": "settled",
+      "answer": "The speaker corrects himself in the same sentence: it is the NCP (narrative context protocol) studio, not an MCP studio. The narrative-context work in this repository sits under packages/story-format. Which repository holds the studio prototype itself is not settled.",
+      "evidence": [
+        "prompt: \"not MCP, but NCP, like a narrative context protocol studio\"",
+        "packages/story-format/README.md"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "'Eva's workspace' may be a transcription of 'Ava's workspace' (the avaMia exchange names Ava) (suggested: Confirm whether Eva or Ava is meant, and which repository holds that workspace)",
+      "status": "author",
+      "question": "When you said \"Eva's workspace\", did you mean Ava's workspace, and which repository is it?",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[3]",
+      "section": "ambiguity",
+      "text": "'the factories repository' does not name a repository (suggested: Likely 'the factory's repository', jgwill/Miadi; confirm)",
+      "status": "settled",
+      "answer": "The factory's repository is jgwill/Miadi, this checkout. AGENTS.md calls it the relational software factory, and the session's branch is here.",
+      "evidence": [
+        "AGENTS.md:15",
+        "skills/miadi-hosts/SKILL.md:3",
+        "prompt: \"cloud session on branch `claude/orpheus-companion-drumming-sweecl`\""
+      ]
+    },
+    {
+      "ref": "ambiguities[4]",
+      "section": "ambiguity",
+      "text": "'getting influence' reads oddly (suggested: Possibly 'getting in flow' or 'in sync'; ask what navigation help is needed)",
+      "status": "author",
+      "question": "In \"getting influence\" about episode 587, what did you mean: getting into its flow, influencing it, or something else?",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[5]",
+      "section": "ambiguity",
+      "text": "'what another brother has prepared with this space' is vague (suggested: Likely Jerry (Gérico) and his 'Décisions du matin' page; confirm)",
+      "status": "settled",
+      "answer": "The space is the one Jerry (Gérico) created: the 'Décisions du matin — 3 décembre' page, which William goes through while the session receives it.",
+      "evidence": [
+        "prompt: \"as I go thru the space that Jerry created.\"",
+        "skills/miadi-hosts/SKILL.md:8"
+      ]
+    },
+    {
+      "ref": "ambiguities[6]",
+      "section": "ambiguity",
+      "text": "'the PDE folder' does not say which repository or path (suggested: Confirm .pde/ in jgwill/Miadi, or another repository's PDE folder)",
+      "status": "settled",
+      "answer": "The PDE folder is .pde/ in jgwill/Miadi. This session's decomposition already sits in .pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28/, untracked so far.",
+      "evidence": [
+        ".pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28/meta.json",
+        "git status --short: ?? .pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28/"
+      ]
+    },
+    {
+      "ref": "ambiguities[7]",
+      "section": "ambiguity",
+      "text": "The ceremony type for this session is unnamed and 'still unclear' (suggested: Propose candidates from the kit's ~10 'teams' and let William choose)",
+      "status": "author",
+      "question": "Of the ceremony types (the kit's current 'teams'), which one or ones does this session with you belong to?",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[8]",
+      "section": "ambiguity",
+      "text": "Whether the teams → ceremony types rename happens today, and where (suggested: Ask before editing the orchestration kit; open an issue there first)",
+      "status": "author",
+      "question": "Should the orchestration kit's rename from teams to ceremony types happen today in jgwill/miadi-orchestration-kit, or only be noted as an issue for now?",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[9]",
+      "section": "ambiguity",
+      "text": "The Mia episode companion's source location is not given (suggested: Search the kit and Mia's workspace; ask if not found)",
+      "status": "settled",
+      "answer": "The Mia episode companion lives in this repository at app/chronicle/components/EpisodeCompanion.tsx. Its shared UI is in packages/companion-ui.",
+      "evidence": [
+        "app/chronicle/components/EpisodeCompanion.tsx",
+        "packages/companion-ui/AGENTS.md"
+      ]
+    },
+    {
+      "ref": "ambiguities[10]",
+      "section": "ambiguity",
+      "text": "How Jerry's JamAI and Accounts decisions relate to Orpheus is not stated (suggested: Ask whether Orpheus should consume the JamAI tools through the planned door, and under which D1 option)",
+      "status": "author",
+      "question": "Should Orpheus use JamAI's musical tools through Jerry's planned door, and if so, under which D1 option (key, Accounts sign-in, or key then Accounts)?",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[11]",
+      "section": "ambiguity",
+      "text": "'William/Guillaume' names one person in two forms (suggested: Treat as the same person unless told otherwise)",
+      "status": "settled",
+      "answer": "William and Guillaume are the same person: the hosts skill lists gaia as \"Guillaume's (William's)\".",
+      "evidence": [
+        "skills/miadi-hosts/SKILL.md:20"
+      ]
+    },
+    {
+      "ref": "actionStack[0]",
+      "section": "action",
+      "text": "Clarify the request: room ready for Jerry's page, Orpheus four-part interface, ceremony placement, open points",
+      "status": "settled",
+      "answer": "The decomposition clarifies the request, and it is stored in this session's PDE folder.",
+      "evidence": [
+        ".pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28/pde-cca44f84-f7d5-436e-a806-352206951a28.md"
+      ]
+    },
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Locate the relevant repositories (Miadi, orchestration kit, Mia's workspace, Eva's workspace) among the ~130",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[2]",
+      "section": "action",
+      "text": "Reach episodes 587 and 339 on the chronicle and note what they contain",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[3]",
+      "section": "action",
+      "text": "Locate the Mia episode companion, StateLoom plugin, NCP studio and film plugin sources without reading them",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[4]",
+      "section": "action",
+      "text": "Map Jerry's page (JamAI door, G.Music Accounts, D1–D8, AC1–AC3) to what it may mean for Orpheus",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[5]",
+      "section": "action",
+      "text": "Build the candidate file list and organise it into context-set columns",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Design the Orpheus four-part resizable interface artifact (music studio left, companion top centre, diagrams bottom centre, storytelling and cinema right)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[7]",
+      "section": "action",
+      "text": "Place this session among ceremony types and note the teams → ceremony types correction",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "List the points only William or Jerry can settle",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Open or find the tracking issue in jgwill/Miadi for commit traceability",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "Store the columns, design and ceremony note in the PDE folder on the session branch",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Commit the intended paths with the issue reference and push the branch",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}

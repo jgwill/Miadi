@@ -1,0 +1,31 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "cca44f84-f7d5-436e-a806-352206951a28",
+  "origin": {
+    "user": "root",
+    "host": "vm",
+    "platform": "linux",
+    "miaco_version": "0.23.0",
+    "git": {
+      "commit": "d824973bd7d481047c6c9df9294bcf7a0afdb5e3",
+      "branch": "claude/orpheus-companion-drumming-sweecl",
+      "dirty": false
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "07829476-b737-4843-870c-e4ea56df5192",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-12-03T18:12:46.219Z",
+  "updated_at": "2026-12-03T18:13:18.180Z"
+}
