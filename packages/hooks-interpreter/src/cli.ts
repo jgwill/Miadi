@@ -12,7 +12,7 @@ import { interpretSession } from "./interpret";
 import { renderMemoryScan, scanMemory } from "./memory";
 import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { activityOf, renderActivity } from "./activity";
-import { buildDigest, renderDigest } from "./digest";
+import { buildDigest, ceremonyLine, renderDigest } from "./digest";
 import { readTmuxDraft } from "./draft";
 import { TIMELINE_KINDS, TIMELINE_LIMITS, readTimeline, renderTimeline, type TimelineKind } from "./timeline";
 import { buildTodoTimeline, renderTodoTimeline } from "./todos";
@@ -378,6 +378,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
           `${b.events} binding line(s)${b.ended ? ", ended" : ""}`
         ].filter(Boolean);
         out(line(`binding   ${parts.join(" · ")}`));
+        for (const c of b.ceremonies ?? []) out(line(`ceremony  ${ceremonyLine(c)}`));
         if (b.mission) {
           out(line(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"} (seen in the ${b.mission.source ?? "?"})`));
         }
@@ -490,6 +491,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
         out(
           line(
             `  ${j.name ?? "(no name)"} · team ${j.team?.id ?? "?"} · episode ${j.episode?.id ?? "-"}` +
+              (j.ceremonies ? ` · ceremony ${j.ceremonies.map((c) => c.id).join(", ")}` : "") +
               (j.inventory ? ` · inventory ${j.inventory.status ?? "?"} (${j.inventory.modified_at})` : "")
           )
         );

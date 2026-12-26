@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
-import { listReviews, type ReviewSort } from "@/lib/reviews-store"
+import { listReviews, type ReviewListCategory, type ReviewSort } from "@/lib/reviews-store"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -27,15 +27,19 @@ const SORT_OPTIONS: { value: ReviewSort; label: string }[] = [
 export default async function ReviewListPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string }>
+  searchParams: Promise<{ sort?: string; category?: string }>
 }) {
-  const { sort: sortParam } = await searchParams
+  const { sort: sortParam, category: categoryParam } = await searchParams
   const sort: ReviewSort = SORT_OPTIONS.some((o) => o.value === sortParam)
     ? (sortParam as ReviewSort)
     : "recent"
+  const categories: ReviewListCategory[] = ["all", "miadi", "screenwalk"]
+  const category: ReviewListCategory = categories.includes(categoryParam as ReviewListCategory)
+    ? (categoryParam as ReviewListCategory)
+    : "all"
 
   const [reviews, requestHeaders] = await Promise.all([
-    listReviews(10000, 0, sort, false),
+    listReviews(10000, 0, sort, true, category),
     headers(),
   ])
   const baseUrl = getBaseUrl(requestHeaders)
@@ -75,37 +79,64 @@ export default async function ReviewListPage({
         method="get"
         style={{
           display: "flex",
-          alignItems: "center",
+          flexWrap: "wrap",
+          alignItems: "end",
           gap: "10px",
           margin: "0 0 20px",
         }}
       >
-        <label htmlFor="sort" style={{ fontSize: "14px", color: "#b9bec7" }}>
-          Sort by
+        <label htmlFor="category" style={{ flex: "1 1 180px", display: "grid", gap: "6px", fontSize: "14px", color: "#b9bec7" }}>
+          Review type
+          <select
+            id="category"
+            name="category"
+            defaultValue={category}
+            data-autosubmit
+            style={{
+              appearance: "none",
+              WebkitAppearance: "none",
+              width: "100%",
+              background: "#1b1e24",
+              color: "#f5f5f2",
+              border: "1px solid #30343b",
+              borderRadius: "8px",
+              padding: "10px 12px",
+              fontSize: "16px",
+              minHeight: "44px",
+            }}
+          >
+            <option value="all">All</option>
+            <option value="miadi">Miadi Review</option>
+            <option value="screenwalk">Screenwalk Review</option>
+          </select>
         </label>
-        <select
-          id="sort"
-          name="sort"
-          defaultValue={sort}
-          data-autosubmit
-          style={{
-            appearance: "none",
-            WebkitAppearance: "none",
-            background: "#1b1e24",
-            color: "#f5f5f2",
-            border: "1px solid #30343b",
-            borderRadius: "8px",
-            padding: "10px 12px",
-            fontSize: "16px",
-            minHeight: "44px",
-          }}
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <label htmlFor="sort" style={{ flex: "1 1 180px", display: "grid", gap: "6px", fontSize: "14px", color: "#b9bec7" }}>
+          Sort by
+          <select
+            id="sort"
+            name="sort"
+            defaultValue={sort}
+            data-autosubmit
+            style={{
+              appearance: "none",
+              WebkitAppearance: "none",
+              width: "100%",
+              background: "#1b1e24",
+              color: "#f5f5f2",
+              border: "1px solid #30343b",
+              borderRadius: "8px",
+              padding: "10px 12px",
+              fontSize: "16px",
+              minHeight: "44px",
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="submit"
           style={{
@@ -116,6 +147,7 @@ export default async function ReviewListPage({
             padding: "10px 14px",
             fontSize: "16px",
             minHeight: "44px",
+            alignSelf: "end",
           }}
         >
           Apply

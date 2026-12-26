@@ -1,4 +1,4 @@
-// Run: node --test tests/security-hardening-657.test.cjs
+// Build @miadi/episode-vessel first, then node --test tests/security-hardening-657.test.cjs
 // Real handlers/helpers; isolated providers, credentials, processes and files.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -55,7 +55,6 @@ for (const [file, method] of [
   ['app/api/rag/results/[uuid]/route.ts', 'GET'], ['app/api/agent/status/[executionId]/route.ts', 'GET'],
   ['app/api/workflow/engine/route.ts', 'POST'],
   ['app/api/workflow/story-generate/route.ts', 'POST'], ['app/api/workflow/story-generate/route.ts', 'GET'],
-  ['app/api/pde/milestone-chain/route.ts', 'POST'], ['app/api/pde/milestone-chain/route.ts', 'GET'],
 ]) {
   test(`${method} ${file} rejects before body/backend access`, async () => {
     const route = load(file, common);
@@ -161,18 +160,37 @@ test('chart reads/writes refuse traversal and symlinks, and allow regular charts
   for (const filename of ['../../outside.jsonl', '/outside.jsonl', 'link.jsonl', 'secret.txt', '..\\outside.jsonl']) {
     assert.equal(charts.chartFilePath(workspace, filename), null);
   }
-  const route = load('app/api/stc/jsonl/route.ts', {
-    '@/lib/api-access': {requireApiAccess: async () => null}, '@/lib/tracer': {trace() {}}, '@/lib/stc/chart-files': charts,
+  const chartImports = {
+    '@/lib/api-access': {requireApiAccess: async () => null}, '@/lib/stc/chart-files': charts,
     '@/lib/stc/workspace-resolver': {resolveWorkspace: () => ({exists: true, workspace: {localPath: workspace}})},
-    '@/lib/stc/chart-manager': {isAutoCommitEnabled: () => false},
+  };
+  // #679 retired raw PUT. Exercise the current writer with a synthetic chart.
+  const route = load('app/api/stc/jsonl/route.ts', chartImports);
+  assert.equal(route.PUT, undefined);
+  const writes = [];
+  const writer = load('app/api/stc/chart-memory/route.ts', {
+    ...chartImports,
+    '@/lib/stc/chart-commit': {isAutoCommitEnabled: () => false},
+    '@/lib/stc/chart-view': {readOnlyReason: () => undefined, chartMemoryView: () => ({})},
+    '@/lib/stc/issue-charts': {serialised: (_target, fn) => fn()},
+    'coaia-narrative/writer': {KnowledgeGraphManager: class {
+      constructor(target) { writes.push(target); }
+      async createStructuralTensionChart() { return {chartId: 'fixture'}; }
+    }},
   });
-  const body = file => ({repository: 'fixture/repo', file, content: '{"type":"fixture"}'});
-  assert.equal((await route.PUT(req('PUT', body('../../outside.jsonl')))).status, 400);
-  assert.equal((await route.PUT(req('PUT', body('link.jsonl')))).status, 400);
+  const create = file => writer.POST(req('POST', {repository: 'fixture/repo', file, op: 'create-chart', desiredOutcome: 'fixture'}));
+  assert.equal((await create('../../outside.jsonl')).status, 400);
+  assert.equal((await create('link.jsonl')).status, 400);
+  assert.deepEqual(writes, []);
   assert.equal(fs.readFileSync(outside, 'utf8'), 'unchanged');
-  assert.equal((await route.PUT(req('PUT', body('chart.jsonl')))).status, 200);
-  const read = new Request('https://fixture.invalid/chart?repository=fixture/repo&file=chart.jsonl');
-  assert.equal((await route.GET(read)).status, 200);
+  assert.equal((await create('chart.jsonl')).status, 200);
+  const chart = path.join(workspace, '.coaia', 'chart.jsonl');
+  assert.deepEqual(writes, [chart]);
+  fs.writeFileSync(chart, '{"type":"fixture"}');
+  const read = file => route.GET(new Request('https://fixture.invalid/chart?repository=fixture/repo&file=' + encodeURIComponent(file)));
+  assert.equal((await read('link.jsonl')).status, 400);
+  assert.equal((await read('../../outside.jsonl')).status, 400);
+  assert.equal((await (await read('chart.jsonl')).json()).content, '{"type":"fixture"}');
 });
 test('ceremony access includes members/facilitators/admins and excludes unrelated people', async () => {
   const access = load('lib/ceremony-access.ts', {
@@ -186,13 +204,21 @@ test('ceremony access includes members/facilitators/admins and excludes unrelate
   assert.equal(await access.canReadCeremony({person: {id: 'admin', role: 'admin'}}, ceremony), true);
 });
 test('ceremony detail denies before fetching diary or turns', async () => {
-  const route = load('app/api/ceremony/[id]/route.ts', {
+  const file = 'app/api/ceremony/[id]/route.ts';
+  const {stubs, state} = inertImports(file);
+  const checked = [];
+  const route = load(file, {
+    ...stubs,
     '@/lib/identity': {requireIdentity: async () => ({identity: {person: {id: 'outsider'}}}), wheelFailure: error => {throw error;}},
-    '@/lib/ceremony-access': {canReadCeremony: async () => false},
+    '@/lib/ceremony-access': {ceremonyReader: identity => async ceremony => {
+      checked.push([identity.person.id, ceremony.id]);
+      return false;
+    }},
     '@/lib/wheel': {wheel: () => ({ceremonies: {get: async () => ({id: 'fixture'})}, beats: noEffects, diary: noEffects})},
-    '@medicine-wheel/client': {}, '@medicine-wheel/community-identity': {},
   });
+  state.loaded = true;
   assert.equal((await route.GET(req(), {params: Promise.resolve({id: 'fixture'})})).status, 403);
+  assert.deepEqual(checked, [['outsider', 'fixture']]);
 });
 test('MCP rejects missing/wrong tokens and foreign Origin; valid client is admitted', () => {
   const {httpSecurity} = load('mcp_server/src/http-security.ts');
@@ -255,6 +281,10 @@ function inertImports(file) {
 }
 const W = true, R = false;
 for (const [file, method, write] of [
+  // #1020: assert the tier as well as refusal before parsing or backend calls.
+  ['app/api/pde/milestone-chain/route.ts', 'POST', W], ['app/api/pde/milestone-chain/route.ts', 'GET', R],
+  ['app/api/stc/jsonl/route.ts', 'GET', R],
+  ['app/api/stc/chart-memory/route.ts', 'GET', R], ['app/api/stc/chart-memory/route.ts', 'POST', W],
   ['app/api/articles/route.ts', 'GET', R], ['app/api/articles/route.ts', 'POST', W], ['app/api/articles/route.ts', 'PUT', W],
   ['app/api/articles/commit/route.ts', 'GET', R], ['app/api/articles/commit/route.ts', 'POST', W],
   ['app/api/ava/chat/route.ts', 'POST', W],
@@ -379,8 +409,9 @@ test('the viewer refuses a visitor and serves a framed page under its key', asyn
   // A file a public episode room shows is served to a visitor, with no key (a page post's image).
   assert.equal((await route.GET(req(), {params: Promise.resolve({path: publicFile.split('/').filter(Boolean)})})).status, 200);
 });
-test('the episode reader keeps ceremony notes and captures out of the room', () => {
-  const {isOutsideTheRoom} = load('lib/chronicle-room.ts');
+test('the episode reader keeps ceremony notes and captures out of the room', async () => {
+  const vessel = await import('@miadi/episode-vessel');
+  const {isOutsideTheRoom} = load('lib/chronicle-room.ts', {'@miadi/episode-vessel': vessel});
   for (const inside of ['ceremonies/x/notes.md', 'captures/1/a.m4a', './ceremonies/n.md']) assert.equal(isOutsideTheRoom(inside), true, inside);
   for (const room of ['episode.yaml', 'script.md', 'audio/ceremonies.mp3']) assert.equal(isOutsideTheRoom(room), false, room);
   assert.match(fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/[...path]/route.ts'), 'utf8'), /isOutsideTheRoom\(inside\) && !\(await mayWrite\(request\)\)/);
