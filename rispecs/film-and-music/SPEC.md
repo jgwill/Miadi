@@ -56,7 +56,7 @@ No new record. The two that exist take the same optional fields. An old record s
 |---|---|
 | R1 | A person sees a piece only where they may already open its episode. A visitor sees no title and no count |
 | R2 | A version that is not stored is listed as "not stored yet", with no player |
-| R3 | The short address opens the version in force. When two pieces of an episode carry one name, neither has a short address |
+| R3 | The short address opens the version in force. When two pieces of an episode carry one name, or two episodes carry one number, there is no short address |
 | R4 | A turn or a diary page plays an address only when a record of an episode names it. Any other address stays the link it is |
 | R5 | A piece on a turn plays for a person who may read the turn and may open the piece. When they may not open it, nothing shows, and the words of the turn stay as they are |
 | R6 | One piece plays at a time on a page |

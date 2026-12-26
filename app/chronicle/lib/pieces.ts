@@ -74,10 +74,19 @@ function pieceView(piece: EpisodePiece, episodeNumber: number | undefined, share
   return { ...piece, versions, ...(opens && episodeNumber !== undefined ? { href: `${door}/${episodeNumber}/${piece.name}` } : {}) }
 }
 
+/** True when no other episode carries this number. The door opens a short address only then. */
+async function aloneWithNumber(dir: string, episodeNumber: number): Promise<boolean> {
+  const folder = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-episode-0*${episodeNumber}-`)
+  const all = await fs.readdir(/*turbopackIgnore: true*/ path.dirname(dir)).catch(() => [])
+  return all.filter((name) => folder.test(name)).length === 1
+}
+
 /** Every finished piece the episode in `dir` holds, whoever may see it: the caller decides that. */
 export async function readPiecesOf(dir: string, rawYaml: string | undefined, episodeNumber?: number): Promise<PieceView[]> {
   const pieces = readEpisodePieces({ films: await filmRecords(dir), media: mediaValue(rawYaml) })
+  if (pieces.length === 0) return []
+  const number = episodeNumber !== undefined && (await aloneWithNumber(dir, episodeNumber)) ? episodeNumber : undefined
   const names = pieces.map((piece) => piece.name)
   const shared = new Set(names.filter((name, i): name is string => name !== undefined && names.indexOf(name) !== i))
-  return pieces.map((piece) => pieceView(piece, episodeNumber, shared))
+  return pieces.map((piece) => pieceView(piece, number, shared))
 }

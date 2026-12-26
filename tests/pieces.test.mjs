@@ -93,6 +93,13 @@ await test("two pieces of one name have no short address, since it opens neither
   assert.deepEqual(pieces.map((p) => p.href), [undefined, undefined])
 })
 
+await test("when two episodes share a number, its short address opens nothing, so none is given", async () => {
+  const one = episode(7, "2026-05-06", { films: { a: film("only-here") } })
+  assert.equal((await read(one))[0].href, "https://media.sanctuaireagentique.com/7/only-here")
+  episode("007", "2026-05-07")
+  assert.equal((await read(one))[0].href, undefined)
+})
+
 await test("a record that does not parse, a file alone and a linked folder are left out, and the rest is read", async () => {
   const odd = episode(2, "2026-05-05", { films: { broken: "{", good: film("good") }, media: "media: [\n" })
   writeFileSync(join(chronicle, odd.name, "film", "notes.txt"), "notes")
