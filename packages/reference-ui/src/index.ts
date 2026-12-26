@@ -555,9 +555,10 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
         const badge = `◎ ${view.episode ?? "universe"}`
         const name = view.title ?? view.id
         // The name of the universe goes with every episode of it, so two episodes 12 are never taken for one another.
+        // It is in the label, which wraps on a phone, and not in the badge, which never does.
         return view.show === "card"
           ? { badge, label, title: view.label || name, meta: [name === where ? "" : where, view.id].filter(Boolean).join(" · "), tooltip: `${name} (${where})` }
-          : { badge: view.episode ? `${badge} · ${where}` : badge, label, tooltip: `${name} (${view.id})` }
+          : { badge, label: label === where ? label : `${label} · ${where}`, tooltip: `${name} (${view.id})` }
       }
       if (view.artefact === "person") {
         const badge = `☺ ${view.being ?? "person"}`
