@@ -42,21 +42,21 @@ export default async function FilmBookPage({ params }: Params) {
   if (!piece || !book) notFound()
   return (
     <main style={{ display: "flex", flexDirection: "column", height: "100dvh", background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 8px 0 20px", borderBottom: `1px solid ${PALETTE.border}`, background: PALETTE.panel }}>
+      <header style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "6px 8px 6px 20px", borderBottom: `1px solid ${PALETTE.border}`, background: PALETTE.panel }}>
         <BookText size={18} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: PALETTE.textDim }} />
-        {/* What it is and whose, whole at any width. The film's title takes the room that is left. */}
+        {/* What it is and whose. On a phone the title takes the lines it needs, up to three, so its end is read too. */}
         <h1 style={{ flex: "1 1 auto", minWidth: 0, margin: 0, lineHeight: 1.3 }} title={piece.title}>
           <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: PALETTE.textDim }}>
-            Book, episode {episode}
+            Book of the film, episode {episode}
           </span>
-          <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, fontWeight: 700 }}>{piece.title}</span>
+          <span style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden", fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{piece.title}</span>
         </h1>
         {/* A tab of its own, so the book stays at the page being read. */}
-        <a href={filmPagePath(Number(episode), film)} target="_blank" rel="noopener" className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 7, flex: "0 0 auto", minHeight: 40, padding: "0 8px", borderRadius: 8, fontSize: 14, fontWeight: 700, color: PALETTE.accent }}>
+        <a href={filmPagePath(Number(episode), film)} target="_blank" rel="noopener" aria-label="Watch the film, in a new tab" className="miadi-press" style={{ display: "flex", alignItems: "center", gap: 7, flex: "0 0 auto", minHeight: 40, padding: "0 8px", borderRadius: 8, fontSize: 14, fontWeight: 700, color: PALETTE.accent }}>
           <Film size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-          Watch the film
+          <span className="sm:hidden">Film</span>
+          <span className="hidden sm:inline">Watch the film</span>
           <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-          <span className="sr-only"> in a new tab</span>
         </a>
       </header>
       <iframe title={`The book of ${piece.title}`} sandbox={FILM_BOOK_SANDBOX} srcDoc={framedFilmBook(book)} style={{ flex: "1 1 auto", width: "100%", minHeight: 0, border: 0, background: PALETTE.bg }} />
