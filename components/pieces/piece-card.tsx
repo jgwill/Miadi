@@ -202,7 +202,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function VersionLine({ version, playing, onPlay }: { version: PieceVersionView; playing: boolean; onPlay: () => void }) {
-  const name = version.version ?? "An earlier one"
+  const name = version.version ?? (version.inForce ? "This one" : "An earlier one")
   return (
     <li style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34 }}>
       <span className="miadi-facts" style={{ ...FACTS, flex: "1 1 auto", minWidth: 0, color: PALETTE.textDim }}>
@@ -234,7 +234,9 @@ export function PieceCard({ piece }: { piece: PieceView }) {
       ? <MusicPlayer key={current.address} src={current.src} title={piece.title} seconds={current.seconds} playNow={chosen !== null} />
       : <FilmPlayer key={current.address} src={current.src} title={piece.title} playNow={chosen !== null} />
     : null
-  const hasMore = piece.versions.length > 1 || Boolean(piece.href || current.watchedBy || piece.tempo)
+  // One version with no name and no watcher has nothing to say for itself.
+  const tellsVersions = piece.versions.length > 1 || Boolean(current.watchedBy)
+  const hasMore = tellsVersions || Boolean(piece.href || piece.tempo)
 
   return (
     <article style={{ minWidth: 0, overflow: "hidden", border: `1px solid ${PALETTE.border}`, borderRadius: 10, background: PALETTE.card }}>
@@ -276,13 +278,15 @@ export function PieceCard({ piece }: { piece: PieceView }) {
             <span className="sr-only"> about {piece.title}</span>
           </button>
           <dl id={details} hidden={!open} style={{ margin: 0, padding: "0 14px 14px" }}>
-            <Fact name={piece.versions.length > 1 ? "Versions" : "Version"}>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {piece.versions.map((version, i) => (
-                  <VersionLine key={version.address ?? version.version ?? i} version={version} playing={i === (chosen ?? 0)} onPlay={() => setChosen(i)} />
-                ))}
-              </ul>
-            </Fact>
+            {tellsVersions && (
+              <Fact name={piece.versions.length > 1 ? "Versions" : "Version"}>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                  {piece.versions.map((version, i) => (
+                    <VersionLine key={version.address ?? version.version ?? i} version={version} playing={i === (chosen ?? 0)} onPlay={() => setChosen(i)} />
+                  ))}
+                </ul>
+              </Fact>
+            )}
             {piece.tempo && <Fact name="Tempo">{piece.tempo}</Fact>}
             {piece.href && (
               <Fact name="Address">
