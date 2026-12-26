@@ -10,7 +10,7 @@ Start the session with `mct` 0.31.0 or newer, and pass it two words:
 mct new <team> <name> "<first prompt>" --ceremony <id> [--role worker|witness|coordinator|companion]
 ```
 
-`<id>` is the ceremony's whole id, or its address `miadi-ceremony://<id>`. `mct` asks Miadi whether this account may take part. When it may not, it says why and starts nothing. An older `mct` answers `Unknown option --ceremony` and starts nothing.
+`<id>` is the ceremony's whole id, or its address `miadi-ceremony://<id>`. `mct` asks Miadi whether this account may take part. When it may not, it says why and starts nothing. An older `mct` answers `Unknown option --ceremony` and starts nothing. Repeat `--ceremony` for several: each is asked, one that refuses starts nothing, and `MIADI_CEREMONY` holds the ids separated by commas.
 
 A Claude Code session then writes its place itself, when it loads the plugin `miadi-session-observability` 0.1.70 or newer. Without that plugin nothing is written.
 
@@ -38,7 +38,7 @@ An agent with no hook that writes its place (Codex, Hermes and pi today) is writ
 
 ## With whose key
 
-Each call carries `Authorization: Bearer <key>`. The key is the one of the account the session runs in: `MIADI_ACCOUNT_TOKEN`, else the person's `MIADI_PERSON_TOKEN`. The session then speaks as that account or that person, and as nobody else. A launcher never borrows another person's key.
+Each call carries `Authorization: Bearer <key>`. The key is the one of the account the session runs in: `MIADI_ACCOUNT_TOKEN`. The session then speaks as whom that key names, and as nobody else. `MIADI_PERSON_TOKEN` is a person's own sign-in, with all their rights: no session signs with it, and an account with no key of its own takes no place. A launcher never borrows another person's key.
 
 A key travels over `https`, or over plain `http` to the same computer. The address of Miadi is `MIADI_API_URL`. A ceremony is known to the Miadi that holds it: a computer with a Miadi of its own answers "not found" for a ceremony held elsewhere.
 

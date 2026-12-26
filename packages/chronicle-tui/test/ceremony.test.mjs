@@ -9,9 +9,10 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { createServer } from "node:http"
-import { ceremonyIdOf, planNewSession, teamsMain } from "../dist/index.js"
+import { ceremonyIdOf, planAnswer, planNewSession, teamsMain } from "../dist/index.js"
 
 const OPEN = "00000000-0000-4000-8000-000000001124"
+const ALSO = "00000000-0000-4000-8000-000000001125"
 const KEY = "mwt_the-account-key"
 const LIST = { teams: [{ id: "T8", name: "Teams" }] }
 let server
@@ -25,7 +26,7 @@ before(async () => {
     asked.push({ path: request.url, bearer: request.headers.authorization, writer: request.headers["x-miadi-person-token"] })
     const send = (status, body) => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body))
     if (request.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "Sign in first" })
-    if (request.url === `/api/ceremony/${OPEN}/participations`) return send(200, { participations: [], count: 0, can: { join: true } })
+    if ([OPEN, ALSO].some((id) => request.url === `/api/ceremony/${id}/participations`)) return send(200, { participations: [], count: 0, can: { join: true } })
     if (request.url === "/api/ceremony/closed-one/participations") return send(200, { participations: [], count: 0, can: { join: false, why: "This ceremony is closed, and takes no new session." } })
     if (request.url === "/api/ceremony/older/participations") return send(200, { participations: [], count: 0 })
     if (request.url === "/api/ceremony/private/participations") return send(403, { error: "Forbidden" })
@@ -56,6 +57,25 @@ test("the agent alone carries the ceremony and its role, and Miadi was asked wit
   assert.match((await mct(["--ceremony", OPEN, "--role", "witness"])).out, /MIADI_CEREMONY_ROLE=witness/)
 })
 
+test("several ceremonies, for a new session and for one that is resumed: each is asked once, and the agent carries them all", async () => {
+  const both = ["--ceremony", OPEN, "--ceremony", `miadi-ceremony://${ALSO}`, "--ceremony", OPEN, "--role", "witness"]
+  const { code, out, err } = await mct(both)
+  assert.equal(code, 0, err)
+  assert.match(out, new RegExp(`export MIADI_CEREMONY=${OPEN},${ALSO}; export MIADI_CEREMONY_ROLE=witness; claude `))
+  assert.deepEqual(asked.map((one) => one.path).sort(), [OPEN, ALSO].map((id) => `/api/ceremony/${id}/participations`))
+  const resumed = await mct([...both, "--launch", "claude --resume 0aa7ff3b-0000-4000-8000-000000000001"])
+  assert.match(resumed.out, new RegExp(`export MIADI_CEREMONY=${OPEN},${ALSO}; .*claude --resume 0aa7ff3b-0000-4000-8000-000000000001 -n t8-a-seat; unset MIADI_CEREMONY MIADI_CEREMONY_ROLE;`))
+  const plan = planNewSession({ file: null, teams: LIST.teams }, { team: "T8", session: "s", cwd: "/", launch: "claude", shell: "bash", ceremonies: [{ id: OPEN, role: "worker" }, { id: ALSO, role: "worker" }] })
+  assert.deepEqual(planAnswer("ready", plan, null, false).ceremonies, [{ id: OPEN, role: "worker" }, { id: ALSO, role: "worker" }])
+})
+
+test("one ceremony that refuses starts nothing, and each reason is said", async () => {
+  const { code, out, err } = await mct(["--ceremony", OPEN, "--ceremony", "private", "--ceremony", "closed-one"])
+  assert.equal(code, 1)
+  assert.equal(out, "")
+  assert.match(err, /may not read miadi-ceremony:\/\/private.*\n.*closed, and takes no new session\. \(miadi-ceremony:\/\/closed-one\)/)
+})
+
 test("a ceremony this account cannot take part in is refused in plain words, before anything starts", async () => {
   for (const [id, env, words] of [
     ["private", {}, /This account may not read miadi-ceremony:\/\/private: its circle is not open to it\. Nothing was started\./],
@@ -63,7 +83,7 @@ test("a ceremony this account cannot take part in is refused in plain words, bef
     ["closed-one", {}, /This ceremony is closed, and takes no new session\./],
     ["older", {}, /is older than sessions in ceremonies/],
     [OPEN, { MIADI_ACCOUNT_TOKEN: "mwt_old", MIADI_PERSON_TOKEN: "" }, /Miadi does not know this account's key/],
-    [OPEN, { MIADI_ACCOUNT_TOKEN: "", MIADI_PERSON_TOKEN: "" }, /This account holds no key to Miadi \(MIADI_ACCOUNT_TOKEN\)/],
+    [OPEN, { MIADI_ACCOUNT_TOKEN: "", MIADI_PERSON_TOKEN: KEY }, /This account holds no key to Miadi \(MIADI_ACCOUNT_TOKEN\)/],
     [OPEN, { MIADI_API_URL: "http://127.0.0.1:9" }, /did not answer about miadi-ceremony/],
     [OPEN, { MIADI_API_URL: "http://miadi.example.org" }, /plain http on another host/],
   ]) {
@@ -91,5 +111,5 @@ test("a launch that names no ceremony is what it was: nothing is asked, and the 
   assert.doesNotMatch(out, /MIADI_CEREMONY/)
   assert.equal(asked.length, 0)
   const plan = planNewSession({ file: null, teams: LIST.teams }, { team: "T8", session: "s", cwd: "/", launch: "claude", shell: "bash" })
-  assert.equal("ceremony" in plan, false)
+  assert.equal("ceremonies" in plan, false)
 })

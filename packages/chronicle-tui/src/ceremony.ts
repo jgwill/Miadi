@@ -1,9 +1,10 @@
 /**
- * The ceremony a session takes part in, named at its launch: `mct new … --ceremony <id>` (jgwill/Miadi#1124).
+ * The ceremonies a session takes part in, named at its launch, new or resumed: `mct new … --ceremony <id>`, once for
+ * each (jgwill/Miadi#1124).
  *
- * `mct` asks Miadi one question before it starts anything: may a session of this account take part in it? The
+ * `mct` asks Miadi one question of each before it starts anything: may a session of this account take part in it? The
  * participation itself is written by the session, at its start, with the account's own key: the capture plugin
- * `miadi-session-observability` reads `MIADI_CEREMONY` in the agent's environment.
+ * `miadi-session-observability` reads `MIADI_CEREMONY` in the agent's environment (several since 0.1.72).
  */
 
 import { ACCOUNT_TOKEN_ENV, ApiError, connectApi, PERSON_TOKEN_ENV, TOKEN_ENV } from "./api.js"
@@ -33,18 +34,24 @@ export function namedCeremony(given: string, role: string | null): NamedCeremony
   return { id, role: named as CeremonyRole }
 }
 
-/** What the agent's environment carries, for its hooks to read. */
-export function ceremonyEnv(ceremony: NamedCeremony): Record<string, string> {
-  return { MIADI_CEREMONY: ceremony.id, MIADI_CEREMONY_ROLE: ceremony.role }
+/** Each ceremony named, once, all in the one role the launch gives. */
+export function namedCeremonies(given: readonly string[], role: string | null): NamedCeremony[] {
+  const named = given.map((one) => namedCeremony(one, role))
+  return named.filter((one, at) => named.findIndex((other) => other.id === one.id) === at)
+}
+
+/** What the agent's environment carries, for its hooks to read: the ids, separated by commas, and their one role. */
+export function ceremonyEnv(ceremonies: readonly NamedCeremony[]): Record<string, string> {
+  return ceremonies.length ? { MIADI_CEREMONY: ceremonies.map((one) => one.id).join(","), MIADI_CEREMONY_ROLE: ceremonies[0]!.role } : {}
 }
 
 /**
  * Why a session of this account cannot take part in the ceremony, in words a person reads, or null when it can.
- * Asked with the key the session signs with: the account's own, else the person's.
+ * Asked with the key the session signs with, the account's own. A person's key is never a session's.
  */
 export async function whyNotJoin(ceremony: NamedCeremony, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
   const address = `miadi-ceremony://${ceremony.id}`
-  const key = env[ACCOUNT_TOKEN_ENV]?.trim() || env[PERSON_TOKEN_ENV]?.trim()
+  const key = env[ACCOUNT_TOKEN_ENV]?.trim()
   if (!key) return `This account holds no key to Miadi (${ACCOUNT_TOKEN_ENV}), so no session of it can take part in ${address}. Nothing was started.`
   const { api, warning } = await connectApi(env.MIADI_API_URL?.trim() || undefined, { ...env, [PERSON_TOKEN_ENV]: key, [TOKEN_ENV]: "" })
   if (!api) return `Miadi does not answer, so ${address} could not be asked whether a session of this account may take part. Nothing was started.`
