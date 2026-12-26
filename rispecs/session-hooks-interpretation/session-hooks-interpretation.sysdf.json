@@ -1,0 +1,70 @@
+{
+  "settings": {
+    "namespace": "Miadi.HooksInterpreter",
+    "name": "SessionHooksInterpretation",
+    "description": "How a session's hooks are captured (claude/miadi-session-observability in jgwill/miadi-orchestration-kit), sent between seats (agent-talk), read (@miadi/hooks-interpreter in jgwill/Miadi) and kept (miadi-witness inventory-keeper), so a reader learns whose account a session ran under, which sessions it relates to, which episodes it worked in, and its true last reply and state."
+  },
+  "members": [
+    {
+      "path": "session-hooks-interpretation.erdf.json"
+    },
+    {
+      "path": "session-interpretation.smdf.json"
+    },
+    {
+      "path": "fork-steer-and-read.sqdf.json"
+    }
+  ],
+  "actors": [
+    {
+      "name": "Guillaume",
+      "kind": "person",
+      "description": "Opens and forks seats, and reads what they did."
+    },
+    {
+      "name": "Jerry",
+      "kind": "person",
+      "description": "Gerico1007. The person the seats in this scenario call and work for. His words and devices stay in his account (gmusic)."
+    },
+    {
+      "name": "MiaSeat",
+      "kind": "agent",
+      "description": "Session f08783a7 in miadi-tmux://mia@eury/miette. Supervises and steers Jerry's seats."
+    },
+    {
+      "name": "ParentSeat",
+      "kind": "agent",
+      "description": "Session f24e5523 in miadi-tmux://gmusic@eury/miette. Jerry's one seat after the hand-over."
+    },
+    {
+      "name": "ForkSeat",
+      "kind": "agent",
+      "description": "Session 3452b03e, Claude name t8-miette-fork1-f24e5523-to-fix1, tmux t8-miette-fork1-f24e5523-to-fix-phone-2611141423, account gmusic@eury."
+    },
+    {
+      "name": "BindingWriter",
+      "kind": "service",
+      "description": "hooks/claude_hooks/terminal_binding.sh in claude/miadi-session-observability (jgwill/miadi-orchestration-kit)."
+    },
+    {
+      "name": "AgentTalk",
+      "kind": "service",
+      "description": "scripts/agent-talk.mjs in claude/miadi-session-observability: sends a seat's message into another seat's pane."
+    },
+    {
+      "name": "BindingLine",
+      "kind": "service",
+      "description": "/a/src/_sessiondata/data/terminal_bindings.jsonl, shared by the hosts."
+    },
+    {
+      "name": "Interpreter",
+      "kind": "service",
+      "description": "@miadi/hooks-interpreter 0.13.1 (packages/hooks-interpreter in jgwill/Miadi): join, digest, search."
+    },
+    {
+      "name": "InventoryKeeper",
+      "kind": "agent",
+      "description": "miadi-witness:inventory-keeper, writes ~/workspace/.mino/session-inventory/."
+    }
+  ]
+}

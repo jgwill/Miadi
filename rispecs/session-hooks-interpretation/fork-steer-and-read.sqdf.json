@@ -1,0 +1,166 @@
+{
+  "settings": {
+    "namespace": "Miadi.HooksInterpreter",
+    "name": "ForkSteerAndRead",
+    "description": "The 2026-11-14 scenario on eury, as it should be captured and read: Guillaume forks Jerry's seat f24e5523 (gmusic@eury, tmux miette) into 3452b03e, Mia's seat f08783a7 (mia@eury, tmux miette) steers the fork, the fork hands over to its parent and ends, and a later reader finds all of it from the fork's Claude name."
+  },
+  "participants": [
+    {
+      "name": "Guillaume",
+      "actor": "Guillaume"
+    },
+    {
+      "name": "MiaSeat",
+      "actor": "MiaSeat"
+    },
+    {
+      "name": "AgentTalk",
+      "actor": "AgentTalk"
+    },
+    {
+      "name": "ForkSeat",
+      "actor": "ForkSeat",
+      "holds": [
+        "Reply"
+      ]
+    },
+    {
+      "name": "ParentSeat",
+      "actor": "ParentSeat"
+    },
+    {
+      "name": "Jerry",
+      "actor": "Jerry"
+    },
+    {
+      "name": "BindingWriter",
+      "actor": "BindingWriter"
+    },
+    {
+      "name": "BindingLine",
+      "actor": "BindingLine",
+      "holds": [
+        "BindingRecord",
+        "SessionRelation",
+        "SessionName"
+      ]
+    },
+    {
+      "name": "Interpreter",
+      "actor": "Interpreter",
+      "holds": [
+        "InterpretedState"
+      ]
+    },
+    {
+      "name": "InventoryKeeper",
+      "actor": "InventoryKeeper",
+      "holds": [
+        "InventoryRecord"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "Guillaume",
+      "to": "ForkSeat",
+      "label": "claude --resume f24e5523 --fork-session -n t8-miette-fork1-f24e5523-to-fix1",
+      "description": "Launched as gmusic in tmux t8-miette-fork1-f24e5523-to-fix-phone-2611141423 on eury, 2026-11-14 19:23Z."
+    },
+    {
+      "from": "ForkSeat",
+      "to": "BindingWriter",
+      "label": "SessionStart hook, source fork"
+    },
+    {
+      "from": "BindingWriter",
+      "to": "BindingLine",
+      "label": "append session.start with user gmusic, both names, forked_from f24e5523",
+      "carries": "BindingRecord",
+      "description": "Today the line has host, argv and transcript_path but no user field, and forked_from is only inside argv (F1, F2)."
+    },
+    {
+      "from": "Guillaume",
+      "to": "ForkSeat",
+      "label": "I forked this session to debug as part of T8 team, hold on for jerry",
+      "event": "PromptSubmitted",
+      "machine": "SessionInterpretation",
+      "state": "Working"
+    },
+    {
+      "from": "MiaSeat",
+      "to": "AgentTalk",
+      "label": "From Mia, miadi-tmux://mia@eury/miette (session f08783a7): do steer-t8-miette-261114.md",
+      "carries": "SessionRelation"
+    },
+    {
+      "from": "AgentTalk",
+      "to": "ForkSeat",
+      "label": "deliver the steer as the next prompt"
+    },
+    {
+      "from": "AgentTalk",
+      "to": "BindingLine",
+      "label": "record steered: f08783a7 to 3452b03e",
+      "carries": "SessionRelation",
+      "optional": true,
+      "description": "Q1: recorded by the sender at send time, or parsed later from the prompt prefix."
+    },
+    {
+      "from": "ForkSeat",
+      "to": "ParentSeat",
+      "label": "hand over call ids, Quatre accords location, Q2 and Q4 call scripts",
+      "carries": "SessionRelation"
+    },
+    {
+      "from": "ForkSeat",
+      "to": "Guillaume",
+      "label": "The fork is complete. One session answers for Jerry.",
+      "event": "ReplyRecorded",
+      "machine": "SessionInterpretation",
+      "carries": "Reply",
+      "state": "RestingAfterResponse",
+      "reply": true
+    },
+    {
+      "from": "ParentSeat",
+      "to": "Jerry",
+      "label": "calls him: Q2 Shared Spark, label or album? then Q4",
+      "optional": true
+    },
+    {
+      "from": "ForkSeat",
+      "to": "BindingWriter",
+      "label": "SessionEnd hook",
+      "event": "SessionEnded",
+      "machine": "SessionInterpretation",
+      "state": "Ended"
+    },
+    {
+      "from": "Guillaume",
+      "to": "Interpreter",
+      "label": "join t8-miette-fork1-f24e5523-to-fix1",
+      "description": "A Claude name, nine days later, from another account (mia). Today join takes only ids (F3)."
+    },
+    {
+      "from": "Interpreter",
+      "to": "BindingLine",
+      "label": "find the session by any name, under any account on the host",
+      "carries": "SessionName"
+    },
+    {
+      "from": "Interpreter",
+      "to": "Guillaume",
+      "label": "miadi-tmux://gmusic@eury/…; forked from f24e5523; steered by f08783a7; handed over to f24e5523; episodes 576, 564, 057 (from prompts); Ended; transcript not readable by mia",
+      "carries": "InterpretedState",
+      "reply": true
+    },
+    {
+      "from": "Interpreter",
+      "to": "InventoryKeeper",
+      "label": "relations and account for the record",
+      "carries": "InventoryRecord",
+      "optional": true
+    }
+  ]
+}

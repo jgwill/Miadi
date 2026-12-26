@@ -1,0 +1,138 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.HooksInterpreter",
+      "name": "SessionInterpretation",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "reading",
+          "class": "InterpretedState"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "PromptSubmitted",
+            "description": "A person or a seat sent a prompt (prompt.submit)."
+          },
+          {
+            "id": "ToolOpened",
+            "description": "tool.before with no tool.after yet."
+          },
+          {
+            "id": "ToolClosed",
+            "description": "tool.after for an open call."
+          },
+          {
+            "id": "ReplyRecorded",
+            "description": "A main-thread assistant reply, from a Stop record or from the progressive ledger, whichever is newer."
+          },
+          {
+            "id": "SessionEnded",
+            "description": "session.end in the binding line or the hook capture."
+          },
+          {
+            "id": "SessionResumed",
+            "description": "A binding session.start with source resume for the same session id."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "AwaitingFirstPrompt",
+          "kind": "normal",
+          "description": "Records exist, no prompt yet.",
+          "transitions": [
+            {
+              "event": "PromptSubmitted",
+              "nextState": "Working"
+            }
+          ]
+        },
+        {
+          "name": "Working",
+          "kind": "normal",
+          "description": "A turn is open: a prompt arrived and no reply closed it yet.",
+          "transitions": [
+            {
+              "event": "ToolOpened",
+              "nextState": "ToolInFlight"
+            },
+            {
+              "event": "ReplyRecorded",
+              "nextState": "RestingAfterResponse"
+            },
+            {
+              "event": "SessionEnded",
+              "nextState": "EndedMidTurn"
+            }
+          ]
+        },
+        {
+          "name": "ToolInFlight",
+          "kind": "normal",
+          "description": "The newest record opens a tool call, and no reply came after it. Only calls opened after the newest reply count here.",
+          "transitions": [
+            {
+              "event": "ToolClosed",
+              "nextState": "Working"
+            },
+            {
+              "event": "ReplyRecorded",
+              "nextState": "RestingAfterResponse",
+              "description": "An interrupted call stays unresolved: reading.unresolved_tools counts it, the state does not (F7, f24e5523)."
+            },
+            {
+              "event": "SessionEnded",
+              "nextState": "EndedMidTurn"
+            }
+          ]
+        },
+        {
+          "name": "RestingAfterResponse",
+          "kind": "normal",
+          "description": "The newest main-thread record is a reply. Calls left open before it are counted as unresolved_tools, not in flight (F7).",
+          "transitions": [
+            {
+              "event": "PromptSubmitted",
+              "nextState": "Working"
+            },
+            {
+              "event": "SessionEnded",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "EndedMidTurn",
+          "kind": "normal",
+          "description": "The session ended while a turn or a tool call was open. A resume can bring it back.",
+          "transitions": [
+            {
+              "event": "SessionResumed",
+              "nextState": "RestingAfterResponse"
+            }
+          ]
+        },
+        {
+          "name": "Ended",
+          "kind": "normal",
+          "description": "The session ended after a reply.",
+          "transitions": [
+            {
+              "event": "SessionResumed",
+              "nextState": "RestingAfterResponse"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
