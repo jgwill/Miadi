@@ -21,9 +21,10 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { chronicleUrisBeforeQtRewrite, featurePageRoute, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFeatureUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { NOTHING_OPEN_TO_YOU, chronicleUrisBeforeQtRewrite, featurePageRoute, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFeatureUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseUniverseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { featureLookupOf } from "@/lib/feature-info"
+import { routeOfTarget, universeTarget } from "@/lib/universes"
 import { tmuxDoorAnswer } from "@/lib/tmux-info"
 import { shownAccounts } from "@/lib/cockpit-accounts"
 import { listingSourcesFor } from "@/lib/cockpit-viewer"
@@ -141,6 +142,17 @@ export async function GET(request: NextRequest) {
       return page(404, "Feature not found", `${feature.canonical} names nothing found: ${why}.`)
     }
     return new Response(null, { status: 302, headers: { Location: doorRelative(featurePageRoute(feature)), "Cache-Control": "no-store" } })
+  }
+  // A universe, a series or an episode in it opens its page (jgwill/Miadi#1264). When it is not there and when
+  // it is not open to this reader the answer is the same, and a visitor is offered the sign-in in both cases.
+  const universe = parseUniverseUri(uri)
+  if (universe) {
+    const signedIn = await requestIsSignedIn(request)
+    const target = universeTarget(universe, { signedIn })
+    if (!target) {
+      return page(404, "Nothing here is open to you", NOTHING_OPEN_TO_YOU, signedIn ? { href: "/universes", label: "The universes open to you" } : { href: signInHref(`/api/chronicle/open?uri=${encodeURIComponent(uri)}`), label: "Sign in" })
+    }
+    return new Response(null, { status: 302, headers: { Location: doorRelative(routeOfTarget(target, universe.fragment)), "Cache-Control": "no-store" } })
   }
   // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
   // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).

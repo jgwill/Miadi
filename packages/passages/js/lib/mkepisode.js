@@ -34,7 +34,13 @@ Flags:
                            anything else is normalized to a kebab-case slug
   -g, --goal <text>        required desired result the episode advances
   -r, --reference <text>   required, repeatable; ordered provenance locators
-      --chronicle-root <dir>  explicit root (default: $MIADI_CHRONICLE_ROOT)
+      --universe <name|id>  the universe it is made in (default: $MIADI_UNIVERSE, then the
+                           folder one is in, then the only universe of this host). With
+                           several and none named, nothing is written
+      --series <id>        a series of that universe (default: the folder one is in, then
+                           the only one it has)
+      --chronicle-root <dir>  explicit root (default: the series' folder, which for the
+                           Miadi Chronicle is $MIADI_CHRONICLE_ROOT)
       --adopt              give an existing MANIFEST-LESS episode directory its
                            episode.yaml in place; refuses when one is already there
       --status <text>      manifest status (default: vessel). An adopted directory
@@ -91,6 +97,11 @@ const AUDIENCE_READERS = {
   public: "everyone, without signing in",
 }
 
+/** In a universe for its members, `community` is the people with a place in it. */
+function readBy(audience, place) {
+  return audience === "community" && place.universe?.readers === "members" ? "the people with a place in this universe" : AUDIENCE_READERS[audience]
+}
+
 const PLAIN_SCALAR = /^[A-Za-z][A-Za-z0-9 ._-]*$/
 const YAML_RESERVED = /^(true|false|null|~|yes|no|on|off)$/i
 
@@ -106,7 +117,7 @@ function buildManifestYaml(vessel) {
     `title: ${yamlScalar(vessel.title)}`,
     `slug: ${yamlScalar(vessel.slug)}`,
     `date: '${vessel.date}'`,
-    "series: miadi-chronicle",
+    `series: ${vessel.series ?? "miadi-chronicle"}`,
     `status: ${yamlScalar(vessel.status ?? "vessel")}`,
     `audience: ${vessel.audience ?? "community"}`,
     "type: chronicle-episode",
@@ -159,6 +170,14 @@ function parseArgs(argv) {
         break
       case "--chronicle-root":
         parsed.chronicleRoot = valueOf(index, token)
+        index += 1
+        break
+      case "--universe":
+        parsed.universe = valueOf(index, token)
+        index += 1
+        break
+      case "--series":
+        parsed.series = valueOf(index, token)
         index += 1
         break
       case "--register": {
@@ -422,7 +441,20 @@ async function runMkepisode(argv, options = {}) {
     const vessel = validate(parsed.nearest ? { ...parsed, number: "1" } : parsed)
     const registration = resolveRegistration(parsed, env)
     const weave = await load()
-    const { chronicleRoot } = weave.resolveEnv({ chronicleRoot: parsed.chronicleRoot }, env)
+    if ((parsed.universe !== undefined || parsed.series !== undefined) && typeof weave.resolveUniverse !== "function") {
+      throw new MkepisodeError("the loaded @miadi/inquiry-weave knows one universe — --universe and --series need a later one")
+    }
+    const place = weave.resolveEnv(
+      { chronicleRoot: parsed.chronicleRoot, universe: parsed.universe, series: parsed.series, cwd: options.cwd, write: !parsed.nearest },
+      env,
+    )
+    const { chronicleRoot } = place
+    vessel.series = place.series
+    // Another universe's episode is never sent to the Chronicle's memory (jgwill/Miadi#1264).
+    if (registration.enabled && weave.isMiadiChronicle && !weave.isMiadiChronicle(place)) {
+      if (parsed.register) weave.refuseWithoutMemory(place, "--register")
+      registration.enabled = false
+    }
     if (parsed.nearest) {
       stdout.write([...(await chapterOrEpisode(weave, chronicleRoot, vessel)), ""].join("\n"))
       return 0
@@ -508,6 +540,7 @@ async function runMkepisode(argv, options = {}) {
       identity = await weave.scaffoldEpisode(chronicleRoot, {
         number: vessel.number,
         slug: vessel.slug,
+        series: vessel.series,
         title: vessel.title,
         date,
       })
@@ -557,7 +590,7 @@ async function runMkepisode(argv, options = {}) {
       `  slug: ${identity.slug ?? vessel.slug}`,
       `  goal: ${vessel.goal}`,
       `  references: ${vessel.references.length}`,
-      `  audience: ${vessel.audience}, read by ${AUDIENCE_READERS[vessel.audience]}`,
+      `  audience: ${vessel.audience}, read by ${readBy(vessel.audience, place)}`,
       ...(field ? [`  ${field}: ${vessel.other.name}`] : []),
     ]
 

@@ -48,6 +48,8 @@ const nodeFs: CatalogFs = {
 
 export interface BuildCatalogOptions {
   series?: string
+  /** Whose episodes these are. Default: the first universe. */
+  universe?: { id: string | null; first: boolean }
   fs?: CatalogFs
   /** When provided, stamps the manifest's `generatedAt`. */
   now?: () => Date
@@ -115,7 +117,7 @@ export async function buildChronicleCatalog(
     })
   }
 
-  const manifest = observeChronicleManifest(inputs, { series: options.series, now: options.now })
+  const manifest = observeChronicleManifest(inputs, { series: options.series, universe: options.universe, now: options.now })
 
   // Capture bundles are attached the way story forms are: enumerated here,
   // shaped by the schema, keyed on the episode folder. Opt-in, because a

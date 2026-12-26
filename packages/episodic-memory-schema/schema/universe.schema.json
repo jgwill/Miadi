@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.jgwill.com/schemas/universe.schema.json",
+  "title": "Universe",
+  "description": "universe.yaml, at the root of the repository that holds a universe: who it belongs to, who reads it, and the series it holds. It holds no path, no host address and no token: where the universe is on a host is that host's own configuration. An unknown field is refused, so a misspelled `readers` never opens anything.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "title", "owners", "answered_by", "series"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "A UUID made by the machine. It never changes, and every record uses it."
+    },
+    "name": { "$ref": "#/$defs/name", "description": "The word addresses use. It can change." },
+    "former_names": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/name" },
+      "uniqueItems": true,
+      "default": [],
+      "description": "The names it had. They go on opening it, and are never given to another universe."
+    },
+    "title": { "type": "string", "pattern": "\\S", "description": "The owner's words. It can change." },
+    "owners": { "type": "array", "items": { "$ref": "#/$defs/person" }, "minItems": 1, "uniqueItems": true },
+    "answered_by": { "$ref": "#/$defs/person", "description": "The owner who answers for it: one of `owners`." },
+    "successor": { "$ref": "#/$defs/person", "description": "Who follows them, once both have accepted." },
+    "home": { "type": "string", "pattern": "\\S", "description": "The one installation that writes in it." },
+    "readers": {
+      "enum": ["members", "signed-in"],
+      "default": "members",
+      "description": "Who an episode marked `community` is for: the people with a place, or everyone signed in."
+    },
+    "name_known": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether someone with no place may be shown its name."
+    },
+    "series": { "type": "array", "items": { "$ref": "#/$defs/series" }, "minItems": 1 }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z](?:[a-z0-9-]*[a-z0-9])?$",
+      "description": "Lower case letters, digits and hyphens. It begins with a letter: a name made of digits would be read as a number address, and one shaped like an id would be read as an id."
+    },
+    "person": { "type": "string", "pattern": "^\\S+$", "description": "A person's id on the factory's wheel." },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/name", "description": "Also the folder that holds its episodes, beside universe.yaml." },
+        "title": { "type": "string", "pattern": "\\S" },
+        "state": { "enum": ["running", "resting", "ended"], "default": "running" },
+        "continues": { "$ref": "#/$defs/name", "description": "The series of this universe it goes on from." },
+        "set_in": { "type": "string", "pattern": "^\\S+$", "description": "The id of another universe whose world it is set in." }
+      }
+    }
+  }
+}

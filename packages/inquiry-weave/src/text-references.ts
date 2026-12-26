@@ -40,10 +40,11 @@ import { parseArtefactUri } from "./artefact-dsl.js"
 import { parseRiseUri } from "./rise-dsl.js"
 import { parseCapabilityUri } from "./capability-dsl.js"
 import { parseFeatureUri } from "./feature-dsl.js"
+import { parseUniverseUri } from "./universe-dsl.js"
 import { parseTmuxUri } from "./tmux-dsl.js"
 import { parsePersonUri } from "./person-dsl.js"
 
-export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "feature" | "tmux" | "person"
+export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "feature" | "universe" | "tmux" | "person"
 export type TextReferenceForm = "directive" | "link" | "autolink" | "bare"
 
 export interface TextReference {
@@ -71,7 +72,7 @@ export interface TextReference {
   href?: string
 }
 
-const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|review|tracing|trace|prompt|capability|feature|tmux|person)|rise)"
+const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|review|tracing|trace|prompt|capability|feature|universe|tmux|person)|rise)"
 /** A link label: escaped characters, plain characters, or one level of nested brackets. */
 const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 
@@ -84,7 +85,7 @@ const WHEEL_DIRECTIVE_RE =
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // `{{ miadi-pde:<uuid> }}`, `{{ miadi-prototype:<slug> }}`, `{{ miadi-tracing:… }}` and the
 // other artefact addresses, `{{ miadi-capability:… }}`, `{{ miadi-feature:… }}` (jgwill/medicine-wheel#195), `{{ miadi-tmux:… }}`, `{{ miadi-person:… }}` (jgwill/Miadi#1058), and `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|feature|tmux|person)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|feature|universe|tmux|person)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 /** Any brace span, closed or running to the end of its line: never a bare reference inside. */
 const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
 const LINK_RE = new RegExp(
@@ -110,6 +111,8 @@ const BARE_PERSON_RE = /(?<![\w/?=&%.~+:@#!-])miadi-person:(?:\/\/)?[A-Za-z0-9:?
 const BARE_CAPABILITY_RE = /(?<![\w/?=&%.~+:@#!-])miadi-capability:(?:\/\/)?[A-Za-z0-9._~/?=&%#+@-]{1,512}/gi
 // A feature: miadi-feature:<owner>/<repo>/<slug> (jgwill/medicine-wheel#195).
 const BARE_FEATURE_RE = /(?<![\w/?=&%.~+:@#!-])miadi-feature:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
+// A universe, a series or an episode in it: miadi-universe://<name>/<series>/<n> (jgwill/Miadi#1264).
+const BARE_UNIVERSE_RE = /(?<![\w/?=&%.~+:@#!-])miadi-universe:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
 // A spec address: rise://<owner>/<repo>/<path>[@<commit>].
 const BARE_RISE_RE = /(?<![\w/?=&%.~+:@#!-])rise:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,600}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
@@ -188,6 +191,11 @@ function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidat
   if (feature) {
     const authored = label ?? feature.options.label
     return { kind: "feature", form, uri: feature.uri, options: feature.options, ...(authored ? { label: authored } : {}) }
+  }
+  const universe = parseUniverseUri(uri)
+  if (universe) {
+    const authored = label ?? universe.options.label
+    return { kind: "universe", form, uri: universe.uri, options: universe.options, ...(authored ? { label: authored } : {}) }
   }
   const tmux = parseTmuxUri(uri)
   if (tmux) {
@@ -433,7 +441,7 @@ export function findTextReferences(text: string): TextReference[] {
 
   for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], withHref(fromUri(m[1]!, "autolink"), m[1]!))
   close()
-  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE, BARE_ARTEFACT_RE, BARE_CAPABILITY_RE, BARE_FEATURE_RE, BARE_TMUX_RE, BARE_PERSON_RE, BARE_RISE_RE]) {
+  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE, BARE_ARTEFACT_RE, BARE_CAPABILITY_RE, BARE_FEATURE_RE, BARE_UNIVERSE_RE, BARE_TMUX_RE, BARE_PERSON_RE, BARE_RISE_RE]) {
     for (const m of text.matchAll(pattern)) {
       const raw = trimTrailing(m[0])
       add(m.index!, raw, withHref(fromUri(raw, "bare"), raw))

@@ -396,7 +396,7 @@ export async function riseOpenResolved(parsed: ParsedRiseUri): Promise<{ url: st
   const kept = RISE_RESOLVED.get(key)
   if (kept && Date.now() - kept.at < RISE_RESOLVED_MS) return { url: kept.location.url, location: kept.location }
   const token = process.env.MIADI_GH_TOKEN || process.env.GITHUB_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN || undefined
-  const recorded = parsed.commit ? [] : await recordedRiseCommits(resolveDoorContext().chronicleRoot, parsed)
+  const recorded = parsed.commit ? [] : await recordedRiseCommits(chronicleRoot(), parsed)
   const location = await resolveRiseLocation(parsed, { token, recorded })
   if (location.via !== "unverified") RISE_RESOLVED.set(key, { at: Date.now(), location })
   return { url: location.url, location }

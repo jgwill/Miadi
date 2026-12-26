@@ -14,7 +14,7 @@
  */
 
 import { NextResponse } from "next/server"
-import { citationStyleSchema, researchReportTemplate, ResearchReportValidationError, resolveEnv, saveResearchArtefact, type SaveResearchInput } from "@miadi/inquiry-weave"
+import { citationStyleSchema, researchReportTemplate, ResearchReportValidationError, resolveChronicleEnv, saveResearchArtefact, type SaveResearchInput } from "@miadi/inquiry-weave"
 import { personAccess } from "@/lib/api-access"
 
 export const dynamic = "force-dynamic"
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   if (!markdown.trim()) return NextResponse.json({ error: "invalid_input", message: "The report is empty." }, { status: 400, headers: noStore })
   if (markdown.length > MAX_MARKDOWN) return NextResponse.json({ error: "too_large", message: "The report is larger than 1 MB." }, { status: 413, headers: noStore })
 
-  const env = resolveEnv()
+  const env = resolveChronicleEnv()
   try {
     const saved = await saveResearchArtefact({
       inquiryRoot: env.inquiryRoot,

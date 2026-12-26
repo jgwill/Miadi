@@ -1,0 +1,9 @@
+episode: 1
+title: "High water"
+slug: high-water
+date: '2030-01-01'
+series: tides
+status: vessel
+audience: public
+type: chronicle-episode
+goal: "Show an episode that everyone may read."

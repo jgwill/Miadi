@@ -1,4 +1,4 @@
-import { resolveEnv } from "@miadi/inquiry-weave";
+import { resolveChronicleEnv } from "@miadi/inquiry-weave";
 import { DEFAULT_FILE_HOSTS, DEFAULT_MAX_BYTES } from "./delivery.js";
 import { DEFAULT_MEDIA_DOOR } from "./media.js";
 import { reviewToken } from "./reviews.js";
@@ -54,7 +54,7 @@ function hostsOf(raw: string | undefined): readonly string[] {
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorConfig {
   const port = Number(env.MIADI_CONNECTOR_PORT || 3337);
-  const shelf = resolveEnv({}, env);
+  const shelf = resolveChronicleEnv({}, env);
   const miadiUrl = (env.MIADI_CONNECTOR_MIADI_URL || "http://127.0.0.1:3335").replace(/\/$/, "");
   return {
     publicUrl: (env.MIADI_CONNECTOR_PUBLIC_URL || `http://127.0.0.1:${port}`).replace(/\/$/, ""),

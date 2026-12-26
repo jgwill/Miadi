@@ -1,0 +1,5 @@
+# The universes of a host beside the first one. A folder is relative to this file.
+# `memory` would name the universe's own store. These two have none.
+universes:
+  - folder: harbour-test
+  - folder: orchard-test

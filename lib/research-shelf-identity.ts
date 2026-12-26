@@ -10,14 +10,14 @@
  * ok and every minute while it is not.
  */
 
-import { resolveEnv, shelfGithubIdentity, type ShelfGithubIdentity } from "@miadi/inquiry-weave"
+import { resolveChronicleEnv, shelfGithubIdentity, type ShelfGithubIdentity } from "@miadi/inquiry-weave"
 
 export const IDENTITY_TTL_MS = 10 * 60_000
 export const IDENTITY_RETRY_MS = 60_000
 
 type Check = () => Promise<ShelfGithubIdentity>
 
-const defaultCheck: Check = () => shelfGithubIdentity({ repo: resolveEnv().repo })
+const defaultCheck: Check = () => shelfGithubIdentity({ repo: resolveChronicleEnv().repo })
 
 let held: { at: number; value: ShelfGithubIdentity } | undefined
 let pending: Promise<ShelfGithubIdentity> | undefined

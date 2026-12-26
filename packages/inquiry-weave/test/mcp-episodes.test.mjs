@@ -7,6 +7,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { git, makeChronicleRepos, makeWheel } from "./door-fixtures.mjs"
+import { makeHost } from "./universes.mjs"
 
 async function startMcp(env) {
   const child = spawn(process.execPath, [fileURLToPath(new URL("../dist/mcp-server.js", import.meta.url))], {
@@ -247,4 +248,20 @@ test("chronicle_resolve answers an episode, a ceremony and a circle as `resolve 
 
   const refused = await mcp.call("chronicle_resolve", { uri: "miadi-ceremony:a b" })
   assert.equal(refused.result.isError, true)
+})
+
+test("a session in another universe is refused by the Chronicle's tools, and one in the first is not (jgwill/Miadi#1264)", async (t) => {
+  const host = await makeHost(t)
+  const ask = async (universe) => {
+    const mcp = await startMcp({ ...host.env, MIADI_UNIVERSE: universe })
+    try {
+      return (await mcp.call("chronicle_attention_list", {})).result
+    } finally {
+      await mcp.close()
+    }
+  }
+  const [other, nobody, first] = await Promise.all([ask("harbour-test"), ask("nobody-test"), ask("miadi")])
+  assert.match(other.content[0].text, /this session is in the universe 'harbour-test'.*Nothing was done/)
+  assert.match(nobody.content[0].text, /Nothing here is open to you/)
+  assert.ok(!first.isError, first.content[0].text)
 })

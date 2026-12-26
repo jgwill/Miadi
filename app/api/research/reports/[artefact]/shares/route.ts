@@ -16,7 +16,7 @@
 
 import { join } from "node:path"
 import { NextResponse } from "next/server"
-import { readArtefactWeave, resolveEnv, shareResearchArtefact, ShareRefusal } from "@miadi/inquiry-weave"
+import { readArtefactWeave, resolveChronicleEnv, shareResearchArtefact, ShareRefusal } from "@miadi/inquiry-weave"
 import { shelfAccess, shelfListing } from "@miadi/connector/research-shelf"
 import { personAccess } from "@/lib/api-access"
 import { publicUrl } from "@/lib/mail"
@@ -36,7 +36,7 @@ async function seat(request: Request, context: Context) {
   if (!access || access.identity.system) return { response: NextResponse.json({ error: "sign_in", message: "Sign in at /me to share a report." }, { status: 401, headers: noStore }) }
   const missing = { response: NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore }) }
   if (!FOLDER.test(artefact) || artefact.startsWith(".")) return missing
-  const env = resolveEnv()
+  const env = resolveChronicleEnv()
   const weave = await readArtefactWeave(join(env.inquiryRoot, artefact)).catch(() => undefined)
   const me = access.identity.person
   const owner = !!weave && weave.owner?.person_id === me.id
@@ -76,7 +76,7 @@ export async function DELETE(request: Request, context: Context) {
 }
 
 async function change(
-  s: { artefact: string; env: ReturnType<typeof resolveEnv>; me: { id: string; name: string } },
+  s: { artefact: string; env: ReturnType<typeof resolveChronicleEnv>; me: { id: string; name: string } },
   target: { circle: string; name?: string } | { person_id: string; name?: string },
   withdraw: boolean,
   options: { episodePath?: string; notice?: () => Promise<unknown> } = {},

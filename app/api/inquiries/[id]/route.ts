@@ -6,7 +6,7 @@
  */
 
 import { NextResponse } from "next/server"
-import { resolveEnv } from "@miadi/inquiry-weave"
+import { resolveChronicleEnv } from "@miadi/inquiry-weave"
 import { personAccess } from "@/lib/api-access"
 import { openInquiry } from "@/lib/inquiries"
 import { readLedger, readShelf, recordPageBase, recordStatus, recordTitle } from "@/lib/research"
@@ -28,7 +28,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const detail = await openInquiry(
       asked,
       { id, api_tier: access.tier },
-      { ledger: readLedger(), shelf: await readShelf(), shelfRoot: resolveEnv().inquiryRoot, circles: () => readerCircles(id), status: (r) => recordStatus(r), title: recordTitle },
+      { ledger: readLedger(), shelf: await readShelf(), shelfRoot: resolveChronicleEnv().inquiryRoot, circles: () => readerCircles(id), status: (r) => recordStatus(r), title: recordTitle },
     )
     if (!detail) return NextResponse.json({ error: "not_found", message: "No inquiry by that id that you may read on this host." }, { status: 404, headers: noStore })
     return NextResponse.json({ ...detail, record_page_base: recordPageBase(), read_at: new Date().toISOString() }, { headers: noStore })
