@@ -144,7 +144,7 @@ export function episodeNumberOf(path?: string): string | undefined {
   return path?.match(/-episode-(\d+)-/)?.[1];
 }
 
-export interface AuditRecord { id: string; at: string; actor_id: string; actor_name?: string; action: string; entity_type?: string; entity_id?: string; metadata?: Record<string, unknown>; origin?: string }
+export type { AuditRecord } from "@miadi/admin-ui/audit";
 export type RegistrationMode = "invite_only" | "open" | "closed";
 export interface CommunityConfig { registration: RegistrationMode; default_role: Role; default_api_access: boolean; role_grants: Partial<Record<Role, string[]>>; site_notice?: string; output_languages: string[]; default_output_language: string; updated_at?: string; updated_by?: string }
 export interface Stats {

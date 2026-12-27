@@ -61,6 +61,7 @@
     "@medicine-wheel/storage-provider": "^0.34.1",
     "@medicine-wheel/transformation-tracker": "^0.34.1",
     "@medicine-wheel/ui-components": "^0.34.1",
+    "@miadi/admin-ui": "workspace:*",
     "@miadi/annotate-core": "workspace:*",
     "@miadi/annotate-ui": "workspace:*",
     "@miadi/attention-ui": "workspace:*",

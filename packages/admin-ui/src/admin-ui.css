@@ -1,0 +1,103 @@
+.miadi-admin-metrics,
+.miadi-admin-audit {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.miadi-admin-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.miadi-admin-metric,
+.miadi-admin-audit > li {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--miadi-admin-border, hsl(var(--border, 0 0% 45%)));
+  border-radius: 10px;
+  background: var(--miadi-admin-panel, color-mix(in srgb, currentColor 3%, transparent));
+  overflow-wrap: anywhere;
+}
+
+.miadi-admin-metric dt {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.miadi-admin-metric dt svg {
+  display: block;
+}
+
+.miadi-admin-metric dd,
+.miadi-admin-audit dd {
+  margin: 0;
+}
+
+.miadi-admin-metric dd strong {
+  display: block;
+  margin-block: 0.25rem;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.miadi-admin-dim,
+.miadi-admin-audit dt,
+.miadi-admin-id {
+  color: var(--miadi-admin-dim, color-mix(in srgb, currentColor 75%, transparent));
+  font-size: 0.75rem;
+}
+
+.miadi-admin-audit {
+  container-type: inline-size;
+  list-style: none;
+}
+
+.miadi-admin-audit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.miadi-admin-audit-fields > div {
+  min-width: 0;
+}
+
+.miadi-admin-id {
+  direction: rtl;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.miadi-admin-audit-fields dt {
+  margin-block-end: 0.125rem;
+}
+
+.miadi-admin-audit-action,
+.miadi-admin-id {
+  font-family: ui-monospace, monospace;
+}
+
+.miadi-admin-audit-action {
+  font-weight: 600;
+}
+
+.miadi-admin-audit-details {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 42rem) {
+  .miadi-admin-audit-fields {
+    grid-template-columns: 1.25fr 1fr 1fr 1fr 1.5fr;
+  }
+
+  .miadi-admin-audit-details {
+    grid-column: 5;
+  }
+}
