@@ -1,0 +1,492 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyWork",
+    "name": "CeremonyWork",
+    "description": "What a ceremony keeps of its own work, what its people and agents do toward each other, and how a film comes from it. [exists] is in use on 2026-12-27. [built for letters] is in the plugin mia-episode-companion only. [proposed] exists nowhere yet."
+  },
+  "entities": [
+    {
+      "name": "Ceremony",
+      "description": "[exists] One meeting of a circle, with an intention. It holds everything below.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "miadi-ceremony://<uuid>"
+        },
+        {
+          "name": "intention",
+          "type": "text",
+          "description": "What it is held for."
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "nullable": true,
+          "description": "miadi-chronicle://<number>"
+        }
+      ]
+    },
+    {
+      "name": "Participation",
+      "description": "[exists] The place of a person, an agent or a session in a ceremony.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "<ceremony>/p<n>"
+        },
+        {
+          "name": "who",
+          "type": "string",
+          "description": "The person, the agent or the session."
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "Facilitator, member, companion, coordinator, worker."
+        }
+      ]
+    },
+    {
+      "name": "Word",
+      "description": "[exists] What someone said there: a turn, a diary entry or a spoken take. It stays where it was said. Everything else names it by its address.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "Its address."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "turn | diary | take"
+        },
+        {
+          "name": "said_by",
+          "type": "id",
+          "references": "Participation.id",
+          "description": "Who said it."
+        },
+        {
+          "name": "at",
+          "type": "time",
+          "description": "When."
+        }
+      ]
+    },
+    {
+      "name": "Act",
+      "description": "[proposed] One thing a participant does toward others. The common payload.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "Names this act, so that another can answer it."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "asks | offers | tells | gives | received | answers | invites | changes | allows | takes_back"
+        },
+        {
+          "name": "by",
+          "type": "id",
+          "references": "Participation.id",
+          "description": "Who does it."
+        },
+        {
+          "name": "on_behalf_of",
+          "type": "id",
+          "references": "Participation.id",
+          "nullable": true,
+          "description": "Who wants it, when it is not the one who writes."
+        },
+        {
+          "name": "about",
+          "type": "string",
+          "nullable": true,
+          "description": "The address of what it is about: a diagram, a film, a file, another act."
+        },
+        {
+          "name": "because",
+          "type": "string",
+          "nullable": true,
+          "description": "The address of the word or the act it comes from."
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "description": "What its author wrote for the one who receives it. Never what someone else said."
+        },
+        {
+          "name": "at",
+          "type": "time",
+          "description": "When."
+        }
+      ]
+    },
+    {
+      "name": "Part",
+      "description": "[built for letters] What an act carries when it needs more than one sentence: a goal, a request, a choice and its options, a state of things, a thing, a date, a term.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "The code an answer names: A1, C1, F1."
+        },
+        {
+          "name": "act_id",
+          "type": "id",
+          "references": "Act.id",
+          "description": "The act it belongs to."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "goal | request | choice | option | claim | thing | date | term"
+        },
+        {
+          "name": "says",
+          "type": "text",
+          "description": "Its content."
+        },
+        {
+          "name": "complete_when",
+          "type": "text",
+          "nullable": true,
+          "description": "For a request: what comes back when it is done, refused or partly done."
+        }
+      ]
+    },
+    {
+      "name": "Missing",
+      "description": "[built for letters] What is not there yet: an answer, a permission, a voice, a decision.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "M1, M2."
+        },
+        {
+          "name": "act_id",
+          "type": "id",
+          "references": "Act.id",
+          "nullable": true,
+          "description": "The act that lacks it, when it is one act."
+        },
+        {
+          "name": "ceremony_id",
+          "type": "id",
+          "references": "Ceremony.id",
+          "nullable": true,
+          "description": "The ceremony that lacks it, when it is the ceremony."
+        },
+        {
+          "name": "cause",
+          "type": "string",
+          "description": "form: it is known and was left out. subject: nobody has settled it."
+        },
+        {
+          "name": "settled_by",
+          "type": "id",
+          "references": "Participation.id",
+          "nullable": true,
+          "description": "Who can settle it."
+        }
+      ]
+    },
+    {
+      "name": "Sending",
+      "description": "[proposed] One act carried to one receiver. The act does not change with the carrier.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "One per act, receiver and carrier."
+        },
+        {
+          "name": "act_id",
+          "type": "id",
+          "references": "Act.id",
+          "description": "What was carried."
+        },
+        {
+          "name": "to",
+          "type": "id",
+          "references": "Participation.id",
+          "description": "Who receives it."
+        },
+        {
+          "name": "carrier",
+          "type": "string",
+          "description": "mail | turn | shared folder | message to a session | message server"
+        },
+        {
+          "name": "received_at",
+          "type": "time",
+          "nullable": true,
+          "description": "When the receiver had it. Absent means that nobody knows."
+        }
+      ]
+    },
+    {
+      "name": "Diagram",
+      "description": "[exists] A drawing the ceremony holds, with its marks.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "<ceremony>/diagrams/<file>"
+        },
+        {
+          "name": "shows",
+          "type": "text",
+          "description": "What it lets a person see."
+        },
+        {
+          "name": "taken_out_at",
+          "type": "time",
+          "nullable": true,
+          "description": "[proposed] When it was taken out. The record stays, the drawing no longer opens."
+        }
+      ]
+    },
+    {
+      "name": "Version",
+      "description": "[proposed] A diagram as it was at one moment.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "The sha256 of the file."
+        },
+        {
+          "name": "diagram_id",
+          "type": "id",
+          "references": "Diagram.id",
+          "description": "Which diagram."
+        },
+        {
+          "name": "drawn_by",
+          "type": "id",
+          "references": "Participation.id",
+          "description": "Who drew this version."
+        },
+        {
+          "name": "because",
+          "type": "id",
+          "references": "Act.id",
+          "description": "The act that changed it."
+        },
+        {
+          "name": "recognised_by",
+          "type": "list",
+          "description": "Those who took part and said that it represents what happened. Empty: it is a draft."
+        }
+      ]
+    },
+    {
+      "name": "Moment",
+      "description": "[proposed] A point of the ceremony where something became different. The moments in order are how the ceremony evolved.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "<ceremony>/m<n>"
+        },
+        {
+          "name": "ceremony_id",
+          "type": "id",
+          "references": "Ceremony.id",
+          "description": "Where it happened."
+        },
+        {
+          "name": "what_changed",
+          "type": "text",
+          "description": "One sentence."
+        },
+        {
+          "name": "words",
+          "type": "list",
+          "description": "The addresses of what was said there."
+        }
+      ]
+    },
+    {
+      "name": "Film",
+      "description": "[exists] A film made from the ceremony, kept in its episode.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "miadi-chronicle://<number>/film/<name>"
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "description": "The version in force."
+        }
+      ]
+    },
+    {
+      "name": "Scene",
+      "description": "[proposed] A part of the film that shows one moment.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "id",
+          "key": "pk",
+          "description": "<film>/s<n>"
+        },
+        {
+          "name": "film_id",
+          "type": "id",
+          "references": "Film.id",
+          "description": "Which film."
+        },
+        {
+          "name": "moment_id",
+          "type": "id",
+          "references": "Moment.id",
+          "description": "What it shows."
+        },
+        {
+          "name": "versions",
+          "type": "list",
+          "description": "The versions of the diagrams it draws, before and after."
+        },
+        {
+          "name": "voices",
+          "type": "list",
+          "description": "The words it lets hear, each allowed by the one who said them."
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Ceremony",
+      "to": "Participation",
+      "cardinality": "1:N",
+      "label": "seats",
+      "description": "Who takes part."
+    },
+    {
+      "from": "Ceremony",
+      "to": "Moment",
+      "cardinality": "1:N",
+      "label": "evolves through",
+      "description": "In order."
+    },
+    {
+      "from": "Ceremony",
+      "to": "Diagram",
+      "cardinality": "1:N",
+      "label": "holds",
+      "description": "Beside those of its episode."
+    },
+    {
+      "from": "Ceremony",
+      "to": "Missing",
+      "cardinality": "1:N",
+      "label": "still lacks",
+      "description": "A voice nobody has heard, a permission, an answer."
+    },
+    {
+      "from": "Participation",
+      "to": "Word",
+      "cardinality": "1:N",
+      "label": "says",
+      "description": "Under their own name."
+    },
+    {
+      "from": "Participation",
+      "to": "Act",
+      "cardinality": "1:N",
+      "label": "does",
+      "description": "Toward the others."
+    },
+    {
+      "from": "Act",
+      "to": "Act",
+      "cardinality": "1:N",
+      "label": "is answered by",
+      "description": "An answer names the act it answers."
+    },
+    {
+      "from": "Act",
+      "to": "Part",
+      "cardinality": "1:N",
+      "label": "carries",
+      "description": "Only when one sentence is not enough."
+    },
+    {
+      "from": "Act",
+      "to": "Missing",
+      "cardinality": "1:N",
+      "label": "says what it lacks",
+      "description": "With its cause."
+    },
+    {
+      "from": "Act",
+      "to": "Sending",
+      "cardinality": "1:N",
+      "label": "travels as",
+      "description": "Once per receiver."
+    },
+    {
+      "from": "Act",
+      "to": "Version",
+      "cardinality": "1:N",
+      "label": "changes a diagram into",
+      "description": "The version before stays."
+    },
+    {
+      "from": "Moment",
+      "to": "Act",
+      "cardinality": "1:N",
+      "label": "gathers",
+      "description": "The acts that made the difference."
+    },
+    {
+      "from": "Moment",
+      "to": "Version",
+      "cardinality": "1:N",
+      "label": "is shown by",
+      "description": "The diagrams as they were then."
+    },
+    {
+      "from": "Diagram",
+      "to": "Version",
+      "cardinality": "1:N",
+      "label": "grew through",
+      "description": "Never overwritten."
+    },
+    {
+      "from": "Film",
+      "to": "Scene",
+      "cardinality": "1:N",
+      "label": "is made of",
+      "description": "In order."
+    },
+    {
+      "from": "Moment",
+      "to": "Scene",
+      "cardinality": "1:N",
+      "label": "becomes",
+      "description": "A moment may have no scene."
+    }
+  ]
+}

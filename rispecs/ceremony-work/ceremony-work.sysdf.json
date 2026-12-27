@@ -1,0 +1,43 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyWork",
+    "name": "CeremonyWorkSystem",
+    "description": "The system of rispecs/ceremony-work. Its specification is SPEC.md beside it."
+  },
+  "members": [
+    {
+      "path": "ceremony-work.erdf.json",
+      "notes": "role: data. What a ceremony keeps of its work, and the act that travels."
+    },
+    {
+      "path": "act-lifecycle.smdf.json",
+      "notes": "role: an-act. From its preparation to its answer."
+    },
+    {
+      "path": "a-ceremony-becomes-a-film.sqdf.json",
+      "notes": "role: a-ceremony-becomes-a-film."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Person",
+      "kind": "person",
+      "description": "Seated in the ceremony. Decides what represents them."
+    },
+    {
+      "name": "Companion",
+      "kind": "agent",
+      "description": "The agent that sits in the ceremony and draws."
+    },
+    {
+      "name": "OtherAgent",
+      "kind": "agent",
+      "description": "Works for one of the people, on another platform."
+    },
+    {
+      "name": "FilmMaker",
+      "kind": "agent",
+      "description": "Prepares the film with its director."
+    }
+  ]
+}

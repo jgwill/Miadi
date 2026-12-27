@@ -1,0 +1,116 @@
+{
+  "settings": {
+    "namespace": "Miadi.CeremonyWork",
+    "name": "ACeremonyBecomesAFilm",
+    "description": "People and agents work in a ceremony. Its diagrams grow with what they do, one of them has not been heard, one diagram is taken out, and a film is made from the moments."
+  },
+  "participants": [
+    {
+      "name": "People",
+      "actor": "Person",
+      "description": "Those seated, who speak, mark and decide."
+    },
+    {
+      "name": "Companion",
+      "actor": "Companion",
+      "description": "Holds the pencil: it draws what happened and asks if it is right."
+    },
+    {
+      "name": "Ceremony",
+      "service": "/ceremony/<id>",
+      "description": "Its words, its diagrams, its moments."
+    },
+    {
+      "name": "OtherAgent",
+      "actor": "OtherAgent",
+      "description": "An agent on another platform, who works for one of the people."
+    },
+    {
+      "name": "FilmMaker",
+      "actor": "FilmMaker",
+      "description": "The agent who prepares the film with its director."
+    }
+  ],
+  "messages": [
+    {
+      "from": "People",
+      "to": "Ceremony",
+      "label": "speak: a turn, a take, a diary entry"
+    },
+    {
+      "from": "Companion",
+      "to": "Ceremony",
+      "label": "draws moment 1: the first version of the diagram, a draft"
+    },
+    {
+      "from": "People",
+      "to": "Ceremony",
+      "label": "recognise it, or mark what is wrong"
+    },
+    {
+      "from": "Companion",
+      "to": "Ceremony",
+      "label": "moment 2: a new version, and the act that changed it"
+    },
+    {
+      "from": "Companion",
+      "to": "OtherAgent",
+      "label": "asks for a file: an act, by mail or by any carrier"
+    },
+    {
+      "from": "OtherAgent",
+      "to": "Companion",
+      "label": "received, then gives: the files with their checksums"
+    },
+    {
+      "from": "Companion",
+      "to": "Ceremony",
+      "label": "moment 3: what arrived, on the diagram"
+    },
+    {
+      "from": "Ceremony",
+      "to": "Companion",
+      "label": "says what it lacks: one person has not been heard"
+    },
+    {
+      "from": "Companion",
+      "to": "People",
+      "label": "invites that person. No answer is written for them"
+    },
+    {
+      "from": "People",
+      "to": "Ceremony",
+      "label": "the person speaks, or says that they have nothing to add"
+    },
+    {
+      "from": "People",
+      "to": "Ceremony",
+      "label": "take out a diagram they had given"
+    },
+    {
+      "from": "Ceremony",
+      "to": "People",
+      "label": "it no longer opens. The record says that something was taken out"
+    },
+    {
+      "from": "FilmMaker",
+      "to": "Ceremony",
+      "label": "reads the moments, the versions and the words it may use"
+    },
+    {
+      "from": "FilmMaker",
+      "to": "People",
+      "label": "shows the scenes: which moment, which diagram, whose voice"
+    },
+    {
+      "from": "People",
+      "to": "FilmMaker",
+      "label": "allow, change or refuse each one that concerns them"
+    },
+    {
+      "from": "FilmMaker",
+      "to": "Ceremony",
+      "label": "the film, where each scene names its moment"
+    }
+  ]
+}

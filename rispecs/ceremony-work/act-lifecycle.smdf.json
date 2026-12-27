@@ -1,0 +1,192 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.CeremonyWork",
+      "name": "ActLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "act",
+          "class": "Act"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Writer",
+        "events": [
+          {
+            "id": "Checked",
+            "description": "Code found nothing wrong with its parts."
+          },
+          {
+            "id": "ReadOnce",
+            "description": "Someone who was not there read it, and the writer revised it."
+          },
+          {
+            "id": "PersonAllowed",
+            "description": "The person it speaks for allowed it, when it leaves for someone outside."
+          },
+          {
+            "id": "Carried",
+            "description": "It left, by one carrier or several."
+          },
+          {
+            "id": "TakenBack",
+            "description": "Its author ends it."
+          }
+        ]
+      },
+      {
+        "name": "Receiver",
+        "events": [
+          {
+            "id": "Arrived",
+            "description": "The receiver has it and could open it."
+          },
+          {
+            "id": "TookItUp",
+            "description": "The receiver says that they do it."
+          },
+          {
+            "id": "Declined",
+            "description": "The receiver says no, or nothing to add."
+          },
+          {
+            "id": "AnsweredByCode",
+            "description": "Each code of the act has its answer."
+          },
+          {
+            "id": "LacksSomething",
+            "description": "The receiver names what is missing."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Prepared",
+          "kind": "normal",
+          "description": "Written as a structure. Nobody else has it.",
+          "transitions": [
+            {
+              "event": "Checked",
+              "nextState": "Whole"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "Whole",
+          "kind": "normal",
+          "description": "Every required part is there, and what is missing is named with its cause.",
+          "transitions": [
+            {
+              "event": "ReadOnce",
+              "nextState": "Readable"
+            },
+            {
+              "event": "Carried",
+              "nextState": "Travelling"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "Readable",
+          "kind": "normal",
+          "description": "A reader who was not there could say what it asks.",
+          "transitions": [
+            {
+              "event": "PersonAllowed",
+              "nextState": "Travelling"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "Travelling",
+          "kind": "normal",
+          "description": "It left. Whether it arrived is not known.",
+          "transitions": [
+            {
+              "event": "Arrived",
+              "nextState": "Received"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "Received",
+          "kind": "normal",
+          "description": "The receiver has it. Having it is not a yes.",
+          "transitions": [
+            {
+              "event": "TookItUp",
+              "nextState": "TakenUp"
+            },
+            {
+              "event": "Declined",
+              "nextState": "Answered"
+            },
+            {
+              "event": "LacksSomething",
+              "nextState": "Prepared"
+            },
+            {
+              "event": "AnsweredByCode",
+              "nextState": "Answered"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "TakenUp",
+          "kind": "normal",
+          "description": "Someone follows it to the end, and everyone can see who.",
+          "transitions": [
+            {
+              "event": "AnsweredByCode",
+              "nextState": "Answered"
+            },
+            {
+              "event": "Declined",
+              "nextState": "Answered"
+            },
+            {
+              "event": "TakenBack",
+              "nextState": "Ended"
+            }
+          ]
+        },
+        {
+          "name": "Answered",
+          "kind": "final",
+          "description": "The answer names what it answers. The next act can start from it."
+        },
+        {
+          "name": "Ended",
+          "kind": "final",
+          "description": "Taken back by its author. The record says that it existed."
+        }
+      ]
+    }
+  }
+}
