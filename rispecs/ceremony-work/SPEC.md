@@ -19,8 +19,8 @@ flowchart LR
   end
   W --> A --> D --> M
   M --> L
-  L -- an invitation --> W
-  A <-- any carrier --> O[Agents and people<br/>on other platforms]
+  L -->|an invitation| W
+  A <-->|any carrier| O[Agents and people<br/>on other platforms]
   M --> F[A film<br/>one scene, one moment]
   M --> T[A letter<br/>for someone who was not there]
 ```
