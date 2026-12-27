@@ -455,9 +455,20 @@ export function SessionReachCard() {
       </Card>
     );
   }
-  if (!data.me) return null;
-  const accounts = data.me.accounts;
-  if (accounts.length === 0 && data.reached_by.length === 0 && data.reaches.length === 0) return null;
+  const accounts = data.me?.accounts ?? [];
+  if (!data.me || (accounts.length === 0 && data.reached_by.length === 0 && data.reaches.length === 0)) {
+    return (
+      <Card id="sessions" className="scroll-mt-16" data-reach-read={read}>
+        <CardHeader><CardTitle>Sessions and trust</CardTitle></CardHeader>
+        <CardContent>
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="mt-0.5 shrink-0" />
+            No session access is recorded for this profile.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   async function end(line: ReachLine, side: "toward-me" | "from-me") {
     setBusy(`${side}:${line.person.id}`);

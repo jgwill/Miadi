@@ -150,8 +150,7 @@ function NoteRows({ note, again }: { note: AccountNote; again: ReactNode }) {
   return <Row data-account-note="unread" glyph={<Glyph icon={TriangleAlert} says="Not read" className={WARN} />} title={<><p className={WARN}>{note.unread_programs ? `${note.unread_programs.join(" and ")} did not answer` : "This account's tide did not answer"}</p>{account}</>}><div className="flex items-center gap-2"><p className="min-w-0 flex-1 text-muted-foreground">It is asked again every quarter hour.</p>{again}</div></Row>;
 }
 
-/** `holdsAccounts`: the person holds an account, so there is something to wait for while it loads. */
-export function SubscriptionsCard({ holdsAccounts }: { holdsAccounts: boolean }) {
+export function SubscriptionsCard() {
   const [data, setData] = useState<SubscriptionsAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -169,8 +168,7 @@ export function SubscriptionsCard({ holdsAccounts }: { holdsAccounts: boolean })
     return () => clearInterval(every);
   }, [load]);
 
-  // Someone who reaches no account has no subscription to see here.
-  if (data ? data.subscriptions.length === 0 && data.notes.length === 0 : !holdsAccounts && !error) return null;
+  const empty = data && data.subscriptions.length === 0 && data.notes.length === 0;
   const again = (className?: string) => <ReadAgain busy={busy} onPress={() => void load(true)} className={className} />;
   return (
     <Card id="subscriptions">
@@ -181,7 +179,13 @@ export function SubscriptionsCard({ holdsAccounts }: { holdsAccounts: boolean })
       <CardContent className="space-y-3">
         {!data && !error && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><LoaderCircle aria-hidden size={16} strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} />Asking each account…</p>}
         {error && <p className={`flex items-center gap-2 text-sm ${WARN}`} role="alert"><CircleSlash aria-hidden size={16} strokeWidth={1.9} style={ICON} /><span className="min-w-0 flex-1">{error}</span></p>}
-        {data && (
+        {empty && (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="mt-0.5 shrink-0" />
+            No subscriptions are available for the accounts you can reach.
+          </p>
+        )}
+        {data && !empty && (
           <ul className="space-y-2">
             {data.subscriptions.map((s) => <SubscriptionRow key={`${s.program}|${s.accounts[0]!.address}`} item={s} again={again("-mr-1.5")} />)}
             {data.notes.map((n, i) => <NoteRows key={`${n.address}|${i}`} note={n} again={again("-mr-1.5")} />)}
