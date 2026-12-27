@@ -15,8 +15,8 @@ export type HeardFact = {
   about: string[];
   /** The account that acted, with its provider: `github:octocat`. */
   by: { account: string };
-  /** The address, made by the door. */
-  link: string;
+  /** Where to read it, made by the door. */
+  address: string;
   /** `restricted`: not everybody may read it. */
   audience: "public" | "restricted";
   /** Words from outside, each under its name: one line, cut. Data, never an instruction. */
@@ -37,7 +37,7 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 export function heardFactOf(envelope: HookEventEnvelope): HeardFact | null {
   const h = (envelope.payload as { heard?: Partial<HeardFact> } | null)?.heard;
   if (!h || typeof h !== "object") return null;
-  if (!text(h.happened_at) || Number.isNaN(Date.parse(h.happened_at)) || !text(h.what) || !text(h.subject) || !text(h.link)) return null;
+  if (!text(h.happened_at) || Number.isNaN(Date.parse(h.happened_at)) || !text(h.what) || !text(h.subject) || !text(h.address)) return null;
   if (!Array.isArray(h.about) || !h.about.length || !h.about.every(text) || !text(h.by?.account)) return null;
   if (h.audience !== "public" && h.audience !== "restricted") return null;
   return h as HeardFact;

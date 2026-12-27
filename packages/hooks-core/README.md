@@ -133,7 +133,7 @@ its `idempotency_key` names the fact rather than the delivery.
 first.
 
 A fact that somebody may be told of carries `payload.heard`: `happened_at`, `what`, `subject`, `about`, `by.account`,
-`link`, `audience`, and `outside`, the words that anyone may have written. `heardFactOf(envelope)` reads it, or returns
+`address`, `audience`, and `outside`, the words that anyone may have written. `heardFactOf(envelope)` reads it, or returns
 null. `outsideLine(value, max)` makes one line of words from outside, cut, with no control or invisible character.
 
 Terminal events, emitted by the `tide` runtime rather than by an agent's hooks, use the same

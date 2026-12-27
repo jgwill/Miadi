@@ -65,11 +65,23 @@ Whatever the source, the envelope's payload holds `heard`, the part a seat reads
 | `subject` | what it happened to, in the door's own words | `pull request owner/name#12` |
 | `about` | what it is about, from the widest to the exact | `["owner/name", "owner/name#12"]` |
 | `by.account` | the account that acted, with its provider | `github:octocat` |
-| `link` | the address, made by the door from checked parts | `https://github.com/owner/name/pull/12` |
+| `address` | where to read it, made by the door from checked parts | `https://github.com/owner/name/pull/12` |
 | `audience` | `public`, or `restricted` when not everybody may read it | from the repository |
 | `outside` | words that anybody may have written, each under its name, one line, cut | `title`, `branch` |
 
 `outside` is the only place where words from outside are. It is absent from a restricted fact.
+
+**A fact and an act are two things.** A fact says that something happened and asks nothing of anyone. An act is what one participant does toward another: a request, a file given, a receipt (`rispecs/ceremony-work/`, a draft of the same day, jgwill/Miadi#1464 and #1465). A fact can say that an act was made. It then carries the act's address in `address`, and none of its content: the door behind the address decides who reads.
+
+**One name for what both hold.** Nothing is ruled on the side of the act, and the notice of `rispecs/orpheus-exchange/` is being read by the studio's side. So these are pairs with a recommendation, and that notice is not changed here.
+
+| what | here | in the act, in the notice | recommended |
+|---|---|---|---|
+| the episode | absent. The seat's file has its folder in `place` | the act: `episode` of its ceremony | `episode`, a `miadi-chronicle://` address, in a fact whose door knows it. GitHub's does not |
+| the ceremonies, none, one or several | absent from the fact. `ceremony` in each line of a subscription | the act: the envelope's `source`. The notice: the envelope's `subject` | `ceremonies`, a list of `miadi-ceremony://` addresses, inside the content and not in the envelope, which holds one value only. A subscription's line keeps `ceremony`, because it names exactly one |
+| who acted | `by.account`, an account with its provider | the act: `by`, a participation. The notice: `made_by`, a list of names | `by`, with the kind of name under it: `by.account` when the source knows an account only, `by.participation` when the ceremony knows who it is. An account is no proof of a participation |
+| the piece of work | one value of `about` | the act: `about`, one address. The notice: `work`, with its name and version | `work` for the piece and its version, as in the notice. `about` is a list in both, and holds the name of the piece, so that a subscription can filter on it |
+| the address | `address` | no field of its own | `address` |
 
 ### S3. A seat's subscription
 
@@ -200,7 +212,7 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 **User Intent**: the companion for music hears a recording as soon as it is whole.
 **Current Reality**: the file arrives in a shared folder, and the notice of `rispecs/orpheus-exchange` says which conversation it is for.
 **Natural Progression Steps**:
-  1. A watcher sees a file that is whole. It makes a fact: `what` it is, `about` the conversation the notice names, `by` the studio's account, its path as `link`.
+  1. A watcher sees a file that is whole. It makes a fact: `what` it is, `about` the conversation the notice names, `by` the studio's account, its path as `address`.
   2. The seat adds a line: these events, about its conversation, by that account.
 **Achieved Outcome**: Orpheus wakes with the list of the files that arrived together. No line of the listener was written for it.
 **Supporting Features**: S1 to S4. The check of S5 comes with this source, because the name of a file is not public.
@@ -221,6 +233,7 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 | H2 | Which companion acts when several hear the same event | the one whose work it touches, which says so with one turn. A mechanism only if two act on the same event in practice | the ceremony's people |
 | H3 | The text of S8: what sessions announce, in words that people accept | a text of its own, met at the same place as the shared creation's | the ceremony's people |
 | H4 | The broker | not chosen here | Episode 548's inquiry |
+| H5 | The names shared with an act (S2) | the table of S2, once the studio's side has answered on the notice | Guillaume, with the sessions of jgwill/Miadi#1464 |
 
 ## Evidence
 

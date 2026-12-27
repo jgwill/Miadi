@@ -83,7 +83,7 @@ export function normalizeGitHubPullRequest(
       subject: `pull request ${exact}`,
       about: [repository, exact],
       by: { account: `github:${login}` },
-      link: `https://github.com/${repository}/pull/${number}`,
+      address: `https://github.com/${repository}/pull/${number}`,
       audience,
       ...(Object.keys(outside).length ? { outside } : {}),
     },
