@@ -23,11 +23,12 @@ test("the audit reader sends encoded filters and returns the host's authorizatio
 test("audit rows show expected details and omit unrecognized metadata", () => {
   const records = [{
     id: "event-1", at: "2026-12-27T12:00:00Z", actor_id: "person-1", actor_name: "Camille", action: "config.changed",
-    entity_type: "config", metadata: { changed: ["site_notice"], other: "private payload" },
+    entity_type: "config", entity_id: "node:config:fixture:community-settings", metadata: { changed: ["site_notice"], other: "private payload" },
   }];
   const html = renderToStaticMarkup(createElement(AuditRecords, { records }));
   assert.match(html, /Camille/);
   assert.match(html, /changed site_notice/);
+  assert.match(html, /title="node:config:fixture:community-settings"/);
   assert.doesNotMatch(html, /private payload/);
 });
 

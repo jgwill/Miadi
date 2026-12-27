@@ -60,7 +60,7 @@ export function AuditRecords({
               {(record.entity_type || record.entity_id) && (
                 <div>
                   <dt>Entity</dt>
-                  <dd>{record.entity_type}{record.entity_id && <div className="miadi-admin-id">{record.entity_id}</div>}</dd>
+                  <dd>{record.entity_type}{record.entity_id && <div className="miadi-admin-id" title={record.entity_id}><bdi dir="ltr">{record.entity_id}</bdi></div>}</dd>
                 </div>
               )}
               {details && <div className="miadi-admin-audit-details"><dt>Details</dt><dd>{details}</dd></div>}
