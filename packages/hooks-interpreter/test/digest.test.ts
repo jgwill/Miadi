@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { runCli } from "../src/cli";
 import { buildDigest, gitDirOf, headTail, renderDigest, typedLast } from "../src/digest";
 import { projectSession } from "../src/project";
 import { readSession } from "../src/read";
@@ -285,4 +286,31 @@ test("a quiet commit followed by git log --oneline -1 is still found", async () 
   });
   const d = await digestOf(dir);
   assert.deepEqual(d.commits.map((c) => [c.sha, c.subject]), [["fbb0966", "Outreach needs a person with write access"]]);
+});
+
+test("a clipped digest prompt gives a command that reads the original text", async () => {
+  const prompt = "Start.\n" + "synthetic ".repeat(100) + "\nEnd.  ";
+  const { dir } = session({
+    "_claude_user_inputs.jsonl": jsonl({ ...base, hook_event_name: "UserPromptSubmit", prompt })
+  });
+  const outputs: string[] = [];
+  const streams = { stdout: (value: string) => outputs.push(value) };
+  assert.equal(await runCli(["digest", dir, "--json", "--no-git"], streams), 0);
+  const [preview] = JSON.parse(outputs.pop()!).prompts.recent;
+  assert.match(preview.read_full, new RegExp("--prompt " + preview.seq + "$"));
+  assert.match(renderDigest(await digestOf(dir)).join("\n"), /Read the whole prompt:/);
+  assert.equal(await runCli(["digest", dir, "--prompt", String(preview.seq)], streams), 0);
+  assert.equal(outputs.pop(), prompt);
+  assert.equal(await runCli(["digest", dir, "--prompt", String(preview.seq), "--json"], streams), 0);
+  assert.deepEqual(JSON.parse(outputs.pop()!), { seq: preview.seq, text: prompt, chars: prompt.length });
+});
+
+test("every interpreter verb answers its own help without a target", async () => {
+  const verbs = ["draft", "session", "join", "activity", "todos", "timeline", "digest",
+    "aspects", "agents", "ceremony", "watch", "fleet", "memory", "search", "pane"];
+  for (const verb of verbs) {
+    const lines: string[] = [];
+    assert.equal(await runCli([verb, "--help"], { stdout: (value) => lines.push(value) }), 0, verb);
+    assert.ok(lines[0].startsWith("usage: miadi-hooks-interpret " + verb + " "), verb);
+  }
 });
