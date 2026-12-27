@@ -1,0 +1,20 @@
+[
+  {
+    "specversion": "1.0", "id": "act:lantern:7", "source": "miadi-ceremony://lantern-example", "type": "miadi.ceremony.act.asks", "time": "2026-12-27T10:05:00-05:00",
+    "data": { "kind": "asks", "by": "lantern/p2", "on_behalf_of": "lantern/p1", "for": ["lantern/p4"], "because": "lantern/turn/12",
+      "words": "Noor asks for the plan of the stage, so that the third diagram can show where the light comes from.",
+      "parts": [{ "id": "A1", "kind": "request", "says": "Send the plan of the stage, one file.", "complete_when": "The file, or a line saying that there is none." }],
+      "missing": [{ "id": "M1", "cause": "subject", "says": "Whether the plan may be shown in the film.", "settled_by": "lantern/p4" }] }
+  },
+  {
+    "specversion": "1.0", "id": "act:lantern:9", "source": "studio.example", "type": "miadi.ceremony.act.gives", "time": "2026-12-27T14:20:00-05:00",
+    "data": { "kind": "gives", "by": "lantern/p4", "for": ["lantern/p2"], "because": "act:lantern:7", "answers": { "A1": "done", "M1": "yes, in the film, until the end of March" },
+      "words": "The plan, as it was on the first evening.",
+      "files": [{ "name": "stage-plan.svg", "media_type": "image/svg+xml", "bytes": 18211, "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }] }
+  },
+  {
+    "specversion": "1.0", "id": "act:lantern:11", "source": "miadi-ceremony://lantern-example", "type": "miadi.ceremony.act.invites", "time": "2026-12-27T16:00:00-05:00",
+    "data": { "kind": "invites", "by": "lantern/p2", "for": ["lantern/p3"], "about": "miadi-ceremony://lantern-example/m/4",
+      "words": "The fourth moment is about the choice you proposed, and your own words are not in it. You can add them, or say that it is right without them." }
+  }
+]
