@@ -1,3 +1,5 @@
+import "@miadi/admin-ui/styles.css"
+
 import { AccessDoor } from "@/components/community/access-door"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"

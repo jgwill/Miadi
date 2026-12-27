@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, BarChart3, Circle as CircleIcon, FileText, Flame, MessageSquare, Settings, ShieldCheck, Users } from "lucide-react";
+import { Activity, BarChart3, Circle as CircleIcon, FileText, Flame, KeyRound, LayoutDashboard, LoaderCircle, MessageSquare, QrCode, Send, Settings, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
+import { AdminMetrics } from "@miadi/admin-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,22 +23,22 @@ import { AccountProposals } from "@/components/admin/account-proposals";
 import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
 import { api, can, whoAmI, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
 
-function StatTile({ label, value, sub, icon: Icon }: { label: string; value: number; sub: string; icon: typeof Users }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">
-        <CardDescription>{label}</CardDescription>
-        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-      </CardHeader>
-      <CardContent><div className="text-2xl font-semibold tabular-nums">{value}</div><p className="text-xs text-muted-foreground">{sub}</p></CardContent>
-    </Card>
-  );
-}
+const sections = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "people", label: "People", icon: Users },
+  { id: "circles", label: "Circles", icon: CircleIcon },
+  { id: "audit", label: "Audit", icon: FileText },
+  { id: "config", label: "Config", icon: Settings },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
+] as const;
+type Section = typeof sections[number]["id"];
 
 export default function AdminPage() {
   const [status, setStatus] = useState<"loading" | "anonymous" | "forbidden" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [section, setSection] = useState<Section>("overview");
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -54,23 +55,51 @@ export default function AdminPage() {
   }, []);
 
   const loadStats = useCallback(async () => {
-    const r = await api<Stats>("/api/identity/stats");
-    if (r.ok) setStats(r.data);
+    setStatsError(null);
+    const r = await api<Stats>("/api/identity/stats").catch(() => null);
+    if (r?.ok) setStats(r.data);
+    else setStatsError(r?.data.error ?? "Could not load the administration overview.");
   }, []);
 
   const load = useCallback(async () => {
-    const m = await whoAmI();
+    const m = await whoAmI().catch(() => null);
+    if (!m) { setStatus("error"); setError("Could not read your identity."); return; }
     if (m.status === 401) return setStatus("anonymous");
     if (!m.ok) { setStatus("error"); setError(m.data.error ?? `HTTP ${m.status}`); return; }
     if (!can(m.data, "manage_people")) return setStatus("forbidden");
     setMe(m.data);
-    await Promise.all([loadStats(), loadCircles()]);
     setStatus("ready");
-  }, [loadStats, loadCircles]);
+  }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  const changed = useCallback(() => { setRefreshKey((k) => k + 1); void loadStats(); void loadCircles(); }, [loadStats, loadCircles]);
+  useEffect(() => {
+    function readSection() {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      setSection(sections.find(({ id }) => id === tab)?.id ?? "overview");
+    }
+    readSection();
+    window.addEventListener("popstate", readSection);
+    return () => window.removeEventListener("popstate", readSection);
+  }, []);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (section === "overview") void loadStats();
+    if (section === "people") void loadCircles();
+  }, [status, section, loadStats, loadCircles]);
+
+  function openSection(value: string) {
+    const tab = sections.find(({ id }) => id === value);
+    if (!tab) return;
+    const url = new URL(window.location.href);
+    if (tab.id === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab.id);
+    window.history.pushState(null, "", url.pathname + url.search);
+    setSection(tab.id);
+  }
+
+  const changed = useCallback(() => { setRefreshKey((k) => k + 1); void loadCircles(); }, [loadCircles]);
 
   const openPerson = (p: Person) => setSelectedId(p.id);
   /**
@@ -103,12 +132,12 @@ export default function AdminPage() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <PageShell crumbs={[{ label: "Home", href: "/" }, { label: "Admin" }]} title={<span className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-muted-foreground" aria-hidden="true" />Admin</span>} description="Platform governance and community oversight. People and their roles, the circles, the codes that open them, what changed and when. Every change here is a record." width="max-w-6xl">{children}</PageShell>
+    <PageShell crumbs={[{ label: "Home", href: "/" }, { label: "Admin" }]} title={<span className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-muted-foreground" aria-hidden="true" />Admin</span>} description="Manage people, talking circles, and Factory settings." width="max-w-6xl">{children}</PageShell>
   );
   if (status === "loading") return shell(<Loading />);
   if (status === "anonymous") return shell(<SignInPrompt what="Administration needs an admin." register={false} />);
   if (status === "forbidden") return shell(<ErrorNote message="Your role does not carry manage_people." />);
-  if (status === "error") return shell(<ErrorNote message={error ?? "unknown"} />);
+  if (status === "error") return shell(<ErrorNote title="Could not open Admin" message={error ?? "Try again."} onAgain={() => void load()} />);
 
   const roleRows = stats ? (ROLES as Role[]).map((r) => ({ role: r, ...stats.people.by_role[r] })).filter((x) => x.total > 0) : [];
 
@@ -116,48 +145,56 @@ export default function AdminPage() {
     <>
       {broughtIn && <TokenDialog open={broughtInOpen} onOpenChange={setBroughtInOpen} title={`First token for ${broughtIn.name}`} description="They are on the wheel. Hand this token over so they can sign in." secret={broughtIn.token} />}
 
-      {stats && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile label="Total people" value={stats.people.total} sub={`${stats.people.new_this_week} new this week${stats.people.deactivated ? ` · ${stats.people.deactivated} deactivated` : ""}`} icon={Users} />
-            <StatTile label="Active circles" value={stats.circles.active} sub={`${stats.circles.total} total`} icon={CircleIcon} />
-            <StatTile label="Ceremonies" value={stats.ceremonies.total} sub={`${stats.ceremonies.completed} closed · ${stats.ceremonies.last_30_days} last 30 days`} icon={Flame} />
-            <StatTile label="Turns spoken" value={stats.turns.total} sub={`${stats.turns.last_30_days} last 30 days`} icon={MessageSquare} />
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />People by role</CardTitle><CardDescription>Active means a live token used in the last 30 days.</CardDescription></CardHeader>
-              <CardContent>
-                <ul className="divide-y text-sm">
-                  {roleRows.map((r) => <li key={r.role} className="flex items-center justify-between py-1.5"><span>{ROLE_GLYPH[r.role]} {ROLE_LABELS[r.role]}</span><span className="tabular-nums text-muted-foreground">{r.active} active / {r.total} total</span></li>)}
-                  {roleRows.length === 0 && <li className="py-1.5 text-muted-foreground">Nobody yet.</li>}
-                </ul>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Last 7 days</CardTitle><CardDescription>From the wheel and the audit log.</CardDescription></CardHeader>
-              <CardContent>
-                <ul className="divide-y text-sm">
-                  {[["New people", stats.last_7_days.new_people], ["Sign-ins", stats.last_7_days.sign_ins], ["Turns spoken", stats.last_7_days.turns_spoken], ["Ceremonies opened", stats.last_7_days.ceremonies_opened], ["Ceremonies closed", stats.last_7_days.ceremonies_closed], ["Diary entries", stats.last_7_days.diary_entries], ["Invitations accepted", stats.last_7_days.invitations_accepted]].map(([k, v]) => (
-                    <li key={String(k)} className="flex items-center justify-between py-1.5"><span>{k}</span><span className="tabular-nums">{v}</span></li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          </div>
-        </>
-      )}
-
-      <Tabs defaultValue="users">
-        <TabsList aria-label="Admin sections" className="grid w-full grid-cols-5">
-          <TabsTrigger value="users" className="gap-1.5"><Users className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Users</span></TabsTrigger>
-          <TabsTrigger value="circles" className="gap-1.5"><CircleIcon className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Circles</span></TabsTrigger>
-          <TabsTrigger value="audit" className="gap-1.5"><FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Audit</span></TabsTrigger>
-          <TabsTrigger value="config" className="gap-1.5"><Settings className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Config</span></TabsTrigger>
-          <TabsTrigger value="analytics" className="gap-1.5"><BarChart3 className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Analytics</span></TabsTrigger>
+      <Tabs value={section} onValueChange={openSection} activationMode="manual">
+        <TabsList aria-label="Admin sections" className="grid h-auto w-full grid-cols-3 gap-1 rounded-lg border bg-card p-1.5 sm:flex">
+          {sections.map(({ id, label, icon: Icon }) => (
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="miadi-press flex min-h-10 gap-1.5 rounded-md border border-transparent px-1 text-xs text-foreground/80 data-[state=active]:border-foreground/60 data-[state=active]:bg-[#d4a843]/10 data-[state=active]:text-foreground dark:data-[state=active]:border-[#d4a843] sm:flex-1 sm:px-2 sm:text-sm"
+            >
+              <Icon size={16} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />{label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <TabsContent value="users" className="mt-4 space-y-4">
+        <TabsContent value="overview" className="mt-4 space-y-4">
+          {statsError ? (
+            <ErrorNote title="Could not load the overview" message={statsError} onAgain={() => void loadStats()} />
+          ) : stats ? (
+            <>
+              <AdminMetrics metrics={[
+                { label: "Total people", value: stats.people.total, detail: `${stats.people.new_this_week} new this week${stats.people.deactivated ? ` · ${stats.people.deactivated} deactivated` : ""}`, icon: <Users size={16} strokeWidth={1.9} /> },
+                { label: "Active circles", value: stats.circles.active, detail: `${stats.circles.total} total`, icon: <CircleIcon size={16} strokeWidth={1.9} /> },
+                { label: "Ceremonies", value: stats.ceremonies.total, detail: `${stats.ceremonies.completed} closed · ${stats.ceremonies.last_30_days} last 30 days`, icon: <Flame size={16} strokeWidth={1.9} /> },
+                { label: "Turns spoken", value: stats.turns.total, detail: `${stats.turns.last_30_days} last 30 days`, icon: <MessageSquare size={16} strokeWidth={1.9} /> },
+              ]} />
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />People by role</CardTitle><CardDescription>Active means a live token used in the last 30 days.</CardDescription></CardHeader>
+                  <CardContent>
+                    <ul className="divide-y text-sm">
+                      {roleRows.map((r) => <li key={r.role} className="flex items-center justify-between py-1.5"><span>{ROLE_GLYPH[r.role]} {ROLE_LABELS[r.role]}</span><span className="tabular-nums text-muted-foreground">{r.active} active / {r.total} total</span></li>)}
+                      {roleRows.length === 0 && <li className="py-1.5 text-muted-foreground">Nobody yet.</li>}
+                    </ul>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Last 7 days</CardTitle><CardDescription>From the wheel and the audit log.</CardDescription></CardHeader>
+                  <CardContent>
+                    <ul className="divide-y text-sm">
+                      {[["New people", stats.last_7_days.new_people], ["Sign-ins", stats.last_7_days.sign_ins], ["Turns spoken", stats.last_7_days.turns_spoken], ["Ceremonies opened", stats.last_7_days.ceremonies_opened], ["Ceremonies closed", stats.last_7_days.ceremonies_closed], ["Diary entries", stats.last_7_days.diary_entries], ["Invitations accepted", stats.last_7_days.invitations_accepted]].map(([k, v]) => (
+                        <li key={String(k)} className="flex items-center justify-between py-1.5"><span>{k}</span><span className="tabular-nums">{v}</span></li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              </div>
+            </>
+          ) : <Loading />}
+        </TabsContent>
+
+        <TabsContent value="people" className="mt-4 space-y-4">
           <AccountProposals onDecided={() => setRefreshKey((k) => k + 1)} />
           <div className="grid gap-4 lg:grid-cols-[1fr_minmax(18rem,22rem)]">
             <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
@@ -193,7 +230,9 @@ export default function AdminPage() {
                         ) : <p className="text-sm text-muted-foreground">No active circle.</p>}
                       </fieldset>
                     )}
-                    <Button type="submit" className="w-full" disabled={bringing}>{bringing ? "Working…" : newPerson.mode === "email" ? "Send the invitation" : newPerson.mode === "qr" ? "Show the QR code" : "Bring in"}</Button>
+                    <Button type="submit" className="miadi-press bg-primary w-full" disabled={bringing}>
+                      {bringing ? <LoaderCircle strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" /> : newPerson.mode === "email" ? <Send strokeWidth={1.9} aria-hidden="true" /> : newPerson.mode === "qr" ? <QrCode strokeWidth={1.9} aria-hidden="true" /> : <KeyRound strokeWidth={1.9} aria-hidden="true" />}
+                      {bringing ? "Working…" : newPerson.mode === "email" ? "Send the invitation" : newPerson.mode === "qr" ? "Show the QR code" : "Bring in"}</Button>
                   </form>
                   {invited && <MintedInvitation minted={invited.minted} showQr={invited.qr} />}
                 </CardContent>
