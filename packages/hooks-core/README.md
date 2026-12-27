@@ -127,6 +127,15 @@ way a review was made, and `review.transcript.stored`, `review.transcript.held` 
 `normalizeReviewServiceEvent` turns the review service's webhook body into the envelope, and
 its `idempotency_key` names the fact rather than the delivery.
 
+`normalizeGitHubPullRequest(body, { event, received_at })` turns GitHub's `pull_request` delivery into
+`github.repositories.pull_request.<action>`, for the seven actions in `PULL_REQUEST_ACTIONS`. It answers
+`{ envelope }`, `{ ignored }` for a delivery that is no such fact, or `{ error }`. The caller checks GitHub's signature
+first.
+
+A fact that somebody may be told of carries `payload.heard`: `happened_at`, `what`, `subject`, `about`, `by.account`,
+`address`, `audience`, and `outside`, the words that anyone may have written. `heardFactOf(envelope)` reads it, or returns
+null. `outsideLine(value, max)` makes one line of words from outside, cut, with no control or invisible character.
+
 Terminal events, emitted by the `tide` runtime rather than by an agent's hooks, use the same
 envelope: `terminal.pane.observed`, `terminal.exec.proposed`, `terminal.exec.approved`,
 `terminal.exec.completed`, `terminal.context.squashed`, `agent.handoff.created`.

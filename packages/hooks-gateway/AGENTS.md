@@ -23,3 +23,7 @@ jgwill/Miadi#685.
 - The first slice: jgwill/Miadi#485, lineage jgwill/Miadi#484. Its acceptance story is
   miadi-chronicle episode 128: an episode 128 `_codex_*` line through `codexAdapter` →
   `httpSink` → ledger, replay answers `duplicate, attempts: 2` (`test/gateway.test.ts`).
+- `seatPublisher` (0.2.2, `src/seats.ts`): jgwill/Miadi#1461, `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
+  The site's GitHub door uses it (`lib/github-facts.ts`). The seats' side is `companion-events.mjs` in
+  jgwill/miadi-orchestration-kit, `claude/mia-episode-companion/scripts/`: the subscription's shape is held in both, and
+  a change to it changes both.

@@ -64,6 +64,8 @@ jgwill/Miadi#685.
 - The Hermes routing mirrors the upgraded Hermes `lib.sh` (platform extraction +
   `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for
   dual-run.
+- `github.repositories.pull_request.<action>` and `payload.heard` (0.6.3, jgwill/Miadi#1461): `src/github-events.ts`,
+  `src/heard.ts`, `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
 - `mail.received` (0.6.1, jgwill/Miadi#1024): an arriving email as a service event, beside
   `review.created` (jgwill/Miadi#995). The watcher is `skills/miadi-factory-mail/scripts/mail_events.mjs`;
   the sender's authentication is jgwill/Miadi#1015.

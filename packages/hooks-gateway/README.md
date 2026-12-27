@@ -68,6 +68,25 @@ service's facts this way):
   not handed again after the subscriber took its file. A broker publisher replaces it later behind the same
   seam.
 
+## Seats that choose what they hear (0.2.2)
+
+A long-running agent session, a seat, says itself which facts it wants. `seatPublisher(root)` reads the seats'
+subscriptions at each event and hands the fact to the inbox of each seat that asked for it:
+
+```
+<root>/subscriptions/<seat>.json     what the seat hears; the seat writes it
+<root>/inbox/<seat>/<key>.json       a fact not heard yet; the seat moves it away
+```
+
+- A line of a subscription names its `ceremony` (the conversation it is for), `events`, `about` (subjects) and
+  `accounts` (who may wake it). All must match, without regard to case. A line with no account hears nothing.
+- A fact is handed when its envelope carries `payload.heard` with `audience: "public"`.
+- A line hears from its `since` to its `ended_at`. A seat that did not renew its file for 30 days (`SEAT_LEASE_DAYS`)
+  gets nothing more. What it already has stays.
+- The seat makes its own folders. With no `inbox/<seat>/` nothing is written for it.
+- A subscription that cannot be read is named to `onProblem` and stops no other seat. A fact that could not be handed to
+  one seat is handed to the others, then the publisher throws, so that the next delivery tries again.
+
 ## Infrastructure Shape
 
 - Redis or NATS: event stream and consumer coordination.

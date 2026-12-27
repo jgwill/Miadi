@@ -33,6 +33,17 @@ export {
   type IdempotencyParts
 } from "./envelope";
 
+// What a companion's seat reads of a fact, and a pull request as a fact (jgwill/Miadi#1461)
+export { heardFactOf, outsideLine, type HeardFact } from "./heard";
+export {
+  GITHUB_REPOSITORIES,
+  PULL_REQUEST_ACTIONS,
+  PULL_REQUEST_EVENTS,
+  normalizeGitHubPullRequest,
+  type PullRequestAction,
+  type PullRequestPayload
+} from "./github-events";
+
 // Service events: facts a service announces about its records (jgwill/Miadi#995)
 export {
   REVIEW_SERVICE,

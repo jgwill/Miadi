@@ -1,6 +1,6 @@
 # Events — kin
 
-> Speaks for `01-factory-fact-subscriptions.spec.md` and `02-drafts-followed-from-another-host.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
+> Speaks for `01-factory-fact-subscriptions.spec.md`, `02-drafts-followed-from-another-host.spec.md` and `04-a-seat-hears-its-ceremony.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
 
 ## Who I am, where I come from
 
@@ -31,6 +31,12 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | Gérico (`Jerry (Gerico)` on the wheel) | came from (spec 02) | factory mail, uid 91 and 102 | His request is spec 02's intent. Each slice that ships is told to him (S7) |
 | Guillaume | holds a decision (spec 02) | — | H2 (suspended, attention `chronicle-browser-through-connector` on Episode 548) and H4 of spec 02; H1 decided 2026-11-17 |
 | Episode 548's broker inquiry | holds a decision | the chronicle | H4 |
+| Guillaume | came from (spec 04) | what he asked on 2026-12-27, held by Episode 587, `miadi-chronicle://587` | Sessions on two computers share one ceremony, and a companion hears what happens there. The study before spec 04 is in Episode 548 |
+| The site's GitHub door | we rely on (spec 04) | `app/api/workflow/webhook/route.ts`, `lib/github-facts.ts` | One door for every repository that calls it. A second source gets its own door and the same envelope |
+| The naming proposal, jgwill/Miadi#1111 | we rely on (spec 04) | jgwill/Miadi | Spec 04 uses `<provider>.<source>.<native event>`. If the proposal changes, the names change before a second source is added |
+| The companions' listener | relies on us (spec 04) | jgwill/miadi-orchestration-kit, `claude/mia-episode-companion/scripts/companion-events.mjs`, which Orpheus uses too | The shape of a seat's subscription is held in both repositories. A change to one is a change to the other |
+| What a ceremony keeps of its own work | walks beside (spec 04) | `rispecs/ceremony-work/`, jgwill/Miadi#1464 and #1465 | An act asks, gives or answers. A fact says that something happened, and gives an act's address without its content. The names both hold are in S2 of spec 04 |
+| Orpheus's exchange with the studio | walks beside (spec 04) | `rispecs/orpheus-exchange` | A file that arrives in the studio is the next source: its notice says which conversation it is for, in `work` |
 
 ## What others hold
 
@@ -45,4 +51,5 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 
 - 2026-11-15 · written with spec 01 · The spine names `MiadiEventEnvelope` and the ledger holds `miadi.hooks.v1`. The two specs in this folder stand on different envelopes until H2 is decided.
 - 2026-11-17 · written with spec 02 · Spec 02 delivers to the browser by polling until spec 01 delivers facts to people (its S5 waits on 01's H1 to H5).
+- 2026-12-27 · written with spec 04 · A seat is no person: spec 01 stays the way a person receives facts at their own address. Spec 04 hands public facts only, so 01's question of who may receive what is not answered by it. The number 03 is left to jgwill/Miadi#1047, which holds a file of that number.
 - 2026-11-15 · The spine's status line says "first producer adapter delivered by #637" and was not re-measured for this file.
