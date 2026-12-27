@@ -7,6 +7,7 @@ import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
 import { STCBotDetector, claimCommitDelivery } from "@/lib/stc-bot-detector"
 import { scanThread, watchThread } from "@/lib/github-reactions-store"
+import { recordGitHubFact } from "@/lib/github-facts"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -61,6 +62,11 @@ export async function POST(request: Request) {
 
     // Get the GitHub event type from the headers
     const eventType = request.headers.get("x-github-event")
+
+    // A pull request is kept as a fact and handed to the companions' seats that asked (jgwill/Miadi#1461).
+    // Before Redis, so that a fact is kept when Redis does not answer. It never throws.
+    const fact = await recordGitHubFact(request.headers, body)
+    if (fact.state !== "none") trace("webhook.fact", fact)
 
     // Define hookEnv at an appropriate scope
     let hookEnv: { [key: string]: string } = {};
@@ -491,6 +497,7 @@ export async function POST(request: Request) {
       eventId,
       structuredKey,
       agentDataCreated: true,
+      ...(fact.state !== "none" ? { fact } : {}),
       timestamp: new Date().toISOString(),
     }
     trace("webhook.response", resBody)
