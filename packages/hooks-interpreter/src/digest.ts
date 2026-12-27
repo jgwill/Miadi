@@ -42,6 +42,7 @@ export type DigestPrompt = {
   seq: number;
   text: string;
   chars: number;
+  read_full?: string;
   /** the harness's id for this prompt. Since 0.13.0. */
   prompt_id?: string;
   /** the images the person attached to this prompt, each an absolute path to open. Since 0.13.0. */
@@ -196,6 +197,7 @@ export type SessionDigest = {
 export type DigestOptions = {
   /** check each commit against the tree's remote-tracking branches (default true) */
   checkGit?: boolean;
+  promptReadFlags?: string;
 };
 
 function flat(text: string): string {
@@ -477,10 +479,13 @@ export function buildDigest(
   const recent = listed.map((p, i) => {
     const prompt = promptBySeq.get(p.seq);
     const images = prompt?.images?.length ? prompt.images.map((im) => digestImage(im, projection.session_dir)) : undefined;
+    const limit = i >= listed.length - L.recentPrompts ? L.recentPromptChars : L.promptChars;
+    const capture = "'" + projection.session_dir.replaceAll("'", "'\\''") + "'";
     return {
       seq: p.seq,
       chars: p.text.length,
-      text: clip(p.text, i >= listed.length - L.recentPrompts ? L.recentPromptChars : L.promptChars),
+      text: clip(p.text, limit),
+      ...(flat(p.text).length > limit ? { read_full: `miadi-hooks-interpret digest ${capture} --prompt ${p.seq}${options.promptReadFlags ?? ""}` } : {}),
       ...(prompt?.prompt_id ? { prompt_id: prompt.prompt_id } : {}),
       ...(images ? { images } : {})
     };
@@ -728,6 +733,7 @@ export function renderDigest(d: SessionDigest): string[] {
   out.push(`prompts   ${d.prompts.human} from a person, ${d.prompts.machine} from sessions or the harness; the last ${d.prompts.recent.length}:`);
   for (const p of d.prompts.recent) {
     out.push(`  #${p.seq} ${p.text}`);
+    if (p.read_full) out.push(`      Read the whole prompt: ${p.read_full}`);
     if (p.images?.length) out.push(`      ↳ ${imageLine(p.images)}`);
   }
   if (d.images) {

@@ -5,6 +5,8 @@
 // runCli is pure (injectable streams) so it is testable; direct invocation is
 // guarded so importing this module has no side effects.
 
+import { join } from "node:path";
+import { promptTextOf } from "./classify";
 import { correlateAgents } from "./agents";
 import { render, validateAspect } from "./aspects";
 import { renderFleet, scanFleet } from "./fleet";
@@ -14,12 +16,12 @@ import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { activityOf, renderActivity } from "./activity";
 import { buildDigest, ceremonyLine, renderDigest } from "./digest";
 import { readTmuxDraft } from "./draft";
-import { TIMELINE_KINDS, TIMELINE_LIMITS, readTimeline, renderTimeline, type TimelineKind } from "./timeline";
+import { TIMELINE_KINDS, TIMELINE_LIMITS, isOwnCapturePath, readTimeline, renderTimeline, type TimelineKind } from "./timeline";
 import { buildTodoTimeline, renderTodoTimeline } from "./todos";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
 import { projectSession } from "./project";
-import { readSession } from "./read";
+import { readSession, resolveSessionDir } from "./read";
 import type { ReadSessionOptions } from "./read";
 import { watchSession } from "./watch";
 
@@ -89,6 +91,7 @@ const USAGE = [
   "  --no-git                do not check commits against the tree's remotes",
   "",
   "digest options:",
+  "  --prompt <seq>          read one captured prompt whole from an owned capture",
   "  --no-git                do not check commits against the tree's remotes",
   "",
   "join options:",
@@ -153,6 +156,7 @@ type ParsedArgs = {
   liveOnly: boolean;
   inventoryDir?: string;
   registries: string[];
+  promptSeq?: number;
   error?: string;
 };
 
@@ -175,6 +179,14 @@ export function parseArgs(argv: string[]): ParsedArgs {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
+      case "--prompt": {
+        const seq = argv[++i];
+        if (!seq || !/^\d+$/.test(seq) || !Number.isSafeInteger(Number(seq))) {
+          return { ...parsed, error: "--prompt requires a non-negative sequence number" };
+        }
+        parsed.promptSeq = Number(seq);
+        break;
+      }
       case "--json":
         parsed.json = true;
         break;
@@ -328,6 +340,24 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     return 0;
   }
 
+  if (argv.slice(1).some((arg) => arg === "--help" || arg === "-h")) {
+    const verb = argv[0];
+    const lines = USAGE.split("\n");
+    const start = lines.findIndex((entry) => entry.startsWith(`  ${verb} `));
+    if (start >= 0) {
+      out(`usage: miadi-hooks-interpret ${lines[start].trim().split(/ {2,}/)[0]} [options]`);
+      out(lines[start].trim().split(/ {2,}/).slice(1).join(" "));
+      for (let i = start + 1; lines[i]?.startsWith("                  "); i += 1) out(lines[i].trim());
+      const options = lines.indexOf(`${verb} options:`);
+      if (options >= 0) {
+        for (let i = options + 1; lines[i]; i += 1) out(lines[i]);
+      }
+      if (verb === "todos") out("  --items                 include the whole list after each call");
+      out("See miadi-hooks-interpret --help for shared options.");
+      return 0;
+    }
+  }
+
   const args = parseArgs(argv);
   if (args.error) {
     err(`miadi-hooks-interpret: ${args.error}`);
@@ -341,6 +371,10 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     return 2;
   }
   const target = args.target ?? "";
+  if (args.promptSeq !== undefined && (args.command !== "digest" || args.targets.length !== 1)) {
+    err("--prompt requires digest and exactly one capture");
+    return 2;
+  }
 
   switch (args.command) {
     case "draft": {
@@ -569,10 +603,38 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     }
 
     case "digest": {
+      if (args.promptSeq !== undefined) {
+        try {
+          const dir = resolveSessionDir(target, args.options.root);
+          if (isOwnCapturePath(dir) !== true) throw new Error("the capture must exist and belong to this account");
+          const { events } = await readSession(target, {
+            ...args.options,
+            fileFilter: (name) => {
+              // Skipping a ledger could renumber the events shown in the digest.
+              if (isOwnCapturePath(join(dir, name)) === false) throw new Error("the capture contains a ledger belonging to another account");
+              return true;
+            }
+          });
+          const event = events.find((entry) => entry.seq === args.promptSeq && entry.canonical_event === "prompt.submit");
+          const value = event && promptTextOf(event.payload);
+          if (!value) throw new Error(`no captured prompt #${args.promptSeq}`);
+          out(args.json ? JSON.stringify({ seq: args.promptSeq, text: value, chars: value.length }) : value);
+          return 0;
+        } catch (error) {
+          err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+          return 1;
+        }
+      }
+      const promptReadFlags = [
+        args.options.includeAggregateLedgers && "--include-aggregate",
+        args.options.includeTranscripts && "--include-transcripts",
+        args.options.dedupe === false && "--no-dedupe",
+        args.options.maxBytesPerFile !== undefined && `--max-bytes ${args.options.maxBytesPerFile}`
+      ].filter(Boolean).map((flag) => ` ${flag}`).join("");
       const digests = [];
       for (const id of args.targets) {
         const { events, report } = await readSession(id, args.options);
-        digests.push(buildDigest(projectSession(events, report), events, { checkGit: args.checkGit }));
+        digests.push(buildDigest(projectSession(events, report), events, { checkGit: args.checkGit, promptReadFlags }));
       }
       if (args.json) {
         out(JSON.stringify(digests.length === 1 ? digests[0] : digests, null, 2));

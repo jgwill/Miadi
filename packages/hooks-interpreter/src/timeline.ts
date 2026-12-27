@@ -212,7 +212,7 @@ function flat(text: string): string {
 }
 
 /** Does this account own it? null when it does not exist. A system without uids has one account to ask about. */
-function isOwn(path: string): boolean | null {
+export function isOwnCapturePath(path: string): boolean | null {
   if (!existsSync(/*turbopackIgnore: true*/ path)) return null;
   const uid = process.getuid?.();
   return uid === undefined || statSync(/*turbopackIgnore: true*/ path).uid === uid;
@@ -389,7 +389,7 @@ export function boundEntries(entries: Atom[], limit: number): { entries: Timelin
 /** Read one session and put it in order of time. Throws `NotOwnCapture` for another account's. */
 export async function readTimeline(idOrDir: string, options: TimelineOptions = {}): Promise<SessionTimeline> {
   const dir = resolveSessionDir(idOrDir, options.root);
-  const own = isOwn(dir);
+  const own = isOwnCapturePath(dir);
   if (own === null) throw new Error(`no capture of ${basename(dir)} in ${join(dir, "..")}`);
   if (!own) throw new NotOwnCapture(`the capture of ${basename(dir)} belongs to another account; run this as that account`);
 
@@ -397,7 +397,7 @@ export async function readTimeline(idOrDir: string, options: TimelineOptions = {
   const { events, report } = await readSession(idOrDir, {
     ...options,
     fileFilter: (name, stem) => {
-      if (isOwn(join(dir, name)) === false) {
+      if (isOwnCapturePath(join(dir, name)) === false) {
         not_owned.push(name);
         return false;
       }
@@ -409,7 +409,7 @@ export async function readTimeline(idOrDir: string, options: TimelineOptions = {
   // Only a producer that stamps nothing needs its transcript.
   if (report.ordering !== "producer-timestamps") {
     const candidates = [transcriptOf(events), join(dir, "_transcript_final.jsonl")].filter((p): p is string => p !== null);
-    const path = candidates.find((p) => isOwn(p) === true);
+    const path = candidates.find((p) => isOwnCapturePath(p) === true);
     if (path) times = await transcriptTimes(path);
     else notes.push("No transcript of this account was found, so a prompt's time is a bound and a call's time is its ledger's.");
   }
