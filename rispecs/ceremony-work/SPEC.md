@@ -78,6 +78,8 @@ An act says who does it, for whom, about what, because of which word or act, and
 
 The envelope is CloudEvents 1.0, as in `rispecs/orpheus-exchange/`. The act is its `data`. A mail carries the text and may attach the act.
 
+A fact is another thing: "this pull request was opened" asks nothing of anyone, and stays in `@miadi/hooks-core`. A fact can announce an act by its address. Both use the same names for the episode, the ceremonies, who acted, the piece and the address, so that a reader learns them once. Proposed by the companion of Episode 587 (miadi-chronicle://587). The names are written here once the notice of `rispecs/orpheus-exchange/` has come back from Jerry's side.
+
 ### K4. The ceremony says what it still lacks
 
 A voice nobody heard, a diary entry someone wanted to write, an answer that is awaited, a permission. Each names who can settle it. For someone who was not heard, the companion invites. They speak, or say that they have nothing to add, and both are complete. Nobody writes in their place.

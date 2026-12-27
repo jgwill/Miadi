@@ -25,7 +25,7 @@ Who and what this specification is in relationship with, where each lives, and w
 ## Walks beside
 
 - **`rispecs/session-in-ceremony/two-perspectives/`**: a session returns its work in two voices. A moment can name both.
-- **The companion that hears what happens in its ceremony**, being designed the same day (Episode 548, miadi-chronicle://548, branch `spec/548-ceremony-events-261227`). It carries the fact that something happened. An act carries what one asks of another. Asks: one envelope for both.
+- **The companion that hears what happens in its ceremony**, being designed the same day (Episode 548, miadi-chronicle://548, branch `spec/548-ceremony-events-261227`). It carries the fact that something happened. An act carries what one asks of another. Asks: the same names in both, and a fact that points to an act by its address. They stay two things.
 - **Episode 598** (miadi-chronicle://598), what an episode is made of.
 
 ## Holds a decision
