@@ -28,7 +28,8 @@ export {
   readSeats,
   seatPublisher,
   type Seat,
-  type SeatLine
+  type SeatLine,
+  type SeatMayRead
 } from "./seats";
 
 export { createLogWorker, type LogWorker } from "./worker";

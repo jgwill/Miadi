@@ -44,6 +44,16 @@ export {
   type PullRequestPayload
 } from "./github-events";
 
+// A file that arrived in a folder shared with a studio, as a fact (jgwill/Miadi#1461)
+export {
+  SHARED_FILES,
+  SHARED_FILE_ARRIVED,
+  normalizeSharedFile,
+  type SharedFileArrival,
+  type SharedFilePayload,
+  type SharedNotice
+} from "./shared-files";
+
 // Service events: facts a service announces about its records (jgwill/Miadi#995)
 export {
   REVIEW_SERVICE,

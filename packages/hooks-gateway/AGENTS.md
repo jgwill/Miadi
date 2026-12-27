@@ -27,3 +27,5 @@ jgwill/Miadi#685.
   The site's GitHub door uses it (`lib/github-facts.ts`). The seats' side is `companion-events.mjs` in
   jgwill/miadi-orchestration-kit, `claude/mia-episode-companion/scripts/`: the subscription's shape is held in both, and
   a change to it changes both.
+- `mayRead` (0.2.3): jgwill/Miadi#1461, S5 of that specification. `scripts/ops/miadi-shared-files.mjs` uses it for the
+  files a studio shares.

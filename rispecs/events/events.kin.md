@@ -36,7 +36,8 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | The naming proposal, jgwill/Miadi#1111 | we rely on (spec 04) | jgwill/Miadi | Spec 04 uses `<provider>.<source>.<native event>`. If the proposal changes, the names change before a second source is added |
 | The companions' listener | relies on us (spec 04) | jgwill/miadi-orchestration-kit, `claude/mia-episode-companion/scripts/companion-events.mjs`, which Orpheus uses too | The shape of a seat's subscription is held in both repositories. A change to one is a change to the other |
 | What a ceremony keeps of its own work | walks beside (spec 04) | `rispecs/ceremony-work/`, jgwill/Miadi#1464 and #1465 | An act asks, gives or answers. A fact says that something happened, and gives an act's address without its content. The names both hold are in S2 of spec 04 |
-| Orpheus's exchange with the studio | walks beside (spec 04) | `rispecs/orpheus-exchange` | A file that arrives in the studio is the next source: its notice says which conversation it is for, in `work` |
+| Orpheus's exchange with the studio | walks beside (spec 04) | `rispecs/orpheus-exchange` | S9 of spec 04 reads a notice beside the files: `subject`, and in `data` `work`, `words`, `asks` and `files`. When a field changes there, `scripts/ops/miadi-shared-files.mjs` changes, or reads it through the shared package |
+| The shared folder | we rely on (spec 04) | `scripts/ops/miadi-shared-sync.sh`, a user timer of the account that owns it | It gives a file its name when it is whole on this host. A change to what it leaves out is a change to S9 |
 
 ## What others hold
 

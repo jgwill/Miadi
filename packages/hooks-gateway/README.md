@@ -80,7 +80,8 @@ subscriptions at each event and hands the fact to the inbox of each seat that as
 
 - A line of a subscription names its `ceremony` (the conversation it is for), `events`, `about` (subjects) and
   `accounts` (who may wake it). All must match, without regard to case. A line with no account hears nothing.
-- A fact is handed when its envelope carries `payload.heard` with `audience: "public"`.
+- A fact is handed when its envelope carries `payload.heard` with `audience: "public"`. A `restricted` one is handed only
+  by a caller that passes `mayRead(seat, envelope, folder)` (0.2.3), and only to the seats for which it answers true.
 - A line hears from its `since` to its `ended_at`. A seat that did not renew its file for 30 days (`SEAT_LEASE_DAYS`)
   gets nothing more. What it already has stays.
 - The seat makes its own folders. With no `inbox/<seat>/` nothing is written for it.

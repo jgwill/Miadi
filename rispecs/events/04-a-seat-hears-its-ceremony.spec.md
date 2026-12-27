@@ -1,8 +1,8 @@
 # 04 — A seat hears what happens in its ceremony
 
-**Status:** PROPOSED. The first slice (S1 to S7, for one event) is built in two draft pull requests and runs nowhere yet. S8 is a design.
+**Status:** PROPOSED. The first slice (S1 to S7, for a pull request) is merged, and its first event reached a seat on 2026-12-27. The second source (S9, a studio's file) is built in two draft pull requests and runs nowhere yet. S8 is a design.
 
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 **Written:** 2026-12-27 on gaia, team T2, after the study `events-in-a-ceremony-261227.md` of Episode 548, miadi-chronicle://548.
 
@@ -52,6 +52,7 @@ A door checks who sent the delivery, makes one envelope `miadi.hooks.v1`, and re
 - The event's name follows `<provider>.<source>.<native event>` (jgwill/Miadi#1111). For GitHub's repository webhook: `github.repositories.pull_request.<action>`.
 - Its `idempotency_key` names the fact and not the delivery. For a pull request it is made from the repository, the number, the action, the time GitHub gives to the change and the commit at its head. The same act delivered twice, or by two webhooks, is one fact.
 - The actions recorded: `opened`, `reopened`, `edited`, `synchronize`, `ready_for_review`, `converted_to_draft`, `closed`. The others, such as a label, are no fact here.
+- For a file in a studio's shared folder: `miadi.shared-files.file.arrived` (S9).
 - A failure to record or to hand on is said in the site's log and in the door's answer. It never stops the other reactions of that door.
 
 ### S2. What every such fact says
@@ -69,7 +70,7 @@ Whatever the source, the envelope's payload holds `heard`, the part a seat reads
 | `audience` | `public`, or `restricted` when not everybody may read it | from the repository |
 | `outside` | words that anybody may have written, each under its name, one line, cut | `title`, `branch` |
 
-`outside` is the only place where words from outside are. It is absent from a restricted fact.
+`outside` is the only place where words from outside are. A restricted fact carries only the words that its reader finds behind the address, and it reaches no seat without the check of S5.
 
 **A fact and an act are two things.** A fact says that something happened and asks nothing of anyone. An act is what one participant does toward another: a request, a file given, a receipt (`rispecs/ceremony-work/`, a draft of the same day, jgwill/Miadi#1464 and #1465). A fact can say that an act was made. It then carries the act's address in `address`, and none of its content: the door behind the address decides who reads.
 
@@ -134,7 +135,8 @@ The seat makes its own folder when it subscribes. The door only adds files to it
 
 ### S5. Who may read
 
-- **The first slice hands on public facts only.** A `restricted` fact is recorded, and handed to no seat.
+- **A `restricted` fact is recorded, and handed to no seat, unless its door brings a check of who may read it** (`mayRead` of `seatPublisher`). The check is made for each seat, at the moment the fact is handed.
+- **For a file of the host, the permissions of the host decide.** The fact goes in a seat's folder when whoever opens that folder could open the file: every account of the host may read the file, or the seat's folder is closed to the others and the file is open to the same group. The levels above the file count.
 - **A private fact carries an address and no content.** The door behind the address decides who reads, each time it is opened. For a turn or a diary entry that is `canReadCeremony` (`lib/ceremony-access.ts`). A fact of that kind reaches a seat only when the companion's person on the wheel may read the ceremony at that moment.
 - **A fact is not a proof.** An account of the group could write a file in a seat's folder. So a seat opens the address before it acts on anything that matters, and an event is never a person's yes.
 
@@ -182,6 +184,37 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 
 **When the network is away.** Facts wait on that computer for a day at most, and arrive with their own time. An older one is dropped, and the person's file says so.
 
+### S9. A file from a studio
+
+A studio on another computer puts what it makes in a shared folder of the host, with one folder for each piece. A small service of the host, `scripts/ops/miadi-shared-files.mjs`, looks at the folder every ten seconds. It is the door of this source. The copy between the two computers (`scripts/ops/miadi-shared-sync.sh`) knows nothing of it, so another way to bring the files changes neither.
+
+**When a file is whole.** The copy gives a file its name only when all of it is here. The studio may still have been writing it when the copy read it. So a file is whole when one of these is true:
+
+- a notice beside it gives its size and its SHA-256, and they are the file's
+- it had been left alone for 30 seconds when it arrived
+- it has been here unchanged for 150 seconds: a later copy would have brought the rest
+
+A name that starts with a dot or ends in `.part` is never looked at. A studio that writes a notice, or gives a file its name last, is heard soonest.
+
+**What the fact says.**
+
+| field | for a file |
+|---|---|
+| `happened_at` | when it arrived on this host, and not the date it has at its source |
+| `what` | `arrived` or `arrived changed`, with the size and the SHA-256 |
+| `subject` | the piece it is for, or that it lies in no folder. It says when the file is not the one its notice describes |
+| `about` | the piece's folder, and the path in the shared folder. The conversation, when a notice names one. For a file in no folder: the shared folder's name, and the piece its notice names |
+| `by.account` | the studio whose folder it is, `studio:<name>`. A folder cannot say who put a file there |
+| `address` | the path on the host. When the path cannot be said on one plain line, its folder |
+| `audience` | `restricted` |
+| `outside` | the file's name. For a notice, also the piece, the words and what is asked |
+
+- **Nothing of a file's content is in the fact, the ledger, the log or a seat's folder.**
+- **Its key** is made from the shared folder, the path and the SHA-256. A copy that runs again, a service that starts again, or a new date on the same content is the same fact.
+- **A notice** (`rispecs/orpheus-exchange/`, a draft that the studio's side is changing) is itself a file that arrives. It is told after the files it names, so that one wake holds them all. When one of them is not here as the notice says, it is told ten minutes after it arrived, and says how many are not.
+- **Files that arrive together make one wake** by S6, which waits for 30 seconds with nothing new.
+- **Each version gets a name of its own.** The copy keeps the newer of two files with one name, in both directions. When the studio replaces a file by one with an older date, that one does not arrive, and the earlier one comes back over it at the studio.
+
 ## Creative Advancement Scenarios
 
 **Creative Advancement Scenario**: a musician's side opens a pull request
@@ -210,17 +243,18 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 **Creative Advancement Scenario**: a file from the studio, the second source
 
 **User Intent**: the companion for music hears a recording as soon as it is whole.
-**Current Reality**: the file arrives in a shared folder, and the notice of `rispecs/orpheus-exchange` says which conversation it is for.
+**Current Reality**: the file arrives in the piece's folder, inside the studio's shared folder.
 **Natural Progression Steps**:
-  1. A watcher sees a file that is whole. It makes a fact: `what` it is, `about` the conversation the notice names, `by` the studio's account, its path as `address`.
-  2. The seat adds a line: these events, about its conversation, by that account.
-**Achieved Outcome**: Orpheus wakes with the list of the files that arrived together. No line of the listener was written for it.
-**Supporting Features**: S1 to S4. The check of S5 comes with this source, because the name of a file is not public.
+  1. The seat had added a line: this event, about the piece's folder, by the studio's account.
+  2. The service sees a file that is whole. It makes a fact with the size, the SHA-256 and the path, and records it.
+  3. The seat's folder may hold it (S5), so the fact lands there.
+**Achieved Outcome**: Orpheus wakes with the list of the files that arrived together and the words of their notice. No line of the listener was written for it.
+**Supporting Features**: S1 to S6, S9.
 
 ## Phases
 
-1. **The pull request** (this slice): S1 to S7, public facts only.
-2. **The file that arrives whole**, with S5's check, and a file that says its conversation.
+1. **The pull request**: S1 to S7, public facts. Merged on 2026-12-27.
+2. **The file that arrives whole** (S9), with S5's check for the files of the host. The reader of the notice moves to the package of `rispecs/orpheus-exchange/` once both sides have agreed on it.
 3. **The turn and the diary entry**, from the medicine wheel's own events, whose publisher exists.
 4. **What was missed**: at its start, the site asks GitHub for the deliveries that failed, and records them. The key makes it safe.
 5. **Sessions on another computer** (S8), once a text exists that the people of a ceremony can accept.
@@ -239,3 +273,4 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 
 - The study, the four sources and what was set aside: `events-in-a-ceremony-261227.md` in Episode 548.
 - The tests: `packages/hooks-core/test/github-events.test.ts`, `packages/hooks-gateway/test/seats.test.ts`, `tests/github-webhook-facts.test.mjs`, and `companion-events.test.mjs` in jgwill/miadi-orchestration-kit.
+- For S9: `packages/hooks-core/test/shared-files.test.ts`, `scripts/ops/miadi-shared-files.test.mjs` and `scripts/ops/miadi-shared-sync.test.sh`.

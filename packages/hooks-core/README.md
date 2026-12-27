@@ -132,6 +132,11 @@ its `idempotency_key` names the fact rather than the delivery.
 `{ envelope }`, `{ ignored }` for a delivery that is no such fact, or `{ error }`. The caller checks GitHub's signature
 first.
 
+`normalizeSharedFile(arrival, { received_at })` turns what a watcher measured of a file in a shared folder into
+`miadi.shared-files.file.arrived`: the piece's folder, the name, the size, the SHA-256 and the path. The key names the
+path and the content. It has no field for the content itself. It answers `{ envelope }` or `{ error }`. The caller knows
+when the file is whole.
+
 A fact that somebody may be told of carries `payload.heard`: `happened_at`, `what`, `subject`, `about`, `by.account`,
 `address`, `audience`, and `outside`, the words that anyone may have written. `heardFactOf(envelope)` reads it, or returns
 null. `outsideLine(value, max)` makes one line of words from outside, cut, with no control or invisible character.

@@ -357,6 +357,24 @@ sudo ss -tlnp | grep 3335          # who holds the port
 
 Deeper history and tunnel/tailnet runbooks: `/a/src/gaia/linux_migration/MIADI-OPS.md`.
 
+## The folder shared with a studio
+
+A studio on another computer and this host's companions exchange files through `/srv/miadi/shared` (jgwill/Miadi#1461).
+Two user services of the account that owns the folder and `/srv/miadi/events`:
+
+| service | what it does | where the other host or the studio is named |
+|---|---|---|
+| `etc/miadi-shared-sync.user.{service,timer}` | runs `miadi-shared-sync.sh` every two minutes: the studio's folder both ways, this side's folders out | `sudo miadi-config set MIADI_SHARED_PEER <host>:/srv/miadi/shared` |
+| `etc/miadi-shared-files.user.service` | runs `miadi-shared-files.mjs`: a file that has arrived whole becomes one fact, and reaches the companions' seats that asked for it | `MIADI_SHARED_STUDIOS` in the unit, `<folder>=studio:<name>` |
+
+- Each unit's header holds its install, stop and log commands. The second needs `packages/hooks-core` and
+  `packages/hooks-gateway` built in the checkout it runs from.
+- Neither deletes a file. The copy keeps the newer of two files with one name, **on both sides**: a file that the studio
+  replaces by one with an older date is put back there as it was. Give each version its own name.
+- A file still being written is named `<name>.part`, and gets its name when it is whole.
+- Tests: `node --test scripts/ops/miadi-shared-files.test.mjs` and `scripts/ops/miadi-shared-sync.test.sh`. When a file is
+  whole, and what the fact says: S9 of `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
+
 ## Security: the gate a rebuild switches on
 
 `lib/api-gate.ts` requires a token on `app/api/tide/*`, `app/api/stc/*` and the

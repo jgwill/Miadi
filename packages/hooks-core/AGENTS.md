@@ -66,6 +66,8 @@ jgwill/Miadi#685.
   dual-run.
 - `github.repositories.pull_request.<action>` and `payload.heard` (0.6.3, jgwill/Miadi#1461): `src/github-events.ts`,
   `src/heard.ts`, `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
+- `miadi.shared-files.file.arrived` (0.6.4, jgwill/Miadi#1461): `src/shared-files.ts`, S9 of the same specification. The
+  watcher is `scripts/ops/miadi-shared-files.mjs`.
 - `mail.received` (0.6.1, jgwill/Miadi#1024): an arriving email as a service event, beside
   `review.created` (jgwill/Miadi#995). The watcher is `skills/miadi-factory-mail/scripts/mail_events.mjs`;
   the sender's authentication is jgwill/Miadi#1015.
