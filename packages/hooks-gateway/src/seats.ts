@@ -5,8 +5,8 @@
 // side reads the first and only adds files to the second. A door hands every fact to `seatPublisher`, which knows no source.
 //
 // A seat hears a fact when one of its lines names the event, one of the things the fact is about, and the account
-// that acted. A line with no account hears nothing. Only public facts are handed on: who may read a restricted one
-// is not checked here yet (S5).
+// that acted. A line with no account hears nothing. A restricted fact is handed on only by a door that brings its own
+// check of who may read it (`mayRead`, S5). Without one it reaches no seat.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -71,10 +71,13 @@ export function readSeats(root: string): { seats: Seat[]; problems: string[] } {
   return { seats, problems };
 }
 
-/** The lines of this seat that name this fact. Accounts and subjects are compared without regard to case. */
-export function linesThatHear(seat: Seat, envelope: HookEventEnvelope, now: number = Date.now()): SeatLine[] {
+/**
+ * The lines of this seat that name this fact. Accounts and subjects are compared without regard to case. A restricted
+ * fact is heard by none, unless the caller checks who may read it and says so with `restricted`.
+ */
+export function linesThatHear(seat: Seat, envelope: HookEventEnvelope, now: number = Date.now(), { restricted = false } = {}): SeatLine[] {
   const fact = heardFactOf(envelope);
-  if (!fact || fact.audience !== "public") return [];
+  if (!fact || (fact.audience !== "public" && !restricted)) return [];
   if (now - time(seat.renewed_at) > SEAT_LEASE_DAYS * DAY_MS) return [];
   const about = new Set(fact.about.map((one) => one.toLowerCase()));
   const account = fact.by.account.toLowerCase();
@@ -90,24 +93,36 @@ export function linesThatHear(seat: Seat, envelope: HookEventEnvelope, now: numb
   );
 }
 
+/** Whether whoever opens this seat's folder may read what a restricted fact is about. `folder` is `inbox/<seat>`. */
+export type SeatMayRead = (seat: Seat, envelope: HookEventEnvelope, folder: string) => boolean | Promise<boolean>;
+
 /**
  * Hands a fact to each seat that hears it, once per seat however many of its lines name it. A seat that has no
  * folder has never subscribed, or removed it: nothing is made for it. One seat's failure keeps the fact from no
  * other; it is thrown at the end, so the fact stays not dispatched and its next delivery tries that seat again.
  */
-export function seatPublisher(root: string, options: { now?: () => number; onProblem?: (problem: string) => void } = {}): StreamPublisher {
+export function seatPublisher(
+  root: string,
+  options: { now?: () => number; onProblem?: (problem: string) => void; mayRead?: SeatMayRead } = {},
+): StreamPublisher {
   return async (envelope) => {
+    const { mayRead } = options;
+    const restricted = heardFactOf(envelope)?.audience === "restricted";
     const { seats, problems } = readSeats(root);
     for (const problem of problems) options.onProblem?.(problem);
     const inbox = join(root, "inbox");
     const failed: string[] = [];
     for (const seat of seats) {
-      if (!linesThatHear(seat, envelope, options.now?.()).length) continue;
+      if (!linesThatHear(seat, envelope, options.now?.(), { restricted: Boolean(mayRead) }).length) continue;
       if (!existsSync(join(inbox, seat.seat))) {
         options.onProblem?.(`${seat.seat}: it has no folder in inbox/`);
         continue;
       }
       try {
+        if (restricted && !(await mayRead?.(seat, envelope, join(inbox, seat.seat)))) {
+          options.onProblem?.(`${seat.seat}: it asked for a fact that its folder may not hold`);
+          continue;
+        }
         await inboxPublisher(inbox, [{ name: seat.seat, events: [String(envelope.canonical_event)] }])(envelope);
       } catch (error) {
         failed.push(`${seat.seat}: ${error instanceof Error ? error.message : String(error)}`);

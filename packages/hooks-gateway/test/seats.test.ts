@@ -8,7 +8,7 @@ import { normalizeGitHubPullRequest, PULL_REQUEST_EVENTS, type HookEventEnvelope
 
 import { JsonlLedger } from "../src/jsonl-ledger";
 import { receiveEnvelope } from "../src/receive";
-import { readSeats, SEAT_SUBSCRIPTIONS_SCHEMA, seatPublisher, type SeatLine } from "../src/seats";
+import { readSeats, SEAT_SUBSCRIPTIONS_SCHEMA, seatPublisher, type SeatLine, type SeatMayRead } from "../src/seats";
 
 const dirs: string[] = [];
 after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -88,6 +88,32 @@ test("a restricted fact is recorded and handed to no seat", async () => {
   await w.receive(e);
   assert.deepEqual(w.waiting("mia-1"), []);
   assert.ok(await w.ledger.get(e.idempotency_key));
+});
+
+test("a door that checks who may read hands a restricted fact to those seats, and a check that fails is tried again", async () => {
+  const w = world();
+  w.seat("mia-1", [w.line()]);
+  w.seat("orpheus-2", [w.line()]);
+  w.seat("not-asked", [w.line({ about: ["octo-org/other"] })]);
+  const asked: string[] = [];
+  let broken = true;
+  const mayRead: SeatMayRead = (seat, envelope, folder) => {
+    asked.push(seat.seat);
+    assert.equal(folder, join(w.root, "inbox", seat.seat));
+    assert.equal(envelope.canonical_event, "github.repositories.pull_request.opened");
+    if (seat.seat === "orpheus-2" && broken) throw new Error("no answer");
+    return seat.seat === "orpheus-2";
+  };
+  const receive = () => receiveEnvelope(fact({ hidden: true }), { ledger: w.ledger, publishers: [seatPublisher(w.root, { now: () => NOW, onProblem: (p) => void w.problems.push(p), mayRead })] });
+  await assert.rejects(receive(), /orpheus-2: no answer/);
+  broken = false;
+  await receive();
+  assert.deepEqual([w.waiting("mia-1").length, w.waiting("orpheus-2").length, w.waiting("not-asked").length], [0, 1, 0]);
+  assert.ok(!asked.includes("not-asked"));
+  assert.match(w.problems[0], /^mia-1: it asked for a fact/);
+  // A public fact needs no check.
+  await receiveEnvelope(fact({ action: "reopened" }), { ledger: w.ledger, publishers: [seatPublisher(w.root, { now: () => NOW, mayRead: () => false })] });
+  assert.equal(w.waiting("mia-1").length, 1);
 });
 
 test("a file that does not read is named and stops no other seat", async () => {
