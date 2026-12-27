@@ -1,0 +1,50 @@
+{
+  "specversion": "1.0",
+  "id": "5b0c2c1e-0000-4000-8000-000000000001",
+  "type": "miadi.exchange.work.sent",
+  "source": "example-studio/arranger",
+  "subject": "miadi-ceremony://00000000-0000-4000-8000-000000000000",
+  "time": "2026-12-27T17:00:00Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "work": {
+      "name": "morning-walk",
+      "kind": "score",
+      "version": "v2"
+    },
+    "starts_from": {
+      "name": "morning-walk",
+      "version": "v1",
+      "made_by": "Orpheus"
+    },
+    "made_by": [
+      {
+        "name": "Example Studio",
+        "being": "agent"
+      }
+    ],
+    "sent_by": "person",
+    "words": "We added a guitar from bar 9. The melody did not change.",
+    "may": [
+      "listen",
+      "continue"
+    ],
+    "asks": "Tell us if the guitar covers the melody in bars 12 to 14.",
+    "files": [
+      {
+        "name": "morning-walk-v2.abc",
+        "role": "score",
+        "media_type": "text/vnd.abc",
+        "bytes": 1840,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "name": "morning-walk-v2.mid",
+        "role": "midi",
+        "media_type": "audio/midi",
+        "bytes": 2210,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  }
+}

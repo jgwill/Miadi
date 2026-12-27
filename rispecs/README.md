@@ -313,6 +313,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
 | [`memories/`](./memories/) | RAG vector store integration |
 | [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
+| [`orpheus-exchange/`](./orpheus-exchange/) | What travels between Orpheus and a studio: one notice for a piece or a film, designed with Jerry's studio (Episode 548) |
 | [`research-participant/`](./research-participant/) | An external research assistant under its own accountable seat, named for what it offers (jgwill/Miadi#976) |
 | [`scenario-participation/`](./scenario-participation/) | People placed in a scenario under a role: a shared root, a route of one's own, corrections kept, a return nobody merges for them. Provisional name. Derived from the Episode 567 pilot |
 | [`memory-system/`](./memory-system/) | Project-scoped, cross-runtime memory: Claude Code evidence → Honcho (specification only, jgwill/Miadi#844) |

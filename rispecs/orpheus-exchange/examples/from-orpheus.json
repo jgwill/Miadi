@@ -1,0 +1,44 @@
+{
+  "specversion": "1.0",
+  "id": "5b0c2c1e-0000-4000-8000-000000000002",
+  "type": "miadi.exchange.work.answered",
+  "source": "example-factory/orpheus",
+  "subject": "miadi-ceremony://00000000-0000-4000-8000-000000000000",
+  "time": "2026-12-27T17:20:00Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "work": {
+      "name": "morning-walk",
+      "kind": "score",
+      "version": "v3"
+    },
+    "starts_from": {
+      "name": "morning-walk",
+      "version": "v2",
+      "made_by": "Example Studio",
+      "notice": "5b0c2c1e-0000-4000-8000-000000000001"
+    },
+    "made_by": [
+      {
+        "name": "Orpheus",
+        "being": "agent"
+      }
+    ],
+    "sent_by": "person",
+    "words": "The guitar covers the melody in bar 13 only. In this version it plays one octave lower there.",
+    "may": [
+      "listen",
+      "continue",
+      "use_in_a_film"
+    ],
+    "files": [
+      {
+        "name": "morning-walk-v3.abc",
+        "role": "score",
+        "media_type": "text/vnd.abc",
+        "bytes": 1902,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  }
+}
