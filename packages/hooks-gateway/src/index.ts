@@ -20,6 +20,17 @@ export { receiveEnvelope, envelopeProblems } from "./receive";
 export { JsonlLedger } from "./jsonl-ledger";
 export { inboxPublisher, type Subscription } from "./inbox";
 
+// Companions' seats as subscribers, each by a file of its own (jgwill/Miadi#1461)
+export {
+  SEAT_LEASE_DAYS,
+  SEAT_SUBSCRIPTIONS_SCHEMA,
+  linesThatHear,
+  readSeats,
+  seatPublisher,
+  type Seat,
+  type SeatLine
+} from "./seats";
+
 export { createLogWorker, type LogWorker } from "./worker";
 
 export { httpSink, postEnvelope, type HttpSinkOptions } from "./sink";

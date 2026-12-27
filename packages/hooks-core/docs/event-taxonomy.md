@@ -72,6 +72,7 @@ The producer announces what happened; each subscriber decides what to do with it
 | `review.transcript.stored` | `miadi-connector` | the review holds a transcript, stored and read back, or already held | review, job, digest |
 | `review.transcript.held` | `miadi-connector` | the review's source is registered as withheld; nothing is read or stored | review, job, attempt |
 | `review.transcript.failed` | `miadi-connector` | no transcript could be stored; the payload names the remedy and its owner | review, job, failure, attempt |
+| `github.repositories.pull_request.<action>` | `github` | a pull request of a repository that GitHub announces to the factory was opened, reopened, edited, given new commits, marked ready, put back to draft or closed | repository and number, the time GitHub gives the change, the head commit |
 | `mail.received` | `factory-mail` | an email arrived in a mailbox the factory reads; the payload holds the sender, the subject, the message and thread ids and the attachment names, never the body | mailbox, the mailbox's number for the message, its Message-ID |
 
 The review service's webhook body is its native event. Miadi's ingress
@@ -80,6 +81,16 @@ The review service's webhook body is its native event. Miadi's ingress
 the subscribers' inboxes (`@miadi/hooks-gateway`). The envelope `id` names one delivery;
 the `idempotency_key` names the fact, so a redelivery is recognised and runs nothing twice.
 Every event about one review shares `trace_id: miadi-review:<id>`.
+
+A pull request (jgwill/Miadi#1461, `src/github-events.ts`) arrives at the site's GitHub door, which checks GitHub's
+signature. `normalizeGitHubPullRequest` makes the envelope and `lib/github-facts.ts` records it. Its name follows the
+convention proposed in jgwill/Miadi#1111, `<provider>.<source>.<native event>`. The same act delivered twice, or by
+two webhooks, is one fact.
+
+`payload.heard` (`src/heard.ts`) is what a companion's seat is told of a fact, whichever service announced it: when,
+what, about what, by which account, the address, who may read it. Words that anyone may have written, a title or a
+branch, are in `payload.heard.outside` only, on one line and cut, and only for a public repository. A fact that has no
+`payload.heard` is recorded and wakes no seat.
 
 `mail.received` (jgwill/Miadi#1024) is announced by the watcher that reads the factory mailbox
 (`skills/miadi-factory-mail/scripts/mail_events.mjs`), normalized with `normalizeMailEvent`. The body
