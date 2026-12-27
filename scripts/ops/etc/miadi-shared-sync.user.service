@@ -1,0 +1,18 @@
+[Unit]
+# The copy of the shared folder between this host and the studio's (jgwill/Miadi#1461). One pass, started by
+# miadi-shared-sync.user.timer. Installed as ~/.config/systemd/user/miadi-shared-sync.service:
+#
+#   sudo miadi-config set MIADI_SHARED_PEER <host>:/srv/miadi/shared
+#   install -m 0644 scripts/ops/etc/miadi-shared-sync.user.service ~/.config/systemd/user/miadi-shared-sync.service
+#   install -m 0644 scripts/ops/etc/miadi-shared-sync.user.timer ~/.config/systemd/user/miadi-shared-sync.timer
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-shared-sync.timer
+#
+# To stop it:      systemctl --user stop miadi-shared-sync.timer
+# What it copied:  journalctl --user -u miadi-shared-sync -n 50
+Description=Miadi shared folder (one copy between this host and the studio's)
+Documentation=https://github.com/jgwill/Miadi/issues/1461
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /a/src/Miadi-18/scripts/ops/miadi-shared-sync.sh
+TimeoutStartSec=20min

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Fixture test of miadi-shared-sync.sh. The "other host" is a folder here, so nothing goes over the network.
+set -u; S="$(cd "$(dirname "$0")" && pwd)"/miadi-shared-sync.sh; W=$(mktemp -d "${TMPDIR:-/tmp}/shared-sync-test.XXXX"); trap 'rm -rf "$W"' EXIT; bad=0
+ok(){ if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; bad=1; fi; }
+A=$W/here; B=$W/there; mkdir -p "$A"/{from-jerry,from-orpheus,long-notes} "$B"/{from-jerry/piece,from-orpheus,long-notes} "$W/run"
+export MIADI_SHARED_ROOT=$A MIADI_SHARED_PEER=$B XDG_RUNTIME_DIR=$W/run
+echo one > "$B/from-jerry/piece/a b.mid"; touch -d '1 hour ago' "$B/from-jerry/piece/a b.mid"; echo half > $B/from-jerry/piece/long.wav.part; echo half > $B/from-jerry/piece/.hidden
+echo answer > $A/from-orpheus/v3.abc; echo stray > $B/from-orpheus/only-there
+bash "$S" > "$W/1.log" 2>&1; rc=$?
+ok "a pass exits 0" "[ $rc = 0 ]"
+ok "the studio's file is here, whole, with its own date" "[ \"\$(cat '$A/from-jerry/piece/a b.mid')\" = one ] && [ '$A/from-jerry/piece/a b.mid' -ot $A/from-orpheus/v3.abc ]"
+ok "what is still written and what is hidden stay there" "[ ! -e $A/from-jerry/piece/long.wav.part ] && [ ! -e $A/from-jerry/piece/.hidden ]"
+ok "this side's folders go out, and do not come back" "[ -e $B/from-orpheus/v3.abc ] && [ ! -e $A/from-orpheus/only-there ]"
+bash "$S" > "$W/2.log" 2>&1; ok "a second pass copies nothing" "[ ! -s $W/2.log ]"
+echo newer > "$A/from-jerry/piece/a b.mid"; bash "$S" > "$W/3.log" 2>&1
+ok "the newer file wins, in both directions" "[ \"\$(cat '$B/from-jerry/piece/a b.mid')\" = newer ]"
+rm "$A/from-jerry/piece/a b.mid"; bash "$S" > "$W/4.log" 2>&1; ok "nothing is deleted on the other side" "[ -e '$B/from-jerry/piece/a b.mid' ]"
+echo late > $B/from-jerry/late; ( flock 9; bash "$S" ) 9> $W/run/miadi-shared-sync.lock > "$W/5.log" 2>&1; rc=$?; ok "one pass at a time" "[ $rc = 0 ] && [ ! -e $A/from-jerry/late ]"
+rm -r $B/from-jerry; bash "$S" > "$W/6.log" 2>&1; rc=$?; ok "a folder that cannot be read is a failure" "[ $rc = 1 ]"
+mkdir $W/bin; printf '#!/bin/sh\nexit 0\n' > $W/bin/miadi-config; chmod +x $W/bin/miadi-config
+env -u MIADI_SHARED_PEER PATH=$W/bin:$PATH bash "$S" > "$W/7.log" 2>&1; rc=$?; ok "without the other host it stops and names the setting" "[ $rc = 2 ] && grep -q 'miadi-config set MIADI_SHARED_PEER' $W/7.log"
+printf '#!/bin/sh\n[ "$2" = MIADI_SHARED_PEER ] && echo %s\n' "$B" > $W/bin/miadi-config; mkdir $B/from-jerry; echo x > $B/from-jerry/x
+env -u MIADI_SHARED_PEER PATH=$W/bin:$PATH bash "$S" > "$W/8.log" 2>&1; ok "the host's setting is read" "[ -e $A/from-jerry/x ]"
+[ $bad = 0 ] || tail -n4 "$W"/*.log; exit $bad

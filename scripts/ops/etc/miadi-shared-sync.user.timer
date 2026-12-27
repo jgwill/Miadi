@@ -1,0 +1,9 @@
+[Unit]
+Description=Every two minutes, the Miadi shared folder between two hosts
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

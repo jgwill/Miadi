@@ -1,0 +1,35 @@
+[Unit]
+# A studio's file as an event (jgwill/Miadi#1461). A service, not an agent: it sees a file that has arrived whole in
+# the shared folder, records it as one `miadi.shared-files.file.arrived` fact in the event ledger, and hands it to the
+# companions' seats that asked for it. It sends no content of a file. Installed as
+# ~/.config/systemd/user/miadi-shared-files.service, in the account that owns /srv/miadi/events:
+#
+#   (cd packages/hooks-core && npm run build) && (cd packages/hooks-gateway && npm run build)
+#   install -m 0644 scripts/ops/etc/miadi-shared-files.user.service ~/.config/systemd/user/miadi-shared-files.service
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-shared-files
+#
+# To stop it:      systemctl --user stop miadi-shared-files
+# To keep it off:  systemctl --user disable --now miadi-shared-files
+# What it did:     journalctl --user -u miadi-shared-files -n 50
+#
+# Stopped, nothing is lost: at its next start it tells what arrived meanwhile, with the time it arrived. It keeps
+# what it told in /srv/miadi/events/producers/miadi.shared-files/state.json.
+Description=Miadi shared files (a file from a studio reaches the companions that asked for it)
+Documentation=https://github.com/jgwill/Miadi/issues/1461
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/a/src/Miadi-18
+ExecStart=/usr/bin/node /a/src/Miadi-18/scripts/ops/miadi-shared-files.mjs
+Environment=MIADI_SHARED_ROOT=/srv/miadi/shared
+# Whose folder is whose: <folder>=<provider>:<name>, comma-separated. A seat names the same account to hear it.
+Environment=MIADI_SHARED_STUDIOS=from-jerry=studio:jerry
+Environment=MIADI_EVENTS_DIR=/srv/miadi/events
+Environment=MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle
+Restart=on-failure
+RestartSec=30
+UMask=0027
+
+[Install]
+WantedBy=default.target
