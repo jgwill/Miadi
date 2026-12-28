@@ -20,6 +20,11 @@ export function tuneQpm(tune: AbcjsVisualObj | null | undefined, abc: string): n
   return Number.isInteger(qpm) && qpm > 0 ? qpm : undefined
 }
 
+/** {@link tuneQpm}, and for a tune that names no tempo the one its cursor takes: 180, or 120 in 6/8 and its like. */
+export function startQpm(tune: AbcjsVisualObj, abc: string): number | undefined {
+  return tuneQpm(tune, abc) ?? (tune.metaText?.tempo ? undefined : tune.getBpm?.())
+}
+
 /** Where abcjs writes the tempo: after the file's header (14) and the first track's (8), `00 FF 51 03`. */
 const TEMPO_EVENT = 22
 

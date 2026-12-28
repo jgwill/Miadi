@@ -25,7 +25,8 @@ test("the lane says it is listening, then shows the notes, the newest brightest,
   assert.equal(view.container.querySelector(".sbll").getAttribute("aria-label"), "heard A4 C5 E5")
 })
 
-test("useLivePitch listens while a stream is given, keeps the last notes, and stops when it is taken away", async () => {
+test("useLivePitch listens while a stream is given, keeps the last notes, and stops when it is taken away", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] }) // the test counts the reads, not the machine
   const log = { contexts: 0, closed: 0 }
   let hz = 440
   const createAudioContext = () => {
@@ -48,7 +49,7 @@ test("useLivePitch listens while a stream is given, keeps the last notes, and st
   try {
     for (const next of [440, 523.25, 659.25]) {
       hz = next
-      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 40))))
+      await act(async () => t.mock.timers.tick(5 * 8)) // eight reads
     }
     assert.deepEqual(seen, ["C5", "E5"], "the lane keeps the last two")
     await view.update(createElement(Probe, { stream: null }))

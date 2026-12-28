@@ -4,7 +4,7 @@
 // inventory's questions: what was asked (human prompts, apart from messages between
 // sessions), what the session said last (the main session's reply, never a subagent's),
 // what landed (commits with whether an origin branch holds them, pushes), what it wrote,
-// and when a human last typed into it. Every text is bounded, so reading a session costs
+// and the last text typed into it. Every text is bounded, so reading a session costs
 // a few thousand characters instead of the raw ledgers.
 //
 // Measured 2026-10-07 on gaia: three inventory agents reading raw JSONL and transcripts

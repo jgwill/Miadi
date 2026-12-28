@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import test, { after, before } from 'node:test'
 
@@ -150,6 +150,33 @@ test('a melody name can never escape the data directory', async () => {
     assert.ok(melody, `${JSON.stringify(name)} did not round-trip`)
     assert.equal(melody.name, name, 'the original name survives inside the file')
   }
+})
+
+test('an accent stays in its word in the name of the file', () => {
+  for (const name of ['Été à Trois-Rivières', 'Été à Trois-Rivières'.normalize('NFD')]) {
+    assert.match(melodyFileName(name), /^ete-a-trois-rivieres-[0-9a-f]{12}\.json$/)
+  }
+})
+
+test('a melody kept under the former name of its file is found, saved once and removed', async () => {
+  const root = join(dir, 'former')
+  const store = fileStore(root)
+  const name = 'Été à Trois-Rivières'
+  // Until 0.6.1 an accent cut the word: the same melody, under the name that version gave it.
+  const former = melodyFileName(name).replace('ete-a-trois-rivieres', 'e-te-a-trois-rivie-res')
+  const keep = async () => {
+    await mkdir(root, { recursive: true })
+    await writeFile(join(root, former), JSON.stringify({ name, abc: TUNE }), 'utf8')
+  }
+
+  await keep()
+  assert.equal((await store.get(name)).abc, TUNE)
+  await store.save({ name, abc: `${TUNE}C8|` })
+  assert.deepEqual(await readdir(root), [melodyFileName(name)], 'one melody, one file')
+  assert.equal((await store.get(name)).abc, `${TUNE}C8|`)
+  await keep()
+  await store.remove(name)
+  assert.deepEqual(await readdir(root), [])
 })
 
 test('two names that slug the same still get two files', async () => {

@@ -5,7 +5,8 @@ import { Ava8AbcjsError } from './errors.js'
 import { loadAbcjs } from './loader.js'
 import { readAbcjsMessage, readInstructionFields, silenceChordsFromHead, unhandledInstructions } from './midi-instructions.js'
 import type { PlayerOptions } from './player.js'
-import { tuneQpm, writeMidiTempo } from './tempo.js'
+import { hearing, readTempo } from './reading.js'
+import { startQpm, tuneQpm, writeMidiTempo } from './tempo.js'
 import type { AbcjsVisualObj } from './types.js'
 
 /** abcjs hands `midiOutputType: 'binary'` back as an array of files — one per tune. */
@@ -48,24 +49,6 @@ export interface AbcMidi {
   messages: string[]
 }
 
-/**
- * Run a synchronous abcjs call and keep what it prints.
- *
- * abcjs reports through `console.log`, which node writes on standard output:
- * the same place `orpheus midi` writes the file.
- */
-function hearing<T>(heard: unknown[][], fn: () => T): T {
-  const log = console.log
-  console.log = (...args: unknown[]) => {
-    heard.push(args)
-  }
-  try {
-    return fn()
-  } finally {
-    console.log = log
-  }
-}
-
 /** How many notes a tune starts, as abcjs plays it. */
 function countNotes(tune: AbcjsVisualObj, params: Record<string, unknown>): number {
   const tracks = tune.setUpAudio?.(params)?.tracks ?? []
@@ -92,7 +75,9 @@ export async function abcToMidi(abc: string, opts: PlayerOptions = {}): Promise<
     const tune = hearing(heard, () => abcjs.parseOnly?.(text)?.[0])
     if (tune) silenceChordsFromHead(tune)
     const asked = typeof opts.tempo === 'number' ? clampTempo(opts.tempo) : undefined
-    const qpm = asked ?? tuneQpm(tune, abc)
+    // abcjs measures a change of tempo from 180 when no `Q:` comes first, and in 6/8 the file says 120.
+    const changes = tune !== undefined && readTempo(abcjs, tune, abc).changes.length > 0
+    const qpm = asked ?? (changes ? startQpm(tune, abc) : tuneQpm(tune, abc))
     if (qpm !== undefined) params['qpm'] = qpm
     const bytes = toUint8Array(hearing(heard, () => getMidiFile.call(namespace, tune ?? text, params)))
     if (tune) writeMidiTempo(bytes, tune, asked)

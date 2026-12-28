@@ -76,6 +76,8 @@ export interface ScoreFrameOptions extends SvgExportOptions {
 
 /** `scoreTimings` — no engraving options, because geometry does not move a note in time. */
 export interface ScoreTimingsOptions {
+  /** Which tune of a multi-tune ABC, 0-based. Default `0`, as in `renderScoreFrameToSvgString`. */
+  tuneIndex?: number
   /** qpm. Omitted means the tune's own `Q:`. Clamped by core's `clampTempo`. */
   tempo?: number
   /** Where abcjs comes from, same as everywhere else in this package. */
@@ -316,6 +318,7 @@ export async function scoreTimings(
   const exportOpts: SvgExportOptions = {}
   if (opts.source !== undefined) exportOpts.source = opts.source
   if (opts.document !== undefined) exportOpts.document = opts.document
+  if (opts.tuneIndex !== undefined) exportOpts.tuneIndex = opts.tuneIndex
 
   const qpm = resolveQpm(opts.tempo)
   return withScoreExport(abc, exportOpts, (result) =>

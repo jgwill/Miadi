@@ -57,6 +57,14 @@ test('--help names every verb and every engraving flag', async () => {
   }
 })
 
+test('the README has a line for every command of --help', async () => {
+  const { text } = await runAva8(['--help'])
+  const verbs = [...text.slice(text.indexOf('Verbs:'), text.indexOf('Options:')).matchAll(/^ {2}([a-z]+) /gm)].map((match) => match[1])
+  assert.ok(verbs.includes('acted') && verbs.length >= 13, verbs.join(' '))
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8')
+  for (const verb of verbs) assert.match(readme, new RegExp(`^\\| \`orpheus ${verb}\\b`, 'm'), verb)
+})
+
 test('a score is read whatever program saved it, with its accents', async () => {
   const score = 'X:1\nT:Été à Trois-Rivières\nM:4/4\nL:1/4\nK:C\nCDEF|]\n'
   const saved = {
@@ -430,6 +438,39 @@ test('midi says what it added for the chord names, and which tune it made', asyn
   assert.match(two.stderr, /stdin holds 2 tunes; the MIDI is of tune 1 only/)
 })
 
+test('the tempo nobody wrote is said, by midi and by frames, and not when one is given', async () => {
+  const score = (meter, tempo = '') => `X:1\nT:Little tune\nM:${meter}\nL:1/8\n${tempo}K:C\nCDEFGA|]\n`
+  const verbs = [['midi', '-', '-o', join(dir, 'tempo.mid')], ['frames', '-', '-o', join(dir, 'tempo-frames'), '--fps', '1']]
+  for (const argv of verbs) {
+    const said = async (abc, ...flags) => {
+      const result = await runAva8([...argv, ...flags], { input: abc })
+      assert.equal(result.code, 0, result.stderr)
+      return result.stderr
+    }
+    assert.match(await said(score('3/4')), /stdin gives no number for its tempo, so 180 beats a minute are used\. Write a Q:/, argv[0])
+    assert.match(await said(score('6/8')), /so 120 beats a minute are used/, `${argv[0]}, where a beat is three eighths`)
+    assert.doesNotMatch(await said(score('3/4', 'Q:1/4=90\n')), /beats a minute/, argv[0])
+    assert.doesNotMatch(await said(score('3/4'), '--tempo', '90'), /beats a minute/, argv[0])
+  }
+})
+
+test('midi says that the tempo changes inside the tune, and how the file holds it', async () => {
+  const target = join(dir, 'change.mid')
+  const score = 'X:1\nT:Two tempos\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|[Q:1/4=60]GABc|]\n'
+  const made = await runAva8(['midi', '-', '-o', target], { input: score })
+  assert.equal(made.code, 0, made.stderr)
+  assert.match(made.stderr, /changes its tempo, to 60 beats a minute\. The MIDI has one tempo, and the notes after a change are written longer or shorter/)
+  assert.doesNotMatch(made.stderr, /--tempo/)
+
+  // What is said is what the file holds: one tempo, and a length that is right.
+  const { tempos, seconds } = JSON.parse((await runAva8(['measure', target, '--json'])).text)
+  assert.equal(tempos.length, 1)
+  assert.ok(Math.abs(seconds - 6) < 0.01, `${seconds} s`)
+
+  const slower = await runAva8(['midi', '-', '-o', target, '--tempo', '90'], { input: score })
+  assert.match(slower.stderr, /--tempo is for the music before the first change/)
+})
+
 test('export turns a glyph melody into MIDI', async () => {
   const target = join(dir, 'spiral.mid')
   const result = await runAva8(['export', 'spiral', '--tempo', '132', '--instrument', 'triangle', '-o', target])
@@ -578,6 +619,23 @@ test('--music-data swaps the cosmology for every verb', async () => {
   assert.equal(composed.code, 0, composed.stderr)
   assert.match(composed.text, /T:CHAOSOPHIA Symphony — The Beacon Turns/)
   assert.doesNotMatch(composed.text, /Spiral/)
+})
+
+test('serve on a port that is taken says which one, and what to do', async () => {
+  const { createServer } = await import('node:net')
+  const other = createServer()
+  await new Promise((resolvePromise) => other.listen(0, '127.0.0.1', resolvePromise))
+  try {
+    const { port } = other.address()
+    const result = await runAva8(['serve', '--port', String(port)])
+    assert.equal(result.code, 1)
+    assert.equal(
+      result.stderr,
+      `orpheus: port ${port} is already in use on 127.0.0.1. Stop the program that has it, or choose another port with --port <n>.\n`,
+    )
+  } finally {
+    await new Promise((resolvePromise) => other.close(resolvePromise))
+  }
 })
 
 test('serve boots on an ephemeral port, answers, and stops on SIGTERM', async () => {

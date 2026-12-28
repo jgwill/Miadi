@@ -338,6 +338,9 @@ function measureWav(bytes: Uint8Array, label: string): { text: string; json: unk
         `${decoded.rate} Hz, ${decoded.channels} channel(s) mixed to mono, ` +
           `${decoded.samples.length} sample(s), ${seconds.toFixed(2)} s`,
       ),
+      ...(decoded.announcedSeconds === undefined
+        ? []
+        : [row('cut', `the file ends before its own length: ${seconds.toFixed(2)} s of ${decoded.announcedSeconds.toFixed(2)} s are here`)]),
       row(
         'stridence',
         `${pct(share)} of spectral magnitude in ` +
@@ -353,6 +356,7 @@ function measureWav(bytes: Uint8Array, label: string): { text: string; json: unk
       channels: decoded.channels,
       samples: decoded.samples.length,
       seconds,
+      ...(decoded.announcedSeconds === undefined ? {} : { cut: { announcedSeconds: decoded.announcedSeconds } }),
       stridence: { share, verdict: verdictName, bandHz: [...STRIDENCE.bandHz] },
     },
   }
