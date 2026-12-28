@@ -8,17 +8,20 @@ import {
   getGlyph,
   glyphs,
   instrumentMidiProgram,
+  instruments,
   loadMusicData,
   notesToMidiBytes,
   parseAbcHeaders,
   splitAbcTunes,
   symphonyDurationBeats,
   symphonyToAbc,
+  tempoLimits,
   tempoName,
   validateAbc,
   type Ava8MusicData,
 } from '@miadi/orpheus-core'
 import {
+  abcReadingWarnings,
   abcToMidi,
   renderScoreFrameToSvgString,
   renderScoreToSvgString,
@@ -43,7 +46,7 @@ import {
 } from './args.js'
 import { ACTED_FLAGS, DEFAULT_ACTED_SECONDS_TOLERANCE, verbActed } from './acted.js'
 import { CliError } from './error.js'
-import { err, out, readStdinBytes } from './io.js'
+import { decodeText, err, out, readStdinBytes } from './io.js'
 import {
   DEFAULT_SECONDS_TOLERANCE,
   MEASURE_FLAGS,
@@ -105,8 +108,8 @@ Options:
   -o, --out <file>      write to a file instead of stdout
       --json            machine-readable output (glyphs, info, symphony,
                         measure, verify, acted) — on stdout, with nothing else on it
-      --tempo <bpm>     tempo for export/symphony/midi
-      --instrument <id> instrument id for export/symphony
+      --tempo <bpm>     tempo for export/symphony/midi, 40 to 240 beats a minute
+      --instrument <id> instrument for export/symphony/midi: ${instruments.map(({ id }) => id).join(', ')}
       --music-data <f>  load a cosmology from JSON (also: MUSIC_DATA_PATH)
       --help            this text
       --version         package version
@@ -134,6 +137,10 @@ Frames (frames):
       --cursor-class <c> class written on the sounding note. Default ${DEFAULT_CURSOR_CLASS}.
       --tempo <bpm>      tempo the timeline is computed at. Omit it and the
                          tune's own Q: decides.
+
+Reading a score (render, tunebook, frames, midi):
+  On stderr: each place that could not be read, with its line in the tune.
+  What is written there, often a note, is missing from what is made.
 
 MIDI (midi):
   On stderr: how many notes were added for the names of the chords ("C"), and
@@ -194,7 +201,7 @@ An unknown flag is an error — nothing is accepted and discarded.
 `
 
 async function readStdin(): Promise<string> {
-  return (await readStdinBytes()).toString('utf8')
+  return decodeText(await readStdinBytes())
 }
 
 /** `-` means stdin; anything else is a path. */
@@ -206,7 +213,7 @@ async function readAbcArgument(args: ParsedArgs, verb: string): Promise<string> 
   if (target === '-') return readStdin()
 
   try {
-    return await readFile(resolve(target), 'utf8')
+    return decodeText(await readFile(resolve(target)))
   } catch (error) {
     throw new CliError(`Cannot read ${target}: ${(error as Error).message}`)
   }
@@ -230,6 +237,43 @@ function assertValidAbc(abc: string, label: string): void {
   const verdict = validateAbc(abc)
   if (verdict.valid) return
   throw new CliError(`${label} is not valid ABC:\n${verdict.errors.map((e) => `  - ${e}`).join('\n')}`)
+}
+
+/** How many of the places that were not read are written out. */
+const MAX_WARNINGS = 10
+
+/** Say which places of the score were not read: what they ask for is in no drawing and no MIDI file. */
+async function sayWhatWasNotRead(abc: string, label: string, tuneIndex?: number): Promise<void> {
+  const tunes = await abcReadingWarnings(abc)
+  const lines = tunes.flatMap((warnings, index) =>
+    tuneIndex === undefined || tuneIndex === index
+      ? warnings.map((warning) => `${tunes.length > 1 ? `tune ${index + 1}, ` : ''}${warning}`)
+      : [],
+  )
+  for (const line of lines.slice(0, MAX_WARNINGS)) err(`orpheus: ${label}, ${line}\n`)
+  if (lines.length > MAX_WARNINGS) err(`orpheus: ${label}, and ${lines.length - MAX_WARNINGS} more places like these\n`)
+}
+
+/** `--tempo`, refused outside the limits: the library would change it and say nothing. */
+function tempoFlag(args: ParsedArgs): number | undefined {
+  const tempo = numberFlag(args, 'tempo')
+  if (tempo !== undefined && (tempo < tempoLimits.min || tempo > tempoLimits.max)) {
+    throw new CliUsageError(
+      `--tempo takes ${tempoLimits.min} to ${tempoLimits.max} beats a minute, got ${tempo}. A score can ask for another one in its Q:`,
+    )
+  }
+  return tempo
+}
+
+/** `--instrument`, refused when no instrument has that id: the library would play a piano. */
+function instrumentFlag(args: ParsedArgs): string | undefined {
+  const id = flagValue(args, 'instrument')
+  if (id !== undefined && !instruments.some((instrument) => instrument.id === id)) {
+    throw new CliUsageError(
+      `there is no instrument ${JSON.stringify(id)}. The instruments are ${instruments.map((instrument) => instrument.id).join(', ')}`,
+    )
+  }
+  return id
 }
 
 /**
@@ -318,6 +362,7 @@ async function writeTunebook(args: ParsedArgs, abc: string, label: string): Prom
     throw new CliUsageError('one SVG per tune is more than one file — give a directory with -o <dir>')
   }
 
+  await sayWhatWasNotRead(abc, label)
   const svgs = await renderTunebookToSvgStrings(abc, svgOptions(args))
   const dir = resolve(target)
   await mkdir(dir, { recursive: true })
@@ -350,6 +395,7 @@ async function verbRender(args: ParsedArgs): Promise<number> {
     )
   }
 
+  await sayWhatWasNotRead(abc, label, tuneIndex)
   const svg = await renderScoreToSvgString(abc, { ...svgOptions(args), tuneIndex })
 
   // Truncation, said out loud. The renderer paints one tune; this is the only
@@ -409,10 +455,11 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
   }
 
   const fps = framesPerSecond(args)
-  const tempo = numberFlag(args, 'tempo')
+  const tempo = tempoFlag(args)
   const tempoOption: { tempo?: number } = tempo === undefined ? {} : { tempo }
   const cursorClassName = flagValue(args, 'cursor-class') ?? DEFAULT_CURSOR_CLASS
 
+  await sayWhatWasNotRead(abc, label, 0)
   // How long the tune is, asked of the tune. `scoreTimings` is the same
   // arithmetic the cursor lands on, so the last frame of a default run is the
   // last moment the score has — not a duration this CLI guessed.
@@ -470,13 +517,14 @@ async function verbMidi(args: ParsedArgs): Promise<number> {
   const label = sourceLabel(args)
   assertValidAbc(abc, label)
 
-  const tempo = numberFlag(args, 'tempo')
-  const instrumentId = flagValue(args, 'instrument')
+  const tempo = tempoFlag(args)
+  const instrumentId = instrumentFlag(args)
   const made = await abcToMidi(abc, {
     ...(tempo === undefined ? {} : { tempo }),
     ...(instrumentId === undefined ? {} : { instrumentId }),
   })
 
+  await sayWhatWasNotRead(abc, label, 0)
   // What the file holds beyond the score, and what the score asks for that the
   // file does not hold. A person who only has the file cannot find out alone.
   if (made.tuneCount > 1) {
@@ -502,8 +550,8 @@ async function verbExport(args: ParsedArgs): Promise<number> {
   if (id === undefined) throw new CliUsageError('export needs a glyph id — try `orpheus glyphs`')
 
   const glyph = getGlyph(id)
-  const tempo = numberFlag(args, 'tempo') ?? 120
-  const instrumentId = flagValue(args, 'instrument')
+  const tempo = tempoFlag(args) ?? 120
+  const instrumentId = instrumentFlag(args)
   // `notesToMidiBytes` is async as of `@miadi/ava8-core@0.2.0` — midi-writer-js
   // is pure CommonJS and now arrives through a dynamic `import()`.
   const bytes = await notesToMidiBytes(glyph.notes, {
@@ -517,9 +565,9 @@ async function verbExport(args: ParsedArgs): Promise<number> {
 async function verbSymphony(args: ParsedArgs): Promise<number> {
   const list = flagValue(args, 'glyphs')
   const ids = list ? list.split(',').map((s) => s.trim()).filter(Boolean) : undefined
-  const tempo = numberFlag(args, 'tempo')
+  const tempo = tempoFlag(args)
   const title = flagValue(args, 'title')
-  const instrumentId = flagValue(args, 'instrument')
+  const instrumentId = instrumentFlag(args)
 
   const symphony = buildSymphony({
     ...(ids ? { glyphs: ids } : {}),

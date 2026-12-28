@@ -44,6 +44,8 @@ export interface AbcjsVisualObj {
   getTotalTime?: () => number | undefined
   getTotalBeats?: () => number | undefined
   getBpm?: (tempo?: unknown) => number
+  /** The beat of the meter as a part of a whole note: 3/8 in 6/8, 1/2 in 2/2. */
+  getBeatLength?: () => number
   /** The tune as abcjs plays it: one track per part, then the chords, then the drum. */
   setUpAudio?: (options?: Record<string, unknown>) => { tracks?: Array<Array<{ cmd?: string }>> }
   /** Populated by `setTiming` — the material a cursor is driven from. */

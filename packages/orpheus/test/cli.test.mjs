@@ -57,6 +57,59 @@ test('--help names every verb and every engraving flag', async () => {
   }
 })
 
+test('a score is read whatever program saved it, with its accents', async () => {
+  const score = 'X:1\nT:Été à Trois-Rivières\nM:4/4\nL:1/4\nK:C\nCDEF|]\n'
+  const saved = {
+    'UTF-8 with a mark': Buffer.from(`\ufeff${score}`, 'utf8'),
+    'UTF-16': Buffer.from(`\ufeff${score}`, 'utf16le'),
+    'UTF-16, high byte first': Buffer.from(`\ufeff${score}`, 'utf16le').swap16(),
+    'Windows-1252': Buffer.from(score, 'latin1'),
+  }
+  for (const [how, bytes] of Object.entries(saved)) {
+    const path = join(dir, 'saved.abc')
+    await writeFile(path, bytes)
+    const read = await runAva8(['info', path, '--json'])
+    assert.equal(read.code, 0, `${how}: ${read.stderr}`)
+    assert.equal(JSON.parse(read.text).headers.title, 'Été à Trois-Rivières', how)
+    assert.equal(/Windows-1252/.test(read.stderr), how === 'Windows-1252', `${how}: ${read.stderr}`)
+  }
+  const piped = await runAva8(['info', '-', '--json'], { input: saved['UTF-8 with a mark'] })
+  assert.equal(piped.code, 0, piped.stderr)
+})
+
+test('a place of the score that cannot be read is said, with its line, wherever its notes go missing', async () => {
+  const path = join(dir, 'typo.abc')
+  await writeFile(path, 'X:1\nT:Typo\nM:4/4\nL:1/4\nK:C\nCDEF|G?AB|[CEG|]\n', 'utf8')
+  const target = join(dir, 'typo.out')
+  for (const args of [['midi', path, '-o', target], ['render', path, '-o', target], ['tunebook', path, '-o', join(dir, 'typo')]]) {
+    const { code, stderr } = await runAva8(args)
+    assert.equal(code, 0, stderr)
+    assert.match(stderr, /typo\.abc, line 6, character 7: Unknown character ignored: +CDEF\|G >>\?<< AB/, args[0])
+    assert.match(stderr, /line 6, character \d+: Expected '\]' to end the chords/, args[0])
+    assert.doesNotMatch(stderr, /<span|&lt;/, args[0])
+  }
+  const clean = await runAva8(['midi', tunePath, '-o', target])
+  assert.doesNotMatch(clean.stderr, /line \d+/)
+})
+
+test('a tempo out of the limits and an instrument that does not exist are refused, and nothing is written', async () => {
+  const target = join(dir, 'refused.out')
+  for (const [args, reason] of [
+    [['midi', tunePath, '--tempo', '30'], /--tempo takes 40 to 240 beats a minute, got 30/],
+    [['export', 'spiral', '--tempo', '300'], /got 300/],
+    [['symphony', '--tempo', '0'], /got 0/],
+    [['frames', tunePath, '--tempo', '241'], /got 241/],
+    [['midi', tunePath, '--instrument', 'kazoo'], /no instrument "kazoo".*sine, triangle/],
+    [['export', 'spiral', '--instrument', 'kazoo'], /kazoo/],
+    [['symphony', '--instrument', 'kazoo'], /kazoo/],
+  ]) {
+    const { code, stderr } = await runAva8([...args, '-o', target])
+    assert.equal(code, 2, `${args.join(' ')}: ${stderr}`)
+    assert.match(stderr, reason)
+    await assert.rejects(readFile(target), /ENOENT/, args.join(' '))
+  }
+})
+
 test('glyphs lists the loaded cosmology', async () => {
   const result = await runAva8(['glyphs'])
   assert.equal(result.code, 0)

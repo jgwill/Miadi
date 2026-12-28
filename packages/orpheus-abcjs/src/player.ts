@@ -1,4 +1,4 @@
-import { clampTempo, instrumentMidiProgram, parseAbcHeaders } from '@miadi/orpheus-core'
+import { clampTempo, instrumentMidiProgram } from '@miadi/orpheus-core'
 
 import { getWindow, runWithDom } from './env.js'
 import { Ava8AbcjsError, toError } from './errors.js'
@@ -12,6 +12,7 @@ import type {
   AbcjsTimingCallbacks,
   AbcjsVisualObj,
 } from './types.js'
+import { tuneQpm } from './tempo.js'
 
 /** The soundfont the prototype hard-coded in `echo-composer.tsx:215`. */
 export const defaultSoundFontUrl = 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/'
@@ -90,10 +91,8 @@ function resolveProgram(opts: PlayerOptions): number {
   return instrumentMidiProgram(opts.instrumentId ?? '')
 }
 
-function resolveQpm(abc: string, opts: PlayerOptions): number | undefined {
-  if (typeof opts.tempo === 'number') return clampTempo(opts.tempo)
-  // No explicit tempo: honour whatever `Q:` the tune itself declares, verbatim.
-  return parseAbcHeaders(abc).tempo
+function resolveQpm(visualObj: AbcjsVisualObj | null, abc: string, opts: PlayerOptions): number | undefined {
+  return typeof opts.tempo === 'number' ? clampTempo(opts.tempo) : tuneQpm(visualObj, abc)
 }
 
 /**
@@ -185,7 +184,7 @@ class Ava8PlayerImpl implements Ava8Player {
     private readonly opts: PlayerOptions,
     abc: string,
   ) {
-    this.qpm = resolveQpm(abc, opts)
+    this.qpm = resolveQpm(visualObj, abc, opts)
     this.duration = tuneDuration(visualObj, this.qpm)
     if (typeof opts.volume === 'number') {
       this.volumeWanted = true

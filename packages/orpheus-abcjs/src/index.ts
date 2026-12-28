@@ -64,6 +64,8 @@ export {
   abcjsRenderParams,
 } from './render.js'
 
+export { abcReadingWarnings } from './reading.js'
+
 export type { ScoreFrameOptions, ScoreTimingEntry, ScoreTimingsOptions } from './frames.js'
 export { renderScoreFrameToSvgString, scoreTimings } from './frames.js'
 

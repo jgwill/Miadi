@@ -1,10 +1,11 @@
-import { clampTempo, instrumentMidiProgram, parseAbcHeaders, splitAbcTunes } from '@miadi/orpheus-core'
+import { clampTempo, instrumentMidiProgram, splitAbcTunes } from '@miadi/orpheus-core'
 
 import { runWithDom } from './env.js'
 import { Ava8AbcjsError } from './errors.js'
 import { loadAbcjs } from './loader.js'
 import { readAbcjsMessage, readInstructionFields, silenceChordsFromHead, unhandledInstructions } from './midi-instructions.js'
 import type { PlayerOptions } from './player.js'
+import { tuneQpm, writeMidiTempo } from './tempo.js'
 import type { AbcjsVisualObj } from './types.js'
 
 /** abcjs hands `midiOutputType: 'binary'` back as an array of files — one per tune. */
@@ -84,16 +85,17 @@ export async function abcToMidi(abc: string, opts: PlayerOptions = {}): Promise<
     midiOutputType: 'binary',
     program: typeof opts.program === 'number' ? opts.program : instrumentMidiProgram(opts.instrumentId ?? ''),
   }
-  const qpm = typeof opts.tempo === 'number' ? clampTempo(opts.tempo) : parseAbcHeaders(abc).tempo
-  if (qpm !== undefined) params['qpm'] = qpm
-
   const text = readInstructionFields(abc)
   return runWithDom(() => {
     const heard: unknown[][] = []
     // A build with no `parseOnly` is handed the text, and nothing is known of its tune.
     const tune = hearing(heard, () => abcjs.parseOnly?.(text)?.[0])
     if (tune) silenceChordsFromHead(tune)
+    const asked = typeof opts.tempo === 'number' ? clampTempo(opts.tempo) : undefined
+    const qpm = asked ?? tuneQpm(tune, abc)
+    if (qpm !== undefined) params['qpm'] = qpm
     const bytes = toUint8Array(hearing(heard, () => getMidiFile.call(namespace, tune ?? text, params)))
+    if (tune) writeMidiTempo(bytes, tune, asked)
 
     const read = heard.map(readAbcjsMessage)
     const refused = new Set(read.flatMap((entry) => ('refused' in entry ? [entry.refused] : [])))
