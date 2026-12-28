@@ -3,7 +3,7 @@
  * that opens the session, and, from the session's side, the ceremonies it takes part in. Server only.
  */
 
-import { hostname } from "node:os";
+import { hostname, uptime } from "node:os";
 import type { Participation } from "@medicine-wheel/client";
 import { circleFromNode, personFromNode } from "@medicine-wheel/community-identity";
 import { parseBindingLines, sessionBindingLinePath } from "@miadi/hooks-interpreter";
@@ -14,22 +14,45 @@ import { ceremonyReader } from "@/lib/ceremony-access";
 import { shownAccounts } from "@/lib/cockpit-accounts";
 import { listingSourcesFor } from "@/lib/cockpit-viewer";
 import type { Identity } from "@/lib/identity";
-import type { CeremonyHeld, SeatView } from "@/lib/session-seat-words";
+import { seatRun, seatRuns, type CeremonyHeld, type SeatView } from "@/lib/session-seat-words";
 import { cockpitShowsTmux } from "@/lib/tmux-info";
 import { wheel } from "@/lib/wheel";
 
+interface BoundLine {
+  at?: unknown;
+  event?: unknown;
+  user?: unknown;
+  tmux?: { session?: unknown } | null;
+}
+
+/** What this host's hooks wrote of a session, oldest first. Empty when they wrote nothing. */
+function linesHere(sessionId: string): BoundLine[] {
+  const path = sessionBindingLinePath(sessionId, sessionDataRoot());
+  if (!path) return [];
+  try {
+    return parseBindingLines(readFileSync(path, "utf8")) as BoundLine[];
+  } catch {
+    return [];
+  }
+}
+
 /** The account a session of this host runs in, and its tmux session now, from its own binding line. */
 function boundHere(sessionId: string): { account?: string; tmux?: string } {
-  const path = sessionBindingLinePath(sessionId, sessionDataRoot());
-  if (!path) return {};
-  try {
-    const lines = parseBindingLines(readFileSync(path, "utf8")) as { user?: unknown; tmux?: { session?: unknown } | null }[];
-    const user = lines.findLast((line) => typeof line.user === "string" && line.user)?.user as string | undefined;
-    const tmux = lines.findLast((line) => typeof line.tmux?.session === "string" && line.tmux.session)?.tmux?.session as string | undefined;
-    return { ...(user ? { account: user } : {}), ...(tmux ? { tmux } : {}) };
-  } catch {
-    return {};
-  }
+  const lines = linesHere(sessionId);
+  const user = lines.findLast((line) => typeof line.user === "string" && line.user)?.user as string | undefined;
+  const tmux = lines.findLast((line) => typeof line.tmux?.session === "string" && line.tmux.session)?.tmux?.session as string | undefined;
+  return { ...(user ? { account: user } : {}), ...(tmux ? { tmux } : {}) };
+}
+
+/**
+ * True when the record says a session of this host runs and it cannot: the newest line its hooks wrote is its end, or
+ * is older than this host's last start. A session that comes back writes a line, so this says nothing of one that
+ * did. Of a session of another host, or one with no line, nothing is known, and the record stands.
+ */
+export function goneFromHere(one: Participation, thisHost = hostname(), startedAt = Date.now() - uptime() * 1000): boolean {
+  if (!seatRuns(seatRun(one)) || !one.session.host || !tmuxHostMatches(one.session.host, thisHost)) return false;
+  const last = linesHere(one.session.session_id).findLast((line) => typeof line.at === "string" && !Number.isNaN(Date.parse(line.at)));
+  return !!last && (last.event === "session.end" || Date.parse(last.at as string) < startedAt);
 }
 
 /**
@@ -73,8 +96,10 @@ export async function seatsOf(identity: Identity, participations: readonly Parti
 /**
  * The participation as this reader may have it. The folder it works in and the line that brings it back are a
  * matter between a session and its own account: another reader of the ceremony learns that it takes part, no more.
+ * `gone` is added for every reader when the record says it runs and this host knows that it does not.
  */
-export function forReader(identity: Identity, one: Participation): Participation {
+export function forReader(identity: Identity, record: Participation): Participation & { gone?: true } {
+  const one = goneFromHere(record) ? { ...record, gone: true as const } : record;
   if (identity.system || identity.person.role === "admin" || one.speaks_as === identity.person.id) return one;
   const { resumption: _resumption, session, ...rest } = one;
   const { cwd: _cwd, resume_command: _resume, inventory_record: _record, ...open } = session;

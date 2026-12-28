@@ -22,6 +22,15 @@ test("a session that ended before its first prompt keeps Joined and an end: it d
   assert.equal(seatRun({ state: "Returned", left_at: "2026-12-25T18:00:00.000Z" }), "returned")
 })
 
+test("a session its host knows to be gone is not said to run, and what the record ended keeps its own words", () => {
+  for (const state of ["Joined", "Working", "Waiting"]) assert.equal(seatRun({ state, gone: true }), "gone", state)
+  assert.equal(seatRuns("gone"), false)
+  assert.match(SEAT_RUN_WORDS.gone, /no longer runs/)
+  assert.equal(seatRun({ state: "Suspended", gone: true }), "ended")
+  assert.equal(seatRun({ state: "Returned", gone: true }), "returned")
+  assert.equal(seatRun({ state: "Proposed", gone: true }), "proposed")
+})
+
 test("a human's name is the account's, an agent's is its own", () => {
   assert.equal(seatVoice({ name: "Ada", being: "human" }), "Ada’s account")
   assert.equal(seatVoice({ name: "Orpheus", being: "agent" }), "Orpheus")
@@ -50,6 +59,7 @@ test("a day that is over keeps its hours", () => {
   const when = (seat) => seatWhen(seat, options).replace(/\u202f/g, " ")
   assert.equal(when({ state: "Working", joined_at: "2026-12-25T13:05:00Z" }), "since 1:05 PM")
   assert.equal(when({ state: "Working", joined_at: "2026-12-24T13:05:00Z" }), "since Yesterday, 1:05 PM")
+  assert.equal(when({ state: "Working", joined_at: "2026-12-24T13:05:00Z", gone: true }), "joined Yesterday, 1:05 PM")
   assert.equal(when({ state: "Suspended", joined_at: "2026-12-24T13:05:00Z", left_at: "2026-12-24T15:00:00Z" }), "Yesterday, 1:05 PM to 3:00 PM")
   assert.equal(when({ state: "Suspended", joined_at: "2026-12-20T13:05:00Z", left_at: "2026-12-25T15:00:00Z" }), "Dec 20, 1:05 PM to today, 3:00 PM")
   assert.equal(when({ state: "Closed", left_at: "2026-12-25T15:00:00Z" }), "until 3:00 PM")

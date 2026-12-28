@@ -20,7 +20,7 @@ import { after, before, beforeEach, test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import { hostname, tmpdir } from "node:os"
+import { hostname, tmpdir, uptime } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore, circleNode, membershipEdge } from "@medicine-wheel/community-identity"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
@@ -410,6 +410,29 @@ test("the address names the account: from the record, or for a session of this h
   assert.equal(seats[`${CEREMONY}/p2`].address, undefined, "nothing says in which account it runs")
   assert.equal(seats[`${CEREMONY}/p3`].address, `miadi-tmux://someone@${hostname().split(".")[0].toLowerCase()}:t8-renamed`)
   for (const id of ["p1", "p3"]) assert.equal(seats[`${CEREMONY}/${id}`].opens, false, "being listed opens a session to no one")
+})
+
+test("a session of this host that stopped without saying so is said to be gone, from both sides", async () => {
+  const started = Date.now() - uptime() * 1000, minute = 60_000
+  const before = new Date(started - minute).toISOString(), since = new Date(started + (Date.now() - started) / 2).toISOString()
+  const cases = {
+    "lost-power": [[{ at: before }], true],
+    "came-back": [[{ at: before }, { at: since, source: "resume" }], undefined],
+    "ended-unsaid": [[{ at: since }, { at: since, event: "session.end", source: "prompt_input_exit" }], true],
+    "runs": [[{ at: since }], undefined],
+    "no-line": [null, undefined],
+  }
+  for (const [session, [lines]] of Object.entries(cases)) {
+    if (lines) bind(session, lines)
+    await write("mia", { ...START, session: { session_id: session, host: hostname(), tmux: "t8" } })
+  }
+  bind("of-another-host", [{ at: before }])
+  await write("mia", { ...START, session: { session_id: "of-another-host", host: "a-host", tmux: "t8" } })
+  const { participations } = await (await read("gerico")).json()
+  const gone = Object.fromEntries(participations.map((one) => [one.session.session_id, one.gone]))
+  assert.deepEqual(gone, { ...Object.fromEntries(Object.entries(cases).map(([session, [, said]]) => [session, said])), "of-another-host": undefined })
+  assert.equal((await (await ofSession("mia", "lost-power")).json()).participations[0].gone, true, "its own voice is told too")
+  assert.ok(store.participations.every((one) => !("gone" in one)), "the wheel's record is not changed")
 })
 
 test("the folder and the line that brings a session back are told to its own voice and to an admin, to no other reader", async () => {

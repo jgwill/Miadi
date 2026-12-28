@@ -7,6 +7,7 @@ const GLYPH: Record<SeatRun, { glyph: LucideIcon; tone: string }> = {
   proposed: { glyph: CircleDashed, tone: "text-muted-foreground" },
   running: { glyph: CircleDot, tone: "text-emerald-700 dark:text-[#6cc28a]" },
   waiting: { glyph: Hand, tone: "text-amber-700 dark:text-[#d4a843]" },
+  gone: { glyph: CircleStop, tone: "text-muted-foreground" },
   ended: { glyph: CircleStop, tone: "text-muted-foreground" },
   returned: { glyph: CircleCheck, tone: "text-muted-foreground" },
   closed: { glyph: Archive, tone: "text-muted-foreground" },
