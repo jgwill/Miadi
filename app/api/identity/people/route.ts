@@ -9,8 +9,8 @@ export const runtime = "nodejs";
 /**
  * Everyone the wheel knows as a person. Any signed-in caller may see names and
  * roles (a facilitator seats from this directory); emails, status detail, API
- * access (live tokens), when they were last seen and their circles are the admin's. Filters as STPB's users list: ?search=
- * (name or email), ?role=, ?status=active|deactivated, ?limit=, ?offset=.
+ * access (live tokens), their accounts on a host, when they were last seen and their circles are the admin's.
+ * Filters as STPB's users list: ?search= (a name, and for an admin an email), ?role=, ?status=active|deactivated, ?limit=, ?offset=.
  */
 export async function GET(request: Request) {
   const gate = await requireIdentity(request);
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     // Additional permissions live on each node (lib/community/permissions.ts); the admin's menu shows them.
     const grantsById = new Map(holders.map((n) => [n.id, personGrantsOf(n.metadata)]));
     const config = admin ? await communityConfig().get() : null;
-    if (search) people = people.filter((p) => p.name.toLowerCase().includes(search) || (p.email ?? "").toLowerCase().includes(search));
+    if (search) people = people.filter((p) => p.name.toLowerCase().includes(search) || (admin && (p.email ?? "").toLowerCase().includes(search)));
     if (role) people = people.filter((p) => p.role === role);
     if (status === "active" || status === "deactivated") people = people.filter((p) => p.status === status);
     people.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       slice.map(async (p) => {
         const base = { ...p, role_label: ROLE_LABELS[p.role] };
         if (!admin) {
-          const { email: _email, ...directory } = base;
+          const { email: _email, api_access: _access, local_accounts: _accounts, ...directory } = base;
           return directory;
         }
         const tokens = await credentials().list(p.id);
