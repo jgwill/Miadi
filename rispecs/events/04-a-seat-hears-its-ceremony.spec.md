@@ -1,6 +1,6 @@
 # 04 — A seat hears what happens in its ceremony
 
-**Status:** PROPOSED. The first slice (S1 to S7, for a pull request) is merged, and its first event reached a seat on 2026-12-27. The second source (S9, a studio's file) is in service since the same day: 42 files arrived in one minute that afternoon. What the host did not hear (S10) is built, and not installed yet. S8 is a design.
+**Status:** PROPOSED. The first slice (S1 to S7, for a pull request) is merged, and its first event reached a seat on 2026-12-27. The second source (S9, a studio's file) is in service since the same day: 42 files arrived in one minute that afternoon. What the host did not hear (S10) is in service since 2026-12-28. S8 is a design.
 
 **Version:** 0.2.0
 
@@ -186,15 +186,18 @@ Each carries the person, the companion or the kind of agent, the ceremony, the t
 
 ### S9. A file from a studio
 
-A studio on another computer puts what it makes in a shared folder of the host, with one folder for each piece. A small service of the host, `scripts/ops/miadi-shared-files.mjs`, looks at the folder every ten seconds. It is the door of this source. The copy between the two computers (`scripts/ops/miadi-shared-sync.sh`) knows nothing of it, so another way to bring the files changes neither.
+A studio on another computer puts what it makes in a shared folder of the host, with one folder for each piece. A small service of the host, `scripts/ops/miadi-shared-files.mjs`, looks at the folder every ten seconds. It is the door of this source. The copy between the two computers (`scripts/ops/miadi-shared-sync.sh`) knows nothing of it. It leaves one list, of the files its last pass found the same on both sides.
 
 **When a file is whole.** The copy gives a file its name only when all of it is here. The studio may still have been writing it when the copy read it. So a file is whole when one of these is true:
 
 - a notice beside it gives its size and its SHA-256, and they are the file's
-- it had been left alone for 30 seconds when it arrived
-- it has been here unchanged for 150 seconds: a later copy would have brought the rest
+- a pass of the copy that began after the file arrived found the same size and the same date at the studio
 
-A name that starts with a dot or ends in `.part` is never looked at. A studio that writes a notice, or gives a file its name last, is heard soonest.
+So a file with no notice is heard one pass later, about two minutes. How long the copy took says nothing of whether the studio had finished. When the studio cannot be reached, the file waits, and the log says so after ten minutes. A folder that no copy brings has no such list: there, a file is whole when it had been left alone for 30 seconds when it arrived, or has been here unchanged for 150 seconds.
+
+A name that starts with a dot or ends in `.part` is never looked at. A studio that writes a notice is heard soonest.
+
+**A long file may need several passes.** What came of it is kept beside its place, under a name that is never looked at. The next pass goes on from there, and the copy's log says how far it is.
 
 **What the fact says.**
 

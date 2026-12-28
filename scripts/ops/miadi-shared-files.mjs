@@ -10,8 +10,10 @@
 // When a file is whole. The copy brings a file under its own name only when all of it is here, but the studio may
 // still have been writing it when the copy read it. So a file is whole when
 //   - it is the one a notice beside it describes (size and SHA-256), or
-//   - it had been left alone for QUIET seconds when it arrived, or
-//   - it has been here, unchanged, for SETTLE seconds: a later copy would have brought the rest.
+//   - the copy looked at the studio's a second time, in a pass that began after the file arrived, and found the same
+//     size and the same date. The copy says so in <shared folder>/.looked/<folder>.
+// A folder that no copy brings has no such list. There a file is whole when it had been left alone for QUIET seconds
+// when it arrived, or has been here, unchanged, for SETTLE seconds.
 // A name that starts with a dot or ends in .part is never looked at, as in the copy.
 //
 // A notice (rispecs/orpheus-exchange, a draft) is a JSON file beside the files it names. It is told after them, so
@@ -101,6 +103,22 @@ async function digestOf(path, stat) {
   }
 }
 
+/**
+ * What the copy found the same on both sides in its last pass, and when that pass began (miadi-shared-sync.sh), or null
+ * for a folder that no copy brings. rsync writes a control character of a name as \#ooo.
+ */
+function lookedAt(root, folder) {
+  let text;
+  try {
+    text = readFileSync(join(root, ".looked", folder), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+  const [began, ...names] = text.split("\n");
+  return { began: Number(began), names: new Set(names.map((name) => name.replace(/\\#([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8))))) };
+}
+
 /** What a notice says and the files it names, or null when this file is no notice. */
 function noticeOf(path, stat) {
   if (!path.endsWith(".json") || stat.size > MAX_NOTICE_BYTES) return null;
@@ -186,21 +204,24 @@ export function createWatcher(settings, { log = (line) => console.log(`${new Dat
           { folder: studio.folder, root: studio.root, account: studio.account, path, bytes: stat.size, sha256, arrived_at: new Date(stat.ctimeMs).toISOString(), changed: Boolean(known), ...extra(sha256) },
           { received_at: new Date(now()).toISOString() },
         );
-        if ("error" in read) log(`shared files: ${key} is no fact: ${read.error}`);
-        else {
-          try {
-            const mayRead = (_seat, envelope, folder) => mayReadFile(studio.root, envelope.payload.file.path, folder);
-            const publishers = [seatPublisher(seatsDir, { now, onProblem: (problem) => problems.add(problem), mayRead })];
-            const received = await receiveEnvelope(read.envelope, { ledger, publishers, now: () => new Date(now()).toISOString() });
-            if ("problems" in received) throw new Error(received.problems.join("; "));
-            facts.push(received.receipt.idempotency_key);
-            log(`shared files: ${key} ${received.receipt.status}, ${stat.size} bytes, key ${received.receipt.idempotency_key.slice(0, 12)}`);
-          } catch (error) {
-            const wait = Math.min(RETRY_AT_MOST_MS, (retry?.wait ?? RETRY_FIRST_MS / 2) * 2);
-            retries.set(key, { at: now() + wait, wait });
-            log(`shared files: ${key} is tried again in ${Math.round(wait / 1000)} s: ${error instanceof Error ? error.message : error}`);
-            return;
-          }
+        if ("error" in read) {
+          log(`shared files: ${key} is no fact: ${read.error}`);
+          told[key] = { bytes: stat.size, mtime_ms: stat.mtimeMs, sha256 };
+          changed = true;
+          return;
+        }
+        try {
+          const mayRead = (_seat, envelope, folder) => mayReadFile(studio.root, envelope.payload.file.path, folder);
+          const publishers = [seatPublisher(seatsDir, { now, onProblem: (problem) => problems.add(problem), mayRead })];
+          const received = await receiveEnvelope(read.envelope, { ledger, publishers, now: () => new Date(now()).toISOString() });
+          if ("problems" in received) throw new Error(received.problems.join("; "));
+          facts.push(received.receipt.idempotency_key);
+          log(`shared files: ${key} ${received.receipt.status}, ${stat.size} bytes, key ${received.receipt.idempotency_key.slice(0, 12)}`);
+        } catch (error) {
+          const wait = Math.min(RETRY_AT_MOST_MS, (retry?.wait ?? RETRY_FIRST_MS / 2) * 2);
+          retries.set(key, { at: now() + wait, wait });
+          log(`shared files: ${key} is tried again in ${Math.round(wait / 1000)} s: ${error instanceof Error ? error.message : error}`);
+          return;
         }
       }
       retries.delete(key);
@@ -256,13 +277,24 @@ export function createWatcher(settings, { log = (line) => console.log(`${new Dat
         }));
       }
 
+      let looked = null;
+      try {
+        if (fresh.length) looked = lookedAt(root, folder);
+      } catch (error) {
+        problems.add(`what the copy looked at in ${folder} cannot be read: ${error.message}`);
+        looked = { began: 0, names: new Set() };
+      }
       for (const one of fresh.filter(({ notice }) => !notice)) {
         try {
           const name = posix.basename(one.path);
           const named = notices.get(posix.dirname(one.path)).flatMap(({ files, ...notice }) => files.filter((file) => file.name === name).map((file) => ({ file, notice })));
           const describes = (sha256) => named.find(({ file }) => file.sha256 === sha256 && (file.bytes === undefined || file.bytes === one.stat.size));
-          const quiet = one.stat.ctimeMs - one.stat.mtimeMs >= quietMs || now() - one.stat.ctimeMs >= settleMs;
-          if (!quiet) {
+          const here = now() - one.stat.ctimeMs;
+          const whole = looked
+            ? looked.began > one.stat.ctimeMs && looked.names.has(one.path)
+            : one.stat.ctimeMs - one.stat.mtimeMs >= quietMs || here >= settleMs;
+          if (!whole) {
+            if (looked && here >= holdMs) problems.add(`${one.key} waits: the copy has not found it the same at the studio since it arrived`);
             if (!named.some(({ file }) => file.sha256 && (file.bytes === undefined || file.bytes === one.stat.size))) continue;
             const sha256 = await measured(one.key, join(studio.root, one.path), one.stat);
             if (!sha256 || !describes(sha256)) continue;
