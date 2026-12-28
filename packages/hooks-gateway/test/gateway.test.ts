@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
-import type { AddressInfo } from "node:net";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -114,6 +114,33 @@ test("invalid JSON is refused with 400", async () => {
     });
     assert.equal(status, 400);
   });
+});
+
+test("one event that cannot be taken does not end the server", async () => {
+  const failing = { publishers: [() => { throw new Error("a full disk"); }] };
+  const gateway = createGateway(failing);
+  await new Promise<void>((resolve) => gateway.server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(gateway.server.address() as AddressInfo).port}/events`;
+  try {
+    await assert.rejects(postEnvelope(url, { ...envelopeFixture(), idempotency_key: "../escape" }), /gateway 422/);
+    await assert.rejects(postEnvelope(url, envelopeFixture()), /gateway 500: the event was not taken whole/);
+    failing.publishers.pop();
+    assert.equal((await postEnvelope(url, envelopeFixture({ plan: "another" }))).status, "accepted");
+  } finally {
+    await new Promise((resolve) => gateway.server.close(resolve));
+  }
+});
+
+test("an https address is never sent in clear", async () => {
+  let first = -1;
+  const server = createServer((socket) => void socket.once("data", (data) => { first = data[0]; socket.destroy(); }).on("error", () => {}));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await assert.rejects(postEnvelope(`https://127.0.0.1:${(server.address() as AddressInfo).port}/events`, envelopeFixture()));
+    assert.equal(first, 0x16, "a TLS greeting, and not the word POST");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test("hooks-core httpSink integration: episode 128 codex line flows end to end", async () => {

@@ -48,6 +48,8 @@ The first slice is a durable boundary where the same event replayed is one run a
 
 Tested end to end: a real captured Codex hook line, processed by `hooks-core`'s `codexAdapter`, flows through `httpSink` into the ledger, and its exact replay answers `duplicate, attempts: 2`.
 
+The server answers 422 to an envelope it cannot keep and 500 when the ledger or a publisher failed, and goes on. `httpSink` sends an `https` address over TLS.
+
 Not in this slice, by design: Postgres, Redis/NATS, delivery-status workers, replay cursors, Hookdeck perimeter.
 
 ## Durable receiving on one host (0.2.0)

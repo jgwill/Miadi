@@ -7,6 +7,7 @@
 
 import { SCHEMA_VERSION, type HookEventEnvelope } from "@miadi/hooks-core";
 
+import { LEDGER_KEY } from "./jsonl-ledger";
 import type { GatewayLedger } from "./ledger";
 
 /** One stream destination (Redis/NATS later; the log worker and subscriber inboxes today). */
@@ -33,6 +34,8 @@ export function envelopeProblems(value: unknown): string[] {
   }
   if (typeof envelope.idempotency_key !== "string" || envelope.idempotency_key.length === 0) {
     problems.push("idempotency_key is required");
+  } else if (!LEDGER_KEY.test(envelope.idempotency_key)) {
+    problems.push("idempotency_key holds characters a ledger key cannot");
   }
   if (typeof envelope.canonical_event !== "string" || envelope.canonical_event.length === 0) {
     problems.push("canonical_event is required");

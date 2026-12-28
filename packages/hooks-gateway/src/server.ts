@@ -64,7 +64,14 @@ export function createGateway(options: GatewayOptions = {}): Gateway {
       return;
     }
 
-    const received = await receiveEnvelope(parsed, { ledger, publishers, now });
+    let received: Awaited<ReturnType<typeof receiveEnvelope>>;
+    try {
+      received = await receiveEnvelope(parsed, { ledger, publishers, now });
+    } catch {
+      // The ledger or a publisher failed. The sender delivers again, and the server goes on.
+      respond(response, 500, { error: "the event was not taken whole, deliver it again" });
+      return;
+    }
     if ("problems" in received) {
       respond(response, 422, { error: "invalid envelope", problems: received.problems });
       return;

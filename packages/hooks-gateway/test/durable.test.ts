@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -48,6 +48,47 @@ test("a torn last line from a crash is skipped, not repaired, and the ledger goe
   const other = created("9a1f2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d");
   assert.equal((await new JsonlLedger(dir).record(other, "2026-11-11T03:02:00.000Z")).status, "accepted");
   assert.equal((await new JsonlLedger(dir).list()).length, 2);
+});
+
+test("a new fact reads what was added to the history, and not the whole of it again", async (t) => {
+  const dir = fresh();
+  const file = join(dir, "ledger.jsonl");
+  const old = created();
+  appendFileSync(file, Array.from({ length: 2000 }, (_, i) => `${JSON.stringify({ kind: "dispatched", idempotency_key: `é-${i}`, at: "t" })}\n`).join(""));
+  const receive = (e: HookEventEnvelope) => receiveEnvelope(e, { ledger: new JsonlLedger(dir), publishers: [] });
+  await receive(old);
+  const before = statSync(file).size;
+  // Every way this package reads a file, counted for the history alone.
+  let bytes = 0;
+  const [readFile, read] = [fs.readFileSync, fs.readSync];
+  t.mock.method(fs, "readFileSync", ((path: fs.PathOrFileDescriptor, ...rest: []) => {
+    if (path === file) bytes += statSync(file).size;
+    return readFile(path, ...rest);
+  }) as typeof fs.readFileSync);
+  t.mock.method(fs, "readSync", ((...args: Parameters<typeof fs.readSync>) => {
+    const n = read(...args);
+    bytes += n;
+    return n;
+  }) as typeof fs.readSync);
+  for (let i = 0; i < 10; i++) await receive(created(`9a1f2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c${i}0`));
+  const added = statSync(file).size - before;
+  assert.ok(bytes <= added + 100, `${bytes} bytes read for ${added} added to ${before}`);
+  t.mock.restoreAll();
+  assert.equal((await new JsonlLedger(dir).get(old.idempotency_key))?.dispatched, true);
+
+  // Added by another process, in two halves: it counts once it is whole, and once.
+  const line = `${JSON.stringify({ kind: "duplicate", idempotency_key: old.idempotency_key, at: "t", id: "é" })}\n`;
+  const attempts = async () => (await new JsonlLedger(dir).get(old.idempotency_key))?.attempts;
+  appendFileSync(file, line.slice(0, 40));
+  assert.equal(await attempts(), 1);
+  appendFileSync(file, line.slice(40));
+  assert.equal(await attempts(), 2);
+  assert.equal(await attempts(), 2);
+
+  // Another file in its place is read from its start.
+  writeFileSync(`${file}.new`, `${line}${line}${readFileSync(file, "utf8")}`);
+  renameSync(`${file}.new`, file);
+  assert.equal(await attempts(), 4);
 });
 
 test("receiving records first, hands each subscriber its events once, and a redelivery runs nothing again", async () => {
