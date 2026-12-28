@@ -3,8 +3,9 @@
  * the doors and the browser share them.
  *
  * The seven states are drawn in Episode 583. A person reads three things in them: the session runs, it ended and can
- * come back, or its work is back. What runs is what the record says: a session whose machine lost its power wrote no
- * end, and is said to run until it comes back.
+ * come back, or its work is back. What runs is what the record says, unless the door knows better: a session whose
+ * machine lost its power wrote no end, and the door says it is gone (`lib/session-seats.ts`). A session of another
+ * host is said to run until its own host writes its end.
  */
 
 import { formatWhen, type WhenOptions } from "@/lib/ceremony-view"
@@ -18,6 +19,8 @@ export interface SeatParticipation {
   joined_at?: string
   left_at?: string
   session_type?: string
+  /** Said by the door, never by the wheel: the record says it runs, and its host knows that it does not. */
+  gone?: boolean
   session?: { session_id?: string; agent?: string; host?: string; tmux?: string }
 }
 
@@ -38,13 +41,14 @@ export interface CeremonyHeld {
   circle?: { id: string; name: string }
 }
 
-export type SeatRun = "proposed" | "running" | "waiting" | "ended" | "returned" | "closed"
+export type SeatRun = "proposed" | "running" | "waiting" | "gone" | "ended" | "returned" | "closed"
 
-export function seatRun({ state, left_at }: Pick<SeatParticipation, "state" | "left_at">): SeatRun {
+export function seatRun({ state, left_at, gone }: Pick<SeatParticipation, "state" | "left_at" | "gone">): SeatRun {
   if (state === "Returned") return "returned"
   if (state === "Closed") return "closed"
   if (state === "Proposed") return "proposed"
   if (state === "Suspended" || left_at) return "ended"
+  if (gone) return "gone"
   return state === "Waiting" ? "waiting" : "running"
 }
 
@@ -52,6 +56,7 @@ export const SEAT_RUN_WORDS: Record<SeatRun, string> = {
   proposed: "proposed, not started",
   running: "running",
   waiting: "running, waits for a person",
+  gone: "no longer runs, can come back",
   ended: "ended, can come back",
   returned: "its work is back",
   closed: "closed",
@@ -81,12 +86,12 @@ export function momentOf(iso: string | undefined, options: WhenOptions = {}): { 
   return { day: label === hour ? "" : label, hour, words: label === hour ? hour : `${label}, ${hour}` }
 }
 
-/** "since 6:43 PM", "since Yesterday, 1:00 PM", "Yesterday, 1:00 PM to 3:00 PM". */
-export function seatWhen({ joined_at, left_at, state }: SeatParticipation, options: WhenOptions = {}): string {
+/** "since 6:43 PM", "since Yesterday, 1:00 PM", "Yesterday, 1:00 PM to 3:00 PM", and "joined 6:43 PM" when nobody wrote its end. */
+export function seatWhen({ joined_at, left_at, state, gone }: SeatParticipation, options: WhenOptions = {}): string {
   const from = momentOf(joined_at, options), to = momentOf(left_at, options)
   if (!from) return to ? `until ${to.words}` : ""
   if (state === "Proposed") return from.words
-  if (!to) return `since ${from.words}`
+  if (!to) return `${gone ? "joined" : "since"} ${from.words}`
   return `${from.words} to ${to.day === from.day ? to.hour : to.day ? to.words : `today, ${to.hour}`}`
 }
 

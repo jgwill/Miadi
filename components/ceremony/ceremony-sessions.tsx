@@ -114,7 +114,7 @@ export function CeremonySessions({ ceremonyId, about, again, onShown }: Ceremony
     <Card id="sessions" className="scroll-mt-12">
       <CardHeader>
         <HelpTip topic="the sessions of a ceremony" terms={["session", "ceremony"]} about={about} ask="What is a session, and what does it mean that it takes part in a ceremony?" lines={[
-          "A session is one agent at work. It takes its place here when it starts, and says when it ends.",
+          "A session is one agent at work. It takes its place here when it starts, and says when it ends. One whose machine lost power could not say it: the page says that it no longer runs.",
           "What is said in a session is not here, and being listed opens it to no one.",
         ]}>
           <CardTitle>Sessions</CardTitle>
