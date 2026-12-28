@@ -9,9 +9,8 @@ import { annotateAccess, notHeld, recordDelivery } from "@/lib/tide-annotate-acc
  * Paste a fetched reply's marks back into the agent's pane.
  *
  * This is a keystroke funnel like /api/tide/steer and carries the same writer
- * gate: a named person on the tailnet, or the writer token. It does NOT carry
- * steer's MIADI_STEER_DEV_BYPASS — there is no reason for an unauthenticated
- * paste in any environment. Delivery itself is the review script's
+ * gate: a named person on the tailnet, or the writer token. There is no reason
+ * for an unauthenticated paste in any environment. Delivery itself is the review script's
  * `--from-file` leg: it exports, asks the pane guard whether a human is typing,
  * pastes bracketed, and presses Enter only on `submit`. A guard refusal answers
  * 200 with `held` set — the marks are safe and `redeliver` says how to send

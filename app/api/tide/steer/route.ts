@@ -114,19 +114,9 @@ async function writerRefusal(req: NextRequest): Promise<Response | null> {
     // branch used to warn-and-serve when NODE_ENV != production, which made
     // "development" an unauthenticated keystroke door on a host whose port is
     // published through ngrok. NODE_ENV describes a build, not a boundary.
-    // The ONLY exception is an explicit local-dev bypass behind
-    // MIADI_STEER_DEV_BYPASS=1, which nothing sets by default — the default is
-    // closed — and which production ignores entirely.
-    const devBypass =
-      process.env.NODE_ENV !== "production" && process.env.MIADI_STEER_DEV_BYPASS === "1"
-    if (!devBypass) {
-      return NextResponse.json(
-        { error: "Unauthorized", message: "Writer token required to steer a pane" },
-        { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
-      )
-    }
-    console.warn(
-      "[tide/steer] unauthenticated keystroke injection accepted — MIADI_STEER_DEV_BYPASS=1 (non-production only)",
+    return NextResponse.json(
+      { error: "Unauthorized", message: "Writer token required to steer a pane" },
+      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
     )
   }
   return null
