@@ -17,8 +17,8 @@ export { isOutsideTheRoom } from "@miadi/episode-vessel"
 
 /**
  * True for a drawing's marks, `diagrams/<name>.<kind>.marks.json`: a person's words on
- * the drawing and the seat's answers. In the room for people signed in, never for a
- * visitor (lib/private-exchange.ts, jgwill/Miadi#1367).
+ * the drawing and the seat's answers. Read by the people the episode's conversation opens
+ * to (lib/private-exchange.ts, jgwill/Miadi#1367, #1427).
  */
 export function isExchangeFile(relativePath: string): boolean {
   return /\.marks\.json$/i.test(relativePath)

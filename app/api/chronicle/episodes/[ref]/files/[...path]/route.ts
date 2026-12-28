@@ -34,7 +34,7 @@ import { identityOf } from "@/lib/identity";
 import { landDoorWrite } from "@/lib/chronicle-landing";
 import { dumpMediaRecord, prepareEpisodeImage, recordForUpload, storedNameCandidates } from "@/lib/chronicle-images";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
-import { requestReadsExchange } from "@/lib/private-exchange";
+import { FROM_THE_START, requestExchangeFrom } from "@/lib/private-exchange";
 import {
   callerCapabilities,
   isExchangeFile,
@@ -112,9 +112,10 @@ export async function GET(request: Request, context: FilesRouteContext) {
     if (isOutsideTheRoom(inside) && !(await mayWrite(request))) {
       return noStore({ error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." }, 404);
     }
-    // A drawing's marks are what a person and the seat said to each other (jgwill/Miadi#1367).
-    if (isExchangeFile(inside) && !(await requestReadsExchange(request))) {
-      return noStore({ error: "not_in_the_room", message: "A drawing's marks are read by people signed in." }, 404);
+    // A drawing's marks are what a person and the seat said to each other (jgwill/Miadi#1367). The file holds
+    // them from the first one, and a seat reads from one moment on, at the drawing (jgwill/Miadi#1427).
+    if (isExchangeFile(inside) && (await requestExchangeFrom(request, episode)) !== FROM_THE_START) {
+      return noStore({ error: "not_in_the_room", message: "A drawing's marks are read on the drawing, by the people its conversation opens to." }, 404);
     }
     const kind = fileKind(resolved.path);
     const extension = path.extname(resolved.path).toLowerCase();

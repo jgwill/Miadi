@@ -11,8 +11,9 @@
 // which is the one place the spec lets the two corpora meet (spec:527-545).
 import { NextResponse } from "next/server";
 import { requireApiAccess } from "@/lib/api-access";
-import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
-import { readingVoices, requestReadsExchange } from "@/lib/private-exchange";
+import { episodeHiddenFromRequest, requestIsSignedIn } from "@/lib/chronicle-audience";
+import { FROM_THE_START, readFrom, readingVoices, requestExchangeFrom } from "@/lib/private-exchange";
+import { isCompanionVoice } from "@miadi/companion-ui/thread";
 import { getLedger } from "@miadi/voice";
 import {
   EPISODE_FOLDER_PATTERN,
@@ -29,7 +30,8 @@ export async function GET(req: Request) {
   // The whole ledger is the operator's: agents' messages with host paths and
   // pane names (jgwill/Miadi#712). Of a public episode, a visitor gets the voices
   // that read one of its texts, and nothing a companion and a person said to
-  // each other (jgwill/Miadi#1367).
+  // each other (jgwill/Miadi#1367). A person signed in also gets the episode's other
+  // recordings, and a companion's replies where its conversation opens to them (#1427).
   const raw = new URL(req.url).searchParams.get("episode");
   if (raw === null) {
     const denied = await requireApiAccess(req);
@@ -51,8 +53,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "episode not found" }, { status: 404 });
   }
 
-  const readings = (await requestReadsExchange(req)) ? null : readingVoices(episode);
-  const bound = filterByEpisode(manifest.messages, episode).filter((m) => readings === null || readings.has(m.id));
+  const readings = readingVoices(episode);
+  const from = await requestExchangeFrom(req, episode);
+  const signedIn = from === FROM_THE_START || (await requestIsSignedIn(req));
+  const bound = filterByEpisode(manifest.messages, episode).filter(
+    (m) => readings.has(m.id) || (isCompanionVoice(m) ? readFrom(from, m.timestamp) : signedIn),
+  );
   const voices: unknown[] = [];
   const unplayable: Array<{ messageId: string; reason: string }> = [];
   for (const m of bound) {

@@ -30,6 +30,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { mayWrite } from "@/lib/api-access"
 import { landDoorFiles } from "@/lib/chronicle-landing"
 import { identityOf } from "@/lib/identity"
+import { readFrom } from "@/lib/private-exchange"
 import { marksFileOf } from "@/app/chronicle/lib/drawings"
 
 const MAX_TEXT = 4000
@@ -109,9 +110,9 @@ export async function requestWritesMarks(req: NextRequest): Promise<boolean> {
 }
 
 /** `{ marks, mayWrite, author }`. `author` is who a mark from this caller is signed as, null when they must name themself. */
-export async function answerMarks(req: NextRequest, t: Found, { reads, mayWrite: writer }: { reads: boolean; mayWrite: boolean }): Promise<NextResponse> {
+export async function answerMarks(req: NextRequest, t: Found, { from, mayWrite: writer }: { from: string | null; mayWrite: boolean }): Promise<NextResponse> {
   const author = (await signedPerson(req)) ?? tailnetPerson(req)
-  return NextResponse.json({ marks: reads ? read(t).file.marks : [], mayWrite: writer, author }, { headers: NO_STORE })
+  return NextResponse.json({ marks: read(t).file.marks.filter((mark) => readFrom(from, mark.at)), mayWrite: writer, author }, { headers: NO_STORE })
 }
 
 /** Makes the one change the body names, for a caller the route already let write. */

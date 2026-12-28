@@ -5,25 +5,32 @@ import { getAudioStore, assertSafeKey, getLedger } from "@miadi/voice";
 import { episodeOf } from "@miadi/voice-client";
 import { requireApiAccess } from "@/lib/api-access";
 import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
-import { readingVoices } from "@/lib/private-exchange";
+import { readFrom, readingVoices, requestExchangeFrom } from "@/lib/private-exchange";
+import { isCompanionVoice } from "@miadi/companion-ui/thread";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
  * True when a message bound to an episode this caller may enter carries this
- * audio. People signed in hear every episode's voices. A visitor hears, in a
+ * audio. People signed in hear every episode's voices, and a companion's reply
+ * where its conversation opens to them (#1427). A visitor hears, in a
  * public episode, the ones that read a text of it (#712, #1367).
  */
-async function belongsToAnEpisodeFor(key: string, signedIn: boolean): Promise<boolean> {
+async function belongsToAnEpisodeFor(key: string, req: Request): Promise<boolean> {
+  const signedIn = await requestIsSignedIn(req);
   const { messages } = await getLedger().read();
   const hidden = signedIn ? new Set<string>() : communityEpisodes();
-  return messages.some((m) => {
-    if (m.audio_file !== key) return false;
+  for (const m of messages) {
+    if (m.audio_file !== key) continue;
     const episode = episodeOf(m).episode;
-    if (episode === null || hidden.has(episode)) return false;
-    return signedIn || readingVoices(episode).has(m.id);
-  });
+    if (episode === null || hidden.has(episode)) continue;
+    if (readingVoices(episode).has(m.id)) return true;
+    if (!signedIn) continue;
+    if (!isCompanionVoice(m)) return true;
+    if (readFrom(await requestExchangeFrom(req, episode), m.timestamp)) return true;
+  }
+  return false;
 }
 
 export async function GET(
@@ -41,7 +48,7 @@ export async function GET(
   // A reader of the ledger hears everything; anyone else hears what an episode
   // room plays (jgwill/Miadi#712).
   const denied = await requireApiAccess(req);
-  if (denied && !(await belongsToAnEpisodeFor(key, await requestIsSignedIn(req)))) return denied;
+  if (denied && !(await belongsToAnEpisodeFor(key, req))) return denied;
 
   const found = await getAudioStore().fetch(key);
   if (!found) {

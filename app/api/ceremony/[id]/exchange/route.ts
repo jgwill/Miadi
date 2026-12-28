@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { episodeOf } from "@medicine-wheel/client";
-import { exchangeForReaders, latestExchange } from "@miadi/companion-ui/thread";
+import { buildCompanionThread, exchangeForReaders, latestExchange } from "@miadi/companion-ui/thread";
 import { localHref, ownHosts } from "@/app/chronicle/lib/episodeCompanion";
 import { episodeCompanionVoices } from "@/app/chronicle/lib/episodeRoom";
 import { mayWrite } from "@/lib/api-access";
@@ -47,10 +47,13 @@ export async function GET(request: Request, context: RouteContext) {
     const { exchange, total, shown } = latestExchange(writer ? local : exchangeForReaders(local), limit);
     const ledger = exchange.replies.length ? await episodeCompanionVoices(held.episode) : [];
     // Only the voices around the first reply shown, or later, can be of a reply shown: one is rendered a little
-    // before its reply is kept. A session's name stays with a writer.
+    // before its reply is kept. The ledger's others are of the episode's own conversation, whose words open to its
+    // own seats and to nobody by this ceremony (jgwill/Miadi#1427). A session's name stays with a writer.
     const first = Date.parse(exchange.replies[0]?.at ?? "");
     const since = Number.isNaN(first) ? "" : new Date(first - VOICED_BEFORE_MS).toISOString();
-    const voices = (ledger ?? []).filter((v) => v.at >= since).map(({ session, ...voice }) => (writer && session ? { ...voice, session } : voice));
+    const near = (ledger ?? []).filter((v) => v.at >= since);
+    const said = buildCompanionThread({ replies: exchange.replies, voices: near, recordedOnly: true }).turns.flatMap((turn) => (turn.kind === "reply" ? turn.audio : []));
+    const voices = said.map(({ session, ...voice }) => (writer && session ? { ...voice, session } : voice));
     return answer({ ...base, exchange, voices, voices_read: ledger !== null, takes_withheld: !writer && held.exchange.takes.length > 0, total, shown });
   } catch (err) {
     return wheelFailure(err, "ceremony exchange");

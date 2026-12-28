@@ -6,6 +6,8 @@
  *   POST /api/tide/companion                a start, by the permission given to a person
  *   GET  /api/tide/companion/running        what runs, for a person who was given it
  *        /api/chronicle/companion/*         the relay: whose conversation, and in whose name
+ *        /api/voice/*, the marks of a drawing and its file, the conversation page's reading:
+ *                                           the same answer, wherever a word of it can be read or heard
  *
  * Run:
  *   node --experimental-transform-types --test tests/companion-access.test.mjs
@@ -23,7 +25,7 @@ import { join } from "node:path"
 import { JsonlCredentialStore, circleNode, membershipEdge } from "@medicine-wheel/community-identity"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
 
-registerRouteTestHooks({ aliases: { "@miadi/voice-client": "packages/voice-client/dist/index.js" } })
+registerRouteTestHooks({ stubs: { "@miadi/voice": "voice-ledger.mjs" }, aliases: { "@miadi/voice-client": "packages/voice-client/dist/index.js" } })
 
 const T0 = "2026-12-08T12:00:00.000Z"
 const id = (n) => `node:human:17897104${n}:person`
@@ -384,4 +386,95 @@ test("the relay signs its caller, by each login they have", async () => {
   delete nodes.get(PEOPLE.ben).metadata.github_handle
   assert.deepEqual(await named("writer", said), [undefined, undefined])
   assert.deepEqual(await named("writer", { ...said, host: SERVICE, "x-forwarded-for": "100.101.102.103", "tailscale-user-login": HOST_LOGIN }), [encodeURIComponent(HOST_LOGIN), undefined], "the tailnet's own word, as the site's gate reads it")
+})
+
+/** What was said in this episode before a seat reads and after, and in a conversation of the river circle's ceremony. */
+const SAID = { before: "2026-12-10T10:00:00.000Z", after: "2026-12-26T10:00:00.000Z" }
+const spoken = (n, at, episode, source = "phone-capture") => ({ id: `${String(n).repeat(8)}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, timestamp: at, text: `made-up words ${n}`, lang: "en", persona: "mia", audio_file: `${n}.mp3`, pwd: "/x", listened: false, source, metadata: { episode } })
+const HELD = `${EPISODE}/ceremonies/${IN_RIVER}/companion/2612081206-orpheus`
+const VOICES = { old: spoken(1, SAID.before, EPISODE), late: spoken(2, SAID.after, EPISODE), recording: spoken(3, SAID.before, EPISODE, "some-session"), river: spoken(4, SAID.after, HELD) }
+const nameOf = (id) => Object.keys(VOICES).find((name) => VOICES[name].id === id)
+const seen = {
+  voices: async (who, place = EPISODE) => {
+    const r = await (await importRoute("app/api/voice/messages/route.ts")).GET(new Request(`https://miadi.test/api/voice/messages?${new URLSearchParams({ episode: place })}`, { headers: headersOf(who) }))
+    return ((await r.json()).voices ?? []).map((one) => nameOf(one.messageId)).sort()
+  },
+  sound: async (who, name) => (await (await importRoute("app/api/voice/audio/[...key]/route.ts")).GET(new Request(`https://miadi.test/api/voice/audio/${VOICES[name].audio_file}`, { headers: headersOf(who) }), { params: Promise.resolve({ key: [VOICES[name].audio_file] }) })).status,
+  marks: async (who) => {
+    const r = await (await importRoute("app/api/chronicle/diagrams/marks/route.ts")).GET(new NextRequest(`https://miadi.test/api/chronicle/diagrams/marks?${new URLSearchParams({ episode: EPISODE, file: "path.smdf.json" })}`, { headers: headersOf(who) }))
+    return (await r.json()).marks.map((mark) => mark.id)
+  },
+  marksFile: async (who) => (await (await importRoute("app/api/chronicle/episodes/[ref]/files/[...path]/route.ts")).GET(new Request(`https://miadi.test/api/chronicle/episodes/${EPISODE}/files/diagrams/path.smdf.marks.json`, { headers: headersOf(who) }), { params: Promise.resolve({ ref: EPISODE, path: ["diagrams", "path.smdf.marks.json"] }) })).status,
+}
+const saySomething = () => {
+  globalThis.__testVoiceMessages = Object.values(VOICES)
+  mkdirSync(join(chronicle, EPISODE, "diagrams"), { recursive: true })
+  writeFileSync(join(chronicle, EPISODE, "diagrams", "path.smdf.json"), JSON.stringify({ settings: { name: "Path" }, state: { name: "Root" } }))
+  const mark = (id, at) => ({ id, kind: "comment", text: "made-up words", author: { id: "someone", name: "Someone", role: "person" }, at, status: "open", target: { kind: "element", elements: ["Root"] }, replies: [] })
+  writeFileSync(join(chronicle, EPISODE, "diagrams", "path.smdf.marks.json"), JSON.stringify({ doc: "path.smdf.json", marks: [mark("m-old", SAID.before), mark("m-late", SAID.after)] }))
+}
+
+test("whoever the conversation is closed to reads and hears none of it at the episode's other doors", async () => {
+  saySomething()
+  for (const who of ["eve", "fay"]) {
+    assert.equal((await through(who, "GET", "thread")).status, 403, who)
+    assert.deepEqual(await seen.voices(who), ["recording"], `${who} keeps the episode's other recordings`)
+    assert.deepEqual([await seen.sound(who, "old"), await seen.sound(who, "late"), await seen.sound(who, "recording")], [403, 403, 200], who)
+    assert.deepEqual([await seen.marks(who), await seen.marksFile(who)], [[], 404], who)
+  }
+})
+
+test("a seat reads and hears there from the moment it reads the conversation, and an administrator from the start", async () => {
+  saySomething()
+  assert.deepEqual(await seen.voices("ben"), ["late", "recording"])
+  assert.deepEqual([await seen.sound("ben", "old"), await seen.sound("ben", "late")], [403, 200])
+  assert.deepEqual([await seen.marks("ben"), await seen.marksFile("ben")], [["m-late"], 404])
+  for (const who of ["ada", "ana", "writer"]) {
+    assert.deepEqual(await seen.voices(who), ["late", "old", "recording"], who)
+    assert.deepEqual([await seen.sound(who, "old"), await seen.marks(who), await seen.marksFile(who)], [200, ["m-old", "m-late"], 200], who)
+  }
+})
+
+test("what is said in a ceremony's conversation is heard by whoever reads that ceremony", async () => {
+  saySomething()
+  assert.deepEqual([await seen.voices("eve", HELD), await seen.sound("eve", "river")], [["river"], 200])
+  assert.deepEqual([await seen.voices("ben", HELD), await seen.sound("ben", "river")], [[], 403])
+})
+
+test("what a ceremony's page is given holds the voices of its own replies, and none of the episode's conversation", async () => {
+  saySomething()
+  const river = VOICES.river
+  writeFileSync(join(chronicle, EPISODE, "ceremonies", IN_RIVER, "companion", "p1.jsonl"), `${JSON.stringify({ schema: "miadi.companion-exchange.v1", id: "reply:r1", ceremony_id: IN_RIVER, participation_id: `${IN_RIVER}/p1`, kind: "reply", at: SAID.before, item_id: "r1", text: river.text })}\n`)
+  globalThis.__testVoiceMessages = [...Object.values(VOICES), { ...river, id: "55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa", pwd: VOICES.old.pwd, metadata: VOICES.old.metadata }]
+  process.env.MIADI_API_URL = await listen((u, send) => send(200, { messages: globalThis.__testVoiceMessages }))
+  const { GET } = await importRoute("app/api/ceremony/[id]/exchange/route.ts")
+  const answer = await (await GET(new Request(`https://miadi.test/api/ceremony/${IN_RIVER}/exchange`, { headers: headersOf("eve") }), { params: Promise.resolve({ id: IN_RIVER }) })).json()
+  assert.equal(answer.exchange.replies.length, 1)
+  assert.deepEqual(answer.voices.map((one) => one.text), [river.text])
+})
+
+test("a reply's voice through the relay follows the conversation, and the service is told from when", async () => {
+  const REPLY = "77777777-7777-4777-8777-777777777777"
+  const kept = join(dir, "phone", "replies")
+  mkdirSync(kept, { recursive: true })
+  process.env.MIADI_PHONE_CAPTURE_STATE_DIR = join(dir, "phone")
+  writeFileSync(join(kept, `${EPISODE}.jsonl`), `${JSON.stringify({ id: REPLY, episode: EPISODE, take: null, text: "made-up words", seat: "made-up", at: SAID.after })}\n`)
+  for (const route of [`replies/${REPLY}/audio`, `replies/${REPLY}/steps/0/audio`]) {
+    for (const who of ["eve", "fay"]) assert.deepEqual([(await through(who, "GET", route)).status, asked.length], [404, 0], `${who} ${route}`)
+    assert.equal((await through(null, "GET", route)).status, 401)
+    const ben = await through("ben", "GET", route)
+    assert.deepEqual([ben.status, ben.sent.headers["x-miadi-since"]], [200, access.SEAT_READS_FROM])
+    const ana = await through("ana", "GET", route)
+    assert.deepEqual([ana.status, ana.sent.headers["x-miadi-since"]], [200, undefined])
+  }
+})
+
+test("the conversation page shows a seat what was said since that moment", async () => {
+  saySomething()
+  const { readEpisodeCompanion } = await importRoute("app/chronicle/lib/episodeCompanion.ts")
+  const voices = [VOICES.old, VOICES.late].map((one) => ({ id: one.id, at: one.timestamp, text: one.text, persona: "mia", source: one.source, src: `/api/voice/audio/${one.audio_file}` }))
+  const words = (options) => readEpisodeCompanion(EPISODE, voices, { mayWrite: false, ...options }).thread.turns.map((turn) => [turn.kind, turn.at])
+  assert.deepEqual(words({ from: access.SEAT_READS_FROM }).filter(([, at]) => at < access.SEAT_READS_FROM), [])
+  assert.equal(words({ from: access.SEAT_READS_FROM }).length, 2)
+  assert.equal(words({}).length, 4)
 })
