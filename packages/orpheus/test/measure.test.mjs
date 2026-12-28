@@ -267,6 +267,23 @@ test('--keeps says whether the old notes are still there, and how many are new',
   assert.match(notMidi.stderr, /--keeps .* is not a Standard MIDI file/)
 })
 
+test('half a MIDI file is never measured or verified as a whole one, and the cut file is named', async () => {
+  const whole = await readFile(midiPath)
+  const half = join(dir, 'half.mid')
+  await writeFile(half, whole.subarray(0, whole.length - 6))
+  for (const args of [
+    ['measure', half],
+    ['verify', half, '--notes', '4'],
+    ['verify', midiPath, '--keeps', half],
+    ['verify', midiPath, '--source', half],
+  ]) {
+    const { code, text, stderr } = await runAva8(args)
+    assert.equal(code, 1, `${args.join(' ')}: ${text}`)
+    assert.match(stderr, /half\.mid: this MIDI file is cut short/, args.join(' '))
+    assert.equal(text, '')
+  }
+})
+
 test('a claim about a mode is checked against the atelier vocabulary, not guessed at', async () => {
   const held = await runAva8(['verify', midiPath, '--mode', 'ddorian', '--min-purity', '1'])
   assert.equal(held.code, 0)

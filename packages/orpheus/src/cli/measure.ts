@@ -197,8 +197,17 @@ function classify(bytes: Uint8Array, label: string, quiet: boolean): ArtefactKin
 const pct = (x: number): string => `${(x * 100).toFixed(2)} %`
 const row = (name: string, body: string): string => `${name.padEnd(11)} ${body}`
 
+/** Read a MIDI file whole, or say which file could not be: a check of two files has two names. */
+function readMidi(bytes: Uint8Array, label: string): midiNS.MidiRead {
+  try {
+    return midiNS.read(bytes, label)
+  } catch (error) {
+    throw new CliError((error as Error).message)
+  }
+}
+
 function measureMidi(bytes: Uint8Array, label: string): { text: string; json: unknown } {
-  const read = midiNS.read(bytes, label)
+  const read = readMidi(bytes, label)
   const regs = midiNS.registers(read.notes)
   const pcs = midiNS.pitchClasses(read.notes)
   const lastTick = read.notes.reduce((m, n) => Math.max(m, n.endTick), 0)
@@ -493,6 +502,7 @@ async function readSource(path: string, flag: 'source' | 'keeps'): Promise<Uint8
   if (sniff(bytes) !== 'midi') {
     throw new CliUsageError(`--${flag} ${path} is not a Standard MIDI file; the comparison is of notes`)
   }
+  readMidi(bytes, `--${flag} ${path}`)
   return bytes
 }
 
@@ -631,6 +641,7 @@ export async function verbVerify(args: ParsedArgs): Promise<number> {
     )
   }
 
+  readMidi(bytes, label)
   const claim = await buildClaim(args)
 
   // Said before the verdict, so it is on screen whether the run passes or
