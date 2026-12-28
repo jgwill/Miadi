@@ -305,6 +305,8 @@ elements it drew — but nothing engraved survives the call. Rests are counted:
 abcjs emits them as timing events with real `elements`, a browser cursor moves
 onto them, and `noteIndex` addresses the same sequence a browser cursor walks.
 
+Both take `tuneIndex`, 0-based, for a text that holds several tunes. Without it they take the first.
+
 ## Playback
 
 ```js
@@ -410,6 +412,16 @@ unhandled  // ['%%MIDI control 7 70'] — instructions abcjs did not handle, as 
 The tempo of the file is the one the score names, `Q:1/2=60` as well as `Q:1/4=120`, and `tempo` is counted
 in beats of the meter, as the cursor and the player count it: a dotted quarter in 6/8.
 
+`abcTempos` says what no `Q:` said, one answer for each tune. `assumed` is the tempo abcjs chose because
+the score gives no number, or `null`. `changes` are the tempos the music goes to. A MIDI file made here has
+one tempo: after a change its notes are written longer or shorter instead, so it sounds as the score says,
+and a score made from it shows other note values.
+
+```js
+await abcTempos('X:1\nM:4/4\nL:1/4\nK:C\nCDEF|[Q:1/4=60]GABc|')
+// [{ assumed: 180, changes: [60] }]
+```
+
 `abcReadingWarnings` says what abcjs could not read in a score, in plain text, one list for each tune.
 A sign it does not know is left out of the drawing and of the MIDI file:
 
@@ -444,6 +456,7 @@ Beyond the frozen absorption contract:
 | --- | --- |
 | `abcToMidiBlob` | the browser wrapper around `abcToMidiBytes` |
 | `abcReadingWarnings` | the places of a score abcjs could not read, with their line in the tune |
+| `abcTempos` | the tempo abcjs chose when the score gives none, and the tempos the music goes to |
 | `abcToMidi` | the bytes, with the chord notes that were added and the instructions that were not handled |
 | `abcjsPinnedVersion`, `defaultAbcjsCdnUrl` | the one version constant, readable by consumers |
 | `abcjsRenderParams` | the reconciled defaults as data, so `@miadi/orpheus-react` and the `orpheus` CLI apply one set rather than three |

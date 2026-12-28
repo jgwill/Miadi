@@ -320,3 +320,14 @@ test("frames leave the caller's document as they found it", async () => {
   assert.ok(document.getElementById("keep"), "the host page is untouched")
   assert.equal(globalThis.document, undefined, "and no DOM globals leaked out of the call")
 })
+
+test("the timeline and the frame are of the tune that is named", async () => {
+  const tune = (number, music) => `X:${number}\nT:Tune ${number}\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\n${music}\n\n`
+  const book = tune(1, "CDEF|]") + tune(2, "C2E2|]")
+  assert.deepEqual((await scoreTimings(book)).map((entry) => entry.startMs), [0, 500, 1000, 1500])
+  assert.deepEqual((await scoreTimings(book, { tuneIndex: 1 })).map((entry) => entry.startMs), [0, 1000])
+
+  const frame = await renderScoreFrameToSvgString(book, { tuneIndex: 1, atMs: 1200 })
+  assert.match(frame, /Tune 2/)
+  assert.equal(cursorOf(frame).index, "1", "the second note of the second tune")
+})

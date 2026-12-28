@@ -3,7 +3,7 @@ import test from "node:test"
 
 import abcjs from "abcjs"
 
-import { abcToMidiBytes, createPlayer, scoreTimings } from "../dist/index.js"
+import { abcTempos, abcToMidiBytes, createPlayer, scoreTimings } from "../dist/index.js"
 
 /**
  * One bar, the tempo a composer wrote, and how many seconds that bar lasts.
@@ -102,4 +102,43 @@ test("the player gives abcjs the tempo of the tune in beats of the meter", async
     if (qpm !== undefined) near((abcjs.parseOnly(tune(meter, music, tempo))[0].getBeatsPerMeasure() * 60) / qpm, seconds, `${meter} ${tempo}, the length it plays`)
     player.destroy()
   }
+})
+
+test("a change of tempo inside a tune with no Q: lasts what it says, in 6/8 too", async () => {
+  const change = (meter, first, second) => `X:1\nM:${meter}\nL:1/8\nK:C\n${first}|${second}|]\n`
+  // The first bar is at the tempo the cursor takes, 120 in 6/8 and 9/8, 180 in 4/4. The second is written.
+  near(midiSeconds(await abcToMidiBytes(change("6/8", "CDEFGA", "[Q:3/8=60]GABcde"))), 1 + 2, "6/8")
+  near(midiSeconds(await abcToMidiBytes(change("9/8", "CDEFGAABc", "[Q:3/8=60]CDEFGAABc"))), 1.5 + 3, "9/8")
+  near(midiSeconds(await abcToMidiBytes(change("4/4", "CDEFGABc", "[Q:1/4=60]CDEFGABc"))), 4 / 3 + 4, "4/4")
+})
+
+test("abcTempos gives the tempo nobody wrote, and the ones the music goes to", async () => {
+  const quarter = (head, music) => `X:1\nM:4/4\nL:1/4\n${head}K:C\n${music}\n`
+  const cases = [
+    ["a tempo", quarter("Q:1/4=90\n", "CDEF|GABc|]"), { assumed: null, changes: [] }],
+    ["none", quarter("", "CDEF|GABc|]"), { assumed: 180, changes: [] }],
+    ["none, in 6/8", "X:1\nM:6/8\nL:1/8\nK:C\nCDEFGA|]\n", { assumed: 120, changes: [] }],
+    ["a word abcjs knows", quarter('Q:"Allegro"\n', "CDEF|]"), { assumed: null, changes: [] }],
+    ["a word it does not know", quarter('Q:"Doucement"\n', "CDEF|]"), { assumed: 180, changes: [] }],
+    ["one before the first note", quarter("", "[Q:1/4=60]CDEF|GABc|]"), { assumed: null, changes: [60] }],
+    ["a change, in a repeat", quarter("Q:1/4=120\n", "|:CDEF|[Q:1/4=60]GABc:|[Q:1/4=90]CDEF|]"), { assumed: null, changes: [60, 90] }],
+    ["the same tempo again", quarter("Q:1/4=120\n", "CDEF|[Q:1/4=120]GABc|]"), { assumed: null, changes: [] }],
+    ["a number that is not whole", quarter("Q:1/8=125\n", "CDEF|GABc|]"), { assumed: null, changes: [] }],
+  ]
+  for (const [what, abc, expected] of cases) assert.deepEqual(await abcTempos(abc), [expected], what)
+
+  const two = `${quarter("Q:1/4=90\n", "CDEF|]")}\nX:2\nM:4/4\nL:1/4\nK:C\nCDEF|]\n`
+  assert.deepEqual((await abcTempos(two)).map((tune) => tune.assumed), [null, 180], "one answer for each tune")
+})
+
+test("abcTempos prints nothing, whatever abcjs has to say", async () => {
+  const lines = []
+  const log = console.log
+  console.log = (...args) => lines.push(args)
+  try {
+    await abcTempos("X:1\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\n%%MIDI control 7 70\nCDEF|]\n")
+  } finally {
+    console.log = log
+  }
+  assert.deepEqual(lines, [])
 })

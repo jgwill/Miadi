@@ -137,6 +137,8 @@ export interface AbcjsSynthNamespace {
   stopAll?: () => void
   /** Takes the text, or one tune `parseOnly` returned. */
   getMidiFile?: (source: string | AbcjsVisualObj, options?: Record<string, unknown>) => unknown
+  /** Each part of a tune in the order it is played, repeats written out, with every change of tempo. */
+  sequence?: (tune: AbcjsVisualObj, options: Record<string, unknown>) => Array<Array<{ el_type?: string; qpm?: number }>>
   [key: string]: unknown
 }
 
