@@ -1,0 +1,25 @@
+[Unit]
+# The pull request events that GitHub sent while the site did not answer (jgwill/Miadi#1461). GitHub does not send a
+# failed delivery again. This reads what changed since the last look, records what the ledger does not hold, and hands
+# it to the companions' seats that asked for it. Installed as ~/.config/systemd/user/miadi-github-catch-up.{service,timer},
+# in the account that owns /srv/miadi/events, where `gh auth status` answers:
+#
+#   (cd packages/hooks-core && npm run build) && (cd packages/hooks-gateway && npm run build)
+#   install -m 0644 scripts/ops/etc/miadi-github-catch-up.user.service ~/.config/systemd/user/miadi-github-catch-up.service
+#   install -m 0644 scripts/ops/etc/miadi-github-catch-up.user.timer ~/.config/systemd/user/miadi-github-catch-up.timer
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-github-catch-up.timer
+#
+# To look now:     systemctl --user start miadi-github-catch-up
+# To keep it off:  systemctl --user disable --now miadi-github-catch-up.timer
+# What it found:   journalctl --user -u miadi-github-catch-up -n 50
+Description=Miadi GitHub catch-up (the pull request events that the site did not hear)
+Documentation=https://github.com/jgwill/Miadi/issues/1461
+
+[Service]
+Type=oneshot
+WorkingDirectory=/a/src/Miadi-18
+ExecStart=/usr/bin/node /a/src/Miadi-18/scripts/ops/miadi-github-catch-up.mjs
+Environment=MIADI_EVENTS_DIR=/srv/miadi/events
+Environment=MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle
+TimeoutStartSec=10min
+UMask=0027

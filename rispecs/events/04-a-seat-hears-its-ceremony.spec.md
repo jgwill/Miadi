@@ -1,6 +1,6 @@
 # 04 — A seat hears what happens in its ceremony
 
-**Status:** PROPOSED. The first slice (S1 to S7, for a pull request) is merged, and its first event reached a seat on 2026-12-27. The second source (S9, a studio's file) is built in two draft pull requests and runs nowhere yet. S8 is a design.
+**Status:** PROPOSED. The first slice (S1 to S7, for a pull request) is merged, and its first event reached a seat on 2026-12-27. The second source (S9, a studio's file) is in service since the same day: 42 files arrived in one minute that afternoon. What the host did not hear (S10) is built, and not installed yet. S8 is a design.
 
 **Version:** 0.2.0
 
@@ -215,6 +215,25 @@ A name that starts with a dot or ends in `.part` is never looked at. A studio th
 - **Files that arrive together make one wake** by S6, which waits for 30 seconds with nothing new.
 - **Each version gets a name of its own.** The copy keeps the newer of two files with one name, in both directions. When the studio replaces a file by one with an older date, that one does not arrive, and the earlier one comes back over it at the studio.
 
+### S10. What the host did not hear
+
+| what happens while nobody is there | what becomes of it |
+|---|---|
+| a seat is closed | the fact waits in its folder, and is read at the seat's next start. A seat that has not listened for 30 days is handed nothing more until it listens again |
+| the watcher of S9 is stopped | the file is told at its next start |
+| this host is off, and the studio writes a file | the copy brings it when the host is back, and it is told then, with the time it arrived here |
+| this host or its tunnel is off, and GitHub sends an event | GitHub does not send it again. `scripts/ops/miadi-github-catch-up.mjs` finds it, three minutes after the start and every ten minutes |
+
+The late reader of GitHub follows these rules:
+
+- **It reads what anybody may read**: the pull requests that changed since its last look, and the acts that GitHub keeps for each. GitHub's list of failed deliveries is open to an administrator of the repository only, and the account that runs the services is not one.
+- **It records only what the ledger does not hold**, as the same fact the door makes: the time the act happened, and the account that acted. Its key is the door's when nothing else moved the pull request in the same second, so an event that arrives late is still one fact.
+- **It looks only where a seat asked**, at the repositories of the subscriptions, and from the time of the subscription.
+- **It leaves the last three minutes to the door**, and looks at them again at its next run.
+- **What it could not read, it says**, and looks at the same time again. It never says that it read what it did not.
+- **It hands on a fact that was recorded and reached no seat**, for seven days.
+- **It cannot find a change of a pull request's text.** GitHub keeps no public trace of it. When several pushes were missed, it tells the last one.
+
 ## Creative Advancement Scenarios
 
 **Creative Advancement Scenario**: a musician's side opens a pull request
@@ -256,7 +275,7 @@ A name that starts with a dot or ends in `.part` is never looked at. A studio th
 1. **The pull request**: S1 to S7, public facts. Merged on 2026-12-27.
 2. **The file that arrives whole** (S9), with S5's check for the files of the host. The reader of the notice moves to the package of `rispecs/orpheus-exchange/` once both sides have agreed on it.
 3. **The turn and the diary entry**, from the medicine wheel's own events, whose publisher exists.
-4. **What was missed**: at its start, the site asks GitHub for the deliveries that failed, and records them. The key makes it safe.
+4. **What was missed** (S10): a small program reads GitHub again and records what the ledger does not hold.
 5. **Sessions on another computer** (S8), once a text exists that the people of a ceremony can accept.
 
 ## Decisions held by people
@@ -274,3 +293,4 @@ A name that starts with a dot or ends in `.part` is never looked at. A studio th
 - The study, the four sources and what was set aside: `events-in-a-ceremony-261227.md` in Episode 548.
 - The tests: `packages/hooks-core/test/github-events.test.ts`, `packages/hooks-gateway/test/seats.test.ts`, `tests/github-webhook-facts.test.mjs`, and `companion-events.test.mjs` in jgwill/miadi-orchestration-kit.
 - For S9: `packages/hooks-core/test/shared-files.test.ts`, `scripts/ops/miadi-shared-files.test.mjs` and `scripts/ops/miadi-shared-sync.test.sh`.
+- For S10: `scripts/ops/miadi-github-catch-up.test.mjs`. On 2026-12-27, with an empty ledger of its own, the program found the six acts of jgwill/Miadi#1467 and jgwill/miadi-orchestration-kit#360 on GitHub, with the six keys that the site had recorded that afternoon.
