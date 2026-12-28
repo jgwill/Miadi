@@ -48,7 +48,7 @@ const USAGE = [
   "                  Markdown, or --json. Only a session of the account that asks",
   "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
   "                  main reply, commits checked against origin, pushes, files",
-  "                  written, when a person last typed. Several ids in one call.",
+  "                  written, the last text typed. Several ids in one call.",
   "  activity <id>... when each session was last active: the last text typed in",
   "                  and the agent's last reply, from the transcript. A start or",
   "                  a resume is not activity. --idle-over <days> keeps the idle.",

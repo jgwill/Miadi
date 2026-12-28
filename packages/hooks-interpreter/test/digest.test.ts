@@ -317,6 +317,15 @@ test("a clipped digest prompt gives a command that reads the original text", asy
   assert.deepEqual(JSON.parse(outputs.pop()!), { seq: preview.seq, text: prompt, chars: prompt.length });
 });
 
+test("the help of the digest promises the last text typed, not who typed it", async () => {
+  const lines: string[] = [];
+  assert.equal(await runCli(["digest", "--help"], { stdout: (value) => lines.push(value) }), 0);
+  const help = lines.join("\n");
+  // A steer from another session lands in the same field, and the record does not tell the two apart.
+  assert.match(help, /the last text typed/);
+  assert.doesNotMatch(help, /person last typed/);
+});
+
 test("every interpreter verb answers its own help without a target", async () => {
   const verbs = ["draft", "session", "join", "activity", "todos", "timeline", "digest",
     "aspects", "agents", "ceremony", "watch", "fleet", "memory", "search", "pane"];
