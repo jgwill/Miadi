@@ -6,6 +6,8 @@ import { SignInPrompt } from "@/components/community/page-shell"
 import { PieceGrid } from "@/components/pieces/piece-card"
 import { readerIsSignedIn } from "@/lib/chronicle-audience"
 import { fitTitle, pageTitle } from "@/lib/page-title"
+import { pieceAddressKey } from "@/lib/piece-address"
+import { SpokenOf } from "../../../components/SpokenOf"
 import { filmAtAddress } from "../../../lib/filmAtAddress"
 import { FONT_SANS, PALETTE } from "../../../lib/theme"
 
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: pageTitle(piece ? fitTitle(`Film ${episode}`, "Film") : "Film") }
 }
 
-/** One film, played where it stands, with the way to its book. A visitor is asked to sign in, whatever the address names. */
+/** One film, played where it stands, with the way to its book and to where it was spoken about. A visitor is asked to sign in, whatever the address names. */
 export default async function OneFilmPage({ params }: Params) {
   if (!(await readerIsSignedIn())) {
     return (
@@ -40,6 +42,7 @@ export default async function OneFilmPage({ params }: Params) {
         </Link>
         <h1 className="sr-only">{piece.title}</h1>
         <PieceGrid pieces={[piece]} />
+        <SpokenOf address={pieceAddressKey({ episode: Number(episode), name: film })} />
       </div>
     </main>
   )

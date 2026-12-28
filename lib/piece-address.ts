@@ -39,12 +39,64 @@ export function addPieceAddress(text: string, address: string): string {
   return `${text.trim() ? `${text.trimEnd()}\n` : ""}${address}\n`;
 }
 
+/** How many pieces one turn or entry keeps and shows. The wheel's field takes no more (`MEDIA_MENTIONS_MAX`). */
+export const MOST_PIECES = 12;
+
 /** The pieces a text names, each once, in the order they are said. */
-export function pieceAddressesIn(text: string, most = 6): string[] {
+export function pieceAddressesIn(text: string, most = MOST_PIECES): string[] {
   const found = new Set<string>();
   for (const m of text.matchAll(new RegExp(`(?:${ADDRESS})${END}`, "g"))) {
     found.add(pieceAddressKey(pieceAddress(m)));
     if (found.size === most) break;
   }
   return [...found];
+}
+
+/**
+ * What was said in a turn or a diary entry: its words, and the pieces the wheel keeps beside them, `media`. One written
+ * before the wheel had that field (0.35.0) has only its words.
+ */
+export interface Said {
+  text?: string;
+  media?: readonly { address: string }[];
+}
+
+/** The addresses of `media` in the spelling this file gives. One that is no piece's is left out. */
+function keptAddresses(media: Said["media"]): string[] {
+  return (media ?? []).flatMap(({ address }) => {
+    const named = parsePieceAddress(address);
+    return named ? [pieceAddressKey(named)] : [];
+  });
+}
+
+/** The pieces a turn or an entry speaks about, by address: those kept beside its words first, then those its words name. */
+export function pieceAddressesOf({ text, media }: Said): string[] {
+  return [...new Set([...keptAddresses(media), ...pieceAddressesIn(text ?? "", Infinity)])];
+}
+
+/** What this file reads of a piece the site found (`PieceView`). The version its card plays is the first. */
+interface FoundPiece {
+  name?: string;
+  episode?: { name: string };
+  versions: readonly { address?: string }[];
+}
+
+/**
+ * Of the pieces found for `pieceAddressesOf`, in its order, each once. Two addresses of one file are one piece. A short
+ * address opens the version in force today, and what was kept is the version it opened when it was said: so it adds
+ * nothing where a version of that piece is kept.
+ */
+export function eachPieceOnce<P extends FoundPiece>(found: readonly { address: string; piece: P }[], media: Said["media"]): { address: string; piece: P }[] {
+  const kept = new Set(keptAddresses(media));
+  const files = new Set<string | undefined>();
+  const keptPieces = new Set<string>();
+  return found.filter(({ address, piece }) => {
+    const whole = JSON.stringify([piece.episode?.name, piece.name, piece.versions.map((version) => version.address ?? "").sort()]);
+    const named = parsePieceAddress(address);
+    const anyVersion = named !== null && !("digest" in named) && !named.version;
+    if (files.has(piece.versions[0]?.address) || (anyVersion && keptPieces.has(whole))) return false;
+    files.add(piece.versions[0]?.address);
+    if (kept.has(address)) keptPieces.add(whole);
+    return true;
+  });
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { canReadCeremony } from "@/lib/ceremony-access";
+import { MEDIA_FORM, piecesToKeep, sentPieces } from "@/app/chronicle/lib/keptPieces";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -26,13 +27,16 @@ export async function GET(request: Request, context: RouteContext) {
   }
 }
 
-/** Write into the ceremony's diary in my own voice. Needs `create_beats` (the same right as speaking). */
+/**
+ * Write into the ceremony's diary in my own voice. Needs `create_beats` (the same right as speaking). The finished pieces
+ * it speaks about, sent as `media` or named in its words, are kept as the entry's `media` (jgwill/Miadi#1430).
+ */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "create_beats" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const me = gate.identity.person;
-  let body: { phase?: unknown; entryType?: unknown; content?: unknown; tags?: unknown } = {};
+  let body: { phase?: unknown; entryType?: unknown; content?: unknown; tags?: unknown; media?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -44,10 +48,13 @@ export async function POST(request: Request, context: RouteContext) {
   if (!(PHASES as readonly string[]).includes(phase)) return NextResponse.json({ error: `phase must be one of ${PHASES.join(", ")}` }, { status: 400 });
   if (!(ENTRY_TYPES as readonly string[]).includes(entryType)) return NextResponse.json({ error: `entryType must be one of ${ENTRY_TYPES.join(", ")}` }, { status: 400 });
   if (!content) return NextResponse.json({ error: "content is required" }, { status: 400 });
+  const sent = sentPieces(body.media);
+  if (!sent) return NextResponse.json({ error: MEDIA_FORM }, { status: 400 });
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const media = await piecesToKeep(request, sent, content);
     const entry = await wheel().diary.create({
       participant: me.id,
       agent: "miadi",
@@ -55,6 +62,7 @@ export async function POST(request: Request, context: RouteContext) {
       entryType: entryType as (typeof ENTRY_TYPES)[number],
       content,
       ceremony_id: id,
+      ...(media.length ? { media } : {}),
       ...(ceremony.episode_path ? { chronicle: `chronicle:${ceremony.episode_path}` } : {}),
       metadata: { participant_name: me.name, ...(Array.isArray(body.tags) ? { tags: body.tags.filter((t): t is string => typeof t === "string") } : {}) },
     });

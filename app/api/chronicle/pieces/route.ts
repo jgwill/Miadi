@@ -2,7 +2,7 @@
  *   GET /api/chronicle/pieces?address=<address>[&address=…]
  *
  * The finished pieces that addresses in a turn or a diary page name, for the person who reads it (jgwill/Miadi#1430):
- * `{ pieces: [{ address, piece }] }`, at most six. An address is `https://media.sanctuaireagentique.com/<episode>/<name>`,
+ * `{ pieces: [{ address, piece }] }`, at most twelve. An address is `https://media.sanctuaireagentique.com/<episode>/<name>`,
  * with `/v2` for one version, or `miadi-media:<sha256>`. One that no record names, that is not stored, or that sits in an
  * episode the caller may not open is left out, and the answer never says which. A visitor is refused, as the door refuses them.
  *
@@ -15,7 +15,7 @@
 import { NextResponse } from "next/server"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { readableFromPhonePage } from "@/lib/phone-page-origin"
-import { parsePieceAddress } from "@/lib/piece-address"
+import { MOST_PIECES, parsePieceAddress } from "@/lib/piece-address"
 import { piecesNamed } from "@/app/chronicle/lib/namedPieces"
 import { piecesIn } from "@/app/chronicle/lib/pieceList"
 
@@ -43,7 +43,7 @@ async function answer(request: Request) {
       }),
     })
   }
-  const asked = [...new Set(addresses)].slice(0, 6)
+  const asked = [...new Set(addresses)].slice(0, MOST_PIECES)
   const named = asked.flatMap((address) => {
     const parsed = parsePieceAddress(address)
     return parsed ? [{ address, parsed }] : []

@@ -71,6 +71,11 @@ An episode says what was spoken about in its ceremonies, in one line under its t
 
 Then a field: `media: [{ address, title }]`, optional, on a turn and on a diary entry, in jgwill/medicine-wheel. It keeps the exact version. The wheel checks that the address is a URI, and Miadi checks that it is a finished piece. A person then adds a piece from a list, and every turn about a piece can be found by its address.
 
+- The site keeps `miadi-media:<sha256>` for each piece sent and each piece the words name, once, twelve at most. The words stay as they were said.
+- A piece the writer may not open is left out, and the answer does not say which. A title is kept only when the writer sent one, because everyone who reads the turn reads it.
+- The page shows the field first, then what only the words name. Where the field holds a version of a piece, a short address in the words adds nothing, so a turn keeps playing the version it was about.
+- A film's page says where it was spoken about: who, in which ceremony and when, each a way to the turn or the entry. The first rule above holds there: nothing is said of a ceremony this person may not read, not even a number.
+
 A relation between two records was considered and set aside: relations are read as one whole list, so one from a private turn would have to be hidden in every place that reads them.
 
 ## A companion's card

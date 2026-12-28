@@ -4,6 +4,7 @@ import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/commu
 import { handOff, postTurnFor, revisionVersion, type HandoffRecord } from "@/lib/agent-handoff";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { MEDIA_FORM, piecesToKeep, sentPieces } from "@/app/chronicle/lib/keptPieces";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -12,6 +13,9 @@ type RouteContext = { params: Promise<{ id: string }> };
  * Speak: one turn in the circle is one beat on the wheel, naming the ceremony
  * in `ceremonies[]`, the speaker in `speaker`, and the speaker among the
  * relations honoured. Needs `create_beats` and a seat in the circle.
+ *
+ * The finished pieces it speaks about, sent as `media` or named in its words, are
+ * kept as the beat's `media` (app/chronicle/lib/keptPieces.ts, jgwill/Miadi#1430).
  *
  * A facilitator's "Revision for vN: …" on a Page post is handed to the agent
  * who spoke that post (lib/agent-handoff.ts). The reply carries the record.
@@ -22,7 +26,7 @@ export async function POST(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const me = gate.identity.person;
   if (me.id.startsWith("system:")) return NextResponse.json({ error: "Sign in as a person to speak" }, { status: 403 });
-  let body: { said?: unknown; title?: unknown; learnings?: unknown } = {};
+  let body: { said?: unknown; title?: unknown; learnings?: unknown; media?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -30,6 +34,8 @@ export async function POST(request: Request, context: RouteContext) {
   }
   const said = typeof body.said === "string" ? body.said.trim() : "";
   if (!said) return NextResponse.json({ error: "said is required: what was spoken" }, { status: 400 });
+  const sent = sentPieces(body.media);
+  if (!sent) return NextResponse.json({ error: MEDIA_FORM }, { status: 400 });
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
@@ -41,6 +47,7 @@ export async function POST(request: Request, context: RouteContext) {
     const seated = ceremony.participants.includes(me.id) || me.role === "admin" || members.some((m) => m.person_id === me.id) || facilitates;
     if (!seated) return NextResponse.json({ error: "Only those seated in the circle may speak" }, { status: 403 });
     const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 120) : `${me.name} speaks`;
+    const media = await piecesToKeep(request, sent, said);
     const beat = await wheel().beats.create({
       direction: ceremony.direction,
       title,
@@ -50,6 +57,7 @@ export async function POST(request: Request, context: RouteContext) {
       learnings: Array.isArray(body.learnings) ? body.learnings.filter((s): s is string => typeof s === "string") : [],
       relations_honored: [me.id],
       speaker: me.id,
+      ...(media.length ? { media } : {}),
       origin: { producer: "miadi:talking-circle", source_ref: id, method: "spoken in the circle" },
     });
     await audit(gate.identity, "turn.spoken", { type: "beat", id: beat.id }, { ceremony_id: id, words: said.split(/\s+/).length }, request);

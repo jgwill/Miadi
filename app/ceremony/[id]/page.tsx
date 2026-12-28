@@ -38,7 +38,7 @@ import { ArrowLeft, ArrowRight, Bot, BrainCircuit, CircleCheck, CircleDot, Feath
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
-type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
+type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; media?: { address: string; title?: string }[]; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
   ceremony: Ceremony;
   episode: { episode_path: string; episode_number?: number; summary?: { title: string; goal: string; status: string; number_label: string; date: string } } | null;
@@ -305,7 +305,7 @@ export default function CeremonyPage() {
                   <li key={d.id} {...placeOf(`diary-${d.id}`, "rounded-md border p-3 text-sm")}>
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
                     <p className="whitespace-pre-wrap"><TurnText text={d.content} people={people} /></p>
-                    <NamedPieces text={d.content} />
+                    <NamedPieces text={d.content} media={d.media} />
                   </li>
                 ))}
               </ul>
