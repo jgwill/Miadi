@@ -77,6 +77,21 @@ test('a score is read whatever program saved it, with its accents', async () => 
   assert.equal(piped.code, 0, piped.stderr)
 })
 
+test('a place of the score that cannot be read is said, with its line, wherever its notes go missing', async () => {
+  const path = join(dir, 'typo.abc')
+  await writeFile(path, 'X:1\nT:Typo\nM:4/4\nL:1/4\nK:C\nCDEF|G?AB|[CEG|]\n', 'utf8')
+  const target = join(dir, 'typo.out')
+  for (const args of [['midi', path, '-o', target], ['render', path, '-o', target], ['tunebook', path, '-o', join(dir, 'typo')]]) {
+    const { code, stderr } = await runAva8(args)
+    assert.equal(code, 0, stderr)
+    assert.match(stderr, /typo\.abc, line 6, character 7: Unknown character ignored: +CDEF\|G >>\?<< AB/, args[0])
+    assert.match(stderr, /line 6, character \d+: Expected '\]' to end the chords/, args[0])
+    assert.doesNotMatch(stderr, /<span|&lt;/, args[0])
+  }
+  const clean = await runAva8(['midi', tunePath, '-o', target])
+  assert.doesNotMatch(clean.stderr, /line \d+/)
+})
+
 test('glyphs lists the loaded cosmology', async () => {
   const result = await runAva8(['glyphs'])
   assert.equal(result.code, 0)

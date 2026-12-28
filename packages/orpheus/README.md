@@ -452,6 +452,9 @@ Bin name `orpheus`, compiled to `dist/bin.js`.
 | `orpheus info <file.abc\|->` | parsed headers + validation report |
 | `--help` / `--version` | |
 
+`render`, `tunebook`, `frames` and `midi` say on stderr each place of a score that could not be
+read, with its line in the tune. What is written there, often a note, is missing from what is made.
+
 A score can be saved as UTF-8, with or without a byte-order mark, as UTF-16, or in the older
 Windows-1252, which is said on stderr.
 

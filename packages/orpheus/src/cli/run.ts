@@ -19,6 +19,7 @@ import {
   type Ava8MusicData,
 } from '@miadi/orpheus-core'
 import {
+  abcReadingWarnings,
   abcToMidi,
   renderScoreFrameToSvgString,
   renderScoreToSvgString,
@@ -135,6 +136,10 @@ Frames (frames):
       --tempo <bpm>      tempo the timeline is computed at. Omit it and the
                          tune's own Q: decides.
 
+Reading a score (render, tunebook, frames, midi):
+  On stderr: each place that could not be read, with its line in the tune.
+  What is written there, often a note, is missing from what is made.
+
 MIDI (midi):
   On stderr: how many notes were added for the names of the chords ("C"), and
   which %%MIDI instructions of the score were not handled. %%MIDI gchordoff
@@ -232,6 +237,21 @@ function assertValidAbc(abc: string, label: string): void {
   throw new CliError(`${label} is not valid ABC:\n${verdict.errors.map((e) => `  - ${e}`).join('\n')}`)
 }
 
+/** How many of the places that were not read are written out. */
+const MAX_WARNINGS = 10
+
+/** Say which places of the score were not read: what they ask for is in no drawing and no MIDI file. */
+async function sayWhatWasNotRead(abc: string, label: string, tuneIndex?: number): Promise<void> {
+  const tunes = await abcReadingWarnings(abc)
+  const lines = tunes.flatMap((warnings, index) =>
+    tuneIndex === undefined || tuneIndex === index
+      ? warnings.map((warning) => `${tunes.length > 1 ? `tune ${index + 1}, ` : ''}${warning}`)
+      : [],
+  )
+  for (const line of lines.slice(0, MAX_WARNINGS)) err(`orpheus: ${label}, ${line}\n`)
+  if (lines.length > MAX_WARNINGS) err(`orpheus: ${label}, and ${lines.length - MAX_WARNINGS} more places like these\n`)
+}
+
 /**
  * Honour `--music-data` / `MUSIC_DATA_PATH` before any verb reads the cosmology.
  *
@@ -318,6 +338,7 @@ async function writeTunebook(args: ParsedArgs, abc: string, label: string): Prom
     throw new CliUsageError('one SVG per tune is more than one file — give a directory with -o <dir>')
   }
 
+  await sayWhatWasNotRead(abc, label)
   const svgs = await renderTunebookToSvgStrings(abc, svgOptions(args))
   const dir = resolve(target)
   await mkdir(dir, { recursive: true })
@@ -350,6 +371,7 @@ async function verbRender(args: ParsedArgs): Promise<number> {
     )
   }
 
+  await sayWhatWasNotRead(abc, label, tuneIndex)
   const svg = await renderScoreToSvgString(abc, { ...svgOptions(args), tuneIndex })
 
   // Truncation, said out loud. The renderer paints one tune; this is the only
@@ -413,6 +435,7 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
   const tempoOption: { tempo?: number } = tempo === undefined ? {} : { tempo }
   const cursorClassName = flagValue(args, 'cursor-class') ?? DEFAULT_CURSOR_CLASS
 
+  await sayWhatWasNotRead(abc, label, 0)
   // How long the tune is, asked of the tune. `scoreTimings` is the same
   // arithmetic the cursor lands on, so the last frame of a default run is the
   // last moment the score has — not a duration this CLI guessed.
@@ -477,6 +500,7 @@ async function verbMidi(args: ParsedArgs): Promise<number> {
     ...(instrumentId === undefined ? {} : { instrumentId }),
   })
 
+  await sayWhatWasNotRead(abc, label, 0)
   // What the file holds beyond the score, and what the score asks for that the
   // file does not hold. A person who only has the file cannot find out alone.
   if (made.tuneCount > 1) {
