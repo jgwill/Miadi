@@ -1,0 +1,54 @@
+{
+  "id": "cmsg:1767243600000:260101000000",
+  "schema_version": "0.2.0",
+  "event_type": "companion.message.sent",
+  "source": {
+    "kind": "phone",
+    "system": "test"
+  },
+  "subject": {
+    "kind": "take",
+    "id": "take:260101000000"
+  },
+  "occurred_at": "2026-01-01T05:00:00.000Z",
+  "observed_at": "2026-01-01T05:00:00.000Z",
+  "correlation_id": "episode:2026-01-01-episode-900-fixture",
+  "idempotency_key": "companion.message.sent:2026-01-01-episode-900-fixture/102cc0f1-d313-461e-878f-ca67ee592513:2612160700-mia:260101000000",
+  "privacy": {
+    "classification": "private",
+    "content_included": true
+  },
+  "payload": {
+    "episode": "2026-01-01-episode-900-fixture",
+    "take": "260101000000",
+    "room": {
+      "kind": "episode",
+      "episode": "2026-01-01-episode-900-fixture",
+      "ceremony": "102cc0f1-d313-461e-878f-ca67ee592513"
+    },
+    "companion": {
+      "id": "mia",
+      "conversation": "2612160700-mia",
+      "session": "fixture-seat"
+    },
+    "purpose": "message",
+    "voice": {
+      "recording": "260101000000.m4a",
+      "transcript": {
+        "path": "transcription_260101000000_EN.txt",
+        "sha256": "f1c80c5a0a3182cc7e33a781ebf68fe80a149a1d24f26b40aef9fa0f39b3d720",
+        "language": "en"
+      }
+    },
+    "text": "Look at the second bar.",
+    "pictures": [
+      {
+        "path": "pictures/1.png",
+        "type": "image/png",
+        "bytes": 70,
+        "sha256": "f1c80c5a0a3182cc7e33a781ebf68fe80a149a1d24f26b40aef9fa0f39b3d720",
+        "name": "bar.png"
+      }
+    ]
+  }
+}

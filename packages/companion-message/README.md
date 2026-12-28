@@ -1,10 +1,10 @@
 # @miadi/companion-message
 
-A message a person sends to a companion: their recorded voice, the words they typed and the pictures they attached, as one event.
+A message a person sends to a companion: their recorded voice, the words they typed, and the pictures and sound files they attached, as one event. It can hold words alone, without a recording.
 
 - `@miadi/companion-message`: the event, its reader and its limits. Browser-safe.
-- `@miadi/companion-message/node`: a store that holds the typed words and the pictures until the recording is sent, and a request handler for it.
-- `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box and a picture picker. A custom element, for a plain page or a React one.
+- `@miadi/companion-message/node`: a store that holds the typed words, the pictures and the sound files until the message is sent, and a request handler for it.
+- `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box, a picture picker and, when the page asks for it, a sound file picker and a Send button. A custom element, for a plain page or a React one.
 - `@miadi/companion-message/menu`: `<companion-menu>`, one line at the top of a companion's page, with a button that opens the rest over the page. A custom element too.
 
 No dependencies. Node 20 or later.
@@ -14,7 +14,7 @@ No dependencies. Node 20 or later.
 ```json
 {
   "id": "cmsg:1797418115000:261216060831",
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "event_type": "companion.message.sent",
   "source": { "kind": "phone", "system": "phone-capture", "instance": "gaia" },
   "subject": { "kind": "take", "id": "take:261216060831" },
@@ -33,12 +33,16 @@ No dependencies. Node 20 or later.
       "transcript": { "path": "transcription_261216060831_EN.txt", "sha256": "…", "language": "en" }
     },
     "text": "The arrow on the left.",
-    "pictures": [{ "path": "pictures/1.png", "type": "image/png", "bytes": 48213, "sha256": "…", "name": "IMG_2041.PNG" }]
+    "pictures": [{ "path": "pictures/1.png", "type": "image/png", "bytes": 48213, "sha256": "…", "name": "IMG_2041.PNG" }],
+    "sounds": [{
+      "path": "sounds/1.mp3", "type": "audio/mpeg", "bytes": 912384, "sha256": "…", "name": "a walk.mp3", "seconds": 57.2,
+      "transcript": { "path": "sounds/1_EN.txt", "sha256": "…", "language": "en" }
+    }]
   }
 }
 ```
 
-It is written as `message.json` in the take's folder, beside `pictures/`. Paths are relative to that folder. The words the person spoke are the take's transcription and are not repeated here.
+It is written as `message.json` in the take's folder, beside `pictures/` and `sounds/`. Paths are relative to that folder. The words the person spoke are the take's transcription and are not repeated here.
 
 | field | what it says |
 |---|---|
@@ -46,7 +50,12 @@ It is written as `message.json` in the take's folder, beside `pictures/`. Paths 
 | `episode` | The episode's folder, where 0.1.0 put it. Present for an episode, absent for a composition. |
 | `companion` | `{ id, conversation, session }`. `conversation` is the conversation's folder, `<yymmddHHMM>-<companion>`. `session` is absent when the message starts the companion. `companion` is absent when the host does not name one. |
 | `purpose` | `message`: the companion reads the words and answers. `material`: a recording for the composition, stored and measured. |
+| `voice` | What the person recorded. Absent when they wrote without recording: `text` is then the message, and it is never empty. |
 | `voice.transcript` | `{ path, sha256, language }` of the transcription, once there is one. |
+| `voice.file` | `{ name }`, present when the recording is a sound file the person sent as if they had just said it. |
+| `sounds` | The sound files sent with the message, each with the bytes and the name the person gave. |
+| `sounds[].transcript` | What is heard in the file, in a text file beside it. These are the file's words, not the person's. |
+| `sounds[].transcript_error` | Why its words are not written down. |
 
 Every name in `room` and the conversation is one folder: it starts with a letter or a digit and holds letters, digits, `.`, `_` and `-`. A name with `/`, `\`, or one that is `.` or `..`, is refused, so a message never places a take outside the chronicle's or the studio's root.
 
@@ -54,9 +63,9 @@ Every name in `room` and the conversation is one folder: it starts with a letter
 
 ### Reading 0.1.0 and 0.2.0
 
-`readCompanionMessage` and `readTakeMessage` read both versions and give the shape of 0.2.0. A message of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`, and keeps its `schema_version`. They give null for a room, a companion or a purpose that cannot be placed, and for an `episode` that contradicts the room. A picture or a transcription whose path leaves the take's folder is dropped.
+`readCompanionMessage` and `readTakeMessage` read every version and give the shape of 0.3.0, with an empty `sounds` for the two before it. A message of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`, and keeps its `schema_version`. They give null for a room, a companion or a purpose that cannot be placed, and for an `episode` that contradicts the room. A picture, a sound file or a transcription whose path leaves the take's folder is dropped.
 
-A reader written for 0.1.0 still finds `episode`, `take`, `voice.recording`, `text` and `pictures` in a message about an episode.
+A reader written for 0.1.0 still finds `episode`, `take`, `text` and `pictures` in a message about an episode. Since 0.3.0 it must ask whether `voice` is there before it reads `voice.recording`.
 
 ## On the host
 
@@ -80,9 +89,23 @@ announceMessage("/var/lib/my-service/events.jsonl", named ?? message)  // one ev
 
 `addTranscript` replaces `message.json` in one step and keeps its key. It answers null for a take with no message or no recording, and refuses a path outside the take's folder (400) or a file that is not there (404).
 
+Without a `voice`, `store` writes what the person typed as a message of its own, and refuses one with no words (422), whatever is attached to it.
+
+```js
+const words = {}
+for (const sound of drafts.sounds(messageId)) words[sound.id] = await wordsOf(sound.path)   // { text, language }, or { error }
+const written = drafts.store(folder, { room, companion, take, draft: messageId, words, source })
+```
+
+`message.json` is written last and in one step, so a reader that finds it finds all it names. `addSoundWords(folder, "sounds/1.mp3", words)` names a sound file's words later. `takeSound(folder, "1.mp3")` finds one to play.
+
 Call `store` before you write whatever wakes the reader of the take, so the pictures are there when it looks. It refuses a room, a companion or a purpose it cannot place with a `MessageRefusal` of status 400, before it writes anything. `companionMessage` refuses them with a `TypeError`. The take's folder is yours to choose: `store` does not derive it from the room. Who may write is your own gate: ask it before `handle`.
 
-A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. One that is not, or that arrives empty, is refused with 415. At most 10 pictures of 20 MB and 20 000 characters. `drafts.sweep(ms)` deletes what nobody touched for that long.
+A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. One that is not, or that arrives empty, is refused with 415. At most 10 pictures of 20 MB and 20 000 characters.
+
+A sound file is accepted for what its bytes are too: m4a, mp3, wav, ogg or webm, at most 3 of 100 MB. It is written to disk as it arrives and kept as it was given, without conversion. Give `messageHandler` an `inspectSound(sound)` to look at each one before it joins the message: answer `{ seconds }`, or throw a `MessageRefusal` for a file that holds no sound.
+
+`drafts.sweep(ms)` deletes what nobody touched for that long.
 
 ## On the page
 
@@ -102,7 +125,21 @@ What the person adds is kept in their browser (IndexedDB) and sent to the host a
 
 The box says how many characters are left from 18 000 on, and past 20 000 how many are too many. Nothing the person wrote is cut. Words over the limit stay in the box when `seal()` closes the message, the host drops what it had of them, and `extras.empty` is then false: say on your page that they did not go. A note names each picture that was refused, and why, until the message is closed.
 
-Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`.
+| attribute | what it does |
+|---|---|
+| `send` | The box can be sent without a recording: a Send button, enabled once there are words. Take it off while the person records. |
+| `sounds` | The person may choose a sound file. Set it when your host takes them. |
+
+```js
+extras.addEventListener("extras-send", () => sendWritten(extras.seal()))          // the person pressed Send
+extras.addEventListener("extras-sound", (event) => sendAsTake(event.detail.file)) // a sound file, as if they had just said it
+extras.written                                                                    // true when it holds words that can be sent
+extras.show()                                                                     // open the panel
+```
+
+After choosing a sound file the person says how it goes: "As if I had just said it", offered while `send` is set, or "With my message", which keeps it with the pictures. Nothing goes before the answer.
+
+Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`, `send`.
 
 With a bundler, `import "@miadi/companion-message/extras"` defines the element. On a server the import does nothing.
 

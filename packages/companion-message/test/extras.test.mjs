@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { MAX_PICTURE_BYTES, MAX_TEXT_CHARS } from "../dist/index.js"
+import { MAX_PICTURE_BYTES, MAX_SOUND_BYTES, MAX_TEXT_CHARS } from "../dist/index.js"
 import { MessageDrafts, messageHandler } from "../dist/node.js"
 
 const pw = await import("@playwright/test").catch(() => null)
@@ -19,12 +19,12 @@ const DIST = join(import.meta.dirname, "../dist")
 const PAGE = `<!doctype html><meta name="viewport" content="width=device-width"><body style="background:#151515;color:#f9f9f9;font:16px system-ui">
 <companion-extras base="/api/messages"></companion-extras><script type="module" src="/dist/extras.js"></script>`
 
-async function open(t) {
+async function open(t, attributes = "") {
   const base = mkdtempSync(join(tmpdir(), "companion-extras-"))
   const drafts = new MessageDrafts(join(base, "drafts")), handle = messageHandler({ drafts, basePath: "/api/messages" })
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1")
-    if (url.pathname === "/") return res.writeHead(200, { "content-type": "text/html" }).end(PAGE)
+    if (url.pathname === "/") return res.writeHead(200, { "content-type": "text/html" }).end(PAGE.replace("<companion-extras ", `<companion-extras ${attributes} `))
     if (url.pathname.startsWith("/dist/")) return res.writeHead(200, { "content-type": "text/javascript" }).end(readFileSync(join(DIST, url.pathname.slice(6))))
     const body = []
     for await (const piece of req) body.push(piece)
@@ -44,7 +44,10 @@ async function open(t) {
   return {
     page, drafts, text, says, until,
     write: (words) => page.locator("textarea").fill(words),
-    add: (...files) => page.locator("input[type=file]").setInputFiles(files.map(([name, buffer, mimeType = "image/png"]) => ({ name, buffer, mimeType }))),
+    add: (...files) => page.locator("input.pictured").setInputFiles(files.map(([name, buffer, mimeType = "image/png"]) => ({ name, buffer, mimeType }))),
+    hear: (name, buffer, mimeType = "audio/mpeg") => page.locator("input.heard").setInputFiles({ name, buffer, mimeType }),
+    set: (name, on) => element.evaluate((node, [name, on]) => node.toggleAttribute(name, on), [name, on]),
+    events: async (name) => { await element.evaluate((node, name) => { window.seen = []; node.addEventListener(name, (event) => window.seen.push(event.detail.file ? { name: event.detail.name, size: event.detail.file.size, type: event.detail.file.type } : event.detail)) }, name); return () => page.evaluate(() => window.seen) },
     message: () => element.evaluate((node) => node.message),
     seal: () => element.evaluate((node) => { const id = node.seal(); return { id, empty: node.empty, words: node.shadowRoot.querySelector("textarea").value.length } }),
     flush: (id) => element.evaluate((node, id) => node.flush(id), id),
@@ -128,4 +131,67 @@ test("the note keeps every refusal until the message is closed, whatever is adde
   assert.deepEqual((await box.text(".note")).split("\n"), refusals)
   assert.equal((await box.seal()).empty, true)
   assert.equal(await box.text(".note"), "")
+})
+
+const MP3 = Buffer.concat([Buffer.from("ID3"), Buffer.alloc(2000, 7)])
+
+test("written words can be sent without a recording, and only words can", { skip }, async (t) => {
+  const box = await open(t)
+  const send = box.page.locator(".send")
+  assert.equal(await send.isVisible(), false, "while a recording runs, the box goes with it")
+  assert.equal(await box.page.locator(".sounded").isVisible(), false, "a host that takes no sound file offers none")
+  await box.set("send", true)
+  assert.equal(await box.page.locator("textarea").getAttribute("placeholder"), "Write a message, or words that go with your recording")
+  assert.equal(await send.isDisabled(), true)
+  await box.add(["arrow.png", PNG])
+  assert.equal(await send.isDisabled(), true, "a picture with no words is not a message")
+  await box.write("Look at the arrow.")
+  const sent = await box.events("extras-send")
+  assert.ok((await send.boundingBox()).height >= 44)
+  await box.shot("written")
+  await send.click()
+  assert.deepEqual(await sent(), [{ message: await box.message() }])
+  assert.equal(await box.page.locator("companion-extras").evaluate((node) => node.written), true)
+  await box.write(words(MAX_TEXT_CHARS + 1))
+  assert.equal(await send.isDisabled(), true)
+})
+
+test("a sound file waits until the person says how it goes", { skip }, async (t) => {
+  const box = await open(t, "sounds send")
+  const said = await box.events("extras-sound")
+  assert.match(await box.text(".hint"), /m4a, mp3, wav, ogg or webm, up to 100 MB/)
+  await box.hear("a walk.mp3", MP3)
+  const ways = box.page.locator(".ways button")
+  await ways.first().waitFor()
+  assert.deepEqual(await ways.allTextContents(), ["As if I had just said it", "With my message"])
+  assert.equal(await box.page.locator("companion-extras").evaluate((node) => node.empty), true, "nothing goes before the answer")
+  await box.shot("a-sound-file-asks")
+  await ways.nth(0).click()
+  assert.deepEqual(await said(), [{ name: "a walk.mp3", size: MP3.length, type: "audio/mpeg" }])
+  assert.equal(await box.page.locator(".sound").count(), 0)
+  // While something is recorded, a file can only go with it.
+  await box.set("send", false)
+  await box.hear("a walk.mp3", MP3)
+  await ways.first().waitFor()
+  assert.deepEqual(await ways.allTextContents(), ["With my message"])
+  await ways.nth(0).click()
+  const id = await box.message()
+  await box.until(() => box.drafts.sounds(id).length === 1)
+  assert.deepEqual(readFileSync(box.drafts.sounds(id)[0].path), MP3)
+  assert.equal(await box.text(".plus span"), "1 added")
+  await box.shot("a-sound-file-with-the-message")
+  // It is still there after a reload, and can be taken off.
+  await box.page.reload()
+  await box.page.locator(".plus").click()
+  await box.page.locator(".sound .off").click()
+  await box.until(() => box.drafts.sounds(id).length === 0)
+})
+
+test("what is no sound file, or is too large, is refused at once in words", { skip }, async (t) => {
+  const box = await open(t, "sounds send")
+  await box.hear("notes.mp3", Buffer.from("these are only words"))
+  await box.says(".note", "notes.mp3")
+  assert.equal(await box.text(".note"), "Not added: notes.mp3 is not an m4a, mp3, wav, ogg or webm sound file.")
+  assert.equal(await box.page.locator(".sound").count(), 0)
+  assert.equal(MAX_SOUND_BYTES, 100 * 1024 * 1024)
 })

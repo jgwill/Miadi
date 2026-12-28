@@ -15,14 +15,25 @@
  * The box says how much one message still takes when a person comes near its limit. Words over it stay in the box: `seal`
  * closes the message without them, and `empty` is then false.
  *
- * Every control is 44 px or more. `::part(plus)` and `::part(panel)` place and dress the plus and what it opens.
+ * With the attribute `send`, what the box holds can go without a recording: a button in the panel fires `extras-send`,
+ * and the page closes the message with `seal()` and sends it. Set it while nothing is being recorded.
+ *
+ * With the attribute `sounds`, the person may choose a sound file. Once it is there they say how it goes: with the
+ * message, where it is kept as a picture is, or, while `send` is set, as if they had just said it. The second fires
+ * `extras-sound` with `{ file, name }`, and the page sends it as a recording.
+ *
+ * Every control is 44 px or more. `::part(plus)`, `::part(panel)` and `::part(send)` place and dress them.
  */
-import { MAX_PICTURES, MAX_PICTURE_BYTES, MAX_TEXT_CHARS, PICTURE_TYPES, sayExtras } from "./index.js"
+import { MAX_PICTURES, MAX_PICTURE_BYTES, MAX_SOUNDS, MAX_SOUND_BYTES, MAX_TEXT_CHARS, PICTURE_TYPES, sayExtras, soundType } from "./index.js"
 
-interface KeptPicture { key: string; name: string; blob: Blob; remote: string | null }
-interface Kept { id: string; text: string; textSent: string; pictures: KeptPicture[]; at: number }
-/** As the browser stores it. A picture is stored as its bytes: WebKit can refuse to store a Blob itself. */
-interface Shelved extends Omit<Kept, "pictures"> { pictures: Array<Omit<KeptPicture, "blob"> & { type: string; data: ArrayBuffer }> }
+interface KeptFile { key: string; name: string; blob: Blob; remote: string | null }
+interface Kept { id: string; text: string; textSent: string; pictures: KeptFile[]; sounds: KeptFile[]; at: number }
+/** As the browser stores it. A file is stored as its bytes: WebKit can refuse to store a Blob itself. */
+type ShelvedFile = Omit<KeptFile, "blob"> & { type: string; data: ArrayBuffer }
+/** `sounds` is absent in what 0.3 stored. */
+interface Shelved extends Omit<Kept, "pictures" | "sounds"> { pictures: ShelvedFile[]; sounds?: ShelvedFile[] }
+/** The two kinds of file, as the host's routes name them. */
+type FileKind = "pictures" | "sounds"
 
 export interface CompanionExtrasElement extends HTMLElement {
   /** Settles once what the browser kept from an earlier visit is back in the control. */
@@ -30,6 +41,10 @@ export interface CompanionExtrasElement extends HTMLElement {
   /** The message being written now. */
   readonly message: string
   readonly empty: boolean
+  /** It holds typed words within the limit, so it can be sent without a recording. */
+  readonly written: boolean
+  /** Open the panel, so the person sees what the box holds. */
+  show(): void
   /**
    * Close the message being written (or `id`, when it is that one) and start an empty one. Answers its id, or "" when it held
    * nothing. Words over the limit stay in the box, for the next one: `empty` is false then.
@@ -77,7 +92,8 @@ class Shelf {
     if (here) return here
     const shelved = await this.run("readonly", (store) => store.get(id) as IDBRequest<Shelved | undefined>)
     if (!shelved) return null
-    const kept = { ...shelved, pictures: shelved.pictures.map(({ data, type, ...picture }) => ({ ...picture, blob: new Blob([data], { type }) })) }
+    const back = (files: ShelvedFile[] = []) => files.map(({ data, type, ...file }) => ({ ...file, blob: new Blob([data], { type }) }))
+    const kept = { ...shelved, pictures: back(shelved.pictures), sounds: back(shelved.sounds) }
     this.memory.set(id, kept)
     return kept
   }
@@ -86,8 +102,9 @@ class Shelf {
     // One write after another, so an older state never lands over a newer one.
     this.writes = this.writes.then(async () => {
       if (!this.memory.has(kept.id)) return
-      const pictures = await Promise.all(kept.pictures.map(async ({ blob, ...picture }) => ({ ...picture, type: blob.type, data: await blob.arrayBuffer() })))
-      await this.run("readwrite", (store) => store.put({ ...kept, pictures }))
+      const bytes = (files: KeptFile[]) => Promise.all(files.map(async ({ blob, ...file }) => ({ ...file, type: blob.type, data: await blob.arrayBuffer() })))
+      const shelved = { ...kept, pictures: await bytes(kept.pictures), sounds: await bytes(kept.sounds) }
+      await this.run("readwrite", (store) => store.put(shelved))
     }).catch(() => {})
     await this.writes
   }
@@ -99,10 +116,12 @@ class Shelf {
 }
 
 const newId = () => `m${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12).padEnd(10, "0")}`
-const blank = (id = newId()): Kept => ({ id, text: "", textSent: "", pictures: [], at: Date.now() })
-const isEmpty = (kept: Kept) => !kept.text.trim() && !kept.pictures.length
+const blank = (id = newId()): Kept => ({ id, text: "", textSent: "", pictures: [], sounds: [], at: Date.now() })
+const isEmpty = (kept: Kept) => !kept.text.trim() && !kept.pictures.length && !kept.sounds.length
 const isTooLong = (text: string) => text.length > MAX_TEXT_CHARS
 const characters = (count: number) => `${count.toLocaleString("en-US")} character${count === 1 ? "" : "s"}`
+const megabytes = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
+const SOUNDS_TAKEN = `A sound file is an m4a, mp3, wav, ogg or webm, up to ${MAX_SOUND_BYTES / 1024 / 1024} MB.`
 
 const STYLE = `
 :host { display: block; font: inherit; color: inherit; }
@@ -111,7 +130,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 button:focus-visible, textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .plus { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 18px; font-size: 13px; opacity: .72; }
 .plus:hover, .plus[aria-expanded="true"], .plus.holds { opacity: 1; }
-.plus svg, .add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.plus svg, .add svg, .send svg, .sound svg { flex: 0 0 auto; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .panel { margin-top: 6px; padding: 10px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; text-align: left; }
 .panel[hidden] { display: none; }
 textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px; max-height: 40vh; resize: vertical; padding: 8px; border: 0; border-radius: 8px;
@@ -123,17 +142,36 @@ textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px
 .thumb.waits img { opacity: .5; }
 .thumb button { position: absolute; top: -16px; right: -16px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
 .thumb button span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #222; color: #fff; font-size: 14px; line-height: 1; }
+.sounds { display: grid; gap: 8px; }
+.sounds:not(:empty) { margin-top: 8px; }
+.sound { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 0 0 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.sound .name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sound .size { font-size: 13px; opacity: .8; }
+.sound.waits .name { opacity: .7; }
+.sound .off { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.sound .ways { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 10px 0; }
+.send { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 4px 18px; border-radius: 8px; font-size: 15px; font-weight: 700;
+  background: color-mix(in srgb, currentColor 18%, transparent); }
+.send[hidden], .add[hidden] { display: none; }
+.send:disabled { opacity: .5; cursor: default; }
 .note, .limit { margin: 8px 0 0; font-size: 13px; opacity: .85; white-space: pre-line; }
-.note:empty, .limit:empty { display: none; }
+.note:empty, .limit:empty, .hint[hidden] { display: none; }
+.hint { margin: 6px 0 0; font-size: 13px; opacity: .8; }
 .limit.over { font-weight: 700; opacity: 1; }
 `
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 const PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>'
+const SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>'
+const SPOKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>'
+const CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>'
+const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>'
+const OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 
 export function defineCompanionExtras(tag = "companion-extras"): void {
   if (typeof customElements === "undefined" || typeof HTMLElement === "undefined" || customElements.get(tag)) return
 
   class CompanionExtras extends HTMLElement implements CompanionExtrasElement {
+    static observedAttributes = ["send", "sounds"]
     private shelf = new Shelf()
     private kept: Kept = blank()
     private back!: () => void
@@ -145,6 +183,10 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     private panel!: HTMLDivElement
     private words!: HTMLTextAreaElement
     private row!: HTMLDivElement
+    private files!: HTMLDivElement
+    private go!: HTMLButtonElement
+    /** A sound file that is there, and whose way is not chosen yet. */
+    private asked: File | null = null
     private limit!: HTMLParagraphElement
     private note!: HTMLParagraphElement
     /** What was not taken of the message being written, a sentence each, said until the message is closed. */
@@ -154,6 +196,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
 
     get message() { return this.kept.id }
     get empty() { return isEmpty(this.kept) }
+    get written() { return !!this.kept.text.trim() && !isTooLong(this.kept.text) }
     private get base() { return (this.getAttribute("base") || "api/messages").replace(/\/$/, "") }
     private get slotKey() { return `companion-extras:${this.base}` }
 
@@ -163,10 +206,13 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       root.innerHTML = `<style>${STYLE}</style>
         <button type="button" class="plus" part="plus" aria-expanded="false" aria-controls="panel">${PLUS}<span></span></button>
         <div class="panel" part="panel" id="panel" hidden>
-          <textarea aria-label="Words that go with your recording" aria-describedby="limit" placeholder="Words that go with your recording"></textarea>
+          <textarea aria-describedby="limit"></textarea>
           <p class="limit" id="limit"></p>
-          <div class="row"><button type="button" class="add">${PICTURE}<span>Add pictures</span></button></div>
-          <input type="file" multiple hidden>
+          <div class="sounds"></div>
+          <div class="row"><button type="button" class="add pictures">${PICTURE}<span>Add pictures</span></button><button type="button" class="add sounded">${SOUND}<span>Add a sound file</span></button><button type="button" class="send" part="send">${SEND}<span>Send</span></button></div>
+          <p class="hint">${SOUNDS_TAKEN}</p>
+          <input type="file" class="pictured" multiple hidden>
+          <input type="file" class="heard" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.webm" hidden>
           <p class="note" role="status"></p>
         </div>`
       this.plus = root.querySelector(".plus")!
@@ -175,12 +221,17 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.row = root.querySelector(".row")!
       this.limit = root.querySelector(".limit")!
       this.note = root.querySelector(".note")!
-      const input = root.querySelector("input")!
+      this.files = root.querySelector(".sounds")!
+      this.go = root.querySelector(".send")!
+      const input = root.querySelector<HTMLInputElement>(".pictured")!, heard = root.querySelector<HTMLInputElement>(".heard")!
       // Named types rather than image/*: an iPhone then gives a HEIC photo as JPEG.
       input.accept = Object.keys(PICTURE_TYPES).join(",")
       this.plus.addEventListener("click", () => this.toggle())
-      root.querySelector(".add")!.addEventListener("click", () => input.click())
+      root.querySelector(".add.pictures")!.addEventListener("click", () => input.click())
       input.addEventListener("change", () => { this.add([...(input.files ?? [])]); input.value = "" })
+      root.querySelector(".add.sounded")!.addEventListener("click", () => heard.click())
+      heard.addEventListener("change", () => { const file = heard.files?.[0]; heard.value = ""; if (file) void this.ask(file) })
+      this.go.addEventListener("click", () => { if (this.written) this.dispatchEvent(new CustomEvent("extras-send", { detail: { message: this.kept.id } })) })
       this.words.addEventListener("paste", (event) => {
         const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"))
         if (files.length) { event.preventDefault(); this.add(files) }
@@ -196,6 +247,10 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.draw()
       void this.restore().catch(() => {}).then(() => this.back())
     }
+
+    attributeChangedCallback() { if (this.shadowRoot) this.draw() }
+
+    show() { this.toggle(true) }
 
     private async restore() {
       let id = ""
@@ -228,7 +283,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     }
 
     private sayNote() {
-      this.note.textContent = [...this.refused, ...(this.waits ? ["Kept on this device. It goes with your recording."] : [])].join("\n")
+      this.note.textContent = [...this.refused, ...(this.waits ? [`Kept on this device. It goes ${this.hasAttribute("send") ? "when you send or record" : "with your recording"}.`] : [])].join("\n")
     }
 
     private refuse(why: string) {
@@ -249,15 +304,33 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.quietly()
     }
 
-    private takeOff(key: string) {
-      const gone = this.kept.pictures.find((picture) => picture.key === key)
-      this.kept.pictures = this.kept.pictures.filter((picture) => picture.key !== key)
+    /** A sound file is there: how it goes is asked, and nothing goes before the answer. */
+    private async ask(file: File) {
+      const type = soundType(new Uint8Array(await file.slice(0, 16).arrayBuffer().catch(() => new ArrayBuffer(0))))
+      if (file.size > MAX_SOUND_BYTES) this.refuse(`Not added: ${file.name} is over ${MAX_SOUND_BYTES / 1024 / 1024} MB.`)
+      else if (!type) this.refuse(`Not added: ${file.name} is not an m4a, mp3, wav, ogg or webm sound file.`)
+      else this.asked = new File([file], file.name, { type })
+      this.draw()
+    }
+
+    private goesWith(file: File) {
+      this.asked = null
+      if (this.kept.sounds.length >= MAX_SOUNDS) this.refuse(`Not added: a message takes ${MAX_SOUNDS} sound files.`)
+      else this.kept.sounds.push({ key: newId(), name: file.name, blob: file, remote: null })
+      this.draw()
+      void this.shelf.put(this.kept)
+      this.quietly()
+    }
+
+    private takeOff(kind: FileKind, key: string) {
+      const gone = this.kept[kind].find((file) => file.key === key)
+      this.kept[kind] = this.kept[kind].filter((file) => file.key !== key)
       this.draw()
       void this.shelf.put(this.kept)
       const id = this.kept.id
-      // After what is being sent: the picture may be on its way.
+      // After what is being sent: the file may be on its way.
       void (this.sending.get(id) ?? Promise.resolve()).catch(() => {}).then(() => {
-        if (gone?.remote) return fetch(`${this.base}/${id}/pictures/${gone.remote}`, { method: "DELETE" })
+        if (gone?.remote) return fetch(`${this.base}/${id}/${kind}/${gone.remote}`, { method: "DELETE" })
       }).catch(() => {})
     }
 
@@ -286,22 +359,29 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
         if (!answer.ok) throw new Error(`the typed words were not received (${answer.status})`)
         kept.textSent = text
       }
-      for (const picture of [...kept.pictures]) {
-        if (picture.remote) continue
-        const answer = await fetch(`${this.base}/${id}/pictures?name=${encodeURIComponent(picture.name)}`, { method: "POST", headers: { "content-type": picture.blob.type }, body: picture.blob })
+      await this.sendFiles(kept, "pictures")
+      await this.sendFiles(kept, "sounds")
+      if (id === this.kept.id || !isEmpty(kept)) await this.shelf.put(kept)
+    }
+
+    private async sendFiles(kept: Kept, kind: FileKind) {
+      const at = `${this.base}/${kept.id}/${kind}`
+      for (const file of [...kept[kind]]) {
+        if (file.remote) continue
+        const answer = await fetch(`${at}?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "content-type": file.blob.type }, body: file.blob })
         if (answer.ok) {
-          picture.remote = String(((await answer.json()) as { picture: { id: string } }).picture.id)
+          const got = (await answer.json()) as { picture?: { id: string }; sound?: { id: string } }
+          file.remote = String((got.picture ?? got.sound)!.id)
           // Taken off the message while it was on its way.
-          if (!kept.pictures.includes(picture)) await fetch(`${this.base}/${id}/pictures/${picture.remote}`, { method: "DELETE" }).catch(() => {})
-        } else if ([409, 413, 415].includes(answer.status)) {
+          if (!kept[kind].includes(file)) await fetch(`${at}/${file.remote}`, { method: "DELETE" }).catch(() => {})
+        } else if ([409, 413, 415, 422].includes(answer.status)) {
           // The host will not take it on a later try either, and the recording must not wait for it.
           const why = ((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? answer.statusText
-          kept.pictures = kept.pictures.filter((other) => other !== picture)
-          this.refuse(`${picture.name} was not taken: ${why}.`)
-        } else throw new Error(`${picture.name} was not received (${answer.status})`)
-        if (id === this.kept.id) this.draw()
+          kept[kind] = kept[kind].filter((other) => other !== file)
+          this.refuse(`${file.name} was not taken: ${why}.`)
+        } else throw new Error(`${file.name} was not received (${answer.status})`)
+        if (kept === this.kept) this.draw()
       }
-      if (id === this.kept.id || kept.pictures.length || kept.text) await this.shelf.put(kept)
     }
 
     seal(id = this.kept.id): string {
@@ -334,12 +414,62 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       void (this.sending.get(id) ?? Promise.resolve()).catch(() => {}).then(() => this.shelf.delete(id))
     }
 
+    private button(label: string, className: string, content: string, act: () => void) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = className
+      button.innerHTML = content
+      if (label) button.setAttribute("aria-label", label)
+      button.addEventListener("click", act)
+      return button
+    }
+
+    /** One sound file: what it is called, how large it is, and what may be done with it. */
+    private drawSound(name: string, bytes: number, off: () => void, waits = false) {
+      const row = document.createElement("div")
+      row.className = `sound${waits ? " waits" : ""}`
+      row.innerHTML = `${SOUND}<span class="name"></span><span class="size">${megabytes(bytes)}</span>`
+      const called = row.querySelector(".name") as HTMLElement
+      called.textContent = called.title = name || "Sound file"
+      row.append(this.button(`Remove ${name || "the sound file"}`, "off", OFF, off))
+      this.files.append(row)
+      return row
+    }
+
+    private drawSounds() {
+      this.files.textContent = ""
+      for (const sound of this.kept.sounds) this.drawSound(sound.name, sound.blob.size, () => this.takeOff("sounds", sound.key), !sound.remote)
+      const file = this.asked
+      if (!file) return
+      const ways = document.createElement("div")
+      ways.className = "ways"
+      ways.setAttribute("role", "group")
+      ways.setAttribute("aria-label", `How ${file.name} goes`)
+      if (this.hasAttribute("send")) {
+        ways.append(this.button("", "add said", `${SPOKEN}<span>As if I had just said it</span>`, () => {
+          this.asked = null
+          this.draw()
+          this.dispatchEvent(new CustomEvent("extras-sound", { detail: { file, name: file.name } }))
+        }))
+      }
+      ways.append(this.button("", "add with", `${CLIP}<span>With my message</span>`, () => this.goesWith(file)))
+      this.drawSound(file.name, file.size, () => { this.asked = null; this.draw() }).append(ways)
+    }
+
     private draw() {
-      const said = sayExtras({ text: this.kept.text.trim(), pictures: this.kept.pictures })
-      const count = this.kept.pictures.length + (this.kept.text.trim() ? 1 : 0)
+      const said = sayExtras({ text: this.kept.text.trim(), pictures: this.kept.pictures, sounds: this.kept.sounds })
+      const count = this.kept.pictures.length + this.kept.sounds.length + (this.kept.text.trim() ? 1 : 0)
+      const alone = this.hasAttribute("send"), heard = this.hasAttribute("sounds")
+      const offers = alone ? `Write, or add ${heard ? "pictures or a sound file" : "pictures"}` : `Add words${heard ? ", pictures or a sound file" : " or pictures"}`
+      this.words.placeholder = alone ? "Write a message, or words that go with your recording" : "Words that go with your recording"
+      this.words.setAttribute("aria-label", this.words.placeholder)
+      for (const part of this.shadowRoot!.querySelectorAll<HTMLElement>(".add.sounded, .hint")) part.hidden = !heard
+      this.go.hidden = !alone
+      this.go.disabled = !this.written
+      this.drawSounds()
       this.plus.querySelector("span")!.textContent = count ? `${count} added` : "Add"
-      this.plus.setAttribute("aria-label", said ? `${said} added. Open to change them` : "Add words or pictures")
-      this.plus.title = said || "Add words or pictures"
+      this.plus.setAttribute("aria-label", said ? `${said} added. Open to change them` : offers)
+      this.plus.title = said || offers
       this.plus.classList.toggle("holds", !!said)
       const left = MAX_TEXT_CHARS - this.kept.text.length
       this.limit.classList.toggle("over", left < 0)
@@ -359,9 +489,9 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
         gone.type = "button"
         gone.setAttribute("aria-label", `Remove ${picture.name || `picture ${index + 1}`}`)
         gone.innerHTML = "<span>×</span>"
-        gone.addEventListener("click", () => this.takeOff(picture.key))
+        gone.addEventListener("click", () => this.takeOff("pictures", picture.key))
         thumb.append(image, gone)
-        this.row.append(thumb)
+        this.go.before(thumb)
       })
       this.dispatchEvent(new CustomEvent("extras-change", { detail: { message: this.kept.id, empty: !said, said } }))
     }
