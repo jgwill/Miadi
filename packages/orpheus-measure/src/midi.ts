@@ -145,6 +145,10 @@ function byteAt(bytes: Uint8Array, p: number): number {
   return bytes[p]!
 }
 
+function cutShort(path: string, whole: number, tracks: number): TypeError {
+  return new TypeError(`${path}: this MIDI file is cut short: ${whole} of its ${tracks} tracks are whole`)
+}
+
 /**
  * Read a Standard MIDI File into paired notes. This is the only door in.
  *
@@ -160,6 +164,10 @@ function byteAt(bytes: Uint8Array, p: number): number {
  * seen and counted in `unclosed`; a non-zero count means the file is malformed
  * and every duration-weighted measure below it is approximate.
  *
+ * A file that is cut short is refused. The tracks that are left would be measured
+ * as the whole piece, and `keepsNotes` would find every note of half a source. The
+ * Python this is ported from reads it.
+ *
  * The sort order is load-bearing, not cosmetic: `(startTick, track, channel,
  * pitch)`. {@link samePitches} re-sorts on top of it and relies on a stable
  * sort to keep the track/channel order under equal pitches, so two readers
@@ -169,9 +177,10 @@ function byteAt(bytes: Uint8Array, p: number): number {
  * @param path a label to carry through for reporting. Nothing is opened.
  */
 export function read(bytes: Uint8Array, path = "<bytes>"): MidiRead {
-  if (bytes.length < 14 || !MTHD.every((b, i) => bytes[i] === b)) {
+  if (!MTHD.every((b, i) => bytes[i] === b)) {
     throw new TypeError(`${path}: not a Standard MIDI File (no MThd header)`)
   }
+  if (bytes.length < 14) throw new TypeError(`${path}: this MIDI file is cut short, inside its header`)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const hdrLen = view.getUint32(4, false)
   const format = view.getUint16(8, false)
@@ -197,6 +206,7 @@ export function read(bytes: Uint8Array, path = "<bytes>"): MidiRead {
       continue
     }
     track += 1
+    if (p + clen > bytes.length) throw cutShort(path, track, nTracks)
     let t = 0
     let run: number | null = null
     // insertion-ordered, so hanging notes are emitted in the order they opened
@@ -297,6 +307,7 @@ export function read(bytes: Uint8Array, path = "<bytes>"): MidiRead {
     }
     p = end
   }
+  if (track + 1 < nTracks) throw cutShort(path, track + 1, nTracks)
 
   notes.sort(compareNotes)
   tempos.sort((x, y) => x.tick - y.tick)

@@ -30,6 +30,23 @@ composition practice, end-to-end film and performance orchestration, consent
 governance, or field validation with performers and audiences. Those relations
 remain design work, and the APIs may change while the family remains in 0.x.
 
+## 0.6.0
+
+A score plays at the speed it was written, and what goes wrong is said.
+
+- **The tempo.** `Q:1/2=60` in 4/4 played twice too slowly, and `Q:1/8=240` in 7/8 twice too fast: only the
+  number was used, and not the note it counts. In 6/8, `orpheus midi --tempo` was not obeyed. A MIDI file made
+  from such a score has another tempo now. Every other file is the same to the byte.
+- **What could not be read** in a score is said on stderr, with its line, by `render`, `tunebook`, `frames`
+  and `midi`. A typo used to leave notes out in silence.
+- **A score saved by Notepad**, in UTF-16 or in Windows-1252 is read, with its accents.
+- **`--tempo` outside 40 to 240 and an instrument that does not exist are refused.** They were changed to
+  another value, and nothing was said.
+- **Half a MIDI file is refused** by `measure` and `verify`. `--keeps` used to answer that every note of a cut
+  file was still there.
+- **A wrong command line exits 2.** An option with no value and an unknown command exited 1, which means that a
+  claim failed.
+
 ## 0.5.2
 
 What `orpheus midi` writes, what it says about it, and a check for a continued piece.

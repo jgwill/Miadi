@@ -505,9 +505,17 @@ test('a missing file argument and a missing file both fail cleanly', async () =>
   assert.match(missing.stderr, /Cannot read/)
 })
 
-test('an unknown verb exits non-zero with the usage on stderr', async () => {
+test('a wrong command line exits 2, because 1 says a claim failed', async () => {
+  for (const args of [['verify', tunePath, '--mode'], ['midi', tunePath, '-o']]) {
+    const { code, stderr } = await runAva8(args)
+    assert.equal(code, 2, `${args.join(' ')}: ${stderr}`)
+    assert.match(stderr, /needs a value/)
+  }
+})
+
+test('an unknown verb exits 2 with the usage on stderr', async () => {
   const result = await runAva8(['frobnicate'])
-  assert.equal(result.code, 1)
+  assert.equal(result.code, 2)
   assert.match(result.stderr, /unknown verb "frobnicate"/)
   assert.match(result.stderr, /Usage: orpheus/)
 })

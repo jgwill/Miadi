@@ -407,6 +407,17 @@ chordNotes // how many notes come from the names of the chords, and not from the
 unhandled  // ['%%MIDI control 7 70'] — instructions abcjs did not handle, as they are written
 ```
 
+The tempo of the file is the one the score names, `Q:1/2=60` as well as `Q:1/4=120`, and `tempo` is counted
+in beats of the meter, as the cursor and the player count it: a dotted quarter in 6/8.
+
+`abcReadingWarnings` says what abcjs could not read in a score, in plain text, one list for each tune.
+A sign it does not know is left out of the drawing and of the MIDI file:
+
+```js
+await abcReadingWarnings('X:1\nK:C\nCDEF|G?AB|')
+// [['line 3, character 7: Unknown character ignored:  CDEF|G >>?<< AB|']]
+```
+
 `%%MIDI gchordoff` leaves the chord notes out wherever it stands: before `K:`, after it, or in a
 part. `I:MIDI …` is read as `%%MIDI …`. abcjs's own remarks are kept off standard output:
 `abcToMidi` returns them, and `abcToMidiBytes` gives them to `console.warn`.
@@ -432,6 +443,7 @@ Beyond the frozen absorption contract:
 | Export | Why |
 | --- | --- |
 | `abcToMidiBlob` | the browser wrapper around `abcToMidiBytes` |
+| `abcReadingWarnings` | the places of a score abcjs could not read, with their line in the tune |
 | `abcToMidi` | the bytes, with the chord notes that were added and the instructions that were not handled |
 | `abcjsPinnedVersion`, `defaultAbcjsCdnUrl` | the one version constant, readable by consumers |
 | `abcjsRenderParams` | the reconciled defaults as data, so `@miadi/orpheus-react` and the `orpheus` CLI apply one set rather than three |

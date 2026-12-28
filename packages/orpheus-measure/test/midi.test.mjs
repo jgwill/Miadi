@@ -13,6 +13,7 @@ import {
   pitchClasses,
   modePurity,
   samePitches,
+  keepsNotes,
   drumPositions,
   ticksPerBeat,
   tickToSeconds,
@@ -487,6 +488,21 @@ test("read refuses anything that is not an SMF", () => {
     () => read(new Uint8Array(20).fill(0x41), "junk.mid"),
     /junk\.mid: not a Standard MIDI File/,
   )
+})
+
+test("a file cut anywhere is refused, and is never read as a shorter piece", () => {
+  const event = [0x00, 0x90, 60, 90, 0x60, 0x80, 60, 0]
+  const track = [0x4d, 0x54, 0x72, 0x6b, ...u32(event.length + 4), ...event, 0x00, 0xff, 0x2f, 0x00]
+  const whole = new Uint8Array([0x4d, 0x54, 0x68, 0x64, ...u32(6), ...u16(1), ...u16(3), ...u16(480), ...track, ...track, ...track])
+  assert.equal(read(whole).notes.length, 3)
+  for (let length = 4; length < whole.length; length += 1) {
+    assert.throws(() => read(whole.subarray(0, length), "half.mid"), /half\.mid: this MIDI file is cut short/, `${length} bytes`)
+  }
+  assert.throws(() => read(whole.subarray(0, 14 + track.length + 9)), /1 of its 3 tracks are whole/)
+  assert.throws(() => keepsNotes(whole.subarray(0, 14 + 2 * track.length), whole), /2 of its 3 tracks are whole/)
+
+  // What some programs write after the last track is no part of the piece.
+  assert.equal(read(new Uint8Array([...whole, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).notes.length, 3)
 })
 
 test("a length longer than four bytes is refused rather than read forever", () => {
