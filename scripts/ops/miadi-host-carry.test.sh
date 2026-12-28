@@ -62,6 +62,14 @@ printf 'Z\n' > $X; touch -r $W/good $X; part $(( (K + 999) % 1000 )) 17; ok "the
 cp -p $W/own $W/src/.env; part $((K + 500)) 18; ok "once the copy here equals the file this host uses, the far one is sent whole again" "[ \"\$(cat $X)\" = s ] && grep -q 'identical now on far: root$W/src/.env' $W/18.log && grep -q '\"differ\": \[\]' $W/dest/state/_offhost.json"
 part $((K + 500)) 19; ok "and it is not named after that" "! grep -q DIFFERS $W/19.log"
 cp -p $W/good $X; far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > /dev/null 2>&1
+# A database is copied through SQLite, which writes its own count and version in the header: the copy is never the file byte for byte.
+DB="$W/src/odd [name]/live.db"; /usr/bin/python3 -c "import sqlite3,sys;sqlite3.connect(sys.argv[1]).execute('pragma wal_checkpoint(truncate)').fetchall()" "$DB"; $T carry --only one > /dev/null 2>&1
+all(){ far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/$1.log 2>&1; }; all 21; Y="$W/far/root$DB"; cp -p "$Y" $W/good.db
+decay(){ printf 'Z' | dd of="$Y" bs=1 seek=5000 conv=notrunc 2> /dev/null; touch -r $W/good.db "$Y"; }; decay; all 22
+ok "a far database that decayed is sent whole again, though the copy here has another header than the file in use" "! cmp -s '$DB' $W/good.db && cmp -s '$Y' $W/good.db && grep -qF 'identical now on far: root$DB' $W/22.log"
+/usr/bin/python3 -c "import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute('update t set n=7 where n=3');c.commit();c.execute('pragma wal_checkpoint(truncate)').fetchall()" "$DB"; decay; all 23
+ok "and only named while the database in use has moved on" "! cmp -s '$Y' $W/good.db && grep -qF 'DIFFERS on far: root$DB' $W/23.log && ! grep -q 'identical now' $W/23.log"
+cp -p $W/good.db "$Y"; $T carry --only one > /dev/null 2>&1; all 24
 far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "in the same round again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
 due(){ env MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B - "$T" "$1" "$2" <<'P'
 import datetime,importlib.util as u,sys,types

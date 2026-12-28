@@ -621,9 +621,23 @@ def sample(parts, number, again):
 
 
 def same(one, other):
-    """Whether two files of this host have the same content."""
+    """Whether two files of this host have the same content. A database is copied through SQLite, which writes a count
+    and its own version number in the header, so the copy never equals the file byte for byte: the 100 bytes of the
+    header may differ, and every page has to be the same."""
     try:
-        return filecmp.cmp(one, other, shallow=False)
+        if filecmp.cmp(one, other, shallow=False):
+            return True
+        if os.path.getsize(one) != os.path.getsize(other):
+            return False
+        with open(one, "rb") as mine, open(other, "rb") as copy:
+            if not all(head.startswith(b"SQLite format 3\x00") for head in (mine.read(100), copy.read(100))):
+                return False
+            while True:
+                block = mine.read(1 << 20)
+                if block != copy.read(1 << 20):
+                    return False
+                if not block:
+                    return True
     except OSError:
         return False
 
@@ -710,8 +724,8 @@ def cmd_offhost(_args):
     for name in differ:
         log(f"DIFFERS on {host}: {name}")
     # A far file with the size and the date of ours and another content is never sent again by rsync (two databases,
-    # from 2026-12-26 on). When our copy still equals the file this host uses, the far one is the wrong one: it is sent
-    # whole and compared again. When it does not, nothing says which of the two is good, and it is only named.
+    # from 2026-12-26 on). When our copy still equals the file this host uses (same), the far one is the wrong one: it is
+    # sent whole and compared again. When it does not, nothing says which of the two is good, and it is only named.
     ours = [name for name in differ if name.startswith("root/") and same(name[len("root"):], os.path.join(DEST, name))]
     if ours:
         done = run([word for word in base if word != "--delete"] + ["--ignore-times"]
