@@ -28,6 +28,11 @@ export function parsePieceAddress(address: string): PieceAddress | null {
   return m ? pieceAddress(m) : null;
 }
 
+/** The nearest name an address can hold, or an empty text when nothing of it can. */
+export function plainPieceName(name: string): string {
+  return name.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, 80).replace(/-$/, "");
+}
+
 /** One spelling for each piece named, so two spellings of one address are asked once. */
 export function pieceAddressKey(a: PieceAddress): string {
   return "digest" in a ? `miadi-media:${a.digest}` : `https://media.sanctuaireagentique.com/${a.episode}/${a.name}${a.version ? `/${a.version}` : ""}`;

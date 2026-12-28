@@ -151,6 +151,19 @@ test("what does not fit is refused before anything is written", async (t) => {
   assert.equal(git(c.gitRoot, "status", "--porcelain"), "")
 })
 
+test("a film whose name cannot be an address is refused before anything is written, with a name that can", async (t) => {
+  for (const [name, says] of [["un-été", /names this film "un-été".*Write "name": "un-ete" there/], ["Le Cœur, 2e", /Write "name": "le-coeur-2e" there/], ["日本", /Give it such a name there/]]) {
+    const film = FILM.replace('"name": "un-film"', `"name": "${name}"`)
+    const c = await chronicle(t, { film })
+    const n = c.commits()
+    for (const asked of [name, "film"]) await assert.rejects(attachEpisodeMedia(c.context, "700", v("v1", A, { target: { kind: "film_version", film: asked, version: "v1" } })), code("invalid_media", says))
+    assert.equal(await c.read("film/261220-un-film/film.json"), film)
+    assert.equal(c.commits(), n)
+    // The version it already holds is answered as it is.
+    assert.equal((await attachEpisodeMedia(c.context, "700", v("v2", B, { target: { kind: "film_version", film: "film", version: "v2" } }))).already, true)
+  }
+})
+
 test("a dry run says what would be written, and a record somebody is editing is left alone", async (t) => {
   const c = await chronicle(t)
   const dry = await attachEpisodeMedia(c.context, "700", piece(), { dryRun: true })
