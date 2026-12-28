@@ -1,11 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { COMPANION_MESSAGE_EVENT, COMPANION_MESSAGE_SCHEMA_VERSION, MAX_PICTURES, companionMessage, pictureType, readCompanionMessage, sayExtras } from "../dist/index.js"
-import { MessageDrafts, addTranscript, announceMessage, messageHandler, readTakeMessage, takePicture } from "../dist/node.js"
+import { COMPANION_MESSAGE_EVENT, COMPANION_MESSAGE_SCHEMA_VERSION, MAX_PICTURES, MAX_SOUNDS, MAX_SOUND_BYTES, companionMessage, pictureType, readCompanionMessage, sayExtras, soundType } from "../dist/index.js"
+import { MessageDrafts, MessageRefusal, addSoundWords, addTranscript, announceMessage, messageHandler, readTakeMessage, takePicture, takeSound } from "../dist/node.js"
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
@@ -108,7 +108,7 @@ test("the handler answers a page: words, pictures, removal, and nothing outside 
   assert.equal((await at(`/api/messages/${ID}/pictures`, { method: "POST", body: "plain words" })).status, 415)
   assert.equal((await at(`/api/messages/${ID}/pictures`, { method: "POST", body: Buffer.alloc(20 * 1024 * 1024 + 1) })).status, 413)
   const left = await (await at(`/api/messages/${ID}/pictures/1`, { method: "DELETE" })).json()
-  assert.deepEqual(left.message, { id: ID, text: "Hello", pictures: [] })
+  assert.deepEqual(left.message, { id: ID, text: "Hello", pictures: [], sounds: [] })
   assert.equal((await at("/api/messages/short/text", { method: "POST", body: "{}" })).status, 400)
   assert.equal((await at(`/api/messages/${ID}/else`)).status, 404)
 })
@@ -132,7 +132,7 @@ const SHA = "f1c80c5a0a3182cc7e33a781ebf68fe80a149a1d24f26b40aef9fa0f39b3d720"
 const composition = { kind: "composition", shelf: "aureon", slug: "ava002" }
 const orpheus = { id: "orpheus", conversation: "2612160700-orpheus" }
 
-test("a message stored by 0.1.0 reads as one of 0.2.0 in its episode, and keeps its key", () => {
+test("a message stored by 0.1.0 reads as one of 0.3.0 in its episode, and keeps its key", () => {
   const read = readCompanionMessage(STORED_010)
   assert.equal(read.schema_version, "0.1.0")
   assert.equal(read.payload.episode, STORED_010.payload.episode)
@@ -154,7 +154,7 @@ test("a message stored by 0.1.0 reads as one of 0.2.0 in its episode, and keeps 
   assert.deepEqual(readTakeMessage(take), read)
 })
 
-test("a message of 0.2.0 names its ceremony, its companion, its session and its transcription", () => {
+test("a message names its ceremony, its companion, its session and its transcription", () => {
   const { drafts, take } = room()
   mkdirSync(take, { recursive: true })
   drafts.setText(ID, "Look at the second bar.")
@@ -165,7 +165,7 @@ test("a message of 0.2.0 names its ceremony, its companion, its session and its 
     voice: { recording: "260101000000.m4a", transcript: { path: "transcription_260101000000_EN.txt", sha256: SHA, language: "en" } },
   }
   const message = drafts.store(take, { ...input, draft: ID })
-  assert.equal(message.schema_version, "0.2.0")
+  assert.equal(message.schema_version, "0.3.0")
   assert.deepEqual(message.payload.room, input.room)
   assert.equal(message.payload.episode, about.episode)
   assert.deepEqual(message.payload.companion, input.companion)
@@ -270,11 +270,116 @@ test("the transcription is named once it is there, and the message stays the sam
     assert.throws(() => addTranscript(take, bad), (error) => error.status === 400)
   }
   assert.equal(existsSync(join(take, ".message.json.part")), false)
-  // A message 0.1.0 stored, whose words arrive now: it is one of 0.2.0 from then on, with the same key.
+  // A message 0.1.0 stored, whose words arrive now: it is one of 0.3.0 from then on, with the same key.
   writeFileSync(join(take, "message.json"), JSON.stringify(STORED_010))
   const old = addTranscript(take, words)
-  assert.deepEqual([old.schema_version, old.idempotency_key, old.payload.voice.transcript.path], ["0.2.0", STORED_010.idempotency_key, words.path])
+  assert.deepEqual([old.schema_version, old.idempotency_key, old.payload.voice.transcript.path], ["0.3.0", STORED_010.idempotency_key, words.path])
   // Pictures and words alone have no recording to transcribe.
   drafts.store(take, { ...about, voice: null, draft: ID })
   assert.equal(addTranscript(take, words), null)
+})
+
+// 0.3.0: nothing recorded, and sound files with words of their own (jgwill/miadi-orchestration-kit#390).
+
+const MP3 = Buffer.concat([Buffer.from("ID3"), Buffer.alloc(3000, 7)])
+const OGG = Buffer.concat([Buffer.from("OggS"), Buffer.alloc(500, 1)])
+
+test("a message stored by 0.2.0 reads as it was, with its recording, and keeps its key", () => {
+  const stored = JSON.parse(readFileSync(new URL("./fixtures/message-0.2.0.json", import.meta.url), "utf8"))
+  const read = readCompanionMessage(stored)
+  assert.deepEqual(read, { ...stored, payload: { ...stored.payload, sounds: [] } })
+  assert.equal(companionMessage({ ...stored.payload, episode: undefined, source: stored.source }).idempotency_key, stored.idempotency_key)
+})
+
+test("what a person wrote is a message without a recording, and it needs words", () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  drafts.addPicture(ID, PNG)
+  const { voice: _voice, ...written } = about
+  const refused = (status) => (error) => error instanceof MessageRefusal && error.status === status
+  assert.throws(() => drafts.store(take, { ...written, draft: ID }), refused(422), "a picture with no words")
+  assert.throws(() => drafts.store(take, { ...written }), refused(422))
+  assert.deepEqual([existsSync(join(take, "message.json")), existsSync(join(take, "pictures"))], [false, false], "nothing was written")
+  drafts.setText(ID, "Look at the arrow.")
+  const message = drafts.store(take, { ...written, draft: ID })
+  assert.equal("voice" in message.payload, false)
+  assert.deepEqual([message.schema_version, message.payload.text, message.payload.pictures.length, message.payload.sounds], ["0.3.0", "Look at the arrow.", 1, []])
+  assert.deepEqual(readTakeMessage(take), message)
+  assert.equal("voice" in readCompanionMessage({ ...message, payload: { ...message.payload, voice: null } }).payload, false)
+  assert.equal(existsSync(join(take, ".message.json.part")), false)
+})
+
+test("a sound file goes with the message as it was given, and its words are its own", () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  drafts.setText(ID, "Transcribe this for me.")
+  const first = drafts.addSound(ID, MP3, "../a walk.mp3", { seconds: 12.5 })
+  assert.equal(drafts.addSound(ID, MP3).id, first.id, "sent twice, it is one")
+  const second = drafts.addSound(ID, OGG, "bird.opus")
+  const third = drafts.addSound(ID, Buffer.concat([OGG, OGG]), "gone.ogg")
+  assert.throws(() => drafts.addSound(ID, Buffer.concat([MP3, MP3])), (error) => error.status === 409)
+  drafts.removeSound(ID, third.id)
+  assert.equal(drafts.addSound(ID, Buffer.concat([MP3, MP3])).id, "4", "a removed one keeps its number")
+  drafts.removeSound(ID, "4")
+  const message = drafts.store(take, { ...about, draft: ID, words: { [first.id]: { text: " The upper path\nstays dry. ", language: "en" }, [second.id]: { error: "the service that writes\nthe words did not answer" } } })
+  const [walk, bird] = message.payload.sounds
+  assert.deepEqual([walk.path, walk.type, walk.name, walk.seconds, walk.bytes], ["sounds/1.mp3", "audio/mpeg", "a walk.mp3", 12.5, MP3.length])
+  assert.deepEqual(readFileSync(join(take, walk.path)), MP3)
+  assert.equal(walk.sha256, createHash("sha256").update(MP3).digest("hex"))
+  assert.equal(walk.transcript.path, "sounds/1_EN.txt")
+  assert.equal(readFileSync(join(take, walk.transcript.path), "utf8"), "The upper path\nstays dry.\n")
+  assert.deepEqual([bird.path, bird.transcript, bird.transcript_error], ["sounds/2.ogg", undefined, "the service that writes the words did not answer"])
+  assert.equal(message.payload.text, "Transcribe this for me.", "never among the person's words")
+  const mode = (path) => statSync(path).mode & 0o777
+  assert.equal(mode(join(take, walk.path)), mode(join(take, "message.json")), "who reads the take reads its files")
+  assert.deepEqual(readTakeMessage(take), message)
+  assert.equal(takeSound(take, "1.mp3").file, join(take, "sounds/1.mp3"))
+  assert.equal(takeSound(take, "../message.json"), null)
+  // The words that were missing arrive: the file says them, and nothing else changes.
+  const named = addSoundWords(take, "sounds/2.ogg", { text: "A thrush.", language: "en" })
+  assert.deepEqual([named.payload.sounds[1].transcript.path, "transcript_error" in named.payload.sounds[1], named.idempotency_key], ["sounds/2_EN.txt", false, message.idempotency_key])
+  assert.deepEqual(named.payload.sounds[0], walk)
+  assert.equal(addSoundWords(take, "sounds/9.ogg", { error: "x" }), null)
+})
+
+test("a sound file outside the take's folder is dropped, and so are words that leave it", () => {
+  const sound = { path: "sounds/1.mp3", type: "audio/mpeg", bytes: 1, sha256: SHA }
+  const read = (...sounds) => readCompanionMessage(companionMessage({ ...about, sounds })).payload.sounds
+  assert.deepEqual(read(sound, { ...sound, path: "../../x.mp3" }, { ...sound, path: "sounds/1.exe" }, { ...sound, type: "text/plain" }, null), [sound])
+  assert.deepEqual(read({ ...sound, transcript: { path: "../secret.txt", sha256: SHA, language: "en" } }), [sound])
+})
+
+test("a sound file is known by its bytes", () => {
+  const mp4 = (brand) => Buffer.concat([Buffer.from([0, 0, 0, 28]), Buffer.from(`ftyp${brand}`), Buffer.alloc(8)])
+  assert.deepEqual([mp4("M4A "), mp4("isom"), mp4("heic"), Buffer.from("RIFF1234WAVEfmt "), OGG, MP3, Buffer.from([0xff, 0xfb, 0x90, 0]), Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), JPEG, PNG, Buffer.from([0xff, 0xf1, 0x50, 0x80]), Buffer.alloc(0)].map(soundType),
+    ["audio/mp4", "audio/mp4", null, "audio/wav", "audio/ogg", "audio/mpeg", "audio/mpeg", "audio/webm", null, null, null, null])
+})
+
+test("the handler keeps a sound file as it arrives, once the host has looked at it", async () => {
+  const { drafts } = room()
+  const seen = []
+  const handle = messageHandler({ drafts, basePath: "/api/messages", inspectSound: async (sound) => {
+    seen.push([sound.type, sound.bytes, sound.name, readFileSync(sound.path).length])
+    if (sound.name === "silent.ogg") throw new MessageRefusal(422, "it holds no sound")
+    return { seconds: 3 }
+  } })
+  const at = (path, init) => handle(new Request(`http://host/api/messages/${ID}${path}`, init))
+  const post = (name, body) => at(`/sounds?name=${name}`, { method: "POST", body })
+  assert.deepEqual(await (await post("walk.mp3", MP3)).json(), { success: true, sound: { id: "1", type: "audio/mpeg", bytes: MP3.length, name: "walk.mp3", seconds: 3 } })
+  assert.deepEqual(seen, [["audio/mpeg", MP3.length, "walk.mp3", MP3.length]])
+  assert.equal((await post("silent.ogg", OGG)).status, 422)
+  assert.equal((await post("words.mp3", "plain words that are no sound")).status, 415)
+  assert.equal((await post("empty.mp3", "")).status, 415)
+  const over = new ReadableStream({ start() { this.left = MAX_SOUND_BYTES / (1 << 20) + 1 }, pull(sink) { if (this.left-- > 0) sink.enqueue(new Uint8Array(1 << 20).fill(7)); else sink.close() } })
+  assert.equal((await at("/sounds", { method: "POST", body: over, duplex: "half" })).status, 413)
+  assert.deepEqual(readdirSync(join(drafts.root, ID)).sort(), ["draft.json", "sound-1.mp3"], "what was refused leaves nothing")
+  assert.deepEqual((await (await at("")).json()).message.sounds.map((sound) => sound.id), ["1"])
+  assert.deepEqual((await (await at("/sounds/1", { method: "DELETE" })).json()).message.sounds, [])
+  for (let n = 1; n <= MAX_SOUNDS; n += 1) await post(`${n}.ogg`, Buffer.concat([OGG, Buffer.alloc(n)]))
+  assert.equal((await post("one-more.ogg", MP3)).status, 409)
+})
+
+test("what went with a message is said in words, sound files too", () => {
+  assert.equal(sayExtras({ text: "x", pictures: [1, 2], sounds: [1] }), "2 pictures, 1 sound file and typed words")
+  assert.equal(sayExtras({ text: "", sounds: [1, 2] }), "2 sound files")
 })

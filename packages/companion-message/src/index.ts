@@ -4,7 +4,9 @@
  *
  * 0.2.0 says which room, which companion and which session, and what the recording is for (W5 of
  * `rispecs/orpheus-episode-companion/05-where-the-companion-runs.spec.md` in
- * jgwill/miadi-orchestration-kit). A message of 0.1.0 reads as one of 0.2.0 in an episode.
+ * jgwill/miadi-orchestration-kit). 0.3.0 may hold no recording: the person wrote, and `voice` is then
+ * absent. It also names the sound files they sent, each with its own words. A message of 0.1.0 or
+ * 0.2.0 reads as one of 0.3.0.
  *
  * This module is browser-safe and holds no path, URL or token. `./node` keeps a message until its
  * recording is sent, `./extras` is the small control a page shows.
@@ -12,16 +14,19 @@
 
 export const COMPANION_MESSAGE_EVENT = "companion.message.sent"
 /** The envelope's version. It follows the fields of `MiadiEventEnvelope` 0.1.0. */
-export const COMPANION_MESSAGE_SCHEMA_VERSION = "0.2.0"
+export const COMPANION_MESSAGE_SCHEMA_VERSION = "0.3.0"
 /** The versions `readCompanionMessage` reads. */
-export type CompanionMessageSchemaVersion = "0.1.0" | typeof COMPANION_MESSAGE_SCHEMA_VERSION
+export type CompanionMessageSchemaVersion = "0.1.0" | "0.2.0" | typeof COMPANION_MESSAGE_SCHEMA_VERSION
 
-/** The file that holds the message in its take's folder, and the folder of its pictures. */
+/** The file that holds the message in its take's folder, and the folders of its pictures and its sound files. */
 export const MESSAGE_FILE = "message.json"
 export const PICTURES_DIR = "pictures"
+export const SOUNDS_DIR = "sounds"
 
 export const MAX_PICTURES = 10
 export const MAX_PICTURE_BYTES = 20 * 1024 * 1024
+export const MAX_SOUNDS = 3
+export const MAX_SOUND_BYTES = 100 * 1024 * 1024
 export const MAX_TEXT_CHARS = 20_000
 
 /** The pictures a message takes. A phone gives a HEIC photo as JPEG when a page asks for these. */
@@ -32,6 +37,16 @@ export const PICTURE_TYPES = {
   "image/gif": "gif",
 } as const
 export type PictureType = keyof typeof PICTURE_TYPES
+
+/** The sound files a message takes, by the container their bytes show. */
+export const SOUND_TYPES = {
+  "audio/mp4": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/ogg": "ogg",
+  "audio/webm": "webm",
+} as const
+export type SoundType = keyof typeof SOUND_TYPES
 
 export interface MessagePicture {
   /** Relative to the take's folder: `pictures/1.png`. */
@@ -56,6 +71,24 @@ export interface MessageVoice {
   recording: string
   /** The transcription, once there is one. */
   transcript?: MessageTranscript
+  /** Present when the person did not record it on the page: a sound file they sent as if they had just said it. */
+  file?: { name?: string }
+}
+
+/** A sound file sent with a message. Its words are its own, never the person's. */
+export interface MessageSound {
+  /** Relative to the take's folder: `sounds/1.m4a`. The file as the person gave it, the same bytes. */
+  path: string
+  type: SoundType
+  bytes: number
+  sha256: string
+  /** What the person's device called it. */
+  name?: string
+  seconds?: number
+  /** What is heard in it, once it is written down. */
+  transcript?: MessageTranscript
+  /** Why its words are not written down. Absent when they are, and when nobody tried. */
+  transcript_error?: string
 }
 
 /**
@@ -63,7 +96,7 @@ export interface MessageVoice {
  * under the studio's root for a composition, so none of them leaves its root.
  */
 export type MessageRoom =
-  /** `ceremony` is absent for a take kept in the episode's `captures/`, as before 0.2.0. */
+  /** `ceremony` is absent for a recording kept in the episode's `captures/`, as before 0.2.0. */
   | { kind: "episode"; episode: string; ceremony?: string }
   | { kind: "composition"; shelf: string; slug: string }
 
@@ -88,9 +121,11 @@ export interface CompanionMessagePayload {
   /** Absent when the host did not name one, and in every message of 0.1.0. */
   companion?: MessageCompanion
   purpose: MessagePurpose
-  voice: MessageVoice | null
+  /** Absent when nothing was recorded: the person wrote. */
+  voice?: MessageVoice
   text: string
   pictures: MessagePicture[]
+  sounds: MessageSound[]
 }
 
 export interface CompanionMessage {
@@ -119,6 +154,7 @@ export interface MessageInput {
   voice?: MessageVoice | null
   text?: string
   pictures?: MessagePicture[]
+  sounds?: MessageSound[]
   source: { kind: string; system: string; instance?: string }
   actor?: { kind: string; id: string }
   occurredAt?: string
@@ -202,9 +238,10 @@ export function companionMessage(input: MessageInput): CompanionMessage {
       room,
       ...(companion ? { companion } : {}),
       purpose,
-      voice: input.voice ?? null,
+      ...(input.voice ? { voice: input.voice } : {}),
       text: cleanText(input.text),
       pictures: input.pictures ?? [],
+      sounds: input.sounds ?? [],
     },
   }
 }
@@ -214,27 +251,41 @@ export function cleanText(value: unknown): string {
 }
 
 const PICTURE_PATH = /^pictures\/\d{1,2}\.(png|jpg|webp|gif)$/
+const SOUND_PATH = /^sounds\/\d{1,2}\.(m4a|mp3|wav|ogg|webm)$/
 /** A file of the take's folder, or of a folder inside it: no segment is `.`, `..` or hidden. */
 const TAKE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,199})*$/
 const SHA256 = /^[0-9a-f]{64}$/
 const LANGUAGE = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/
 
+function readTranscript(value: unknown): MessageTranscript | null {
+  const t = value as Record<string, unknown> | null | undefined
+  return t && typeof t === "object" && typeof t.path === "string" && TAKE_FILE.test(t.path)
+    && typeof t.sha256 === "string" && SHA256.test(t.sha256) && typeof t.language === "string" && LANGUAGE.test(t.language)
+    ? { path: t.path, sha256: t.sha256, language: t.language } : null
+}
+
 function readVoice(value: unknown): MessageVoice | null {
   const voice = value as Record<string, unknown> | null
   if (!voice || typeof voice !== "object" || typeof voice.recording !== "string") return null
-  const t = voice.transcript as Record<string, unknown> | null | undefined
-  const transcript = t && typeof t === "object" && typeof t.path === "string" && TAKE_FILE.test(t.path)
-    && typeof t.sha256 === "string" && SHA256.test(t.sha256) && typeof t.language === "string" && LANGUAGE.test(t.language)
-    ? { path: t.path, sha256: t.sha256, language: t.language } : null
+  const transcript = readTranscript(voice.transcript)
   const { transcript: _transcript, ...rest } = voice
   return { ...(rest as unknown as MessageVoice), ...(transcript ? { transcript } : {}) }
 }
 
+function readSounds(value: unknown): MessageSound[] {
+  return (Array.isArray(value) ? value as MessageSound[] : [])
+    .filter((sound) => sound && typeof sound.path === "string" && SOUND_PATH.test(sound.path) && sound.type in SOUND_TYPES)
+    .map(({ transcript: given, ...sound }) => {
+      const transcript = readTranscript(given)
+      return { ...sound, ...(transcript ? { transcript } : {}) }
+    })
+}
+
 /**
- * Read a stored message of 0.1.0 or 0.2.0 in the shape of 0.2.0, or null for anything else. A message
- * of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`. A room,
- * a companion or a purpose that cannot be placed makes it null. A picture or a transcription whose
- * path leaves the take's folder is dropped.
+ * Read a stored message of 0.1.0, 0.2.0 or 0.3.0 in the shape of 0.3.0, or null for anything else. A
+ * message of 0.1.0 is in its episode, with no ceremony and no companion, for the purpose `message`. A
+ * room, a companion or a purpose that cannot be placed makes it null. A picture, a sound file or a
+ * transcription whose path leaves the take's folder is dropped.
  */
 export function readCompanionMessage(value: unknown): CompanionMessage | null {
   const message = value as CompanionMessage | null
@@ -248,7 +299,8 @@ export function readCompanionMessage(value: unknown): CompanionMessage | null {
   const purpose = payload.purpose ?? "message"
   if (!MESSAGE_PURPOSES.includes(purpose)) return null
   const pictures = Array.isArray(payload.pictures) ? payload.pictures : []
-  const { episode: _episode, room: _room, companion: _companion, purpose: _purpose, voice, ...rest } = payload
+  const { episode: _episode, room: _room, companion: _companion, purpose: _purpose, voice: given, ...rest } = payload
+  const voice = readVoice(given)
   return {
     ...message,
     payload: {
@@ -257,9 +309,10 @@ export function readCompanionMessage(value: unknown): CompanionMessage | null {
       room,
       ...(companion ? { companion } : {}),
       purpose,
-      voice: readVoice(voice),
+      ...(voice ? { voice } : {}),
       text: cleanText(payload.text),
       pictures: pictures.filter((p) => p && typeof p.path === "string" && PICTURE_PATH.test(p.path) && p.type in PICTURE_TYPES),
+      sounds: readSounds(payload.sounds),
     },
   }
 }
@@ -274,10 +327,29 @@ export function pictureType(bytes: Uint8Array): PictureType | null {
   return null
 }
 
-/** "2 pictures and typed words", for a line that says what went with a recording. "" for voice alone. */
-export function sayExtras(extras: { text?: string; pictures?: readonly unknown[] } | number, text = false): string {
-  const count = typeof extras === "number" ? extras : extras.pictures?.length ?? 0
-  const words = typeof extras === "number" ? text : !!extras.text
-  const said = count ? `${count} picture${count === 1 ? "" : "s"}` : ""
-  return [said, words ? "typed words" : ""].filter(Boolean).join(" and ")
+/**
+ * What a sound file is, read from its first 16 bytes. An MPEG-4 file is told from a HEIC photo by its brand. A file of
+ * one of these containers may still hold no sound: the host that keeps it finds out.
+ */
+export function soundType(bytes: Uint8Array): SoundType | null {
+  const word = (offset: number, length = 4) => String.fromCharCode(...bytes.subarray(offset, offset + length))
+  if (word(4) === "ftyp" && /^(M4A|M4B|mp4|mp7|isom|iso\d|dash|MSNV|3gp|avc1|F4A)/.test(word(8))) return "audio/mp4"
+  if (word(0) === "RIFF" && word(8) === "WAVE") return "audio/wav"
+  if (word(0) === "OggS") return "audio/ogg"
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "audio/webm"
+  // An ID3 tag, or a frame of MPEG audio of layer III.
+  if (word(0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1]! & 0xe6) === 0xe2)) return "audio/mpeg"
+  return null
+}
+
+/** "2 pictures, 1 sound file and typed words", for a line that says what went with a recording. "" for voice alone. */
+export function sayExtras(extras: { text?: string; pictures?: readonly unknown[]; sounds?: readonly unknown[] } | number, text = false): string {
+  const { pictures, sounds, words } = typeof extras === "number" ? { pictures: extras, sounds: 0, words: text }
+    : { pictures: extras.pictures?.length ?? 0, sounds: extras.sounds?.length ?? 0, words: !!extras.text }
+  const said = [
+    pictures ? `${pictures} picture${pictures === 1 ? "" : "s"}` : "",
+    sounds ? `${sounds} sound file${sounds === 1 ? "" : "s"}` : "",
+    words ? "typed words" : "",
+  ].filter(Boolean)
+  return said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said.join("")
 }

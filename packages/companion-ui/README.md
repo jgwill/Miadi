@@ -25,8 +25,9 @@ const thread = buildCompanionThread({ takes, replies, voices })
 <CompanionCard thread={thread} conversationHref="/chronicle/ep/companion" links={[...]} />
 ```
 
-- **takes**: `{ id, at, text, audioPath?, purpose? }`, one per recorded take. A take with
-  `purpose: "labelling"` belongs to something else and is left out.
+- **takes**: `{ id, at, text, audioPath?, purpose?, written? }`, one per recorded take. A take with
+  `purpose: "labelling"` belongs to something else and is left out. `written: true` (0.6.0) is a
+  message the person typed without recording: `text` holds their words and there is no audio.
 - **replies**: `{ id, take, text, seat, session?, at, related?, feedback?, steps? }`, one per reply.
   `steps` (0.3.0) is a reply that walks the episode's diagrams (jgwill/smcraft Spec 84):
   `{ say, title?, doc?, focus?, spotlight?, region? }` each, element names as the loom writes
@@ -118,7 +119,8 @@ Ref: jgwill/Miadi#817.
 ```ts
 import { readCompanionTakes, readCompanionReplies, readCompanionForks, companionRepliesDir } from "@miadi/companion-ui/node"
 
-readCompanionTakes(episodeDir)                       // captures/<12-digit take>/capture.json + its English transcript
+readCompanionTakes(episodeDir)                       // captures/<12-digit take>/capture.json + its English transcript,
+                                                     // or message.json alone for a written message
 readCompanionReplies(companionRepliesDir(), episode) // <state>/replies/<episode>.jsonl + feedback/<episode>.jsonl
 readCompanionForks(episodeDir)                       // branches/<name>/ folders that hold a brief
 readCompanionMarks(episodeDir)                       // diagrams/**/<name>.<kind>.marks.json, three folders deep at most

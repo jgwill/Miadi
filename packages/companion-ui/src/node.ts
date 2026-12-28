@@ -4,7 +4,8 @@
  * - Takes are capture bundles in the episode folder: `captures/<take>/capture.json`
  *   (`miadi.episode-capture.v1`) and `transcription_<take>_EN.txt` beside it. Only the
  *   descriptor and the transcript are read, never the audio and never a digest, so a
- *   room with twenty takes of twenty megabytes stays quick.
+ *   room with twenty takes of twenty megabytes stays quick. A message written without a
+ *   recording has `message.json` there and no `capture.json`: its typed words are read.
  * - Replies are the companion phone page's records, one JSON line per reply in
  *   `<state>/replies/<episode>.jsonl`, with the person's thumbs in
  *   `<state>/replies/feedback/<episode>.jsonl` (jgwill/miadi-orchestration-kit,
@@ -73,10 +74,20 @@ export function readCompanionTakes(episodeDir: string): CompanionTake[] {
   return names.map((id) => takeOfFolder(captures, id)).sort((a, b) => a.at.localeCompare(b.at))
 }
 
+/** What a person wrote without a recording (`companion.message.sent` 0.3.0 with no `voice`), or null. */
+function writtenMessage(folder: string): { at: string; text: string } | null {
+  const message = readJson(join(folder, "message.json"))
+  const payload = (message?.payload ?? null) as Record<string, unknown> | null
+  const text = str(payload?.text), at = str(message?.occurred_at)
+  return payload && !payload.voice && text && at ? { at, text } : null
+}
+
 /** One take, from its folder under `captures/`. */
 function takeOfFolder(captures: string, id: string): CompanionTake {
   const folder = join(captures, id)
   const capture = readJson(join(folder, "capture.json"))
+  const written = capture ? null : writtenMessage(folder)
+  if (written) return { id, ...written, written: true }
   const audio = (capture?.audio ?? null) as Record<string, unknown> | null
   const outputs = Array.isArray((capture?.transcription as Record<string, unknown> | undefined)?.outputs)
     ? ((capture!.transcription as Record<string, unknown>).outputs as Record<string, unknown>[])

@@ -10,6 +10,9 @@
 - 0.3.0 (`<companion-menu>`) is jgwill/miadi-orchestration-kit#282, asked in take 261223095248 of Episode 587: one line on top of the phone page, with a menu Orpheus and later companions can use. The page test is `phone-capture/test/menu.test.mjs` in the kit.
 - 0.3.1 (44 px controls, the parts `plus` and `panel`) is jgwill/miadi-orchestration-kit#294: the phone page puts the plus beside Record. The page test is `phone-capture/test/layouts.test.mjs` in the kit.
 - 0.3.2 (the limit said while a person types, words over it that stay in the box, a note that keeps every refusal, and 415 for an empty picture) is jgwill/Miadi#1485, finding PF7 of jgwill/miadi-orchestration-kit#374. `test/extras.test.mjs` runs the box in a browser, and is skipped where Playwright has none.
+- 0.4.0 (schema 0.3.0: no `voice` when nothing was recorded, `sounds[]`, `voice.file`; the Send button and the sound file in the box) is jgwill/miadi-orchestration-kit#390, part "Messages without a recording". A person could not write to a companion without recording, and a recording that gave nothing took the typed words with it. `test/fixtures/message-0.2.0.json` is an invented message, written by 0.3.2.
+- Readers of `message.json` on 2026-12-28: `scripts/take-message.mjs`, `scripts/mia-listen.mjs`, `scripts/companion-exchange.mjs`, `scripts/jev-check.mjs`, `scripts/land-files.mjs` and `phone-capture/server.mjs` in the kit's `claude/mia-episode-companion`, and `packages/companion-ui/src/node.ts` here. They read it as JSON, without this package, except `server.mjs`.
+- A sound file is never committed and never read by a companion's model: it has the custody of a take's recording. Only its words travel.
 - The envelope follows `MiadiEventEnvelope`, as the tide draft events of `packages/tide-contract` do.
 
 ## Why a custom element
