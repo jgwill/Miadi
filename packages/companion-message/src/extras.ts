@@ -203,6 +203,8 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     get message() { return this.kept.id }
     get empty() { return isEmpty(this.kept) }
     get written() { return !!this.kept.text.trim() && !isTooLong(this.kept.text) }
+    /** How many pictures wait with it. */
+    get pictures() { return this.kept.pictures.length }
     private get base() { return (this.getAttribute("base") || "api/messages").replace(/\/$/, "") }
     private get slotKey() { return `companion-extras:${this.base}` }
 
