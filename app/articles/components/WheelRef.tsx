@@ -181,11 +181,13 @@ export interface WheelListProps {
 }
 
 export function WheelList({ uri, kind, episodeLabel, resolved, views, signedIn }: WheelListProps) {
-  const empty = !resolved
-    ? "no such episode"
-    : signedIn
+  // An episode for the community does not resolve for a visitor, and it exists. The words are the same for one that
+  // does not, so they tell a visitor nothing of which it is.
+  const empty = !signedIn
+    ? "sign in or take your seat to see what it holds"
+    : resolved
       ? `no ${kind} you can see`
-      : "sign in or take your seat to see what it holds"
+      : "no such episode"
   return (
     <span className="not-prose my-4 block rounded-lg border border-gray-400 px-4 py-3" data-miadi-uri={uri} data-miadi-resolved={String(resolved)}>
       <span className="block font-mono text-xs uppercase">
