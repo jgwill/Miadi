@@ -21,6 +21,7 @@ import { NextResponse } from "next/server"
 import { circleFromNode, personFromNode } from "@medicine-wheel/community-identity"
 import { mediaDigest } from "@miadi/episodic-memory-schema"
 import { ceremonyReader } from "@/lib/ceremony-access"
+import { ceremonyTypeLabel } from "@/lib/ceremony-view"
 import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { EPISODE_PATH } from "@/lib/episode-wheel"
 import { requireIdentity, wheelFailure, type Identity } from "@/lib/identity"
@@ -136,7 +137,7 @@ async function spokenOfPiece(request: Request, identity: Identity, address: stri
           if (!ceremony) continue
           const who = name ?? (by ? await personName(by) : undefined)
           const circle = ceremony.circle_id ? await circleName(ceremony.circle_id) : undefined
-          return [{ ceremony: id, ...where, ...(who ? { who } : {}), called: circle ?? ceremony.type.replaceAll("_", " ") }]
+          return [{ ceremony: id, ...where, ...(who ? { who } : {}), called: circle ?? ceremonyTypeLabel(ceremony.type) }]
         }
         return []
       }),

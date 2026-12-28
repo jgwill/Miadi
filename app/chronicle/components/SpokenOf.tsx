@@ -3,13 +3,19 @@
 import { useEffect, useId, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, ChevronDown, ChevronUp, Feather, NotebookPen } from "lucide-react"
-import { WhenLabel } from "@/components/ceremony/ceremony-parts"
 import type { SaidBy } from "../lib/pieces"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 
-/** How many places stand open. The rest are one press away. */
+/** How many places stand open. The rest are one press away, unless it is one: a button would take as much room. */
 const FIRST = 4
 const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
+
+/** The day and the hour: one person may speak twice about a film in a day, and each row leads to its own words. */
+function when(iso: string): string {
+  const at = new Date(iso)
+  const year = at.getFullYear() === new Date().getFullYear() ? {} : ({ year: "numeric" } as const)
+  return at.toLocaleString(undefined, { ...year, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+}
 
 /**
  * Where this piece was spoken about: who spoke, in which ceremony and when, each a way to the turn or the diary entry
@@ -31,19 +37,20 @@ export function SpokenOf({ address }: { address: string }) {
     return () => asking.abort()
   }, [address])
   if (said.length === 0) return null
-  const earlier = said.slice(FIRST)
+  const first = said.length === FIRST + 1 ? said.length : FIRST
+  const earlier = said.slice(first)
   const Chevron = open ? ChevronUp : ChevronDown
   return (
     <section aria-labelledby={heading} style={{ maxWidth: 640, marginTop: 22 }}>
-      <h2 id={heading} style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800 }}>Spoken about</h2>
-      <Places said={said.slice(0, FIRST)} />
+      <h2 id={heading} style={{ margin: "0 0 8px", color: PALETTE.textDim, fontSize: 14, fontWeight: 700 }}>Spoken about</h2>
+      <Places said={said.slice(0, first)} />
       {earlier.length > 0 && (
         <>
-          <div id={rest} hidden={!open} style={{ marginTop: 6 }}><Places said={earlier} /></div>
           <button type="button" className="miadi-press" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={rest} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, marginTop: 4, padding: "0 13px", border: "none", borderRadius: 8, color: PALETTE.textDim, font: "inherit", fontSize: 14 }}>
             <Chevron {...ICON} />
-            {open ? "Less" : `${earlier.length} earlier`}
+            {open ? `Hide the ${earlier.length} earlier` : `${earlier.length} earlier`}
           </button>
+          <div id={rest} hidden={!open} style={{ marginTop: 4 }}><Places said={earlier} /></div>
         </>
       )}
     </section>
@@ -58,12 +65,12 @@ function Places({ said }: { said: SaidBy[] }) {
         return (
           <li key={`${one.in} ${one.id}`}>
             <Link href={`/ceremony/${encodeURIComponent(one.ceremony)}#${one.in}-${encodeURIComponent(one.id)}`} className="miadi-press miadi-row" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "6px 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, color: PALETTE.accent }}>
-              <Kind {...ICON} />
+              <Kind {...ICON} color={PALETTE.faint} />
               <span style={{ flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>
                 <span style={{ display: "block", fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>{one.who ?? "Someone"} {one.in === "turn" ? "spoke" : "wrote in the diary"}</span>
                 <span className="miadi-facts" style={{ display: "block", fontFamily: FONT_MONO, fontSize: 12.5, lineHeight: 1.5, color: PALETTE.textDim }}>
                   <span>{one.called}</span>
-                  <span><WhenLabel iso={one.at} /></span>
+                  <time dateTime={one.at}>{when(one.at)}</time>
                 </span>
               </span>
               <ArrowRight {...ICON} />

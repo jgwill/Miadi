@@ -185,8 +185,8 @@ test("a film's page says who spoke about it, in which ceremony and when, the las
   assert.equal(status, 200)
   assert.deepEqual(body.said, [
     { ceremony: "c1", in: "diary", id: "d1", at: "2026-12-27T10:07:00Z", who: "Ben", called: "An invented circle" },
-    { ceremony: "c2", in: "turn", id: "t5", at: "2026-12-27T10:06:00Z", who: "Ben", called: "talking circle" },
-    { ceremony: "c2", in: "turn", id: "t3", at: "2026-12-27T10:03:00Z", who: "Ana", called: "talking circle" },
+    { ceremony: "c2", in: "turn", id: "t5", at: "2026-12-27T10:06:00Z", who: "Ben", called: "Talking circle" },
+    { ceremony: "c2", in: "turn", id: "t3", at: "2026-12-27T10:03:00Z", who: "Ana", called: "Talking circle" },
     { ceremony: "c1", in: "turn", id: "t2", at: "2026-12-27T10:02:00Z", who: "Ana", called: "An invented circle" },
     { ceremony: "c1", in: "turn", id: "t1", at: "2026-12-27T10:01:00Z", who: "Ana", called: "An invented circle" },
   ])
