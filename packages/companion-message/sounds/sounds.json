@@ -1,0 +1,266 @@
+{
+  "en/answered-drawing.mia.mp3": {
+    "says": "Mia answered, with a drawing.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-drawing.mp3": {
+    "says": "Your companion answered, with a drawing.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-drawing.orpheus.mp3": {
+    "says": "Orpheus answered, with a drawing.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-film.mia.mp3": {
+    "says": "Mia answered, with a film.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-film.mp3": {
+    "says": "Your companion answered, with a film.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-film.orpheus.mp3": {
+    "says": "Orpheus answered, with a film.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-more.mia.mp3": {
+    "says": "Mia answered, and more waits in the whole page.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-more.mp3": {
+    "says": "Your companion answered, and more waits in the whole page.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered-more.orpheus.mp3": {
+    "says": "Orpheus answered, and more waits in the whole page.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered.mia.mp3": {
+    "says": "Mia answered.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered.mp3": {
+    "says": "Your companion answered.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/answered.orpheus.mp3": {
+    "says": "Orpheus answered.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/keep-open.mp3": {
+    "says": "No network. Keep this page open, and your recording leaves by itself.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/no-microphone.mp3": {
+    "says": "The microphone did not open. Perhaps a call took it. Press the big button to try again.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/no-network.mp3": {
+    "says": "No network. Your recording is safe on this phone. It leaves by itself.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/no-sound.mp3": {
+    "says": "No sound reaches the microphone. What you said is kept. Press the left button to go on.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/not-taken.mp3": {
+    "says": "Your recording did not leave. It is safe on this phone, and the whole page says why.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/nothing.mp3": {
+    "says": "Nothing was recorded. Press the big button to record again.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/on.mp3": {
+    "says": "On the go.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/opening.mia.mp3": {
+    "says": "On the go. The big button records for Mia.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/opening.mp3": {
+    "says": "On the go. The big button records for your companion.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/opening.orpheus.mp3": {
+    "says": "On the go. The big button records for Orpheus.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/paused.mp3": {
+    "says": "Paused.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/sending-first.mp3": {
+    "says": "Sending. Press the big button to go on instead.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/sending.mp3": {
+    "says": "Sending.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/sent.mp3": {
+    "says": "Sent.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/silent-as-is.mp3": {
+    "says": "I hear no sound. Press the big button to record again, or the left button to send it as it is.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/silent.mp3": {
+    "says": "I hear no sound. The recording is kept. Press the big button to record again.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/still-no-sound.mp3": {
+    "says": "The microphone gives no sound.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/still-paused.mp3": {
+    "says": "Still paused.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/stopped.mp3": {
+    "says": "The recorder stopped. What you said is kept. Press the big button to send it.",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/words-and-pictures-wait.mp3": {
+    "says": "I hear no sound. Your words and pictures wait. Send them alone, with the left button?",
+    "voice": "en-GB-RyanNeural"
+  },
+  "en/words-wait.mp3": {
+    "says": "I hear no sound. Your words wait. Send them alone, with the left button?",
+    "voice": "en-GB-RyanNeural"
+  },
+  "fr/answered-drawing.mia.mp3": {
+    "says": "Mia a répondu, avec un dessin.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-drawing.mp3": {
+    "says": "Votre compagnon a répondu, avec un dessin.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-drawing.orpheus.mp3": {
+    "says": "Orpheus a répondu, avec un dessin.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-film.mia.mp3": {
+    "says": "Mia a répondu, avec un film.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-film.mp3": {
+    "says": "Votre compagnon a répondu, avec un film.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-film.orpheus.mp3": {
+    "says": "Orpheus a répondu, avec un film.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-more.mia.mp3": {
+    "says": "Mia a répondu, et le reste attend dans la page entière.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-more.mp3": {
+    "says": "Votre compagnon a répondu, et le reste attend dans la page entière.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered-more.orpheus.mp3": {
+    "says": "Orpheus a répondu, et le reste attend dans la page entière.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered.mia.mp3": {
+    "says": "Mia a répondu.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered.mp3": {
+    "says": "Votre compagnon a répondu.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/answered.orpheus.mp3": {
+    "says": "Orpheus a répondu.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/keep-open.mp3": {
+    "says": "Pas de réseau. Gardez cette page ouverte, et votre enregistrement partira tout seul.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/no-microphone.mp3": {
+    "says": "Le micro ne s'est pas ouvert. Peut-être un appel. Touchez le grand bouton pour essayer encore.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/no-network.mp3": {
+    "says": "Pas de réseau. Votre enregistrement est en sécurité sur ce téléphone. Il partira tout seul.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/no-sound.mp3": {
+    "says": "Aucun son n'arrive au micro. Ce que vous avez dit est gardé. Touchez le bouton de gauche pour continuer.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/not-taken.mp3": {
+    "says": "Votre enregistrement n'est pas parti. Il est en sécurité sur ce téléphone, et la page entière dit pourquoi.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/nothing.mp3": {
+    "says": "Rien n'est enregistré. Touchez le grand bouton pour recommencer.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/on.mp3": {
+    "says": "En chemin.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/opening.mia.mp3": {
+    "says": "En chemin. Le grand bouton enregistre pour Mia.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/opening.mp3": {
+    "says": "En chemin. Le grand bouton enregistre pour votre compagnon.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/opening.orpheus.mp3": {
+    "says": "En chemin. Le grand bouton enregistre pour Orpheus.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/paused.mp3": {
+    "says": "En pause.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/sending-first.mp3": {
+    "says": "J'envoie. Touchez le grand bouton pour continuer à parler.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/sending.mp3": {
+    "says": "J'envoie.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/sent.mp3": {
+    "says": "C'est envoyé.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/silent-as-is.mp3": {
+    "says": "Je n'entends aucun son. Touchez le grand bouton pour recommencer, ou celui de gauche pour l'envoyer tel quel.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/silent.mp3": {
+    "says": "Je n'entends aucun son. L'enregistrement est gardé. Touchez le grand bouton pour recommencer.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/still-no-sound.mp3": {
+    "says": "Le micro ne donne aucun son.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/still-paused.mp3": {
+    "says": "Toujours en pause.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/stopped.mp3": {
+    "says": "Le micro s'est arrêté. Ce que vous avez dit est gardé. Touchez le grand bouton pour l'envoyer.",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/words-and-pictures-wait.mp3": {
+    "says": "Je n'entends aucun son. Vos mots et vos images attendent. Les envoyer seuls, avec le bouton de gauche ?",
+    "voice": "fr-FR-HenriNeural"
+  },
+  "fr/words-wait.mp3": {
+    "says": "Je n'entends aucun son. Vos mots attendent. Les envoyer seuls, avec le bouton de gauche ?",
+    "voice": "fr-FR-HenriNeural"
+  }
+}

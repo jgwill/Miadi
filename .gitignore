@@ -64,6 +64,8 @@ nextjs-dev.log
 ngrokserve.sh.3333
 issue_115_NewRepoWebHookAdded.md
 *.mp3
+# What the On-the-go page says, carried by its package
+!packages/companion-message/sounds/**/*.mp3
 RECENT_CHG_260104.md
 .github-hooks/issues.bak
 mcp_server/tst_claude/WillWrite-Miadi-Integration-Session.md
