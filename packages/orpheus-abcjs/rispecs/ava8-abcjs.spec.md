@@ -149,6 +149,9 @@ That intent has three parts:
   button.
 - exposes `abcToMidiBytes(abc, opts)` returning `Uint8Array`, so node and the
   browser receive the same value.
+- takes the tempo of the MIDI file and of the player from the parsed tune, the number that times the
+  cursor, and writes it in quarter notes (jgwill/Miadi#1432).
+- exposes `abcReadingWarnings(abc)`: what abcjs could not read, in plain text, one list for each tune.
 - exposes `abcToMidi(abc, opts)`: the same bytes with the number of notes added for the names of the
   chords, the `%%MIDI` instructions abcjs did not handle, and its remarks, which never reach standard
   output (jgwill/Miadi#1432).
