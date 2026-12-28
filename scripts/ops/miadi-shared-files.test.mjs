@@ -185,6 +185,28 @@ test("a seat hears the piece and the studio it named, and only when its folder i
   assert.equal(may(), false);
 });
 
+test("a shared folder that is closed closes what is in it, for a seat outside of it", async () => {
+  const fx = world();
+  fx.seat("orpheus-1");
+  fx.put("morning-walk/a.mid", "one");
+  const studio = join(fx.shared, "from-studio");
+  for (const folder of [studio, join(studio, "morning-walk")]) chmodSync(folder, 0o2775);
+  chmodSync(join(studio, "morning-walk", "a.mid"), 0o664);
+  const reads = (mode, seat = 0o775) => {
+    chmodSync(fx.shared, mode);
+    chmodSync(fx.inbox("orpheus-1"), seat);
+    return mayReadFile(studio, "morning-walk/a.mid", fx.inbox("orpheus-1"));
+  };
+  assert.equal(reads(0o755), true);
+  assert.equal(reads(0o750), false, "open to one group, and the seat's folder to everybody");
+  assert.equal(reads(0o700, 0o770), false, "open to its owner only");
+  assert.equal(reads(0o750, 0o770), true, "the same group on both sides");
+  reads(0o750);
+  assert.equal((await fx.pass()).length, 1);
+  assert.equal(fx.waiting("orpheus-1").length, 0);
+  chmodSync(fx.shared, 0o755);
+});
+
 test("nothing of a file's content is written anywhere", async () => {
   const fx = world();
   fx.seat("orpheus-1");
@@ -210,6 +232,26 @@ test("a seat's folder that cannot be written is tried again later, and the fact 
   assert.equal((await fx.pass(MINUTE)).length, 1);
   assert.deepEqual(await fx.pass(2 * MINUTE), []);
   assert.equal(fx.waiting("orpheus-1").length, 1);
+});
+
+test("one folder that cannot be opened hides no other file, and what was told in it stays told", async () => {
+  const fx = world();
+  fx.seat("orpheus-1");
+  fx.put("evening/told.mid", "a");
+  assert.equal((await fx.pass()).length, 1);
+  const closed = join(fx.shared, "from-studio", "evening");
+  chmodSync(closed, 0o000);
+  try {
+    fx.put("morning-walk/v1.mid", "b");
+    writeFileSync(Buffer.concat([Buffer.from(`${join(fx.shared, "from-studio")}/`), Buffer.from([0xe9, 0x74, 0xe9]), Buffer.from(".mid")]), "c");
+    assert.equal((await fx.pass()).length, 1);
+    assert.equal(fx.waiting("orpheus-1").length, 1);
+    assert.equal(fx.lines.filter((line) => line.includes("from-studio/evening cannot be read")).length, 1);
+    assert.equal(fx.lines.filter((line) => line.includes("its name is not UTF-8")).length, 1);
+  } finally {
+    chmodSync(closed, 0o775);
+  }
+  assert.equal((await fx.pass()).length, 0);
 });
 
 test("a name that hides something gives its folder's address, and its words stay on one line", async () => {

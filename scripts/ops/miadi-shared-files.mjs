@@ -67,12 +67,23 @@ export function settingsOf(env = process.env) {
   };
 }
 
-/** Every file of a folder, from that folder, with `/` between levels. Links are not followed. */
-function* filesOf(root, folder = "", level = 1) {
-  for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+/**
+ * Every file of a folder, from that folder, with `/` between levels. Links are not followed. A folder in it that cannot
+ * be opened is kept in `closed` with the reason, and hides no other.
+ */
+function* filesOf(root, closed, folder = "", level = 1) {
+  let entries;
+  try {
+    entries = readdirSync(join(root, folder), { withFileTypes: true });
+  } catch (error) {
+    if (!folder) throw error;
+    closed.set(folder, error.message);
+    return;
+  }
+  for (const entry of entries) {
     if (entry.name.startsWith(".") || entry.name.endsWith(".part")) continue;
     const path = posix.join(folder, entry.name);
-    if (entry.isDirectory() && level < MAX_LEVELS) yield* filesOf(root, path, level + 1);
+    if (entry.isDirectory() && level < MAX_LEVELS) yield* filesOf(root, closed, path, level + 1);
     else if (entry.isFile()) yield path;
   }
 }
@@ -108,7 +119,9 @@ function noticeOf(path, stat) {
 
 /**
  * Whether whoever opens a seat's folder could open this file: every account of the host may read it, or the seat's
- * folder is closed to the others and the file is open to the same group. The levels down to the file count too.
+ * folder is closed to the others and the file is open to the same group. The levels down to the file count too, and so
+ * does every folder above them, up to the first that the seat's folder is in as well: who opens the seat's folder went
+ * through that one.
  */
 export function mayReadFile(root, path, seatFolder) {
   const seat = statSync(seatFolder);
@@ -118,8 +131,12 @@ export function mayReadFile(root, path, seatFolder) {
     if (folder === ".") break;
   }
   const stats = levels.map((level) => statSync(level));
-  if (stats.every((stat) => stat.mode & 0o004)) return true;
-  return !(seat.mode & 0o007) && stats.every((stat) => stat.gid === seat.gid && stat.mode & 0o040);
+  const shared = `${realpathSync(seatFolder)}/`;
+  const above = [];
+  for (let folder = dirname(realpathSync(root)); !shared.startsWith(folder === "/" ? "/" : `${folder}/`); folder = dirname(folder)) above.push(statSync(folder));
+  if ([...stats.map((stat) => stat.mode & 0o004), ...above.map((stat) => stat.mode & 0o001)].every(Boolean)) return true;
+  const group = (stat, bit) => stat.gid === seat.gid && stat.mode & bit;
+  return !(seat.mode & 0o007) && stats.every((stat) => group(stat, 0o040)) && above.every((stat) => stat.mode & 0o001 || group(stat, 0o010));
 }
 
 export function createWatcher(settings, { log = (line) => console.log(`${new Date().toISOString()} ${line}`), now = Date.now } = {}) {
@@ -194,24 +211,37 @@ export function createWatcher(settings, { log = (line) => console.log(`${new Dat
 
     for (const { folder, account } of studios) {
       const studio = { folder, account, root: join(root, folder) };
+      const closed = new Map();
       let paths;
       try {
-        paths = [...filesOf(studio.root)];
+        paths = [...filesOf(studio.root, closed)];
       } catch (error) {
         problems.add(`${folder} cannot be read: ${error.message}`);
         continue;
       }
+      for (const [path, why] of closed) problems.add(`${folder}/${path} cannot be read: ${why}`);
       const fresh = [];
       for (const path of paths) {
         const key = `${folder}/${path}`;
         let stat;
-        try { stat = lstatSync(join(studio.root, path)); } catch { continue; } // gone since the list was made
+        try {
+          stat = lstatSync(join(studio.root, path));
+        } catch {
+          // Gone since the list was made, or a name that is not UTF-8, which no path here can say.
+          if (path.includes("\uFFFD")) problems.add(`${key} cannot be read: its name is not UTF-8`);
+          continue;
+        }
         const known = told[key];
         if (known?.bytes === stat.size && known.mtime_ms === stat.mtimeMs) continue;
         fresh.push({ key, path, stat, notice: noticeOf(join(studio.root, path), stat) });
       }
       const here = new Set(paths.map((path) => `${folder}/${path}`));
-      for (const key of Object.keys(told)) if (key.startsWith(`${folder}/`) && !here.has(key)) { delete told[key]; changed = true; }
+      const hidden = [...closed.keys()].map((path) => `${folder}/${path}/`);
+      for (const key of Object.keys(told)) {
+        if (!key.startsWith(`${folder}/`) || here.has(key) || hidden.some((path) => key.startsWith(path))) continue;
+        delete told[key];
+        changed = true;
+      }
 
       // The notices beside the files that are new, those told before included.
       const notices = new Map();
