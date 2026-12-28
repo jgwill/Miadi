@@ -620,6 +620,14 @@ def sample(parts, number, again):
     return lines
 
 
+def same(one, other):
+    """Whether two files of this host have the same content."""
+    try:
+        return filecmp.cmp(one, other, shallow=False)
+    except OSError:
+        return False
+
+
 def cmd_offhost(_args):
     need_root()
     if not re.fullmatch(r"[\w.@-]+:/[\w./-]+", REMOTE):
@@ -686,15 +694,36 @@ def cmd_offhost(_args):
     number = (before.get("slice", -1) + 1) % SLICES
     lines = sample([part for part in sent if "/./root/" in part], number, set(before.get("differ", [])))
     inside = f"cd {shlex.quote(folder)} && nice -n19 ionice -c3 sha256sum -c --quiet - 2>&1"
-    read = run(ssh + [host, f"sudo -n sh -c {shlex.quote(inside if lines else 'true')}"], input="".join(lines),
-               errors="surrogateescape")
-    differ = [line.rsplit(":", 1)[0] for line in read.stdout.splitlines() if ": FAILED" in line]
-    if read.returncode == 0:
+
+    def compared(those):
+        """The names among these sha256sum lines whose content is another one on the far host."""
+        read = run(ssh + [host, f"sudo -n sh -c {shlex.quote(inside if those else 'true')}"], input="".join(those),
+                   errors="surrogateescape")
+        found = [line.rsplit(":", 1)[0] for line in read.stdout.splitlines() if ": FAILED" in line]
+        if read.returncode and not found:
+            die(f"the files on {host} could not be compared: {(read.stdout + read.stderr).strip()[-300:]}")
+        return found
+
+    differ = compared(lines)
+    if not differ:
         log(f"{len(lines)} files read whole are identical on {host}, part {number + 1} of {SLICES}")
-    elif not differ:
-        die(f"the files on {host} could not be compared: {(read.stdout + read.stderr).strip()[-300:]}")
     for name in differ:
         log(f"DIFFERS on {host}: {name}")
+    # A far file with the size and the date of ours and another content is never sent again by rsync (two databases,
+    # from 2026-12-26 on). When our copy still equals the file this host uses, the far one is the wrong one: it is sent
+    # whole and compared again. When it does not, nothing says which of the two is good, and it is only named.
+    ours = [name for name in differ if name.startswith("root/") and same(name[len("root"):], os.path.join(DEST, name))]
+    if ours:
+        done = run([word for word in base if word != "--delete"] + ["--ignore-times"]
+                   + [f"{DEST}/./{name}" for name in ours] + [REMOTE + "/"])
+        if done.returncode:
+            log(f"NOT SENT again whole, rsync exit {done.returncode}: {done.stderr.strip()[-300:]}")
+        else:
+            wrong = set(compared([line for line in lines if line.rstrip("\n").split("  ", 1)[1] in ours]))
+            for name in ours:
+                if name not in wrong:
+                    log(f"sent again whole, and identical now on {host}: {name}")
+            differ = [name for name in differ if name not in ours or name in wrong]
     write_durable(os.path.join(DEST, "state", "_offhost.json"), json.dumps(
         {"result": "partial" if left_out or differ else "ok", "remote": REMOTE, "left_out": left_out,
          "compared": len(lines), "differ": differ, "slice": number,
