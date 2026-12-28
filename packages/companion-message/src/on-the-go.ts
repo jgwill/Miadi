@@ -415,6 +415,9 @@ export function defineCompanionOnTheGo(tag = "companion-on-the-go"): void {
         this.places[name] = { button, sign: part(".sign"), words: part("b"), small: part("small"), gone: part(".gone"), act: "", shows: "", touch: guardTouch(button, { press: () => this.press(name) }) }
       }
       guardTouch(this.parts.whole, { settle: 0, press: () => this.fire("whole-page") })
+      // The page closes the mode within this touch, and a browser makes a click of the touch after that: it would land on
+      // what was under the finger.
+      this.parts.whole.addEventListener("touchend", (event) => { if (event.cancelable) event.preventDefault() })
       root.addEventListener("contextmenu", (event) => event.preventDefault())
       this.measure()
     }
