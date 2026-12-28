@@ -195,3 +195,29 @@ test("what is no sound file, or is too large, is refused at once in words", { sk
   assert.equal(await box.page.locator(".sound").count(), 0)
   assert.equal(MAX_SOUND_BYTES, 100 * 1024 * 1024)
 })
+
+test("a message comes back into the box under its own id, before what was added since", { skip }, async (t) => {
+  const box = await open(t), first = await box.message()
+  await box.write("The first words.")
+  await box.add(["arrow.png", PNG])
+  await box.until(() => box.drafts.read(first).pictures.length === 1)
+  await box.seal()
+  assert.notEqual(await box.message(), first)
+  if (!(await box.page.locator(".panel").isVisible())) await box.page.locator(".plus").click()
+  await box.write("Words typed since.")
+  await box.add(["path.png", Buffer.concat([PNG, Buffer.from([0])])]) // other bytes: the host keeps the same ones once
+  const reopen = (id) => box.page.locator("companion-extras").evaluate((node, id) => node.reopen(id), id)
+  assert.equal(await reopen("m-nothing-here-000"), false)
+  assert.deepEqual(await box.page.locator("companion-extras").evaluate((node, id) => Promise.all([node.reopen(id), node.reopen(id)]), first), [true, true], "asked for twice at once, it comes back once")
+  assert.equal(await box.message(), first)
+  for (const open of [false, true]) {
+    await box.page.locator("companion-extras").evaluate((node, open) => node.show(open), open)
+    assert.equal(await box.page.locator(".panel").isVisible(), open)
+  }
+  assert.equal(await box.page.locator("textarea").inputValue(), "The first words.\n\nWords typed since.")
+  await box.until(() => box.drafts.read(first).pictures.length === 2 && box.drafts.read(first).text.endsWith("since."))
+  assert.deepEqual(box.drafts.read(first).pictures.map((picture) => picture.name), ["arrow.png", "path.png"])
+  await box.page.reload()
+  await box.page.locator(".plus").click()
+  assert.equal(await box.page.locator("textarea").inputValue(), "The first words.\n\nWords typed since.")
+})

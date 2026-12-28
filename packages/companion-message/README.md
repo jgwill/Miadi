@@ -119,6 +119,7 @@ const id = extras.message         // while recording: name it on the parts you s
 const id = extras.seal()          // the recording ended: "" when nothing was added
 await extras.flush(id)            // before you send the recording. Throws when the host does not have it all
 extras.forget(id)                 // the host stored the recording
+await extras.reopen(id)           // the recording held no sound: its words and pictures are in the box again
 ```
 
 What the person adds is kept in their browser (IndexedDB) and sent to the host as they add it, so a reload, a lost network or a closed page loses nothing. `extras.restored` settles once an earlier visit's message is back. The element fires `extras-change` with `{ message, empty, said }`.
@@ -134,7 +135,7 @@ The box says how many characters are left from 18 000 on, and past 20 000 how ma
 extras.addEventListener("extras-send", () => sendWritten(extras.seal()))          // the person pressed Send
 extras.addEventListener("extras-sound", (event) => sendAsTake(event.detail.file)) // a sound file, as if they had just said it
 extras.written                                                                    // true when it holds words that can be sent
-extras.show()                                                                     // open the panel
+extras.show(false)                                                                // close the panel; show() opens it
 ```
 
 After choosing a sound file the person says how it goes: "As if I had just said it", offered while `send` is set, or "With my message", which keeps it with the pictures. Nothing goes before the answer.

@@ -11,6 +11,7 @@
  *   const id = extras.seal()         // the recording ended: "" when nothing was added
  *   await extras.flush(id)           // before sending the recording; throws when the host has not got it all
  *   extras.forget(id)                // the host stored the recording
+ *   await extras.reopen(id)          // the recording held no sound: what went with it is in the box again
  *
  * The box says how much one message still takes when a person comes near its limit. Words over it stay in the box: `seal`
  * closes the message without them, and `empty` is then false.
@@ -43,8 +44,8 @@ export interface CompanionExtrasElement extends HTMLElement {
   readonly empty: boolean
   /** It holds typed words within the limit, so it can be sent without a recording. */
   readonly written: boolean
-  /** Open the panel, so the person sees what the box holds. */
-  show(): void
+  /** Open the panel, so the person sees what the box holds, or close it. */
+  show(open?: boolean): void
   /**
    * Close the message being written (or `id`, when it is that one) and start an empty one. Answers its id, or "" when it held
    * nothing. Words over the limit stay in the box, for the next one: `empty` is false then.
@@ -54,6 +55,11 @@ export interface CompanionExtrasElement extends HTMLElement {
   flush(id?: string): Promise<void>
   /** Delete the browser's copy of a message whose recording is stored. */
   forget(id: string): void
+  /**
+   * Put a closed message back into the box, under its own id. What was added since follows it. Answers false when this
+   * browser holds nothing of it.
+   */
+  reopen(id: string): Promise<boolean>
 }
 
 /** Where the browser keeps messages: IndexedDB, or this page's memory when it is refused. */
@@ -250,7 +256,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
 
     attributeChangedCallback() { if (this.shadowRoot) this.draw() }
 
-    show() { this.toggle(true) }
+    show(open = true) { this.toggle(open) }
 
     private async restore() {
       let id = ""
@@ -412,6 +418,32 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     forget(id: string) {
       if (!id || id === this.kept.id) return
       void (this.sending.get(id) ?? Promise.resolve()).catch(() => {}).then(() => this.shelf.delete(id))
+    }
+
+    async reopen(id: string): Promise<boolean> {
+      await this.restored
+      await (this.sending.get(id) ?? Promise.resolve()).catch(() => {})
+      const back = await this.shelf.get(id)
+      if (id === this.kept.id) return !this.empty // it is there, also when it was asked for twice at once
+      if (!back || isEmpty(back)) return false
+      const since = this.kept
+      clearTimeout(this.timer)
+      back.text = [back.text, since.text].filter((text) => text.trim()).join("\n\n")
+      for (const [kind, most, said] of [["pictures", MAX_PICTURES, "pictures"], ["sounds", MAX_SOUNDS, "sound files"]] as const) {
+        const room = Math.max(0, most - back[kind].length)
+        // The host holds them under the other message, so they are sent again under this one.
+        back[kind] = [...back[kind], ...since[kind].slice(0, room).map((file) => ({ ...file, remote: null }))]
+        if (since[kind].length > room) this.refuse(`Not added: a message takes ${most} ${said}.`)
+      }
+      this.kept = back
+      this.remember()
+      this.words.value = back.text
+      this.grow()
+      this.draw()
+      await this.shelf.put(back)
+      this.forget(since.id)
+      this.quietly()
+      return true
     }
 
     private button(label: string, className: string, content: string, act: () => void) {
