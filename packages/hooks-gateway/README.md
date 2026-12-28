@@ -87,6 +87,7 @@ subscriptions at each event and hands the fact to the inbox of each seat that as
 - The seat makes its own folders. With no `inbox/<seat>/` nothing is written for it.
 - A subscription that cannot be read is named to `onProblem` and stops no other seat. A fact that could not be handed to
   one seat is handed to the others, then the publisher throws, so that the next delivery tries again.
+  A seat whose subscriptions cannot be opened, or are cut, counts as one (0.2.4): it may have asked for this fact.
 
 ## Infrastructure Shape
 

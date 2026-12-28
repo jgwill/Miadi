@@ -122,11 +122,38 @@ test("a file that does not read is named and stops no other seat", async () => {
   writeFileSync(join(w.root, "subscriptions", "broken.json"), "{");
   writeFileSync(join(w.root, "subscriptions", "liar.json"), JSON.stringify({ schema: SEAT_SUBSCRIPTIONS_SCHEMA, seat: "../mia-1", renewed_at: "2026-12-27T16:00:00.000Z", hears: [] }));
   w.seat("half", [w.line(), { id: "h2" } as SeatLine]);
-  await w.receive(fact());
+  await assert.rejects(w.receive(fact()), /^Error: not handed to broken: its subscriptions cannot be read$/);
   assert.equal(w.waiting("mia-1").length, 1);
   assert.equal(w.waiting("half").length, 1);
   assert.equal(w.problems.length, 3, w.problems.join("\n"));
-  assert.deepEqual(readSeats(join(w.root, "absent")), { seats: [], problems: [] });
+  assert.deepEqual(readSeats(join(w.root, "absent")), { seats: [], problems: [], unread: [] });
+});
+
+test("a seat whose subscriptions cannot be read now gets the fact once they can, and no seat gets it twice", async () => {
+  const w = world();
+  w.seat("mia-1", [w.line()]);
+  w.seat("orpheus-2", [w.line()]);
+  const file = join(w.root, "subscriptions", "orpheus-2.json");
+  const whole = readFileSync(file, "utf8");
+  writeFileSync(file, whole.slice(0, 40));
+  await assert.rejects(w.receive(fact()), /orpheus-2: its subscriptions cannot be read/);
+  assert.deepEqual([w.waiting("mia-1").length, w.waiting("orpheus-2").length], [1, 0]);
+  const [entry] = await w.ledger.list();
+  assert.equal(entry.dispatched, false);
+  renameSync(join(w.root, "inbox", "mia-1", w.waiting("mia-1")[0]), join(w.root, "inbox", "mia-1", "heard"));
+  writeFileSync(file, whole);
+  await w.receive(fact());
+  assert.deepEqual([w.waiting("mia-1").length, w.waiting("orpheus-2").length], [0, 1]);
+
+  // The whole folder closed is not the same as no seat.
+  chmodSync(join(w.root, "subscriptions"), 0o000);
+  try {
+    await assert.rejects(w.receive(fact({ action: "closed" })), /EACCES/);
+  } finally {
+    chmodSync(join(w.root, "subscriptions"), 0o755);
+  }
+  await w.receive(fact({ action: "closed" }));
+  assert.equal(w.waiting("orpheus-2").length, 2);
 });
 
 test("one seat's folder that cannot be written keeps the fact from no other, and its next delivery tries again", async () => {

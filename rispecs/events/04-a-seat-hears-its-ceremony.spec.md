@@ -231,7 +231,7 @@ The late reader of GitHub follows these rules:
 - **It looks only where a seat asked**, at the repositories of the subscriptions, and from the time of the subscription.
 - **It leaves the last three minutes to the door**, and looks at them again at its next run.
 - **What it could not read, it says**, and looks at the same time again. It never says that it read what it did not.
-- **It hands on a fact that was recorded and reached no seat**, for seven days.
+- **It hands on a fact that was recorded and did not reach every seat**, for seven days: a folder that could not be written, or subscriptions that could not be read at that moment.
 - **It cannot find a change of a pull request's text.** GitHub keeps no public trace of it. When several pushes were missed, it tells the last one.
 
 ## Creative Advancement Scenarios
