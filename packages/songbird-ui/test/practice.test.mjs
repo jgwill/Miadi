@@ -10,13 +10,9 @@ import { SongbirdPractice, centsPosition, dbfsOf, levelPercent, tunerState, useP
 import { mount } from "./helpers/react.mjs"
 
 const sine = (hz, amplitude, length = 4096) => Float32Array.from({ length }, (_, i) => amplitude * Math.sin((2 * Math.PI * hz * i) / 44100))
-// The signal falls silent before act returns: act drains until no update comes, and a voice updates every read.
-const wait = (ms, signal) =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, ms))
-    signal.amplitude = 0
-    await new Promise((resolve) => setTimeout(resolve, 15))
-  })
+/** The reads of the microphone come when the test says, whatever the load of the machine. */
+const EVERY = 4
+const reads = (t, count) => act(async () => t.mock.timers.tick(EVERY * count))
 
 function fakeAudio(signal) {
   const log = { contexts: 0, closed: 0 }
@@ -50,21 +46,21 @@ test("the tuner's numbers: the cents bar from 5 to 95 percent, the level as RMS 
   assert.equal(dbfsOf(0), -Infinity)
 })
 
-test("a session keeps the trail, the histogram, the key and the time across streams, until it is cleared", async () => {
+test("a session keeps the trail, the histogram, the key and the time across streams, until it is cleared", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] })
   const signal = { hz: 261.63, amplitude: 0.3 }
   const { log, createAudioContext } = fakeAudio(signal)
   let clock = 0
   let session
   function Probe({ stream }) {
-    session = usePitchSession(stream, { intervalMs: 4, createAudioContext, now: () => (clock += 100) })
+    session = usePitchSession(stream, { intervalMs: EVERY, createAudioContext, now: () => (clock += 100) })
     return createElement(SongbirdPractice, { session })
   }
   const view = await mount(createElement(Probe, { stream: {} }))
   try {
     for (const hz of [261.63, 329.63, 392.0, 261.63]) {
       signal.hz = hz
-      signal.amplitude = 0.3
-      await wait(90, signal)
+      await reads(t, 20)
     }
     assert.deepEqual(session.trail.map((n) => n.name), ["C4", "E4", "G4", "C4"])
     assert.equal(session.joined, 4)
@@ -88,9 +84,8 @@ test("a session keeps the trail, the histogram, the key and the time across stre
     assert.equal(session.trail.length, 4, "what was heard stays when the stream goes")
 
     signal.hz = 293.66
-    signal.amplitude = 0.3
     await view.update(createElement(Probe, { stream: {} }))
-    await wait(45, signal)
+    await reads(t, 10)
     assert.equal(session.trail.at(-1).name, "D4", "a new stream adds to the session")
     assert.equal(session.joined, 5)
 
@@ -104,18 +99,19 @@ test("a session keeps the trail, the histogram, the key and the time across stre
   }
 })
 
-test("a voice under the take's gate is heard on the tuner and said to be quiet; a loud one is not", async () => {
+test("a voice under the take's gate is heard on the tuner and said to be quiet; a loud one is not", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] })
   const signal = { hz: 233.08, amplitude: 0.006 }
   const { createAudioContext } = fakeAudio(signal)
   const stream = {}
   let session
   function Probe() {
-    session = usePitchSession(stream, { intervalMs: 4, createAudioContext })
+    session = usePitchSession(stream, { intervalMs: EVERY, createAudioContext })
     return createElement(SongbirdPractice, { session })
   }
   const view = await mount(createElement(Probe))
   try {
-    await wait(40, signal)
+    await reads(t, 10)
     assert.equal(session.current.name, "A#3", "the hum is heard")
     assert.equal(session.quiet, true)
     const warning = view.container.querySelector("[data-songbird-quiet]")
@@ -124,7 +120,7 @@ test("a voice under the take's gate is heard on the tuner and said to be quiet; 
     assert.match(view.container.querySelector(".sbpt-sr[role=status]").textContent, /loudest sound is -4\d dBFS, and a take needs -40\. Come closer to the microphone\./)
     assert.equal(view.container.querySelector("[data-songbird-tuner]").dataset.state, "listening")
     signal.amplitude = 0.3
-    await wait(40, signal)
+    await reads(t, 10)
     assert.equal(session.quiet, false)
     assert.equal(view.container.querySelector("[data-songbird-quiet]"), null)
     assert.equal(view.container.querySelector(".sbpt-sr[role=status]").textContent, "", "the live region stays, empty")
