@@ -68,9 +68,9 @@ function Places({ said }: { said: SaidBy[] }) {
               <Kind {...ICON} color={PALETTE.faint} />
               <span style={{ flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>
                 <span style={{ display: "block", fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>{one.who ?? "Someone"} {one.in === "turn" ? "spoke" : "wrote in the diary"}</span>
-                <span className="miadi-facts" style={{ display: "block", fontFamily: FONT_MONO, fontSize: 12.5, lineHeight: 1.5, color: PALETTE.textDim }}>
-                  <span>{one.called}</span>
-                  <time dateTime={one.at}>{when(one.at)}</time>
+                <span style={{ display: "block", fontFamily: FONT_MONO, fontSize: 12.5, lineHeight: 1.5, color: PALETTE.textDim }}>
+                  {one.called} <span aria-hidden="true" style={{ color: PALETTE.faint2 }}>·</span>{" "}
+                  <time dateTime={one.at} style={{ whiteSpace: "nowrap" }}>{when(one.at)}</time>
                 </span>
               </span>
               <ArrowRight {...ICON} />
