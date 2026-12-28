@@ -26,6 +26,15 @@ test("a take plays only when the host gives its audio; a reply plays its voice",
   assert.equal((heard.match(/aria-label="Play Take/g) ?? []).length, 5)
 })
 
+test("a message written without a recording says so, and so does the reply that answers it", () => {
+  const own = buildCompanionThread({ takes: [{ id: "261012150009", at: "2026-10-12T15:00:09Z", text: "typed", written: true }], replies: ["10", "11"].map((s) => ({ id: s, take: "261012150009", text: "read", seat: "s", at: `2026-10-12T15:00:${s}Z` })), voices: [] })
+  const out = html(createElement(CompanionDialogue, { thread: own, initialTurns: 0, takeAudioUrl: (t) => (t.audioPath ? `/f/${t.audioPath}` : null) }))
+  assert.match(out, />written</)
+  assert.match(out.replaceAll("<!-- -->", ""), /answers the message of/)
+  assert.doesNotMatch(out, /aria-label="Play Take/)
+  assert.doesNotMatch(html(createElement(CompanionDialogue, { thread, initialTurns: 0 })), />written</)
+})
+
 test("the card shows the latest exchange, the way to the whole conversation and the host's links", () => {
   const out = html(createElement(CompanionCard, {
     thread,

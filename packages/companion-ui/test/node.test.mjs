@@ -284,3 +284,18 @@ test("a ceremony with no exchange here answers null, and an id that is a path is
   assert.equal(readCeremonyExchange(dir, ROOT), null)
   assert.equal(readCeremonyExchange(dir, "../captures"), null)
 })
+
+test("a message written without a recording is read from its message, and a take with a recording as before", () => {
+  const { dir } = fixture()
+  const written = join(dir, "captures", "261228143300")
+  mkdirSync(written, { recursive: true })
+  mkdirSync(join(dir, "captures", "261228143301"), { recursive: true })
+  const message = (payload) => writeFileSync(join(written, "message.json"), JSON.stringify({ schema_version: "0.3.0", occurred_at: "2026-12-28T19:33:00.000Z", payload: { take: "261228143300", ...payload } }))
+  message({ text: "Look at the arrow.", pictures: [], sounds: [] })
+  const read = () => readCompanionTakes(dir).filter((take) => take.id.startsWith("261228"))
+  assert.deepEqual(read().find((take) => take.id === "261228143300"), { id: "261228143300", at: "2026-12-28T19:33:00.000Z", text: "Look at the arrow.", written: true })
+  assert.equal("written" in read().find((take) => take.id === "261228143301"), false, "a folder that holds nothing yet is no written message")
+  // A recording whose bundle is not finished is a recording still: its message names it.
+  message({ text: "Typed with it.", voice: { recording: "261228143300.m4a" } })
+  assert.equal("written" in read().find((take) => take.id === "261228143300"), false)
+})

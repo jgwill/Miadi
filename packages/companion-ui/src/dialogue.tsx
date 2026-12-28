@@ -352,12 +352,13 @@ function SpokenTurnView({ turn, answers, answersMark, playing, onPlay, open = fa
         )}
         <strong style={{ color: take ? t.accent : t.text }}>{who}</strong>
         <span style={{ color: t.muted, fontFamily: t.mono, fontSize: 11 }}>{stampOf(turn.at)}</span>
+        {take && turn.written && <span style={{ color: t.textDim, fontSize: 11 }}>written</span>}
         {on && playing && playing.parts > 1 && (
           <span style={{ color: t.accent, fontFamily: t.mono, fontSize: 11 }}>part {playing.part + 1} of {playing.parts}</span>
         )}
         {!take && answers && (
           <a href={`#${anchorPrefix}${answers.id}`} style={{ color: t.textDim, fontSize: 11 }}>
-            answers the take of {stampOf(answers.at)}
+            answers the {answers.written ? "message" : "take"} of {stampOf(answers.at)}
           </a>
         )}
         {!take && answersMark && (

@@ -28,4 +28,7 @@ here (convention: jgwill/Miadi#685).
   `claude/mia-episode-companion/phone-capture/server.mjs`. `speakable` here must stay equal to
   that one, or voices stop matching their replies.
 - First conversation shown: miadi-chronicle://120 (14 takes, 28 replies, 30 voices on 2026-10-13).
+- 0.6.0 (`written`) is jgwill/miadi-orchestration-kit#390: a message a person typed without recording
+  is kept where a take is, with `message.json` and no `capture.json` (`@miadi/companion-message` 0.4.0).
+  Without it, an editor's page would show that folder as a take with no transcript.
 - Mission prompt: `miadi-tracing:ceremony/prompt/miadiRun-2610131031-companion-voice-ui-enhancements@1`.

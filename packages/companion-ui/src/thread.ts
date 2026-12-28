@@ -32,7 +32,7 @@ export interface CompanionRelated {
   kind?: string
 }
 
-/** One recorded take, as the episode files it. */
+/** One recorded take, or one message written without a recording, as the episode files it. */
 export interface CompanionTake {
   /** The 12-digit take id, `yyMMddHHmmss`. */
   id: string
@@ -42,6 +42,8 @@ export interface CompanionTake {
   text: string
   /** The take's audio, relative to the episode folder. */
   audioPath?: string
+  /** The person wrote it: nothing was recorded, and `text` holds the words they typed. */
+  written?: boolean
   /** What the take was for, when it said (`labelling` takes are not part of the conversation). */
   purpose?: string
   /** The participation it was heard under, `<ceremony>/p<n>`, when it is read from a ceremony's exchange. */
