@@ -1,0 +1,9 @@
+[Unit]
+Description=Three minutes after the start and every ten minutes, the pull request events that the site did not hear
+
+[Timer]
+OnStartupSec=3min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

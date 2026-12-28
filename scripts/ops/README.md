@@ -375,6 +375,18 @@ Two user services of the account that owns the folder and `/srv/miadi/events`:
 - Tests: `node --test scripts/ops/miadi-shared-files.test.mjs` and `scripts/ops/miadi-shared-sync.test.sh`. When a file is
   whole, and what the fact says: S9 of `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
 
+## The pull request events that the site did not hear
+
+GitHub sends an event once. When the site or its tunnel does not answer, the event is lost for the companions that asked
+for it. `miadi-github-catch-up.mjs` reads the pull requests that changed since its last look and records what the event
+ledger does not hold (jgwill/Miadi#1461). Its units are `etc/miadi-github-catch-up.user.{service,timer}`, and the
+service's header holds its install, stop and log commands. It reads GitHub with the `gh` of the account that runs it.
+
+- With no subscription to a pull request, it asks GitHub nothing.
+- Exit 1 means that something could not be read, named in the log. The next run looks at the same time again.
+- Test: `node --test scripts/ops/miadi-github-catch-up.test.mjs`. What it finds and what it cannot: S10 of
+  `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
+
 ## Security: the gate a rebuild switches on
 
 `lib/api-gate.ts` requires a token on `app/api/tide/*`, `app/api/stc/*` and the
