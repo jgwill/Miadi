@@ -16,16 +16,34 @@ import { createHash } from "node:crypto"
 import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { parseArgs } from "node:util"
-import { readPiecesOf } from "../../app/chronicle/lib/pieces.ts"
+import { PIECE_NAME, readPiecesOf } from "../../app/chronicle/lib/pieces.ts"
 import { FILM_BOOK_MAX_BYTES, filmBookFile, filmBookPath, filmOfBook } from "../../lib/film-book.mjs"
-import { parsePieceAddress } from "../../lib/piece-address.ts"
+import { parsePieceAddress, plainPieceName } from "../../lib/piece-address.ts"
 
 class Refused extends Error {}
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex")
 
+/** The name in an address that has the form of a film's and is not one, as a person reads it: "un-été". */
+function nameWritten(address) {
+  const m = /^https:\/\/\S+?\/\d{1,5}\/([^/?#]+)\/?$/.exec(address.trim())
+  try {
+    return m && decodeURIComponent(m[1])
+  } catch {
+    return m[1]
+  }
+}
+
+/** Why a film with this name has no address and no book, and the name that gives it both. */
+const noAddress = (name) => {
+  const plain = plainPieceName(name)
+  return `An address cannot hold the name "${name}". It holds lowercase letters without accents, digits and hyphens, 80 at most. ${plain ? `Write "name": "${plain}" in the film's film.json` : "Give the film such a name in its film.json"}, then give the address that ends with that name.`
+}
+
 /** The film an address names in the Chronicle at `root`, with the SHA-256 of its version in force. */
 async function filmNamed(root, address) {
   const named = parsePieceAddress(address)
+  const written = named ? null : nameWritten(address)
+  if (written && !PIECE_NAME.test(written)) throw new Refused(noAddress(written))
   if (!named || "digest" in named || named.version) throw new Refused(`${address} is not a film's address. It has the form https://media.sanctuaireagentique.com/587/heard.`)
   const folder = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-episode-0*${named.episode}-`)
   const folders = (await readdir(root)).filter((name) => folder.test(name))
@@ -33,6 +51,7 @@ async function filmNamed(root, address) {
   const dir = path.join(root, folders[0])
   const yaml = await readFile(path.join(dir, "episode.yaml"), "utf8").catch(() => undefined)
   const films = (await readPiecesOf(dir, yaml, named.episode)).filter((piece) => piece.kind === "film" && (piece.name === named.name || piece.shortName === named.name))
+  if (films.length === 1 && !PIECE_NAME.test(films[0].name)) throw new Refused(noAddress(films[0].name))
   if (films.length !== 1 || !films[0].href) throw new Refused(`Episode ${named.episode} has no film that opens at ${address}.`)
   const [inForce] = films[0].versions
   return { episode: named.episode, name: films[0].name, title: films[0].title, version: inForce.version, digest: inForce.address.replace("miadi-media:", "") }

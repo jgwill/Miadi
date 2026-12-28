@@ -64,6 +64,9 @@ export interface EpisodeMediaResult {
 const DIGEST = /^[0-9a-f]{64}$/
 /** The names and versions the media door opens (packages/media-door/src/pages.ts and door.ts). */
 export const MEDIA_NAME = /^[a-z0-9][a-z0-9-]{0,79}$/
+/** The nearest name an address can hold, or an empty text when nothing of it can (`plainPieceName` in lib/piece-address.ts). */
+const plainName = (name: string) =>
+  name.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, 80).replace(/-$/, "")
 const FILM_VERSION = /^v\d{1,3}$/
 /** What a browser plays or shows and cannot run: no HTML, no SVG. */
 export const MEDIA_TYPES = /^(?:audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|image\/(?:png|jpeg|gif|webp|avif)|application\/pdf)$/
@@ -199,6 +202,10 @@ export async function planEpisodeMedia(identity: EpisodeIdentity, input: Episode
     if (listed[0]!.media !== undefined && listed[0]!.media !== null) {
       if (addressOf(listed[0]!.media) === input.sha256) return { ...base, already: true, after: record.text }
       conflict(`${version} of ${name} already has another file. A version keeps the file it was given: a changed film is a new version.`)
+    }
+    if (!MEDIA_NAME.test(record.film.name)) {
+      const plain = plainName(String(record.film.name))
+      invalid(`${record.file} names this film "${record.film.name}", and an address cannot hold that name. It holds lowercase letters without accents, digits and hyphens, 80 at most. ${plain ? `Write "name": "${plain}" there` : "Give it such a name there"}, then ask again.`)
     }
     const made = (Array.isArray(record.film.made) ? record.film.made : []).filter((m: any) => m?.path && m.path === listed[0]!.render && typeof m.sha256 === "string")
     if (made.length && !made.some((m: any) => m.sha256 === input.sha256)) conflict(`The file is not the one ${record.file} recorded for ${version}: its SHA-256 differs.`)

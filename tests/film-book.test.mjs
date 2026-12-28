@@ -96,6 +96,25 @@ test("the command refuses a book of another file, one that names no film, and an
   assert.deepEqual(readdirSync(books), [sha("2")])
 })
 
+test("a film whose name cannot be an address: the command says so and says which name can, and with that name the book is there", async () => {
+  const nine = episode(9, { "un-été": { short: "ete", in_force: { version: "v1" }, versions: [version("v1", "9")] } })
+  globalThis.__visibleEpisodes = [seven, eight, nine]
+  const book = file("ete.html", bookOf("9"))
+  for (const name of ["un-été", "un-e\u0301te\u0301", encodeURIComponent("un-été"), "ete"]) {
+    const r = await place(book, `${DOOR}/9/${name}`)
+    assert.equal(r.code, 1, name)
+    assert.match(r.said.normalize("NFC"), /cannot hold the name "un-été".*Write "name": "un-ete" in the film's film\.json/, name)
+  }
+  assert.match((await place(book, `${DOOR}/9/${encodeURIComponent("Le Cœur, 2e")}`)).said, /Write "name": "le-coeur-2e"/)
+  assert.match((await place(book, `${DOOR}/9/日本`)).said, /Give the film such a name/)
+  assert.equal(existsSync(join(books, sha("9"))), false)
+  episode(9, { "un-été": { name: "un-ete", in_force: { version: "v1" }, versions: [version("v1", "9")] } })
+  assert.equal((await place(book, `${DOOR}/9/un-ete`)).code, 0)
+  assert.equal((await filmAtAddress("9", "un-ete")).versions[0].book, "/chronicle/film/9/un-ete/book")
+  rmSync(join(books, sha("9")), { recursive: true })
+  globalThis.__visibleEpisodes = [seven, eight]
+})
+
 test("a film whose episode the reader may not open is not found, as one that does not exist", async () => {
   globalThis.__visibleEpisodes = [eight]
   assert.equal(await filmAtAddress("7", "rain"), null)

@@ -57,7 +57,7 @@ export interface SpokenPiece {
 export type ShelfKind = "film" | "music"
 
 /** A name the media door reads in a short address (`PIECE_NAME` in packages/media-door/src/pages.ts). */
-const PIECE_NAME = /^[a-z0-9][a-z0-9-]{0,79}$/
+export const PIECE_NAME = /^[a-z0-9][a-z0-9-]{0,79}$/
 
 /** The `media:` value of an `episode.yaml`, or undefined when there is none or it does not parse. */
 export function mediaValue(rawYaml: string | undefined): unknown {
