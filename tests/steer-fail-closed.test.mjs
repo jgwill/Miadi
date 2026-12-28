@@ -3,8 +3,9 @@
  *
  * The finding: both routes served unauthenticated requests outside
  * NODE_ENV=production, warning to console only. Fixed to answer 401 in every
- * environment, with a deliberate local-dev bypass ONLY behind
- * MIADI_STEER_DEV_BYPASS=1 (nowhere set by default) that production ignores.
+ * environment. The bypass a variable opened, MIADI_STEER_DEV_BYPASS=1, has been
+ * out of reach since the API gate answers first, and is gone: the variable
+ * opens nothing, in development as in production.
  *
  * Proven here against the REAL route handlers:
  *   app/api/tide/steer/route.ts
@@ -113,31 +114,18 @@ test("tide/steer: a message of only line breaks is still 'message required'", as
   assert.equal((await res.json()).error, "message required")
 })
 
-test("tide/steer: MIADI_STEER_DEV_BYPASS=1 opens the explicit dev bypass only while set", async () => {
-  process.env.MIADI_STEER_DEV_BYPASS = "1"
-  try {
-    const res = await tide.POST(tideRequest())
-    assert.equal(res.status, 200)
-    const body = await res.json()
-    assert.equal(body.mode, "preview")
-  } finally {
-    delete process.env.MIADI_STEER_DEV_BYPASS
-  }
-  const closedAgain = await tide.POST(tideRequest())
-  assert.equal(closedAgain.status, 401)
-})
-
-test("tide/steer: production ignores MIADI_STEER_DEV_BYPASS entirely", async () => {
-  process.env.MIADI_STEER_DEV_BYPASS = "1"
-  process.env.NODE_ENV = "production"
-  try {
-    const res = await tide.POST(tideRequest())
-    assert.equal(res.status, 401)
-  } finally {
-    process.env.NODE_ENV = "development"
-    delete process.env.MIADI_STEER_DEV_BYPASS
-  }
-})
+for (const env of ["development", "production"]) {
+  test("tide/steer: MIADI_STEER_DEV_BYPASS=1 opens nothing in " + env, async () => {
+    process.env.MIADI_STEER_DEV_BYPASS = "1"
+    process.env.NODE_ENV = env
+    try {
+      assert.equal((await tide.POST(tideRequest())).status, 401)
+    } finally {
+      process.env.NODE_ENV = "development"
+      delete process.env.MIADI_STEER_DEV_BYPASS
+    }
+  })
+}
 
 // ─── stc/steer ───────────────────────────────────────────────────────────────
 
@@ -155,27 +143,15 @@ test("stc/steer: writer token passes the gate (stops at body validation, no disp
   assert.match(body.message, /bot is required/)
 })
 
-test("stc/steer: MIADI_STEER_DEV_BYPASS=1 opens the explicit dev bypass only while set", async () => {
-  process.env.MIADI_STEER_DEV_BYPASS = "1"
-  try {
-    const res = await stc.POST(stcRequest())
-    // Past the gate: refused by body validation, not by auth.
-    assert.equal(res.status, 400)
-  } finally {
-    delete process.env.MIADI_STEER_DEV_BYPASS
-  }
-  const closedAgain = await stc.POST(stcRequest())
-  assert.equal(closedAgain.status, 401)
-})
-
-test("stc/steer: production ignores MIADI_STEER_DEV_BYPASS entirely", async () => {
-  process.env.MIADI_STEER_DEV_BYPASS = "1"
-  process.env.NODE_ENV = "production"
-  try {
-    const res = await stc.POST(stcRequest())
-    assert.equal(res.status, 401)
-  } finally {
-    process.env.NODE_ENV = "development"
-    delete process.env.MIADI_STEER_DEV_BYPASS
-  }
-})
+for (const env of ["development", "production"]) {
+  test("stc/steer: MIADI_STEER_DEV_BYPASS=1 opens nothing in " + env, async () => {
+    process.env.MIADI_STEER_DEV_BYPASS = "1"
+    process.env.NODE_ENV = env
+    try {
+      assert.equal((await stc.POST(stcRequest())).status, 401)
+    } finally {
+      process.env.NODE_ENV = "development"
+      delete process.env.MIADI_STEER_DEV_BYPASS
+    }
+  })
+}

@@ -18,6 +18,8 @@ import {
   writingHostRedirects,
   writingHostRewrites,
 } from "../lib/writing-host.mjs"
+import { chapterRewrites } from "../lib/chapter-address.mjs"
+import { mediaDoorRewrites } from "../lib/media-door.mjs"
 
 const require = createRequire(import.meta.url)
 const { pathToRegexp } = require("next/dist/compiled/path-to-regexp")
@@ -53,11 +55,11 @@ await test("unset: the host does not exist, for any spelling of nothing", () => 
   }
 })
 
-await test("unset: next.config.mjs has the routes it had before, and no rewrite", async () => {
+await test("unset: next.config.mjs has the site's own rules, and none for a host", async () => {
   const saved = process.env.MIADI_WRITING_HOST
   delete process.env.MIADI_WRITING_HOST
   const config = (await import("../next.config.mjs")).default
-  assert.deepEqual(await config.rewrites(), { beforeFiles: [], afterFiles: [], fallback: [] })
+  assert.deepEqual(await config.rewrites(), { beforeFiles: mediaDoorRewrites(), afterFiles: chapterRewrites(), fallback: [] })
   assert.deepEqual(await config.redirects(), [
     { source: "/docs/kids/three-universes", destination: "/docs/kids/three-perspectives", permanent: true },
   ])

@@ -11,7 +11,7 @@ import { entryOf } from "@/packages/episodic-memory-schema/src/screenwalk-regist
 import { BODY, ICON, RegistryShell, ROW, ROW_CLASS, SOUTH_INK } from "../components"
 import { EntryForm } from "./entry-form"
 
-export const metadata: Metadata = { title: pageTitle("Register a screenwalk") }
+export const metadata: Metadata = { title: pageTitle("New walk") }
 export const dynamic = "force-dynamic"
 
 /**

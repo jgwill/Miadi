@@ -10,6 +10,9 @@
  *   node tests/wheel-refs-privacy.test.mjs
  *   MIADI_TEST_BASE=http://127.0.0.1:3335 MIADI_PERSON_TOKEN=… node tests/wheel-refs-privacy.test.mjs
  *
+ * It asks as a visitor from outside, whatever the host trusts of its own
+ * requests, and says so and stops when no Miadi or no wheel answers.
+ *
  * The signed-in half runs only when MIADI_PERSON_TOKEN is set, and that
  * person must sit in the circle (an admin does).
  */
@@ -23,6 +26,17 @@ const SLUG = "ceremonies-and-circles-get-an-address-202609270900"
 const CEREMONY = "c63c657a-be40-443a-b20f-bcbdf9da9d30"
 const CIRCLE = "circle:1789710466736:2b6wpp"
 
+/** What a proxy says of a visitor: without it, a request from this host can be read as one of the host's own. */
+const VISITOR = { "x-forwarded-for": "203.0.113.9", "x-forwarded-host": "example.org" }
+
+for (const [name, url] of [["Miadi", `${BASE}/api/config`], ["wheel", WHEEL]]) {
+  const up = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then(() => true, () => false)
+  if (!up) {
+    console.log(`skipped: no ${name} answers`)
+    process.exit(0)
+  }
+}
+
 async function json(url) {
   const res = await fetch(url)
   assert.equal(res.ok, true, `${url} answered ${res.status}`)
@@ -30,7 +44,7 @@ async function json(url) {
 }
 
 async function page(cookie) {
-  const res = await fetch(`${BASE}/articles/${SLUG}`, { headers: cookie ? { cookie } : {} })
+  const res = await fetch(`${BASE}/articles/${SLUG}`, { headers: cookie ? { ...VISITOR, cookie } : VISITOR })
   assert.equal(res.status, 200, `the article answered ${res.status}`)
   return res.text()
 }

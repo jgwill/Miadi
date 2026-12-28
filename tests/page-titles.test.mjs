@@ -31,7 +31,11 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 const titles = await import(pathToFileURL(join(outDir, "page-title.js")).href)
 
 /** Pages that render nothing of their own, so no tab ever shows them. */
-const NO_TITLE_NEEDED = new Map([["lattice/[key]/page.tsx", "redirects to /lattices/[key]"]])
+const NO_TITLE_NEEDED = new Map([
+  ["lattice/[key]/page.tsx", "redirects to /lattices/[key]"],
+  ["inquiry/[id]/page.tsx", "redirects to /inquiries/[id]"],
+  ["ncp/desk/page.tsx", "redirects to the desk last opened, or to sign-in"],
+])
 
 let passed = 0
 function test(name, fn) {

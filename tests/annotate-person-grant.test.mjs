@@ -186,7 +186,7 @@ test("deliver: pressing Enter also needs tide_submit", async () => {
   seat(COURIER)
   const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: courierToken, body: { ...DELIVER, submit: true } }))
   assert.equal(res.status, 403)
-  assert.match((await res.json()).error, /Press Enter after delivering/)
+  assert.match((await res.json()).error, /does not hold "Press Enter in a pane"/)
 })
 
 test("deliver: tide_deliver and tide_submit together pass the gate with Enter", async () => {

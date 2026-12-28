@@ -15,7 +15,7 @@
 
 import { execSync } from "node:child_process"
 import { createRequire } from "node:module"
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs"
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -69,6 +69,10 @@ writeFileSync(
     .replace('from "@miadi/episodic-memory-schema"', `from "${pathToFileURL(join(repoRoot, "packages/episodic-memory-schema/dist/index.js")).href}"`)
     .replace('from "js-yaml"', `from "${pathToFileURL(createRequire(import.meta.url).resolve("js-yaml")).href}"`),
 )
+
+// Plain JavaScript the pieces read, which the compiler does not carry.
+mkdirSync(join(outDir, "lib"), { recursive: true })
+for (const file of ["film-book.mjs", "phone-page-frame.mjs"]) copyFileSync(join(repoRoot, "lib", file), join(outDir, "lib", file))
 
 const emittedPieces = join(roomDir, "pieces.js")
 writeFileSync(

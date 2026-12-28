@@ -84,20 +84,12 @@ export async function POST(request: Request) {
     // FAIL CLOSED IN EVERY ENVIRONMENT — jgwill/Miadi#607 finding 2. This
     // branch used to warn-and-serve when NODE_ENV != production; an ungated
     // POST here is remote code execution by way of an agent's keyboard, and
-    // NODE_ENV describes a build, not a boundary. The ONLY exception is an
-    // explicit local-dev bypass behind MIADI_STEER_DEV_BYPASS=1, which nothing
-    // sets by default — the default is closed — and which production ignores
-    // entirely.
-    const devBypass =
-      process.env.NODE_ENV !== 'production' && process.env.MIADI_STEER_DEV_BYPASS === '1';
-    if (!devBypass) {
-      trace('stc.steer.unauthorized', { source: 'http' });
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Writer token required to steer a session' },
-        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
-      );
-    }
-    console.warn('[stc/steer] unauthenticated dispatch accepted — MIADI_STEER_DEV_BYPASS=1 (non-production only)');
+    // NODE_ENV describes a build, not a boundary.
+    trace('stc.steer.unauthorized', { source: 'http' });
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Writer token required to steer a session' },
+      { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+    );
   }
 
   let body: Record<string, any>;

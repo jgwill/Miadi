@@ -11,7 +11,7 @@ import { BODY, FACTS, ICON, registrationHref, RegistryShell, ROW, ROW_CLASS } fr
 import { SettleName } from "../[id]/media"
 import { itemAnchor, refWords } from "../[id]/nonlinear"
 
-export const metadata: Metadata = { title: pageTitle("Names as heard") }
+export const metadata: Metadata = { title: pageTitle("Heard names") }
 export const dynamic = "force-dynamic"
 
 const PILL = (on: boolean) => ({

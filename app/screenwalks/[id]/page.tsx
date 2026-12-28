@@ -99,7 +99,7 @@ import { FollowUpsSection } from "./followups"
 import { LandingProvider } from "./landing"
 import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
-export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
+export const metadata: Metadata = { title: pageTitle("Screenwalk") }
 export const dynamic = "force-dynamic"
 
 const FIELD_LABEL: Record<"safe_title" | "title" | "description", string> = { safe_title: "Safe title", title: "Title", description: "Description" }
