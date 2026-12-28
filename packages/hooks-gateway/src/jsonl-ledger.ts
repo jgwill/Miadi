@@ -8,7 +8,8 @@
 //   So two writers never both accept a fact, and a key never exists without the fact it names. A crash
 //   before the link leaves no trace of the fact; a crash after it leaves the fact recorded and not dispatched.
 // - `ledger.jsonl` is the history: one line per fact accepted, per duplicate delivery, per finished dispatch.
-//   Nothing is rewritten or erased. A torn last line from a crash is skipped and kept on its own line.
+//   Nothing is rewritten or erased. A torn last line from a crash is skipped and kept on its own line. So a process
+//   reads it whole once, then only what was added since, whoever added it. A line counts once it ends.
 //
 // A fact with no `dispatched` line is not dispatched, whatever else happened, so its next delivery
 // dispatches it. Key files written by 0.2.0 hold only the event id; their envelope is read from the
@@ -32,8 +33,8 @@ export const LEDGER_KEY = /^[A-Za-z0-9_:-][A-Za-z0-9._:-]{0,199}$/;
 
 type History = { attempts: Map<string, number>; dispatched: Set<string>; accepted: Map<string, { envelope: HookEventEnvelope; at: string }> };
 
-/** The parsed history, per file, reused by every ledger on that file until its size or time changes. */
-const histories = new Map<string, { size: number; mtimeMs: number; history: History }>();
+/** The parsed history, per file, reused by every ledger on that file. `read`: how far, to the end of a whole line. */
+const histories = new Map<string, { ino: number; size: number; mtimeMs: number; read: number; history: History }>();
 
 /** Writes `text` whole and durably to a temporary file beside `name`, then links it to `name`. False when `name` exists. */
 export function createExclusive(dir: string, name: string, text: string, mode = 0o640): boolean {
@@ -86,9 +87,19 @@ export class JsonlLedger implements GatewayLedger {
     if (!existsSync(this.file)) return empty;
     const st = statSync(this.file);
     const kept = histories.get(this.file);
-    if (kept && kept.size === st.size && kept.mtimeMs === st.mtimeMs) return kept.history;
-    const h = empty;
-    for (const text of readFileSync(this.file, "utf8").split("\n")) {
+    if (kept && kept.ino === st.ino && kept.size === st.size && kept.mtimeMs === st.mtimeMs) return kept.history;
+    // The same file, longer: lines were added. Anything else is another file, and is read from its start.
+    const { read, history: h } = kept && kept.ino === st.ino && st.size > kept.size ? kept : { read: 0, history: empty };
+    const added = Buffer.alloc(st.size - read);
+    const fd = openSync(this.file, "r");
+    let got = 0;
+    try {
+      for (let n = -1; n !== 0 && got < added.length; got += n) n = readSync(fd, added, got, added.length - got, read + got);
+    } finally {
+      closeSync(fd);
+    }
+    const whole = added.subarray(0, got).lastIndexOf(10) + 1;
+    for (const text of added.toString("utf8", 0, whole).split("\n")) {
       if (!text.trim()) continue;
       let line: Line;
       try {
@@ -101,7 +112,7 @@ export class JsonlLedger implements GatewayLedger {
       else if (line.kind === "duplicate") h.attempts.set(key, (h.attempts.get(key) ?? 0) + 1);
       else if (line.kind === "dispatched") h.dispatched.add(key);
     }
-    histories.set(this.file, { size: st.size, mtimeMs: st.mtimeMs, history: h });
+    histories.set(this.file, { ino: st.ino, size: st.size, mtimeMs: st.mtimeMs, read: read + whole, history: h });
     return h;
   }
 

@@ -115,7 +115,7 @@ A seat is a companion in one place: an episode, or one conversation in a ceremon
 - **`accounts` is required.** A line with no account wakes nobody. Accounts and subjects are compared without regard to case.
 - **`about` is required.** It matches a fact when one of its values is one of the fact's `about`.
 - **It hears from `since` on.** What happened before is not told.
-- **It ends** when the seat ends the line (`ended_at`), or when the seat has not listened for 30 days (`renewed_at`, written by the listener as it starts).
+- **It ends** when the seat ends the line (`ended_at`), or when the seat has not listened for 30 days (`renewed_at`, written by the listener as it starts and once a day while it runs).
 - A finer condition, when one is needed, is the `where` of `@miadi/receptions` (jgwill/Miadi#1024), and no second grammar.
 
 ### S4. Where the facts arrive
