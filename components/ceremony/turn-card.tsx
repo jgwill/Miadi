@@ -81,7 +81,7 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
           </p>
         ) : (
           <>
-            {(frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} people={people} /></p>)}
+            {(frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]"><TurnText text={said} people={people} /></p>)}
             <NamedPieces text={said} />
           </>
         )}

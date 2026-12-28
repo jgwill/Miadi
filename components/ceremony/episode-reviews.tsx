@@ -49,7 +49,7 @@ export function EpisodeReviews({ episodePath, episodeNumber, ceremonyId }: { epi
         <ul className="space-y-3">
           {reviews.map((r) => (
             <li key={r.id} className="space-y-1" data-review-id={r.id}>
-              <a href={r.url} target="_blank" rel="noreferrer" className="block text-sm font-medium leading-snug text-primary underline-offset-2 hover:underline">{r.title ?? r.id}</a>
+              <a href={r.url} target="_blank" rel="noreferrer" className="block text-sm font-medium leading-snug text-primary underline-offset-2 hover:underline [overflow-wrap:anywhere]">{r.title ?? r.id}</a>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {r.relation && <span>{r.relation}</span>}
                 {r.version !== undefined && <span>v{r.version}{r.newer && r.latest_version ? ` · v${r.latest_version} published` : ""}</span>}
