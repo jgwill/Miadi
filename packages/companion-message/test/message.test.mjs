@@ -71,6 +71,14 @@ test("what is not a picture is refused whatever it says it is, and a message tak
   assert.equal(pictureType(Buffer.from("RIFF1234WAVExx")), null)
 })
 
+test("a picture that arrives empty is refused as one that is not a picture, so a page takes it off", async () => {
+  const { drafts } = room()
+  const handle = messageHandler({ drafts, basePath: "/api/messages" })
+  const answer = await handle(new Request(`http://host.invalid/api/messages/${ID}/pictures?name=empty.png`, { method: "POST", headers: { "content-type": "image/png" }, body: new Uint8Array() }))
+  assert.deepEqual([answer.status, (await answer.json()).error], [415, "the picture arrived empty"])
+  assert.deepEqual(drafts.read(ID).pictures, [])
+})
+
 test("drafts nobody touched are swept, and a stored message that is not one reads as null", () => {
   const { drafts, take } = room()
   drafts.setText(ID, "kept")

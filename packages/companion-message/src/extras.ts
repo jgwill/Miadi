@@ -12,9 +12,12 @@
  *   await extras.flush(id)           // before sending the recording; throws when the host has not got it all
  *   extras.forget(id)                // the host stored the recording
  *
+ * The box says how much one message still takes when a person comes near its limit. Words over it stay in the box: `seal`
+ * closes the message without them, and `empty` is then false.
+ *
  * Every control is 44 px or more. `::part(plus)` and `::part(panel)` place and dress the plus and what it opens.
  */
-import { MAX_PICTURES, MAX_PICTURE_BYTES, PICTURE_TYPES, sayExtras } from "./index.js"
+import { MAX_PICTURES, MAX_PICTURE_BYTES, MAX_TEXT_CHARS, PICTURE_TYPES, sayExtras } from "./index.js"
 
 interface KeptPicture { key: string; name: string; blob: Blob; remote: string | null }
 interface Kept { id: string; text: string; textSent: string; pictures: KeptPicture[]; at: number }
@@ -27,7 +30,10 @@ export interface CompanionExtrasElement extends HTMLElement {
   /** The message being written now. */
   readonly message: string
   readonly empty: boolean
-  /** Close the message being written (or `id`, when it is that one) and start an empty one. Answers its id, or "" when it held nothing. */
+  /**
+   * Close the message being written (or `id`, when it is that one) and start an empty one. Answers its id, or "" when it held
+   * nothing. Words over the limit stay in the box, for the next one: `empty` is false then.
+   */
   seal(id?: string): string
   /** Send what the host has not received of a message. Throws when some of it could not be sent. */
   flush(id?: string): Promise<void>
@@ -95,6 +101,8 @@ class Shelf {
 const newId = () => `m${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12).padEnd(10, "0")}`
 const blank = (id = newId()): Kept => ({ id, text: "", textSent: "", pictures: [], at: Date.now() })
 const isEmpty = (kept: Kept) => !kept.text.trim() && !kept.pictures.length
+const isTooLong = (text: string) => text.length > MAX_TEXT_CHARS
+const characters = (count: number) => `${count.toLocaleString("en-US")} character${count === 1 ? "" : "s"}`
 
 const STYLE = `
 :host { display: block; font: inherit; color: inherit; }
@@ -115,8 +123,9 @@ textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px
 .thumb.waits img { opacity: .5; }
 .thumb button { position: absolute; top: -16px; right: -16px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
 .thumb button span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #222; color: #fff; font-size: 14px; line-height: 1; }
-.note { margin: 8px 0 0; font-size: 13px; opacity: .85; }
-.note:empty { display: none; }
+.note, .limit { margin: 8px 0 0; font-size: 13px; opacity: .85; white-space: pre-line; }
+.note:empty, .limit:empty { display: none; }
+.limit.over { font-weight: 700; opacity: 1; }
 `
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 const PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>'
@@ -136,7 +145,12 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     private panel!: HTMLDivElement
     private words!: HTMLTextAreaElement
     private row!: HTMLDivElement
+    private limit!: HTMLParagraphElement
     private note!: HTMLParagraphElement
+    /** What was not taken of the message being written, a sentence each, said until the message is closed. */
+    private refused: string[] = []
+    /** The host has not received all of it yet. */
+    private waits = false
 
     get message() { return this.kept.id }
     get empty() { return isEmpty(this.kept) }
@@ -149,7 +163,8 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       root.innerHTML = `<style>${STYLE}</style>
         <button type="button" class="plus" part="plus" aria-expanded="false" aria-controls="panel">${PLUS}<span></span></button>
         <div class="panel" part="panel" id="panel" hidden>
-          <textarea aria-label="Words that go with your recording" placeholder="Words that go with your recording"></textarea>
+          <textarea aria-label="Words that go with your recording" aria-describedby="limit" placeholder="Words that go with your recording"></textarea>
+          <p class="limit" id="limit"></p>
           <div class="row"><button type="button" class="add">${PICTURE}<span>Add pictures</span></button></div>
           <input type="file" multiple hidden>
           <p class="note" role="status"></p>
@@ -158,6 +173,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.panel = root.querySelector(".panel")!
       this.words = root.querySelector("textarea")!
       this.row = root.querySelector(".row")!
+      this.limit = root.querySelector(".limit")!
       this.note = root.querySelector(".note")!
       const input = root.querySelector("input")!
       // Named types rather than image/*: an iPhone then gives a HEIC photo as JPEG.
@@ -211,17 +227,24 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       if (open && !matchMedia("(pointer: coarse)").matches) this.words.focus()
     }
 
+    private sayNote() {
+      this.note.textContent = [...this.refused, ...(this.waits ? ["Kept on this device. It goes with your recording."] : [])].join("\n")
+    }
+
+    private refuse(why: string) {
+      if (!this.refused.includes(why)) this.refused.push(why)
+      this.sayNote()
+    }
+
     private add(files: File[]) {
       const room = MAX_PICTURES - this.kept.pictures.length
-      const refused: string[] = []
-      if (files.length > room) refused.push(`a message takes ${MAX_PICTURES} pictures`)
+      if (files.length > room) this.refuse(`Not added: a message takes ${MAX_PICTURES} pictures.`)
       for (const file of files.slice(0, Math.max(0, room))) {
-        if (file.size > MAX_PICTURE_BYTES) refused.push(`${file.name} is over ${MAX_PICTURE_BYTES / 1024 / 1024} MB`)
-        else if (!(file.type in PICTURE_TYPES)) refused.push(`${file.name} is not a PNG, JPEG, WebP or GIF picture`)
+        if (file.size > MAX_PICTURE_BYTES) this.refuse(`Not added: ${file.name} is over ${MAX_PICTURE_BYTES / 1024 / 1024} MB.`)
+        else if (!(file.type in PICTURE_TYPES)) this.refuse(`Not added: ${file.name} is not a PNG, JPEG, WebP or GIF picture.`)
         else this.kept.pictures.push({ key: newId(), name: file.name, blob: file, remote: null })
       }
       this.draw()
-      this.note.textContent = refused.length ? `Not added: ${refused.join("; ")}.` : ""
       void this.shelf.put(this.kept)
       this.quietly()
     }
@@ -241,10 +264,8 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     /** Send what was just added. A failure is said, and `flush` sends it again with the recording. */
     private quietly() {
       const id = this.kept.id
-      this.flush(id).then(
-        () => { if (id === this.kept.id && this.note.textContent?.startsWith("Kept")) this.note.textContent = "" },
-        () => { if (id === this.kept.id) this.note.textContent = "Kept on this device. It goes with your recording." },
-      )
+      const received = (all: boolean) => { if (id === this.kept.id) { this.waits = !all; this.sayNote() } }
+      this.flush(id).then(() => received(true), () => received(false))
     }
 
     async flush(id = this.kept.id): Promise<void> {
@@ -258,7 +279,8 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     private async sendNow(id: string) {
       const kept = id === this.kept.id ? this.kept : await this.shelf.get(id)
       if (!kept) return
-      if (kept.text !== kept.textSent) {
+      // Words over the limit are not sent while they are in the box: the host would refuse them, and they can be made shorter.
+      if (kept.text !== kept.textSent && !(kept === this.kept && isTooLong(kept.text))) {
         const text = kept.text
         const answer = await fetch(`${this.base}/${id}/text`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) })
         if (!answer.ok) throw new Error(`the typed words were not received (${answer.status})`)
@@ -275,7 +297,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
           // The host will not take it on a later try either, and the recording must not wait for it.
           const why = ((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? answer.statusText
           kept.pictures = kept.pictures.filter((other) => other !== picture)
-          if (this.note) this.note.textContent = `${picture.name} was not taken: ${why}.`
+          this.refuse(`${picture.name} was not taken: ${why}.`)
         } else throw new Error(`${picture.name} was not received (${answer.status})`)
         if (id === this.kept.id) this.draw()
       }
@@ -286,16 +308,25 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       if (id !== this.kept.id) return id
       clearTimeout(this.timer)
       const closed = this.kept
-      const held = !isEmpty(closed)
-      if (!held && !closed.textSent) return ""
-      void this.shelf.put(closed)
-      this.kept = blank()
+      const stays = isTooLong(closed.text) ? closed.text : ""
+      // Closed with no words, the message tells the host to drop the first part of them, which it got while they were shorter.
+      if (stays) closed.text = ""
+      const goes = !isEmpty(closed) || !!closed.textSent
+      if (!goes && !stays) return ""
+      if (goes) {
+        void this.shelf.put(closed)
+        this.kept = blank()
+      }
+      this.kept.text = stays
+      if (stays) void this.shelf.put(this.kept)
       this.remember()
-      this.words.value = ""
-      this.note.textContent = ""
-      this.toggle(false)
+      this.words.value = stays
+      this.refused = stays ? ["These words did not go with your recording: there were too many."] : []
+      this.waits = false
+      this.sayNote()
+      if (!stays) this.toggle(false)
       this.draw()
-      return closed.id
+      return goes ? closed.id : ""
     }
 
     forget(id: string) {
@@ -310,6 +341,10 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.plus.setAttribute("aria-label", said ? `${said} added. Open to change them` : "Add words or pictures")
       this.plus.title = said || "Add words or pictures"
       this.plus.classList.toggle("holds", !!said)
+      const left = MAX_TEXT_CHARS - this.kept.text.length
+      this.limit.classList.toggle("over", left < 0)
+      this.limit.textContent = left < 0 ? `${characters(-left)} too many. One message takes ${MAX_TEXT_CHARS.toLocaleString("en-US")}. Make it shorter, or it stays here when your recording goes.`
+        : left <= MAX_TEXT_CHARS / 10 ? `${characters(left)} left.` : ""
       const shown = new Set(this.kept.pictures.map((picture) => picture.key))
       for (const [key, url] of this.urls) if (!shown.has(key)) { URL.revokeObjectURL(url); this.urls.delete(key) }
       this.row.querySelectorAll(".thumb").forEach((thumb) => thumb.remove())
