@@ -119,7 +119,9 @@ function noticeOf(path, stat) {
 
 /**
  * Whether whoever opens a seat's folder could open this file: every account of the host may read it, or the seat's
- * folder is closed to the others and the file is open to the same group. The levels down to the file count too.
+ * folder is closed to the others and the file is open to the same group. The levels down to the file count too, and so
+ * does every folder above them, up to the first that the seat's folder is in as well: who opens the seat's folder went
+ * through that one.
  */
 export function mayReadFile(root, path, seatFolder) {
   const seat = statSync(seatFolder);
@@ -129,8 +131,12 @@ export function mayReadFile(root, path, seatFolder) {
     if (folder === ".") break;
   }
   const stats = levels.map((level) => statSync(level));
-  if (stats.every((stat) => stat.mode & 0o004)) return true;
-  return !(seat.mode & 0o007) && stats.every((stat) => stat.gid === seat.gid && stat.mode & 0o040);
+  const shared = `${realpathSync(seatFolder)}/`;
+  const above = [];
+  for (let folder = dirname(realpathSync(root)); !shared.startsWith(folder === "/" ? "/" : `${folder}/`); folder = dirname(folder)) above.push(statSync(folder));
+  if ([...stats.map((stat) => stat.mode & 0o004), ...above.map((stat) => stat.mode & 0o001)].every(Boolean)) return true;
+  const group = (stat, bit) => stat.gid === seat.gid && stat.mode & bit;
+  return !(seat.mode & 0o007) && stats.every((stat) => group(stat, 0o040)) && above.every((stat) => stat.mode & 0o001 || group(stat, 0o010));
 }
 
 export function createWatcher(settings, { log = (line) => console.log(`${new Date().toISOString()} ${line}`), now = Date.now } = {}) {
