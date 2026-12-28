@@ -92,6 +92,24 @@ test('a place of the score that cannot be read is said, with its line, wherever 
   assert.doesNotMatch(clean.stderr, /line \d+/)
 })
 
+test('a tempo out of the limits and an instrument that does not exist are refused, and nothing is written', async () => {
+  const target = join(dir, 'refused.out')
+  for (const [args, reason] of [
+    [['midi', tunePath, '--tempo', '30'], /--tempo takes 40 to 240 beats a minute, got 30/],
+    [['export', 'spiral', '--tempo', '300'], /got 300/],
+    [['symphony', '--tempo', '0'], /got 0/],
+    [['frames', tunePath, '--tempo', '241'], /got 241/],
+    [['midi', tunePath, '--instrument', 'kazoo'], /no instrument "kazoo".*sine, triangle/],
+    [['export', 'spiral', '--instrument', 'kazoo'], /kazoo/],
+    [['symphony', '--instrument', 'kazoo'], /kazoo/],
+  ]) {
+    const { code, stderr } = await runAva8([...args, '-o', target])
+    assert.equal(code, 2, `${args.join(' ')}: ${stderr}`)
+    assert.match(stderr, reason)
+    await assert.rejects(readFile(target), /ENOENT/, args.join(' '))
+  }
+})
+
 test('glyphs lists the loaded cosmology', async () => {
   const result = await runAva8(['glyphs'])
   assert.equal(result.code, 0)

@@ -8,12 +8,14 @@ import {
   getGlyph,
   glyphs,
   instrumentMidiProgram,
+  instruments,
   loadMusicData,
   notesToMidiBytes,
   parseAbcHeaders,
   splitAbcTunes,
   symphonyDurationBeats,
   symphonyToAbc,
+  tempoLimits,
   tempoName,
   validateAbc,
   type Ava8MusicData,
@@ -106,8 +108,8 @@ Options:
   -o, --out <file>      write to a file instead of stdout
       --json            machine-readable output (glyphs, info, symphony,
                         measure, verify, acted) — on stdout, with nothing else on it
-      --tempo <bpm>     tempo for export/symphony/midi
-      --instrument <id> instrument id for export/symphony
+      --tempo <bpm>     tempo for export/symphony/midi, 40 to 240 beats a minute
+      --instrument <id> instrument for export/symphony/midi: ${instruments.map(({ id }) => id).join(', ')}
       --music-data <f>  load a cosmology from JSON (also: MUSIC_DATA_PATH)
       --help            this text
       --version         package version
@@ -250,6 +252,28 @@ async function sayWhatWasNotRead(abc: string, label: string, tuneIndex?: number)
   )
   for (const line of lines.slice(0, MAX_WARNINGS)) err(`orpheus: ${label}, ${line}\n`)
   if (lines.length > MAX_WARNINGS) err(`orpheus: ${label}, and ${lines.length - MAX_WARNINGS} more places like these\n`)
+}
+
+/** `--tempo`, refused outside the limits: the library would change it and say nothing. */
+function tempoFlag(args: ParsedArgs): number | undefined {
+  const tempo = numberFlag(args, 'tempo')
+  if (tempo !== undefined && (tempo < tempoLimits.min || tempo > tempoLimits.max)) {
+    throw new CliUsageError(
+      `--tempo takes ${tempoLimits.min} to ${tempoLimits.max} beats a minute, got ${tempo}. A score can ask for another one in its Q:`,
+    )
+  }
+  return tempo
+}
+
+/** `--instrument`, refused when no instrument has that id: the library would play a piano. */
+function instrumentFlag(args: ParsedArgs): string | undefined {
+  const id = flagValue(args, 'instrument')
+  if (id !== undefined && !instruments.some((instrument) => instrument.id === id)) {
+    throw new CliUsageError(
+      `there is no instrument ${JSON.stringify(id)}. The instruments are ${instruments.map((instrument) => instrument.id).join(', ')}`,
+    )
+  }
+  return id
 }
 
 /**
@@ -431,7 +455,7 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
   }
 
   const fps = framesPerSecond(args)
-  const tempo = numberFlag(args, 'tempo')
+  const tempo = tempoFlag(args)
   const tempoOption: { tempo?: number } = tempo === undefined ? {} : { tempo }
   const cursorClassName = flagValue(args, 'cursor-class') ?? DEFAULT_CURSOR_CLASS
 
@@ -493,8 +517,8 @@ async function verbMidi(args: ParsedArgs): Promise<number> {
   const label = sourceLabel(args)
   assertValidAbc(abc, label)
 
-  const tempo = numberFlag(args, 'tempo')
-  const instrumentId = flagValue(args, 'instrument')
+  const tempo = tempoFlag(args)
+  const instrumentId = instrumentFlag(args)
   const made = await abcToMidi(abc, {
     ...(tempo === undefined ? {} : { tempo }),
     ...(instrumentId === undefined ? {} : { instrumentId }),
@@ -526,8 +550,8 @@ async function verbExport(args: ParsedArgs): Promise<number> {
   if (id === undefined) throw new CliUsageError('export needs a glyph id — try `orpheus glyphs`')
 
   const glyph = getGlyph(id)
-  const tempo = numberFlag(args, 'tempo') ?? 120
-  const instrumentId = flagValue(args, 'instrument')
+  const tempo = tempoFlag(args) ?? 120
+  const instrumentId = instrumentFlag(args)
   // `notesToMidiBytes` is async as of `@miadi/ava8-core@0.2.0` — midi-writer-js
   // is pure CommonJS and now arrives through a dynamic `import()`.
   const bytes = await notesToMidiBytes(glyph.notes, {
@@ -541,9 +565,9 @@ async function verbExport(args: ParsedArgs): Promise<number> {
 async function verbSymphony(args: ParsedArgs): Promise<number> {
   const list = flagValue(args, 'glyphs')
   const ids = list ? list.split(',').map((s) => s.trim()).filter(Boolean) : undefined
-  const tempo = numberFlag(args, 'tempo')
+  const tempo = tempoFlag(args)
   const title = flagValue(args, 'title')
-  const instrumentId = flagValue(args, 'instrument')
+  const instrumentId = instrumentFlag(args)
 
   const symphony = buildSymphony({
     ...(ids ? { glyphs: ids } : {}),
