@@ -285,7 +285,7 @@ export default function MePage() {
           </Card>
         </TabsContent>
 
-        {!m.system && <TabsContent value="tokens" className="mt-4"><ProfileTokens canIssue={m.person.api_access} /></TabsContent>}
+        {!m.system && <TabsContent value="tokens" className="mt-4"><ProfileTokens canIssue={m.person.api_access} inUse={m.credential?.id} onSignedOut={() => void load()} /></TabsContent>}
 
         {showAgents && (
           <TabsContent value="agents" className="mt-4">
