@@ -30,6 +30,18 @@ composition practice, end-to-end film and performance orchestration, consent
 governance, or field validation with performers and audiences. Those relations
 remain design work, and the APIs may change while the family remains in 0.x.
 
+## 0.6.2
+
+What was chosen for you is said, and a cut recording is named.
+
+- **Which tune.** `frames` says which tune of a file it draws, and takes `--tune-index`, as `render` does.
+- **Which tempo.** `frames` and `midi` say the tempo they use when the score gives none. `midi` says when the
+  tempo changes inside the tune. In 6/8 and its like, a score with no `Q:` first and a change of tempo inside
+  made a MIDI file that lasted too long, and it lasts what its cursor does now.
+- **A WAV that was cut** is measured on what is there, and `measure` says how long it was meant to be.
+- **An accent stays in its word** in the name of a stored melody. One kept under its former name is still found.
+- **A port that is taken** is named by `serve`, with what to do.
+
 ## 0.6.1
 
 The web page that ships in `example/vanilla` plays again. Since 0.4.0 the package loads `@miadi/orpheus-atelier`
