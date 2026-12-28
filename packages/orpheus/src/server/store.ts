@@ -107,8 +107,17 @@ const MAX_SLUG = 60
  * boundary of `fileStore` and a test asserts against it directly.
  */
 export function melodyFileName(name: string): string {
-  const slug = name
-    .normalize('NFKD')
+  // Taken apart by NFKD, `é` is an `e` and its accent. The accent goes, and the `e` stays in its word.
+  return nameOnDisk(name, name.normalize('NFKD').replace(/\p{M}+/gu, ''))
+}
+
+/** The name {@link melodyFileName} gave until 0.6.1, where an accent cut the word in two. */
+function formerFileName(name: string): string {
+  return nameOnDisk(name, name.normalize('NFKD'))
+}
+
+function nameOnDisk(name: string, readable: string): string {
+  const slug = readable
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_SLUG)
@@ -121,8 +130,8 @@ export function melodyFileName(name: string): string {
 export function fileStore(dir: string): MelodyStore {
   const root = resolve(dir)
 
-  function pathFor(name: string): string {
-    const file = resolve(root, melodyFileName(name))
+  function pathFor(name: string, fileName = melodyFileName(name)): string {
+    const file = resolve(root, fileName)
     // Defence in depth: `melodyFileName` cannot emit a separator, so this can
     // only fire if that function is ever changed carelessly.
     if (dirname(file) !== root) {
@@ -170,7 +179,7 @@ export function fileStore(dir: string): MelodyStore {
     },
 
     async get(name: string): Promise<Melody | null> {
-      return readMelody(pathFor(name))
+      return (await readMelody(pathFor(name))) ?? readMelody(pathFor(name, formerFileName(name)))
     },
 
     async save(melody: Melody): Promise<void> {
@@ -178,10 +187,13 @@ export function fileStore(dir: string): MelodyStore {
       const file = pathFor(normalized.name)
       await mkdir(root, { recursive: true })
       await writeFile(file, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8')
+      const former = pathFor(normalized.name, formerFileName(normalized.name))
+      if (former !== file) await rm(former, { force: true })
     },
 
     async remove(name: string): Promise<void> {
       await rm(pathFor(name), { force: true })
+      await rm(pathFor(name, formerFileName(name)), { force: true })
     },
   }
 }

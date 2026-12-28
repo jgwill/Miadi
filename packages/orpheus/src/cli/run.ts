@@ -22,6 +22,7 @@ import {
 } from '@miadi/orpheus-core'
 import {
   abcReadingWarnings,
+  abcTempos,
   abcToMidi,
   renderScoreFrameToSvgString,
   renderScoreToSvgString,
@@ -114,7 +115,7 @@ Options:
       --help            this text
       --version         package version
 
-Engraving (render, tunebook, frames):
+Engraving (render, tunebook, frames; --tune-index: render, frames):
       --scale <n>        engraving scale, 1 is unscaled. Needs --no-responsive:
                          abcjs drops scale whenever responsive is on.
       --staff-width <n>  engraved staff width in points. Default 740.
@@ -141,11 +142,14 @@ Frames (frames):
 Reading a score (render, tunebook, frames, midi):
   On stderr: each place that could not be read, with its line in the tune.
   What is written there, often a note, is missing from what is made.
+  Also which tune was taken from a file that holds several (render, frames,
+  midi), and the tempo that is used when no Q: gives one (frames, midi).
 
 MIDI (midi):
   On stderr: how many notes were added for the names of the chords ("C"), and
   which %%MIDI instructions of the score were not handled. %%MIDI gchordoff
-  leaves the chord notes out.
+  leaves the chord notes out. A change of tempo inside the tune is said too:
+  the file has one tempo, and the notes after it are longer or shorter instead.
 
 \`frames\` writes SVG, exactly as \`render\` and \`tunebook\` do. Turning a frame
 directory into a video is \`ffmpeg\`'s work, not this package's.
@@ -252,6 +256,29 @@ async function sayWhatWasNotRead(abc: string, label: string, tuneIndex?: number)
   )
   for (const line of lines.slice(0, MAX_WARNINGS)) err(`orpheus: ${label}, ${line}\n`)
   if (lines.length > MAX_WARNINGS) err(`orpheus: ${label}, and ${lines.length - MAX_WARNINGS} more places like these\n`)
+}
+
+/** `--tune-index`, refused past the last tune. Without it, the first tune. */
+function tuneIndexFlag(args: ParsedArgs, tuneCount: number, label: string): number {
+  const tuneIndex = integerFlag(args, 'tune-index') ?? 0
+  if (tuneIndex >= tuneCount) {
+    throw new CliUsageError(
+      `--tune-index ${tuneIndex} is past the end: ${label} holds ${tuneCount} tune${tuneCount === 1 ? '' : 's'}, so the last index is ${tuneCount - 1}`,
+    )
+  }
+  return tuneIndex
+}
+
+/** A tempo as a person reads it: 120, or 62.5. */
+const bpm = (tempo: number): string => String(Math.round(tempo * 100) / 100)
+
+/** Say the tempo that is used when the score gives none. It was chosen by the engraver, not by the composer. */
+function sayAssumedTempo(assumed: number | null | undefined, label: string): void {
+  if (!assumed) return
+  err(
+    `orpheus: ${label} gives no number for its tempo, so ${bpm(assumed)} beats a minute are used. ` +
+      'Write a Q: in the score, or use --tempo, to choose another.\n',
+  )
 }
 
 /** `--tempo`, refused outside the limits: the library would change it and say nothing. */
@@ -388,12 +415,7 @@ async function verbRender(args: ParsedArgs): Promise<number> {
   if (flagPresent(args, 'all-tunes')) return writeTunebook(args, abc, label)
 
   const tunes = splitAbcTunes(abc)
-  const tuneIndex = integerFlag(args, 'tune-index') ?? 0
-  if (tuneIndex >= tunes.length) {
-    throw new CliUsageError(
-      `--tune-index ${tuneIndex} is past the end: ${label} holds ${tunes.length} tune${tunes.length === 1 ? '' : 's'}, so the last index is ${tunes.length - 1}`,
-    )
-  }
+  const tuneIndex = tuneIndexFlag(args, tunes.length, label)
 
   await sayWhatWasNotRead(abc, label, tuneIndex)
   const svg = await renderScoreToSvgString(abc, { ...svgOptions(args), tuneIndex })
@@ -459,11 +481,17 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
   const tempoOption: { tempo?: number } = tempo === undefined ? {} : { tempo }
   const cursorClassName = flagValue(args, 'cursor-class') ?? DEFAULT_CURSOR_CLASS
 
-  await sayWhatWasNotRead(abc, label, 0)
+  const tuneCount = splitAbcTunes(abc).length
+  const tuneIndex = tuneIndexFlag(args, tuneCount, label)
+  if (tuneCount > 1) {
+    err(`orpheus: ${label} holds ${tuneCount} tunes; the frames are of tune ${tuneIndex + 1} only. Use --tune-index to choose another.\n`)
+  }
+  if (tempo === undefined) sayAssumedTempo((await abcTempos(abc))[tuneIndex]?.assumed, label)
+  await sayWhatWasNotRead(abc, label, tuneIndex)
   // How long the tune is, asked of the tune. `scoreTimings` is the same
   // arithmetic the cursor lands on, so the last frame of a default run is the
   // last moment the score has — not a duration this CLI guessed.
-  const timeline = await scoreTimings(abc, tempoOption)
+  const timeline = await scoreTimings(abc, { ...tempoOption, tuneIndex })
   const last = timeline[timeline.length - 1]
   const tuneEndMs = last ? last.startMs + last.durationMs : 0
 
@@ -497,6 +525,7 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
     const svg = await renderScoreFrameToSvgString(abc, {
       ...svgOptions(args),
       ...tempoOption,
+      tuneIndex,
       atMs,
       cursorClassName,
     })
@@ -529,6 +558,15 @@ async function verbMidi(args: ParsedArgs): Promise<number> {
   // file does not hold. A person who only has the file cannot find out alone.
   if (made.tuneCount > 1) {
     err(`orpheus: ${label} holds ${made.tuneCount} tunes; the MIDI is of tune 1 only.\n`)
+  }
+  const [heard] = await abcTempos(abc)
+  if (tempo === undefined) sayAssumedTempo(heard?.assumed, label)
+  if (heard && heard.changes.length > 0) {
+    err(
+      `orpheus: the music changes its tempo, to ${heard.changes.map(bpm).join(', then ')} beats a minute. The MIDI has one tempo, and the notes after a change ` +
+        'are written longer or shorter instead. It sounds as the score says, and a score made from it shows other note values.' +
+        `${tempo === undefined ? '' : ' --tempo is for the music before the first change.'}\n`,
+    )
   }
   if (made.chordNotes > 0) {
     err(
@@ -599,7 +637,14 @@ async function verbServe(args: ParsedArgs, env: NodeJS.ProcessEnv): Promise<numb
     logger: (message) => out(`${message}\n`),
   })
 
-  await server.listen(port)
+  try {
+    await server.listen(port)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
+    throw new CliError(
+      `port ${port} is already in use on ${server.host}. Stop the program that has it, or choose another port with --port <n>.`,
+    )
+  }
 
   await new Promise<void>((resolvePromise) => {
     const shutdown = (): void => {
@@ -693,7 +738,7 @@ const VERBS: Record<string, VerbSpec> = {
   },
   tunebook: { flags: ['o', 'out', ...SVG_FLAGS], positionals: 1, run: verbTunebook },
   frames: {
-    flags: ['o', 'out', 'fps', 'from', 'to', 'cursor-class', 'tempo', ...SVG_FLAGS],
+    flags: ['o', 'out', 'fps', 'from', 'to', 'cursor-class', 'tempo', 'tune-index', ...SVG_FLAGS],
     positionals: 1,
     run: verbFrames,
   },

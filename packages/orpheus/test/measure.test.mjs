@@ -371,6 +371,21 @@ test('the notices --json suppresses from stdout are still delivered on stderr', 
   assert.match(result.stderr, /no register band was checked/)
 })
 
+test('a WAV cut in the middle is measured, and the answer says so', async () => {
+  const whole = await readFile(wavPath)
+  const cut = join(dir, 'cut.wav')
+  await writeFile(cut, whole.subarray(0, 44 + (whole.length - 44) / 2))
+
+  const said = await runAva8(['measure', cut])
+  assert.equal(said.code, 0, said.stderr)
+  assert.match(said.text, /^wav .* 0\.50 s$/m)
+  assert.match(said.text, /^cut +the file ends before its own length: 0\.50 s of 1\.00 s are here$/m)
+  assert.match(said.text, /^stridence /m, 'what is here is still measured')
+
+  assert.deepEqual(JSON.parse((await runAva8(['measure', cut, '--json'])).text).cut, { announcedSeconds: 1 })
+  assert.doesNotMatch((await runAva8(['measure', wavPath])).text, /^cut/m)
+})
+
 test('measure --json is a document too', async () => {
   for (const [path, kind] of [[midiPath, 'midi'], [wavPath, 'wav'], [jsonlPath, 'movement']]) {
     const result = await runAva8(['measure', path, '--json'])

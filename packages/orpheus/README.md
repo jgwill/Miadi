@@ -467,11 +467,12 @@ Bin name `orpheus`, compiled to `dist/bin.js`.
 | `orpheus render <file.abc\|-> [-o out.svg]` | headless standalone SVG via jsdom |
 | `orpheus tunebook <file.abc\|-> -o <dir>` | one SVG per tune of a multi-tune file |
 | `orpheus frames <file.abc\|-> -o <dir>` | one SVG per frame, cursor on the sounding note |
-| `orpheus midi <file.abc\|-> [-o out.mid]` | ABC → MIDI. On stderr: the notes added for the names of the chords, and the `%%MIDI` instructions that were not handled |
+| `orpheus midi <file.abc\|-> [-o out.mid]` | ABC → MIDI. On stderr: the notes added for the names of the chords, the `%%MIDI` instructions that were not handled, and a change of tempo inside the tune |
 | `orpheus export <glyph> [-o out.mid]` | glyph melody → MIDI |
 | `orpheus symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]` | compose a multi-movement score |
 | `orpheus measure <file\|->` | read a rendered artefact — MIDI, WAV or a movement capture — and print what is in it |
 | `orpheus verify <file\|-> [claims]` | hold a rendered MIDI to claims, and **exit non-zero when one fails** |
+| `orpheus acted <clip.wav> [claims]` | hold an acted voice clip to the record its engine wrote beside it, and exit non-zero when a claim fails |
 | `orpheus serve [--port 8480] [--data <dir>]` | standalone symphony server |
 | `orpheus init [dir] [--force]` | write `music-data.json` (chaosophia parity) |
 | `orpheus info <file.abc\|->` | parsed headers + validation report |
@@ -479,6 +480,11 @@ Bin name `orpheus`, compiled to `dist/bin.js`.
 
 `render`, `tunebook`, `frames` and `midi` say on stderr each place of a score that could not be
 read, with its line in the tune. What is written there, often a note, is missing from what is made.
+
+`frames` and `midi` also say the tempo they use when no `Q:` gives a number: 180 beats a minute, or 120
+in 6/8 and its like, where a beat is three eighths. A MIDI file made here has one tempo. When the tempo
+changes inside the tune, the notes after the change are written longer or shorter instead. The file
+sounds as the score says, a score made from it shows other note values, and `midi` says so.
 
 A score can be saved as UTF-8, with or without a byte-order mark, as UTF-16, or in the older
 Windows-1252, which is said on stderr.
@@ -508,12 +514,12 @@ orpheus serve --port 8480 --data ./melodies
 | `--padding <n>` | engraving margin on all four sides |
 | `--print` | page layout rather than screen layout |
 | `--no-standalone` | omit the `width`/`height` a detached `<svg>` needs. Only for markup you are re-parenting into a container you styled yourself |
-| `--tune-index <n>` | which tune of a multi-tune file to engrave, 0-based |
+| `--tune-index <n>` | on `render` and `frames`, which tune of a multi-tune file to engrave, 0-based |
 | `--selection-color <css>` | note highlight. abcjs hard-codes `#ff0000` otherwise — the worst possible colour on a dark theme |
 | `--all-tunes` | on `render`, behave as `tunebook`. Needs `-o <dir>` |
 
-`orpheus render` on a file holding more than one tune engraves one and **says so on
-stderr**. `orpheus info` reports the count under `Tunes:`. `symphonyToAbc` emits
+`orpheus render` and `orpheus frames` on a file holding more than one tune engrave one and
+**say which on stderr**. `orpheus midi` makes the first, and says so. `orpheus info` reports the count under `Tunes:`. `symphonyToAbc` emits
 multi-tune ABC by design, so this is the common case, not the exotic one.
 
 ### Frame sequences — `orpheus frames`
@@ -584,7 +590,7 @@ decoration a build script will run forever without ever reporting anything.
 
 ```bash
 orpheus measure render.mid            # notes, registers, tempo map, mode weights, drum grid
-orpheus measure take.wav              # rate, length, spectral share in 2000-5000 Hz
+orpheus measure take.wav              # rate, length, spectral share in 2000-5000 Hz, and whether it was cut
 orpheus measure movement.jsonl        # packets, held ratio, rates, onsets, heading, stillness
 orpheus measure render.mid --json     # the same, as one JSON document
 ```

@@ -315,6 +315,30 @@ test('invalid ABC exits non-zero before a single frame is written', async () => 
   assert.deepEqual(await readdir(outDir), [], 'a refused run must leave no partial frames behind')
 })
 
+test('frames of a file with several tunes says which tune it took, and takes another one when asked', async () => {
+  const tune = (number, title, music) => `X:${number}\nT:${title}\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\n${music}\n\n`
+  const book = join(dir, 'book.abc')
+  await writeFile(book, tune(1, 'First', 'CDEF|]') + tune(2, 'Second', 'CDEF|GABc|]') + tune(3, 'Third', 'c4|]'), 'utf8')
+
+  const first = await runAva8(['frames', book, '-o', join(dir, 'first'), '--fps', '1'])
+  assert.equal(first.code, 0, first.stderr)
+  assert.match(first.stderr, /book\.abc holds 3 tunes; the frames are of tune 1 only\. Use --tune-index to choose another\./)
+  assert.match(first.stderr, /Wrote 2 frames/)
+
+  // The second tune is twice as long, so the frames are counted on it, and its title is on them.
+  const second = await runAva8(['frames', book, '-o', join(dir, 'second'), '--fps', '1', '--tune-index', '1'])
+  assert.equal(second.code, 0, second.stderr)
+  assert.match(second.stderr, /the frames are of tune 2 only/)
+  const { frames } = await readFrames(join(dir, 'second'))
+  assert.equal(frames.length, 4)
+  assert.ok(frames.every((frame) => /Second/.test(frame) && !/First/.test(frame)))
+  assert.equal(cursorOf(frames[3]).note, 6, 'at 3 s its seventh note sounds')
+
+  const past = await runAva8(['frames', book, '-o', join(dir, 'past'), '--tune-index', '3'])
+  assert.equal(past.code, 2)
+  assert.match(past.stderr, /--tune-index 3 is past the end.*holds 3 tunes/)
+})
+
 test('--help documents frames, its flags, and where video stops being this package’s work', async () => {
   const help = await runAva8(['--help'])
   assert.equal(help.code, 0)
