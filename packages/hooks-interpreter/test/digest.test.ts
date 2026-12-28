@@ -62,6 +62,18 @@ test("the last reply is the main session's, never a subagent's, and keeps its en
   assert.ok(d.last_reply.text.length < 2600);
 });
 
+test("an interrupted turn without a reply keeps the last main reply", async () => {
+  const { dir } = session({
+    "_claude_AssistantResponse.jsonl": jsonl(
+      { ...base, hook_event_name: "Stop", last_assistant_message: "Last complete reply" },
+      { ...base, hook_event_name: "Stop", last_assistant_message: "" },
+      { ...base, hook_event_name: "SubagentStop", agent_id: "a1", last_assistant_message: "Subagent report" }
+    ),
+    "_claude_SessionEnd.jsonl": jsonl({ ...base, hook_event_name: "SessionEnd" })
+  });
+  assert.equal((await digestOf(dir)).last_reply?.text, "Last complete reply");
+});
+
 test("commits and pushes come from git output, with the tree they ran in", async () => {
   const { dir } = session({
     "_claude_PostToolUse.jsonl": jsonl(

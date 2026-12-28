@@ -491,10 +491,14 @@ export function buildDigest(
     };
   });
 
-  // The main session's last reply. A subagent's reply is a different event (subagent.stop).
-  const stops = events.filter((e) => e.canonical_event === "assistant.stop" && !e.payload["agent_id"]);
-  const lastStop = stops[stops.length - 1];
-  const replyText = lastStop ? str(lastStop.payload["last_assistant_message"]) : null;
+  // An interrupted turn can stop without a reply. Keep the last main stop that recorded words.
+  let replyText: string | null = null;
+  for (let index = events.length - 1; index >= 0; index--) {
+    const event = events[index]!;
+    if (event.canonical_event !== "assistant.stop" || event.payload["agent_id"]) continue;
+    replyText = str(event.payload["last_assistant_message"]);
+    if (replyText) break;
+  }
   const last_reply = replyText
     ? { ...headTail(replyText, L.replyHeadChars, L.replyTailChars), chars: replyText.length }
     : null;
