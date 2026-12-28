@@ -164,6 +164,27 @@ test("a piece opened in a browser stays on the media host: a hand-off, a code us
   assert.equal((await fetch(`${s.base}${target}`, { headers: { ...html, cookie: "__Host-miadi_media_session=forged" }, redirect: "manual" })).status, 302, "an unknown session starts a hand-off")
 })
 
+test("a film whose version is replaced while somebody watches goes on with the version its page names", async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "media-chronicle-"))
+  const s = await setup({ door: { chronicleRoot: root } })
+  t.after(() => { s.close(); rmSync(root, { recursive: true, force: true }) })
+  const v1 = await s.put(Buffer.from("version 1"), "video/mp4", "v1.mp4")
+  const v2 = await s.put(Buffer.from("version 2, longer"), "video/mp4", "v2.mp4")
+  const at = path.join(root, "2026-12-24-episode-587-a-test", "film", "heard")
+  mkdirSync(at, { recursive: true })
+  const inForce = (version) => writeFileSync(path.join(at, "film.json"), JSON.stringify({ schema: "miadi.film.v1", name: "heard", title: "Heard", in_force: { version }, versions: [{ version: "v1", media: `miadi-media:${v1.digest}` }, { version: "v2", media: `miadi-media:${v2.digest}` }] }))
+  const reader = { authorization: "Bearer reader" }
+  inForce("v1")
+  const page = await (await fetch(`${s.base}/587/heard`, { headers: { accept: "text/html", ...reader } })).text()
+  assert.match(page, /<h1>Heard, v1<\/h1>/)
+  const src = /<video src="([^"]+)"/.exec(page)[1], download = /<a href="([^"]+)">Download</.exec(page)[1].replace(/&amp;/g, "&")
+  inForce("v2")
+  // The player asks its own address again when its read URL ends, and for each part it has not read.
+  assert.equal(await (await fetch(`${s.base}${src}&r=1`, { headers: reader })).text(), "version 1")
+  assert.equal(await (await fetch(`${s.base}${download}`, { headers: reader })).text(), "version 1", "and its download is the film on the page")
+  assert.match(await (await fetch(`${s.base}/587/heard`, { headers: { accept: "text/html", ...reader } })).text(), /<h1>Heard, v2<\/h1>/, "opened again, the address shows the version in force")
+})
+
 test("a short address names the piece its episode shows", async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "media-chronicle-"))
   const s = await setup({ door: { prefixes: ["/media"], signedInUrl: "https://app.example/media", chronicleRoot: root } })
@@ -188,7 +209,7 @@ test("a short address names the piece its episode shows", async (t) => {
   const page = await fetch(`${s.base}/583/une-session`, { headers: { accept: "text/html", ...reader } })
   assert.equal(page.status, 200)
   const body = await page.text()
-  assert.match(body, /<video src="\/583\/une-session\?raw=1"/)
+  assert.match(body, new RegExp(`<video src="/o/${v4.digest}\\?raw=1"`))
   assert.match(body, /Une session prend sa place, v4/)
   assert.match(body, new RegExp(`/chronicle/${EP}#film`))
   assert.equal(await (await fetch(`${s.base}/583/une-session?raw=1`, { headers: reader })).text(), "version 4", "the last entry with the name is the version")

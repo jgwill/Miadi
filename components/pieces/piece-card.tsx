@@ -11,9 +11,10 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { Archive, ArrowUpRight, BookText, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
+import { Archive, ArrowUpRight, BookText, ChevronDown, ChevronUp, ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleX, Hand, LoaderCircle, LogIn, Pause, Play, RefreshCw, SquarePlay, type LucideIcon } from "lucide-react"
 import type { PieceVersionView, PieceView } from "@/app/chronicle/lib/pieces"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
+import { recovering, type Trouble } from "./recovery"
 import { clock, languageName, makerLine } from "./words"
 
 const ICON = { strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
@@ -26,47 +27,44 @@ function pauseTheOthers(playing: HTMLMediaElement) {
   document.querySelectorAll<HTMLMediaElement>("[data-piece-player]").forEach((media) => media !== playing && media.pause())
 }
 
-/**
- * The address a stored file plays from lasts a few minutes. When it ends during a pause, the player asks for a
- * new one once and goes on from the same second. A failure right after that is shown.
- */
-function useRecovery(media: RefObject<HTMLMediaElement | null>, started: boolean) {
-  const [failed, setFailed] = useState(false)
-  const triedAt = useRef(0)
-  const load = (from: number, thenPlay: boolean) => {
-    const player = media.current
-    if (!player) return
-    player.addEventListener("loadedmetadata", () => {
-      player.currentTime = from
-      if (thenPlay) player.play().catch(() => {})
-    }, { once: true })
-    player.load()
-  }
-  return {
-    failed,
-    onError: () => {
-      const now = Date.now()
-      if (!started || now - triedAt.current < 30_000) return setFailed(true)
-      triedAt.current = now
-      load(media.current?.currentTime ?? 0, true)
-    },
-    again: () => {
-      setFailed(false)
-      triedAt.current = Date.now()
-      load(0, started)
-    },
-  }
+/** What is wrong with a player, or null, and the person's own press to try again (`recovery.ts`). */
+function useRecovery(media: RefObject<HTMLMediaElement | null>) {
+  const [trouble, setTrouble] = useState<Trouble | null>(null)
+  const watch = useRef<ReturnType<typeof recovering> | null>(null)
+  useEffect(() => {
+    if (!media.current) return
+    watch.current = recovering(media.current, setTrouble)
+    return watch.current.end
+  }, [media])
+  return { trouble, again: () => watch.current?.again() }
 }
 
-function DoesNotPlay({ onAgain }: { onAgain: () => void }) {
+const PRESS = { display: "flex", alignItems: "center", gap: 6, minHeight: 34, padding: "4px 8px", borderRadius: 8, color: PALETTE.accent, fontWeight: 700 } as const
+
+function DoesNotPlay({ trouble, onAgain }: { trouble: Trouble; onAgain: () => void }) {
   return (
-    <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 14, color: PALETTE.textDim }}>
-      <CircleX size={16} {...ICON} style={{ flex: "0 0 auto", color: "var(--mw-south-ink, #ff7b72)" }} />
-      It does not play now.
-      <button type="button" className="miadi-press" onClick={onAgain} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 34, padding: "4px 8px", border: "none", borderRadius: 8, color: PALETTE.accent, font: "inherit", fontWeight: 700 }}>
-        <RefreshCw size={16} {...ICON} />
-        Try again
-      </button>
+    <div role="status" style={{ fontSize: 14, color: PALETTE.textDim }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+        <CircleX size={16} {...ICON} style={{ flex: "0 0 auto", marginTop: 2, color: "var(--mw-south-ink, #ff7b72)" }} />
+        {trouble.say}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", marginLeft: -8 }}>
+        {/* A tab of its own, so this page keeps the second the piece stopped at. */}
+        {trouble.signIn && (
+          <Link href="/me" target="_blank" className="miadi-press" style={PRESS}>
+            <LogIn size={16} {...ICON} />
+            Sign in
+            <ArrowUpRight size={14} {...ICON} />
+            <span className="sr-only">, in a new tab</span>
+          </Link>
+        )}
+        {trouble.open && (
+          <button type="button" className="miadi-press" onClick={onAgain} style={{ border: "none", font: "inherit", ...PRESS, ...(trouble.signIn ? { color: PALETTE.textDim, fontWeight: 400 } : {}) }}>
+            <RefreshCw size={16} {...ICON} />
+            {trouble.open}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -85,7 +83,7 @@ function FilmPlayer({ src, title, playNow }: { src: string; title: string; playN
     if (player.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) seen()
     else if (player.networkState === HTMLMediaElement.NETWORK_IDLE) stopped()
   }, [])
-  const { failed, onError, again } = useRecovery(video, started)
+  const { trouble, again } = useRecovery(video)
   const start = () => {
     const player = video.current
     if (!player) return
@@ -108,29 +106,28 @@ function FilmPlayer({ src, title, playNow }: { src: string; title: string; playN
         src={`${src}#t=${STILL_AT}`}
         data-piece-player
         aria-label={title}
-        controls={started && !failed}
+        controls={started && !trouble}
         playsInline
         preload="metadata"
         onPlay={(event) => pauseTheOthers(event.currentTarget)}
         onLoadedData={seen}
         onSuspend={stopped}
-        onError={onError}
         style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
       />
-      {reading && !started && !failed && (
+      {reading && !started && !trouble && (
         <div role="status" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: PALETTE.textDim, pointerEvents: "none" }}>
           <LoaderCircle size={24} {...ICON} className="motion-safe:animate-spin" />
           <span className="sr-only">The picture is loading.</span>
         </div>
       )}
-      {!started && !failed && (
+      {!started && !trouble && (
         <button type="button" className="miadi-press miadi-filled" onClick={start} title="Play" aria-label={`Play ${title}`} style={{ ...GOLD_ROUND, position: "absolute", left: 12, bottom: 12 }}>
           <Play size={20} {...ICON} fill="currentColor" />
         </button>
       )}
-      {failed && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: PALETTE.canvas }}>
-          <DoesNotPlay onAgain={again} />
+      {trouble && (
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 14, background: PALETTE.canvas }}>
+          <DoesNotPlay trouble={trouble} onAgain={again} />
         </div>
       )}
     </div>
@@ -145,7 +142,7 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
   const [heard, setHeard] = useState(false)
   const [at, setAt] = useState(0)
   const [length, setLength] = useState(seconds ?? 0)
-  const { failed, onError, again } = useRecovery(audio, started)
+  const { trouble, again } = useRecovery(audio)
   const press = () => {
     const player = audio.current
     if (!player) return
@@ -171,10 +168,9 @@ function MusicPlayer({ src, title, seconds, playNow }: { src: string; title: str
         onEnded={() => { setPlaying(false); setHeard(false) }}
         onTimeUpdate={(event) => setAt(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => { if (Number.isFinite(event.currentTarget.duration)) setLength(event.currentTarget.duration) }}
-        onError={onError}
       />
-      {failed ? (
-        <DoesNotPlay onAgain={again} />
+      {trouble ? (
+        <DoesNotPlay trouble={trouble} onAgain={again} />
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button type="button" className="miadi-press miadi-filled" onClick={press} title={playing ? "Pause" : "Play"} aria-label={`${playing ? "Pause" : "Play"} ${title}`} style={GOLD_ROUND}>

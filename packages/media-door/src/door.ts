@@ -497,8 +497,10 @@ export function createDoor(options: DoorOptions): (req: IncomingMessage, res: Se
         if (nav) {
           const episode = piece?.episode ?? record.episode
           const episodeHref = episode ? `${appUrl}/chronicle/${encodeURIComponent(episode)}${record.mimeType.startsWith("video/") ? "#film" : ""}` : undefined
+          // The bytes by their digest: the short address may name another version while somebody watches this one.
+          const bytes = `/o/${record.digest}?raw=1`
           const bookHref = piece ? bookHrefOf(options.filmBooksDir, appUrl, Number(parts[0]), piece) : undefined
-          sendPage(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: `${target}?raw=1`, bookHref, episodeHref, downloadHref: `${target}?raw=1&download=1`, freshSeconds: readSeconds }))
+          sendPage(res, 200, piecePage({ title: piece?.title ?? record.title ?? record.name ?? record.address, mime: record.mimeType, src: bytes, bookHref, episodeHref, downloadHref: `${bytes}&download=1`, freshSeconds: readSeconds }))
           return
         }
         await serve(req, res, record, url.searchParams.get("download") === "1" ? "download" : "stream", again ?? target)
