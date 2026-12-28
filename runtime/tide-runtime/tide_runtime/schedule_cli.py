@@ -147,8 +147,8 @@ def message(to, file, pane, at, wait):
 
     TO is miadi-tmux://<account>@<host>:<tmux session>, or a tmux session of this account. The other agent
     reads it at its next step, even in the middle of a turn, as a message from this session and not from a
-    person. When it still waits after three minutes, this session is told why, and told again once it is read.
-    Follow it with `tide schedule show <job>` in the account that runs TO.
+    person. When it still waits after three minutes, or thirty when that agent is at work, this session is told
+    why, and told again once it is read. Follow it with `tide schedule show <job>` in the account that runs TO.
 
     An account of another host is reached over SSH when MIADI_TIDE_SSH_ACCOUNTS names it (account@host) and
     MIADI_TIDE_SSH_OBSERVE does not. Its tide must be 0.9.141 or later."""

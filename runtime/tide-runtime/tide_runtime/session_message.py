@@ -8,7 +8,8 @@ in the same turn, whatever sits in its input box. A seat idle at an empty prompt
 A session with no such inbox is typed to, once it is free, as ``tide schedule`` always did.
 
 The envelope says an agent's session sent it, never a person. The job ends ``read`` on the hook's receipt.
-A message that waits longer than ``TELL_AFTER`` tells its sender why, once.
+A message that waits longer than ``TELL_AFTER`` tells its sender why, once, or longer than ``TELL_AFTER_WORKING``
+when the recipient is only at work.
 """
 from __future__ import annotations
 
@@ -42,8 +43,11 @@ TELL_AFTER = 180.0
 CLAIM_GRACE = 60.0
 # Their adapters start a turn by themselves.
 SELF_WAKING = ("pi", "copilot")
-WAKE_LINE = ("A message from another agent's session is waiting in this session's inbox. "
-             "It arrives with this prompt.")
+# A recipient at work reads its messages between two steps, so its sender is not woken to hear that.
+TELL_AFTER_WORKING = 1800.0
+WORKING = "working: it reads it at its next step"
+# What a typed line may hold of an address: an account of another host names its session itself.
+_PLAIN_ADDRESS = re.compile(r"miadi-tmux://[\w-]+@[\w-]+:[\w.+@-]{1,120}", re.A)
 FOLDERS = ("pending", "claimed", "expired", "withdrawn", "rejected")
 _ADDRESS = re.compile(r"(?:miadi-tmux:(?://)?)?(?:(?P<account>[a-z_][\w-]*)@(?P<host>[\w-]+):)?(?P<session>[^:\s]+)")
 
@@ -236,6 +240,19 @@ def _clock(iso: str) -> str:
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone().strftime("%H:%M:%S")
 
 
+def wake_line(job: str, payload: dict) -> str:
+    """The line typed to start an idle seat's turn. A person reads it in the pane, and the seat records it as a prompt:
+    it says that tide typed it and who wrote, and holds none of the message's words."""
+    who = payload["from"]
+    if who["kind"] == "tide":
+        return ("Tide woke this session, and no person typed this line: there is news of a message this session sent. "
+                "The news comes with this prompt.")
+    named = str(who.get("address") or "")
+    writer = named if _PLAIN_ADDRESS.fullmatch(named) else "another agent's session"
+    return (f"Tide woke this session, and no person typed this line: {writer} wrote to it. "
+            f"The message comes with this prompt. To read it in a terminal: tide schedule show {job}")
+
+
 # --- the job ----------------------------------------------------------------------------------------------
 
 def hand(job: str, payload: dict) -> str | None:
@@ -284,7 +301,7 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
         return "handed", "its session is not running: it reads it when it comes back", cursor
     waiting = scheduled_prompt.limit_wait(seat, now) or scheduled_prompt._ready(seat.pane)
     if waiting:
-        return "handed", {"busy": "working: it reads it at its next step",
+        return "handed", {"busy": WORKING,
                           # The pane guard says so of a working seat too: words in the box are all it knows.
                           "composing": "someone's words are in its input box: it reads it at its next step, "
                                        "or with the next prompt"}.get(waiting, waiting), cursor
@@ -299,7 +316,7 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
     def still(_):
         return (seat.pane, "") if path.exists() and not scheduled_prompt._ready(seat.pane) else (None, "read or busy")
     try:
-        scheduled_prompt.send(seat.pane, {"text": WAKE_LINE}, check=still)
+        scheduled_prompt.send(seat.pane, {"text": wake_line(job, payload)}, check=still)
     except NotReady as deferred:
         return "handed", str(deferred), cursor
     return "handed", "woken", {"wakes": wakes + 1, "woken": now}
@@ -346,7 +363,8 @@ def tell(row: dict, now: float | None = None) -> str | None:
         return None
     to = address(row["payload"]["target"]["session"])
     if row["status"] in ("pending", "handed"):
-        if now - row["due"] < TELL_AFTER or _told(row):
+        after = TELL_AFTER_WORKING if row["reason"] == WORKING else TELL_AFTER
+        if now - row["due"] < after or _told(row):
             return None
         text = f"The message to {to} is not read yet: {row['reason'] or 'waiting'}. Tide keeps it and says when it is read."
     elif _told(row) and row["status"] in ("read", "received", "settled", "uncertain"):
