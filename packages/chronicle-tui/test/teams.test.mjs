@@ -508,3 +508,25 @@ test("a start that fails after its session was made leaves nothing running", { s
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("mct new refuses a ceremony role option without a value before asking Miadi", async () => {
+  const err = []
+  const code = await teamsMain(["new", "T1", "t1-seat", "--ceremony", "example", "--role"], {
+    env: {},
+    cwd: process.cwd(),
+    tty: false,
+    out: () => {},
+    err: (text) => err.push(text),
+  })
+  assert.equal(code, 2, err.join(""))
+  assert.match(err.join(""), /--role requires a role/)
+  const out = []
+  assert.equal(await teamsMain(["new", "T1", "t1-seat", "--ceremony", "example", "--role", "--json"], {
+    env: {},
+    cwd: process.cwd(),
+    tty: false,
+    out: (text) => out.push(text),
+    err: () => {},
+  }), 4)
+  assert.match(JSON.parse(out.join("")).reason, /--role requires a role/)
+})

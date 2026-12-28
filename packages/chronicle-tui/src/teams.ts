@@ -1147,7 +1147,10 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (arg === "--mission") missionId = argv[++index] ?? ""
       else if (arg === "--authorized-by") authorizedBy = argv[++index] ?? ""
       else if (arg === "--ceremony") ceremoniesGiven.push(argv[++index] ?? "")
-      else if (arg === "--role") role = argv[++index] ?? ""
+      else if (arg === "--role") {
+        const value = argv[index + 1]
+        role = value && !value.startsWith("-") ? argv[++index]! : ""
+      }
       else if (arg === "-d" || arg === "--detached") detached = true
       else if (arg === "-a" || arg === "--attach") detached = false
       else if (arg === "--dry-run") dryRun = true
@@ -1190,6 +1193,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let mission: PreparedMission | null = null
     let ceremonies: NamedCeremony[] = []
     try {
+      if (role !== null && !role.trim()) throw new Error("--role requires a role: worker, witness, coordinator, or companion.")
       if (ceremoniesGiven.length) ceremonies = namedCeremonies(ceremoniesGiven, role)
       else if (role !== null) throw new Error("--role goes with --ceremony.")
       const words = positional.slice(2).join(" ")
