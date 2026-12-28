@@ -73,7 +73,7 @@ A line cut by a full disk or a reset is passed over, and the log names its numbe
 
 ## The door
 
-A browser that opens a piece stays at `media.sanctuaireagentique.com`: it gets a page with the title, a player and a link to the episode's page. The player's source is the door, which sends that request to the provider, so the bytes go from R2 to the browser.
+A browser that opens a piece stays at `media.sanctuaireagentique.com`: it gets a page with the title, a player and a link to the episode's page. The player's source is the door, which sends that request to the provider, so the bytes go from R2 to the browser. The player and the download ask for the one file the page names (`/o/<digest>`), so a version replaced while somebody watches changes nothing on their page.
 
 | route | who | answers |
 |---|---|---|
