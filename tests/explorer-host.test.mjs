@@ -13,6 +13,8 @@ import path from "node:path"
 import assert from "node:assert/strict"
 import { explorerCeremony, explorerHostName, explorerHostRewrites, explorerReaders, isExplorerHost, mayReadExplorations } from "../lib/explorer-host.mjs"
 import { writingHostRewrites, isWritingHost } from "../lib/writing-host.mjs"
+import { chapterRewrites } from "../lib/chapter-address.mjs"
+import { mediaDoorRewrites } from "../lib/media-door.mjs"
 import { ANSWERS_FILE, answerProblem, appendAnswer, explorationDir, intentFile, intentOf, listExplorations, listFiles, partsOf, readAnswers, readListedFile, summaryOf } from "../lib/staging-read.mjs"
 
 const require = createRequire(import.meta.url)
@@ -45,12 +47,13 @@ await test("unset: the host does not exist, nobody reads, no ceremony", () => {
   }
 })
 
-await test("unset: next.config.mjs gains no route", async () => {
+await test("unset: next.config.mjs has the site's own rules, and none for a host", async () => {
   const saved = { w: process.env.MIADI_WRITING_HOST, e: process.env.MIADI_EXPLORER_HOST }
   delete process.env.MIADI_WRITING_HOST
   delete process.env.MIADI_EXPLORER_HOST
   const config = (await import("../next.config.mjs")).default
-  assert.deepEqual(await config.rewrites(), { beforeFiles: [], afterFiles: [], fallback: [] })
+  assert.deepEqual(await config.rewrites(), { beforeFiles: mediaDoorRewrites(), afterFiles: chapterRewrites(), fallback: [] })
+  assert.ok([...mediaDoorRewrites(), ...chapterRewrites()].every((rule) => !rule.has), "no rule of the site asks for a host")
   if (saved.w !== undefined) process.env.MIADI_WRITING_HOST = saved.w
   if (saved.e !== undefined) process.env.MIADI_EXPLORER_HOST = saved.e
 })
