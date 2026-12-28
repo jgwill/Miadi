@@ -68,7 +68,9 @@ export function seatVoice(who: SeatView["who"]): string {
 
 /** Why a session shows no address, for the reader who looks for one: what its record leaves out, and no guess at where it ran. */
 export function whyNoAddress({ session }: SeatParticipation): string {
-  return session?.tmux ? "no address: its account is not recorded" : "no address: no tmux session is recorded"
+  if (!session?.tmux) return "no address: no tmux session is recorded"
+  if (!session.host) return "no address: no host is recorded"
+  return "no address: its account is not recorded"
 }
 
 /** A moment by its day and its hour, the day left out when it is today: a day that is over keeps the hour, which tells its sessions apart. */

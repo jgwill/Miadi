@@ -99,7 +99,8 @@ test("W: the drafting space completes, keeps its words on Esc, and y types the l
     assert.match(id, /^MIADI_DRAFT_SESSION_ID=[0-9a-f-]{36}$/)
     const screen = tmux("capture-pane", "-p", "-J", "-t", `=${draft}:`)
     assert.match(screen, /\$ mctgo T8 t8-broker-words-\d{10} 'miadi-chronicle:\/\/548 follows miadi-chronicle:\/\/548 and miadi-circle:\/\/ it'\\''s ready'$/m)
-    assert.ok(!/^[^$].*not found/m.test(screen), "the line was not run")
+    // What the host's own login prints before the prompt is not the line's answer.
+    assert.ok(!/not found/.test(screen.slice(screen.indexOf("$ mctgo T8"))), "the line was not run")
     const kept = fs.readdirSync(path.join(dir, "state", "drafts"))
     assert.deepEqual(kept, [], "the kept words are dropped once typed")
   } finally {
