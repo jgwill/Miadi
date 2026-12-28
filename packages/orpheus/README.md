@@ -30,6 +30,12 @@ composition practice, end-to-end film and performance orchestration, consent
 governance, or field validation with performers and audiences. Those relations
 remain design work, and the APIs may change while the family remains in 0.x.
 
+## 0.6.3
+
+In 6/8 and its like, a score with no `Q:` was played in a browser one and a half times faster than its cursor ran:
+the sound at 180, the cursor at 120. Both are at 120 now. `frames` says that `--tempo` moves the changes of tempo
+inside a tune too, which the MIDI of the same score does not do.
+
 ## 0.6.2
 
 What was chosen for you is said, and a cut recording is named.
