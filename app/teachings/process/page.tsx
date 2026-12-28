@@ -12,7 +12,7 @@ import { stewardship } from "../lib/stewardship"
 import { currentTeachingPrompts } from "../lib/prompts"
 import { PromptEditor } from "../prompt-editor"
 
-export const metadata: Metadata = { title: pageTitle("How a teaching is written · Teachings") }
+export const metadata: Metadata = { title: pageTitle("Process") }
 export const dynamic = "force-dynamic"
 
 /**

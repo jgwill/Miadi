@@ -10,7 +10,7 @@ import { listTeachings, termPage, termsIndex } from "@/packages/teachings/src/in
 import { FACTS, ICON, TeachingsShell } from "../components"
 import { teachingsRoot } from "../lib/teachings"
 
-export const metadata: Metadata = { title: pageTitle("Glossary · Teachings") }
+export const metadata: Metadata = { title: pageTitle("Glossary") }
 export const dynamic = "force-dynamic"
 
 /**
