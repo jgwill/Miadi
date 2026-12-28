@@ -128,7 +128,10 @@ function noticeOf(path, stat) {
     if (body?.specversion !== "1.0" || !/^miadi\.exchange\./.test(body.type) || !data || typeof data !== "object") return null;
     return {
       says: { id: body.id, subject: body.subject, work: data.work, words: data.words, asks: data.asks },
-      files: (Array.isArray(data.files) ? data.files : []).filter((file) => typeof file?.name === "string"),
+      files: (Array.isArray(data.files) ? data.files : [])
+        .filter((file) => typeof file?.name === "string")
+        // The same digest in capitals is the same digest.
+        .map((file) => (typeof file.sha256 === "string" ? { ...file, sha256: file.sha256.toLowerCase() } : file)),
     };
   } catch {
     return null;

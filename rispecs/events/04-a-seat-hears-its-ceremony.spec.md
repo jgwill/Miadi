@@ -62,7 +62,7 @@ Whatever the source, the envelope's payload holds `heard`, the part a seat reads
 | field | what it says | for a pull request |
 |---|---|---|
 | `happened_at` | when it happened, at the source | the time GitHub gives |
-| `what` | what happened, in the door's own words | `opened`, `opened as a draft`, `changed: new commits`, `changed: its text`, `marked ready`, `turned back into a draft`, `merged`, `closed without merging`, `opened again` |
+| `what` | what happened, in the door's own words | `opened`, `opened as a draft`, `changed: new commits`, `changed: its text`, `changed: its base branch`, `marked ready`, `turned back into a draft`, `merged`, `closed without merging`, `opened again` |
 | `subject` | what it happened to, in the door's own words | `pull request owner/name#12` |
 | `about` | what it is about, from the widest to the exact | `["owner/name", "owner/name#12"]` |
 | `by.account` | the account that acted, with its provider | `github:octocat` |

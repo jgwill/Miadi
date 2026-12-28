@@ -146,7 +146,7 @@ test("a file that the copy brings is told once the copy has looked at the studio
 
   // The one its notice describes does not wait for a second look.
   fx.put("morning-walk/v3.mid", "MThd");
-  fx.put("morning-walk/v3.json", notice({ "v3.mid": "MThd" }));
+  fx.put("morning-walk/v3.json", notice({ "v3.mid": "MThd" }).replace(/"sha256":"([0-9a-f]+)"/, (_, one) => `"sha256":"${one.toUpperCase()}"`));
   assert.equal((await fx.pass()).length, 2);
   assert.ok(fx.waiting("orpheus-1").some(({ file, heard }) => file.notice?.agrees && heard.subject === "a file for morning-walk"));
 });
