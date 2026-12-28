@@ -371,7 +371,10 @@ Two user services of the account that owns the folder and `/srv/miadi/events`:
   `packages/hooks-gateway` built in the checkout it runs from.
 - Neither deletes a file. The copy keeps the newer of two files with one name, **on both sides**: a file that the studio
   replaces by one with an older date is put back there as it was. Give each version its own name.
-- A file still being written is named `<name>.part`, and gets its name when it is whole.
+- A file still being written is named `<name>.part`, and gets its name when it is whole. One with no notice is told when
+  a second pass of the copy finds it the same at the studio.
+- A long file that one pass cannot bring goes on at the next, and `journalctl --user -u miadi-shared-sync` says how far
+  it is. `MIADI_SHARED_AT_MOST_S` (600) is the time one copy may take in one pass.
 - Tests: `node --test scripts/ops/miadi-shared-files.test.mjs` and `scripts/ops/miadi-shared-sync.test.sh`. When a file is
   whole, and what the fact says: S9 of `rispecs/events/04-a-seat-hears-its-ceremony.spec.md`.
 
