@@ -2,6 +2,8 @@
 // on-the-go.spec.md in jgwill/miadi-orchestration-kit, rules G1 to G14).
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { EMPTY_PAGE, firstState, langOf, nextState, ON_THE_GO, placesFor, saysOn, SENTENCES, soundFile, soundFiles, stripFor } from "../dist/on-the-go-state.js"
 
 const page = (more = {}) => ({ ...EMPTY_PAGE, recorder: "idle", last: true, ...more })
@@ -192,4 +194,12 @@ test("G8: the sentences exist in both languages, without numbers, with a name fo
   assert.equal(files.find((one) => one.file === "en/answered.mp3").says, "Your companion answered.")
   assert.equal(files.find((one) => one.file === "fr/answered-drawing.mia.mp3").says, "Mia a répondu, avec un dessin.")
   assert.deepEqual([langOf("fr-CA"), langOf("en-CA"), langOf(""), langOf("fro")], ["fr", "en", "en", "en"])
+})
+
+test("G8: every sentence has its sound file, and the file says what the code says", () => {
+  const sounds = join(import.meta.dirname, "../sounds"), list = JSON.parse(readFileSync(join(sounds, "sounds.json"), "utf8"))
+  const wrong = soundFiles().filter((one) => !existsSync(join(sounds, one.file)) || (one.lang && list[one.file]?.says !== one.says)).map((one) => one.file)
+  assert.deepEqual(wrong, [], "record these again: node scripts/on-the-go-sounds.mjs")
+  // The page's voice is one in each language, and it is no companion's.
+  assert.deepEqual([...new Set(Object.entries(list).map(([file, one]) => `${file.slice(0, 2)} ${one.voice}`))].sort(), ["en en-GB-RyanNeural", "fr fr-FR-HenriNeural"])
 })

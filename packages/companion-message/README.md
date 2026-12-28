@@ -6,6 +6,7 @@ A message a person sends to a companion: their recorded voice, the words they ty
 - `@miadi/companion-message/node`: a store that holds the typed words, the pictures and the sound files until the message is sent, and a request handler for it.
 - `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box, a picture picker and, when the page asks for it, a sound file picker and a Send button. A custom element, for a plain page or a React one.
 - `@miadi/companion-message/menu`: `<companion-menu>`, one line at the top of a companion's page, with a button that opens the rest over the page. A custom element too.
+- `@miadi/companion-message/on-the-go`: `<companion-on-the-go>`, the page for somebody who walks: three large places over your page, and sentences said aloud. A custom element too.
 
 No dependencies. Node 20 or later.
 
@@ -168,3 +169,49 @@ The menu opens over the page, so nothing under it moves, and it scrolls by itsel
 It closes on Escape, on a tap beside it and when a link in it is followed. It fires `menu-change` with `{ open }`. Close it yourself when the person has chosen: `menu.removeAttribute("open")`.
 
 Colours: `--companion-menu-background`, `--companion-menu-line`, `--companion-menu-shade`, `--companion-menu-on`, `--companion-menu-busy`, `--companion-menu-off`. Parts: `bar`, `button`, `panel`, `shade`.
+
+## On the go
+
+For somebody who walks, in the cold, with gloves, with one hand. The element lies over your page and draws a head with one way out, a strip that says what happens now, and three places of 20 mm or more that never move: the person's recording, what holds and goes on, and the companion's voice. It has no recorder and no player: your page tells it what it knows, and answers its events.
+
+```html
+<companion-on-the-go id="mode" name="Mia" companion="mia" place="Episode 587" lang="en" wait="5" place-mm="20" say-in-pause="yes"></companion-on-the-go>
+<script type="module">
+  import { EMPTY_PAGE, loadSounds, rememberMode, sayWhenFree } from "/lib/companion-message/on-the-go.js"
+  const mode = document.getElementById("mode"), sounds = loadSounds("/lib/companion-message/sounds", { lang: "en", companion: "mia" })
+  mode.voice = sayWhenFree(audio, () => recorder, { url: sounds.url })   // your page's one audio element, and its recorder
+  mode.tell({ ...EMPTY_PAGE, recorder: "idle", unheard: 1 })             // at each change, and a few times a second
+  mode.toggleAttribute("open", true)
+</script>
+```
+
+| attribute | what it does |
+|---|---|
+| `open` | The mode is on. |
+| `name`, `companion`, `place` | Who is spoken with, their id for the recorded sentences, and where. |
+| `lang` | `en` or `fr`. |
+| `wait` | How many seconds a recording is held after Stop, before `companion-send`. 5. |
+| `place-mm` | The least height and width of a place, in millimetres on a phone. 20. In a window too low for three of them, the places are lower and their words stay whole. |
+| `say-in-pause` | `no`: nothing is said while a recording is held. `yes` when absent. |
+
+`tell(page)` takes what your page knows: the recorder (`loading`, `closed`, `idle`, `starting`, `recording`, `paused`, `sending`), its seconds, why the microphone gives nothing, whether there is a network, how the last recording leaves (`sending`, `sent`, `kept`, `fragile`, `refused`), what ended with nothing, how many answers are new, what they brought, and the companion's voice. The type `OnTheGoPage` says each.
+
+| event | what the person asks |
+|---|---|
+| `companion-record` `{ goOn }` | Begin a recording, or go on with the one that is held. |
+| `companion-hold` `{ leaving }` | Pause the recorder. `leaving`: they pressed Stop, and it leaves after `wait`. |
+| `companion-send` `{ what }` | Send the `recording`, their `words` alone, or the recording `as-is`. It comes at the end of the wait, at once when the page is hidden or the mode is closed. |
+| `companion-hear` `{ act }` | `hear`, `hold-voice`, `go-on-voice`, `back` ten seconds, `again` from the start. |
+| `companion-whole-page` | They want your page. |
+
+A touch acts when the finger is lifted inside the place where it came down. A place that has just changed takes none for one second. `guardTouch(element, { press })` gives the same to a button of yours.
+
+`sayWhenFree` says one sentence at a time, waits while the recorder runs, and gives the audio element back. `stop()` drops what is being said and what waits.
+
+`rememberMode(localStorage)` keeps two yes or no: that the mode was on, and that its first explanation was heard.
+
+`nextState`, `placesFor`, `stripFor` and `saysOn` are the states, the three places, the strip and the sentences as plain functions, usable without a browser.
+
+**The sentences** are sound files in `sounds/`, in English and in French, and two short notes. Serve that folder beside `dist/`, by ranges: Safari asks for them so. `soundFiles()` lists them with their words. A companion with no recorded name is called "your companion".
+
+Colours: `--on-the-go-bg`, `--on-the-go-lift`, `--on-the-go-line`, `--on-the-go-edge`, `--on-the-go-ink`, `--on-the-go-muted`, `--on-the-go-mint`, `--on-the-go-live`, `--on-the-go-gold`. Keep words at 7 to 1 against what is behind them.
