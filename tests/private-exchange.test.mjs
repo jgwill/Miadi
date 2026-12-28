@@ -176,3 +176,16 @@ for (const [who, bearer] of Object.entries(READERS)) {
 test("an episode for the community still answers a visitor as before", async () => {
   assert.equal((await list.GET(ask(`/api/voice/messages?episode=${CLOSED}`))).status, 404)
 })
+
+test("an episode whose manifest cannot be opened stays closed to a visitor", { skip: process.getuid?.() === 0 && "root opens every file" }, async () => {
+  const manifest = path.join(root, CLOSED, "episode.yaml")
+  fs.chmodSync(manifest, 0)
+  try {
+    assert.equal(audience.hiddenFrom(false, CLOSED), true)
+    assert.equal(audience.isPublicChronicleFile(path.join(root, CLOSED, "teachings", "one.md")), false)
+    assert.equal(audience.hiddenFrom(true, CLOSED), false, "a person signed in still enters")
+  } finally {
+    fs.chmodSync(manifest, 0o644)
+  }
+  assert.equal(audience.hiddenFrom(false, OPEN), false)
+})
