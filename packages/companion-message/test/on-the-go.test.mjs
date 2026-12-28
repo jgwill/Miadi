@@ -277,6 +277,23 @@ test("G5 and G12: what waits to leave leaves at once when the page is hidden, an
   }
 })
 
+test("G12: the touch that brings the page back touches nothing of the page", { skip }, async (t) => {
+  const mode = await open(t), [x, y, box] = await mode.middle("whole")
+  await mode.tab.evaluate(({ x, y, width, height }) => {
+    const under = Object.assign(document.createElement("button"), { textContent: "Under", onclick: () => window.fired.push("under") })
+    under.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${width}px;height:${height}px`
+    document.body.append(under)
+    window.mode.addEventListener("companion-whole-page", () => window.mode.removeAttribute("open"))
+  }, box)
+  await mode.tab.touchscreen.tap(x, y)
+  await mode.tab.waitForTimeout(500)
+  assert.deepEqual(await mode.fired(), ["whole-page"])
+  // The page itself is touched as before.
+  await mode.tab.touchscreen.tap(x, y)
+  await mode.tab.waitForTimeout(500)
+  assert.deepEqual(await mode.fired(), ["under"])
+})
+
 test("each touch asks the page for one thing", { skip }, async (t) => {
   const mode = await open(t)
   for (const [at, spot, fired] of [
