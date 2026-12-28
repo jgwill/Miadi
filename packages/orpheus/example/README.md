@@ -52,8 +52,8 @@ on `glyphIds()` would fail.
 No framework, no bundler, no build step. Two files: `index.html` resolves the
 packages and installs the import map, `app.js` is the example.
 
-Four bare specifiers have to be resolved, because the browser resolves them
-itself: the umbrella, its two siblings — `@miadi/orpheus` re-exports both — and
+Six bare specifiers have to be resolved, because the browser resolves them
+itself: the umbrella, its four siblings — `@miadi/orpheus` re-exports them — and
 core's one runtime dependency. **abcjs is not among them**: the page calls
 `setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches its own
 pinned build (`abcjs@6.6.4`) at the moment it is needed.
@@ -78,6 +78,10 @@ installed it with npm. So `index.html` now carries its candidates as JSON:
                         "../../node_modules/@miadi/orpheus-core/dist/index.js"],
   "@miadi/orpheus-abcjs": ["../../../orpheus-abcjs/dist/index.js",
                         "../../node_modules/@miadi/orpheus-abcjs/dist/index.js"],
+  "@miadi/orpheus-atelier": ["../../../orpheus-atelier/dist/index.js",
+                        "../../node_modules/@miadi/orpheus-atelier/dist/index.js"],
+  "@miadi/orpheus-measure": ["../../../orpheus-measure/dist/index.js",
+                        "../../node_modules/@miadi/orpheus-measure/dist/index.js"],
   "midi-writer-js":    ["../../../../midi-writer-js/build/index.browser.js",
                         "../../node_modules/midi-writer-js/build/index.browser.js",
                         "../../node_modules/@miadi/orpheus-core/node_modules/midi-writer-js/build/index.browser.js",

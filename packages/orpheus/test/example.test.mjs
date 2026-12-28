@@ -122,7 +122,9 @@ test('example/vanilla/index.html resolves every bare specifier it needs, in this
   assert.deepEqual(Object.keys(candidates).sort(), [
     '@miadi/orpheus',
     '@miadi/orpheus-abcjs',
+    '@miadi/orpheus-atelier',
     '@miadi/orpheus-core',
+    '@miadi/orpheus-measure',
     'midi-writer-js',
   ])
 

@@ -39,18 +39,42 @@ const LAYOUTS = {
     'node_modules/@miadi/orpheus/dist/index.js',
     'node_modules/@miadi/orpheus-core/dist/index.js',
     'node_modules/@miadi/orpheus-abcjs/dist/index.js',
+    'node_modules/@miadi/orpheus-atelier/dist/index.js',
+    'node_modules/@miadi/orpheus-measure/dist/index.js',
     'node_modules/midi-writer-js/build/index.browser.js',
   ],
   'pnpm nested': [
     'node_modules/@miadi/orpheus/dist/index.js',
     'node_modules/@miadi/orpheus/node_modules/@miadi/orpheus-core/dist/index.js',
     'node_modules/@miadi/orpheus/node_modules/@miadi/orpheus-abcjs/dist/index.js',
+    'node_modules/@miadi/orpheus/node_modules/@miadi/orpheus-atelier/dist/index.js',
+    'node_modules/@miadi/orpheus/node_modules/@miadi/orpheus-measure/dist/index.js',
     'node_modules/@miadi/orpheus/node_modules/@miadi/orpheus-core/node_modules/midi-writer-js/build/index.browser.js',
   ],
 }
 
 /** Where the page ends up in every layout, and the URL a browser would load it from. */
 const PAGE_URL = 'http://127.0.0.1:8081/node_modules/@miadi/orpheus/example/vanilla/index.html'
+
+/** Every package a browser has to find before it runs one line of `@miadi/orpheus`. An `import()` waits until it is called. */
+async function loadedPackages() {
+  const found = new Set(['@miadi/orpheus'])
+  const read = new Set()
+  const follow = async (file) => {
+    if (read.has(file)) return
+    read.add(file)
+    const code = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const [, specifier] of code.matchAll(/^\s*(?:(?:import|export)\b[^;'"(=]*?\bfrom|import)\s*['"]([^'"]+)['"]/gm)) {
+      if (specifier.startsWith('.')) await follow(resolve(dirname(file), specifier))
+      else {
+        found.add(specifier)
+        await follow(resolve(packageRoot, 'node_modules', specifier, 'dist/index.js'))
+      }
+    }
+  }
+  await follow(resolve(packageRoot, 'dist/index.js'))
+  return [...found].sort()
+}
 
 /** An installed tree with nothing in the files — only their paths are under test. */
 async function plantLayout(root, paths) {
@@ -193,6 +217,14 @@ test('the tarball carries the documents the README names', async () => {
   }
 })
 
+test('the import map in the README names every package a browser has to find', async () => {
+  const readme = await readFile(resolve(packageRoot, 'README.md'), 'utf8')
+  const map = /<script type="importmap">\s*(\{[\s\S]*?\})\s*<\/script>/.exec(readme)
+  assert.ok(map, 'the README shows an import map')
+  const { imports } = JSON.parse(map[1])
+  assert.deepEqual(Object.keys(imports).filter((one) => one !== 'midi-writer-js').sort(), await loadedPackages())
+})
+
 test('the vanilla example resolves under a hoisted node_modules, not only under this pnpm worktree', async () => {
   // The defect this test exists for: `example/vanilla/index.html` shipped an
   // import map holding `../../node_modules/@miadi/orpheus-core/dist/index.js`.
@@ -206,7 +238,9 @@ test('the vanilla example resolves under a hoisted node_modules, not only under 
   // against the page's URL, under the directory being served.
   const candidates = await importCandidates()
   const specifiers = Object.keys(candidates).sort()
-  assert.deepEqual(specifiers, ['@miadi/orpheus', '@miadi/orpheus-abcjs', '@miadi/orpheus-core', 'midi-writer-js'])
+  // From 0.4.0 to 0.6.0 the package imported two more siblings than the page
+  // mapped, and a browser refused all of it. The list is read from the code now.
+  assert.deepEqual(specifiers, [...(await loadedPackages()), 'midi-writer-js'].sort())
 
   const winners = {}
   for (const [name, paths] of Object.entries(LAYOUTS)) {
@@ -232,7 +266,7 @@ test('the vanilla example resolves under a hoisted node_modules, not only under 
   // Where the *siblings* land is the installer's decision, so no single path can
   // serve both layouts. If these ever agree, the candidate list has been
   // collapsed back to one hard-coded layout and this suite is lying again.
-  for (const specifier of ['@miadi/orpheus-core', '@miadi/orpheus-abcjs']) {
+  for (const specifier of specifiers.filter((one) => one.startsWith('@miadi/orpheus-'))) {
     assert.notEqual(
       winners['npm/yarn hoisted'][specifier].path,
       winners['pnpm nested'][specifier].path,
