@@ -1,7 +1,8 @@
 /**
  * What a companion and a person say to each other, against the real route handlers
  * (jgwill/Miadi#1367): a visitor of a public episode reads and hears none of it, and
- * everything a signed-in person had stays.
+ * neither does a person signed in whom no seat opens it to (jgwill/Miadi#1427; the seats
+ * themselves are in companion-access.test.mjs).
  *
  * Run:
  *   node --experimental-transform-types --test tests/private-exchange.test.mjs
@@ -119,7 +120,7 @@ after(() => {
 
 const { NextRequest } = await import("next/server.js")
 const ask = (url, bearer) => new NextRequest(`${PUBLIC_HOST}${url}`, { headers: { host: "miadi.example.org", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) } })
-const READERS = { person: () => token, reader: () => "test-reader-token-private-exchange", writer: () => "test-writer-token-private-exchange" }
+const READERS = { reader: () => "test-reader-token-private-exchange", writer: () => "test-writer-token-private-exchange" }
 
 const heardIn = async (folder, bearer) => (await (await list.GET(ask(`/api/voice/messages?episode=${folder}`, bearer))).json()).voices.map((v) => v.messageId)
 const play = async (message, bearer) => (await audio.GET(ask(`/api/voice/audio/${message.audio_file}`, bearer), { params: Promise.resolve({ key: [message.audio_file] }) })).status
@@ -173,6 +174,30 @@ for (const [who, bearer] of Object.entries(READERS)) {
   })
 }
 
+test("a person signed in, with no seat, keeps the episode's recordings and reads nothing of the conversation", async () => {
+  assert.deepEqual((await heardIn(OPEN, token)).sort(), [V.report, V.teaching, V.unnamed].map((m) => m.id).sort())
+  for (const name of ["report", "teaching", "unnamed"]) assert.equal(await play(V[name], token), 200, name)
+  for (const name of ["reply", "borrowed", "inClosedCeremony", "inOpenCeremony"]) assert.equal(await play(V[name], token), 403, name)
+  assert.equal((await replyAudio(token)).status, 404)
+  assert.deepEqual(await marksOf(token), [])
+  assert.equal((await fileOf(MARKS, token)).status, 404)
+  assert.ok(!(await namesOf(token)).includes(`diagrams/${MARKS}`))
+  assert.equal((await fileOf(DRAWING, token)).status, 200)
+})
+
 test("an episode for the community still answers a visitor as before", async () => {
   assert.equal((await list.GET(ask(`/api/voice/messages?episode=${CLOSED}`))).status, 404)
+})
+
+test("an episode whose manifest cannot be opened stays closed to a visitor", { skip: process.getuid?.() === 0 && "root opens every file" }, async () => {
+  const manifest = path.join(root, CLOSED, "episode.yaml")
+  fs.chmodSync(manifest, 0)
+  try {
+    assert.equal(audience.hiddenFrom(false, CLOSED), true)
+    assert.equal(audience.isPublicChronicleFile(path.join(root, CLOSED, "teachings", "one.md")), false)
+    assert.equal(audience.hiddenFrom(true, CLOSED), false, "a person signed in still enters")
+  } finally {
+    fs.chmodSync(manifest, 0o644)
+  }
+  assert.equal(audience.hiddenFrom(false, OPEN), false)
 })

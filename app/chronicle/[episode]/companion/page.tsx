@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { accessDoor } from "@/components/community/access-door"
+import { accessDoor, ClosedDoor } from "@/components/community/access-door"
 import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
 import { pageTitle } from "@/lib/page-title"
+import { readerExchangeFrom } from "@/lib/private-exchange"
 import { readerMayOpenCompanion, readerStartsHere } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
@@ -46,10 +47,13 @@ export default async function EpisodeConversationPage({ params, searchParams }: 
   // A public episode shows a visitor its texts, never this conversation (jgwill/Miadi#1367).
   const conversationDoor = await accessDoor("signed-in", "What a companion and a person say to each other is read by people signed in.", false)
   if (conversationDoor) return conversationDoor
+  // Signing in opens the room. The conversation opens by a seat, from one moment on (jgwill/Miadi#1427).
+  const from = await readerExchangeFrom(room.name)
+  if (from === null) return <ClosedDoor title="This conversation is private" message="It opens to the people seated in the episode's Root Circle. Whoever facilitates it can give a seat." />
 
   const mayWrite = await currentMayWrite()
   const voicesRead = !room.ledgerUnread
-  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
+  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead, from })
   // The phone page asks nobody to sign in: its address is for a person who may open a companion.
   const links = mayWrite && (await readerMayOpenCompanion()) ? await companionLinks(episode, room.number, thread) : []
   const startable = mayWrite ? COMPANION_SEATS : await readerStartsHere(room.name)

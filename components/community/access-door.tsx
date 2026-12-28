@@ -67,6 +67,15 @@ export async function accessDoor(need: PageNeed, what: string, register: boolean
   )
 }
 
+/** The door of something that opens by a seat, to a person who has none there. */
+export function ClosedDoor({ title, message }: { title: string; message: string }) {
+  return (
+    <Centered>
+      <NotForYou title={title} message={message} />
+    </Centered>
+  )
+}
+
 /** The layout form: renders the door, or the page when the person may see it. */
 export async function AccessDoor({ need, what, register, children }: { need: PageNeed; what: string; register?: boolean; children: React.ReactNode }) {
   const door = await accessDoor(need, what, register)

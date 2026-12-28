@@ -9,7 +9,7 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest, readerIsSignedIn } from "@/lib/chronicle-audience"
-import { readerReadsExchange, readingVoices } from "@/lib/private-exchange"
+import { FROM_THE_START, readerExchangeFrom, readFrom, readingVoices } from "@/lib/private-exchange"
 import { readerMayOpenCompanion, readerStartsHere } from "@/lib/companion-place"
 import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
@@ -217,11 +217,13 @@ export default async function EpisodeRoomPage({
   const media = await readEpisodeMedia(episode)
   const admin = await currentMayWrite()
   // What a companion and a person say to each other, on the page, by voice or on a drawing,
-  // is for people signed in, in a public episode too (jgwill/Miadi#1367).
-  const readsExchange = await readerReadsExchange()
+  // is for the people its conversation opens to, from the moment it does (jgwill/Miadi#1367, #1427).
+  const from = await readerExchangeFrom(episode)
+  const readsExchange = from !== null
+  const signedIn = from === FROM_THE_START || (await readerIsSignedIn())
   // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
   // The card carries the latest exchange; the conversation page carries the rest.
-  const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
+  const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread, from: from ?? undefined })
   const presence = readCompanionPresence(companionStateDir(), room.name)
   // A person given the permission to start a companion finds the opener where their seat opens the episode (jgwill/Miadi#1427).
   const startable = admin ? COMPANION_SEATS : readsExchange ? await readerStartsHere(room.name) : []
@@ -241,9 +243,9 @@ export default async function EpisodeRoomPage({
   // (jgwill/smcraft Specs 83–84). Without a hub the board still draws and takes marks.
   const allDrawings = readEpisodeDrawings(episode)
   const drawings =
-    allDrawings && !readsExchange ? { ...allDrawings, drawings: allDrawings.drawings.map((d) => ({ ...d, marks: [] })) } : allDrawings
+    allDrawings && { ...allDrawings, drawings: allDrawings.drawings.map((d) => ({ ...d, marks: d.marks.filter((mark) => readFrom(from, mark.at)) })) }
   // A visitor cannot reach the loom, and is not told where it or this host's folders are.
-  const mayReachLoom = readsExchange
+  const mayReachLoom = signedIn
   // A drawing's path, a mark's and a walk step's stay readable as `<episode>/diagrams/<file>`.
   const forThisReader = <T,>(value: T): T =>
     mayReachLoom || value === undefined ? value : (JSON.parse(JSON.stringify(value).split(`${chronicleRoot()}/`).join("")) as T)
@@ -251,7 +253,7 @@ export default async function EpisodeRoomPage({
   const root = admin && rootDir ? readRootCeremony(rootDir) : null
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
-  const replies = readsExchange ? readCompanionReplies(companionRepliesDir(), episode) : []
+  const replies = readCompanionReplies(companionRepliesDir(), episode).filter((reply) => readFrom(from, reply.at))
   const walk = walkId ? replies.find((reply) => reply.id === walkId && reply.steps?.length) : undefined
   const visibleMarked = new Set(thread.turns.flatMap((turn) => turn.kind === "mark" ? turn.voiced : []))
   const markedWalks = replies.flatMap((reply) =>
@@ -291,7 +293,7 @@ export default async function EpisodeRoomPage({
 
   // The room is sent to the browser whole. Its companion voices name the operator's tmux
   // sessions and are shown through `companion` only.
-  const readings = readsExchange ? null : readingVoices(episode)
+  const readings = signedIn ? null : readingVoices(episode)
   const audioTracks = readings ? room.audioTracks.filter((track) => track.corpus !== "ledger" || readings.has(track.id)) : room.audioTracks
   // The media door refuses a visitor, so a public episode names none of its films and music to one.
   const pieces = (await readerIsSignedIn()) ? room.pieces : []

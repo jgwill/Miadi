@@ -54,10 +54,23 @@ export function hiddenFrom(signedIn: boolean, folder: string): boolean {
   // parseEpisodeFolder takes any slug, `/.` included, so the bare-name test is ours.
   if (!parseEpisodeFolder(folder) || /[\\/]/.test(folder) || folder.startsWith(".")) return true
   try {
-    return readEpisodeAudience(folder, { root: chronicleRoot() }) === "community"
+    return !opensToVisitors(folder, chronicleRoot())
   } catch {
-    return false
+    return true
   }
+}
+
+/**
+ * True when the episode's manifest says so, or when it has none. The vessel answers `public` for a manifest it could
+ * not open too, and that one may say `community`: it stays closed until it can be read.
+ */
+function opensToVisitors(folder: string, root: string): boolean {
+  try {
+    fs.readFileSync(path.join(root, folder, "episode.yaml"))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") return false
+  }
+  return readEpisodeAudience(folder, { root }) === "public"
 }
 
 /**
@@ -141,5 +154,5 @@ export function isPublicChronicleFile(filePath: string): boolean {
   const [folder, ...inside] = segments
   if (!parseEpisodeFolder(folder!)) return false
   if (isOutsideTheRoom(inside.join("/")) || isExchangeFile(inside.join("/"))) return false
-  return readEpisodeAudience(folder!, { root }) === "public"
+  return opensToVisitors(folder!, root)
 }

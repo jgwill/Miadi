@@ -12,7 +12,7 @@ import { episodeOpensTo } from "@/lib/companion-place"
 import { exchangeOf } from "@/lib/ceremony-exchange"
 import { identityOf, type Identity } from "@/lib/identity"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
-import { requestReadsExchange } from "@/lib/private-exchange"
+import { FROM_THE_START, requestExchangeFrom } from "@/lib/private-exchange"
 import { wheel } from "@/lib/wheel"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
@@ -42,7 +42,7 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   whoever may read that ceremony (`lib/ceremony-access.ts`);
  * - `ceremony=<id>` on a reply names the ceremony it was said in: a reply of a conversation held there is
  *   heard by whoever reads that ceremony, and by nobody else (rispecs/ceremony-drawings);
- * - a reply's voice is heard by people signed in, in a public episode too (jgwill/Miadi#1367);
+ * - a reply's voice is heard by whoever reads the conversation it was said in, from the same moment (jgwill/Miadi#1427);
  * - the thread and what goes with it are read by a writer, and by a person whose seat opens the
  *   conversation; to record or write there, that person needs the permission to talk with its
  *   companion, and their recording starts one that is away only with the permission to start it
@@ -64,7 +64,7 @@ const EPISODE_NAME = /^\d{4}-\d{2}-\d{2}-episode-\d+-[a-z0-9-]+$/
 const DEFAULT_URL = "http://127.0.0.1:8771"
 const MAX_JSON = 256 * 1024
 
-/** Heard by people signed in: a reply's voice, a step's voice. */
+/** Heard, not read: a reply's voice, a step's voice. */
 const HEARD = [new RegExp(`^replies/(${ID})/audio$`), new RegExp(`^replies/(${ID})/steps/\\d{1,2}/audio$`)]
 /** Read by a writer only. */
 const READ = [/^health$/, /^episodes$/, /^thread$/, /^recorder$/, /^replies$/]
@@ -209,12 +209,13 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
     const denied = await requireApiAccess(req)
     if (denied) return denied
   }
-  if (heard && !(await requestReadsExchange(req))) return refuse(401, "what a companion and a person say to each other is heard by people signed in")
   const ceremony = req.nextUrl.searchParams.get("ceremony")
   if (ceremony !== null && !(episode && inEpisode(ceremony, episode))) return refuse(404, "no such ceremony in this episode")
 
   const identity = await identityOf(req).catch(() => null)
-  const writer = heard ? false : await writes(req)
+  const from = heard && episode ? await requestExchangeFrom(req, episode) : null
+  if (heard && from === null && !identity) return refuse(401, "what a companion and a person say to each other is heard by people signed in")
+  const writer = heard ? from === FROM_THE_START : await writes(req)
   // Whether the service may start the companion for what is sent. A writer's take always could.
   let mayStart = true
   if (!heard) {
@@ -244,7 +245,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
   const replyId = (heard ?? written)?.[1]
   if (replyId && episode) {
     // Whoever came through a ceremony reaches the replies said there. The episode's own are for a writer, and for a seat in its Root Circle.
-    const own = heard !== null || writer || ceremony === null
+    const own = heard ? from !== null : writer || ceremony === null
     if (!(own && (await replyInEpisode(base, episode, replyId, client))) && !(ceremony && (await replyInCeremony(req, episode, ceremony, replyId)))) return refuse(404, "no such reply in this episode")
   }
 
@@ -278,7 +279,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path?: string[
   headers.set("x-forwarded-for", client)
   const logins = loginsFor(req, identity)
   if (logins.length) headers.set("x-miadi-login", logins.map(encodeURIComponent).join(","))
-  if (!heard && !writer) headers.set("x-miadi-since", SEAT_READS_FROM)
+  if (!writer) headers.set("x-miadi-since", SEAT_READS_FROM)
 
   let upstream: Response
   try {

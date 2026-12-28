@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (door.response) return door.response
     const t = target(request, door)
     if (!t.ok) return refuse(t.status, t.error)
-    return answerMarks(request, t, { reads: true, mayWrite: (await requestWritesMarks(request)) && !(await isClosed(door.home!)) })
+    return answerMarks(request, t, { from: "", mayWrite: (await requestWritesMarks(request)) && !(await isClosed(door.home!)) })
   } catch (err) {
     return wheelFailure(err, "ceremony drawing marks")
   }

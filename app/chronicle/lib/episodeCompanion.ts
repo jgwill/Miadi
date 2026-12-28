@@ -8,10 +8,9 @@
  * companion's phone page keeps. Any other reader sees the replies the seat voiced, as
  * voiced: the room listed those voices one by one before, so they were already public.
  *
- * The marks on the episode's drawings, with the threads the seat answered in, reach every
- * reader of the room: they live in `diagrams/`, and the room's Diagrams section already
- * shows each drawing with its marks and threads to the same readers (`lib/drawings.ts`,
- * `GET /api/chronicle/diagrams/marks`, which follows the episode's audience). The thread
+ * The marks on the episode's drawings, with the threads the seat answered in, reach the
+ * same readers as the conversation: the room's Diagrams section shows each drawing with
+ * its marks by the same answer (`lib/private-exchange.ts`). The thread
  * carries a mark's author and repliers by name and role only, never their ids.
  *
  * Server-only. `@miadi/companion-ui/node` reads the files.
@@ -38,6 +37,7 @@ import {
 } from "@miadi/companion-ui/node"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { chronicleRoot } from "./getManifest"
+import { readFrom } from "@/lib/private-exchange"
 
 export interface EpisodeCompanionView {
   thread: CompanionThread
@@ -71,10 +71,17 @@ export function localHref(href: string, hosts: Set<string>): string {
   }
 }
 
+/** When a take was recorded, from its id (`yymmddhhmmss`, this host's time). A reply to it is read from the same moment. */
+const takenAt = (take: string): string => {
+  const [y, mo, d, h, mi, s] = (take.match(/\d\d/g) ?? []).map(Number)
+  const at = new Date(2000 + (y ?? 0), (mo ?? 1) - 1, d, h, mi, s)
+  return Number.isNaN(at.getTime()) ? "" : at.toISOString()
+}
+
 export function readEpisodeCompanion(
   episode: string,
   voices: readonly CompanionVoice[],
-  { mayWrite, voicesRead = true, env = process.env }: { mayWrite: boolean; voicesRead?: boolean; env?: NodeJS.ProcessEnv },
+  { mayWrite, voicesRead = true, from = "", env = process.env }: { mayWrite: boolean; voicesRead?: boolean; /** The moment this reader reads from (lib/private-exchange.ts). */ from?: string; env?: NodeJS.ProcessEnv },
 ): EpisodeCompanionView {
   let dir: string | null = null
   try {
@@ -90,8 +97,9 @@ export function readEpisodeCompanion(
     takes: mayWrite && dir ? readCompanionTakes(dir) : [],
     replies,
     voices,
-    marks: dir ? readCompanionMarks(dir) : [],
+    marks: (dir ? readCompanionMarks(dir) : []).filter((mark) => readFrom(from, mark.at)),
   })
+  if (from) thread.turns = thread.turns.filter((turn) => readFrom(from, turn.at) && !(turn.kind === "reply" && turn.take && !readFrom(from, takenAt(turn.take))))
   return {
     thread: mayWrite ? thread : forReaders(thread, voicesRead),
     forks: dir ? readCompanionForks(dir) : [],

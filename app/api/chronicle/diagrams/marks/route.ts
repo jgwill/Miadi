@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 import { answerMarks, changeMarks, marksTarget, requestWritesMarks, type MarksTarget } from "@/lib/drawing-marks"
-import { requestReadsExchange } from "@/lib/private-exchange"
+import { requestExchangeFrom } from "@/lib/private-exchange"
 import { DRAWING_FILE, episodeDiagramsDir } from "@/app/chronicle/lib/drawings"
 
 /**
@@ -51,8 +51,8 @@ export async function GET(req: NextRequest) {
   if (!t.ok) return NextResponse.json({ error: t.error }, { status: t.status, headers: NO_STORE })
   const hidden = await readable(req)
   if (hidden) return hidden
-  // A mark is a person's words and the seat's answers: a visitor reads none (jgwill/Miadi#1367).
-  return answerMarks(req, t, { reads: await requestReadsExchange(req), mayWrite: await requestWritesMarks(req) })
+  // A mark is a person's words and the seat's answers: it is read where the episode's conversation opens (jgwill/Miadi#1367, #1427).
+  return answerMarks(req, t, { from: await requestExchangeFrom(req, req.nextUrl.searchParams.get("episode") ?? ""), mayWrite: await requestWritesMarks(req) })
 }
 
 export async function POST(req: NextRequest) {
