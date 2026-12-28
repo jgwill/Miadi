@@ -104,6 +104,29 @@ test("the player gives abcjs the tempo of the tune in beats of the meter", async
   }
 })
 
+test("a tune with no Q: is played at the tempo its cursor takes, in 6/8 too", async () => {
+  for (const [meter, music, seconds] of [["6/8", "CDEFGA", 1], ["9/8", "CDEFGAABc", 1.5], ["4/4", "CDEFGABc", 4 / 3]]) {
+    const abc = `X:1\nM:${meter}\nL:1/8\nK:C\n${music}|]\n`
+    let sounds
+    // What abcjs does with the tempo it is given: its synth reads one from the tune when it is given none.
+    class CreateSynth {
+      init({ visualObj, options }) {
+        sounds = visualObj.millisecondsPerMeasure(visualObj.setUpAudio({ ...options }).tempo) / 1000
+      }
+      prime() {}
+      start() {}
+      stop() {}
+    }
+    const source = { strategy: "inject", abcjs: { ...abcjs, synth: { ...abcjs.synth, CreateSynth } } }
+    const player = await createPlayer(abc, { source })
+    const announced = player.durationSeconds
+    await player.play()
+    near(announced, seconds, `${meter}, the length of its cursor`)
+    near(sounds, seconds, `${meter}, the length it plays`)
+    player.destroy()
+  }
+})
+
 test("a change of tempo inside a tune with no Q: lasts what it says, in 6/8 too", async () => {
   const change = (meter, first, second) => `X:1\nM:${meter}\nL:1/8\nK:C\n${first}|${second}|]\n`
   // The first bar is at the tempo the cursor takes, 120 in 6/8 and 9/8, 180 in 4/4. The second is written.

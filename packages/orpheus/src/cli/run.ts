@@ -486,7 +486,14 @@ async function verbFrames(args: ParsedArgs): Promise<number> {
   if (tuneCount > 1) {
     err(`orpheus: ${label} holds ${tuneCount} tunes; the frames are of tune ${tuneIndex + 1} only. Use --tune-index to choose another.\n`)
   }
-  if (tempo === undefined) sayAssumedTempo((await abcTempos(abc))[tuneIndex]?.assumed, label)
+  const heard = (await abcTempos(abc))[tuneIndex]
+  if (tempo === undefined) sayAssumedTempo(heard?.assumed, label)
+  else if (heard && heard.changes.length > 0) {
+    err(
+      'orpheus: the music changes its tempo, and here --tempo sets the speed of the whole tune, the changes too. ' +
+        'The MIDI of this score takes --tempo only before the first change, so the two do not last the same.\n',
+    )
+  }
   await sayWhatWasNotRead(abc, label, tuneIndex)
   // How long the tune is, asked of the tune. `scoreTimings` is the same
   // arithmetic the cursor lands on, so the last frame of a default run is the

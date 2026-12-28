@@ -12,7 +12,7 @@ import type {
   AbcjsTimingCallbacks,
   AbcjsVisualObj,
 } from './types.js'
-import { tuneQpm } from './tempo.js'
+import { startQpm, tuneQpm } from './tempo.js'
 
 /** The soundfont the prototype hard-coded in `echo-composer.tsx:215`. */
 export const defaultSoundFontUrl = 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/'
@@ -92,7 +92,9 @@ function resolveProgram(opts: PlayerOptions): number {
 }
 
 function resolveQpm(visualObj: AbcjsVisualObj | null, abc: string, opts: PlayerOptions): number | undefined {
-  return typeof opts.tempo === 'number' ? clampTempo(opts.tempo) : tuneQpm(visualObj, abc)
+  if (typeof opts.tempo === 'number') return clampTempo(opts.tempo)
+  // With no `Q:` in 6/8, abcjs's synth plays at 180 and its cursor runs at 120. Given the tempo, they stay together.
+  return visualObj ? startQpm(visualObj, abc) : tuneQpm(visualObj, abc)
 }
 
 /**

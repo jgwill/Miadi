@@ -339,6 +339,18 @@ test('frames of a file with several tunes says which tune it took, and takes ano
   assert.match(past.stderr, /--tune-index 3 is past the end.*holds 3 tunes/)
 })
 
+test('frames says that --tempo moves the changes of tempo too, and that the MIDI does not', async () => {
+  const score = (music) => `X:1\nT:Two tempos\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\n${music}|]\n`
+  const said = async (music, ...flags) => {
+    const result = await runAva8(['frames', '-', '-o', join(dir, 'tempo-change'), '--fps', '1', ...flags], { input: score(music) })
+    assert.equal(result.code, 0, result.stderr)
+    return result.stderr
+  }
+  assert.match(await said('CDEF|[Q:1/4=60]GABc', '--tempo', '90'), /--tempo sets the speed of the whole tune, the changes too.*do not last the same/)
+  assert.doesNotMatch(await said('CDEF|[Q:1/4=60]GABc'), /--tempo/)
+  assert.doesNotMatch(await said('CDEF|GABc', '--tempo', '90'), /the changes too/)
+})
+
 test('--help documents frames, its flags, and where video stops being this package’s work', async () => {
   const help = await runAva8(['--help'])
   assert.equal(help.code, 0)
