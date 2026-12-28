@@ -44,6 +44,7 @@ test("each act is said in the door's own words", () => {
   const said = (action: string, pr = {}) => heard(delivery({ action }, { draft: false, ...pr })).what;
   assert.equal(said("opened"), "opened");
   assert.equal(said("edited"), "changed: its text");
+  assert.equal(heard(delivery({ action: "edited", changes: { base: { ref: { from: "next" }, sha: { from: HEAD } } } })).what, "changed: its base branch");
   assert.equal(said("synchronize"), "changed: new commits");
   assert.equal(said("ready_for_review"), "marked ready");
   assert.equal(said("closed", { merged: true }), "merged");

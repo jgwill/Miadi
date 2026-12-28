@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
@@ -114,6 +115,55 @@ test("a file that may still be written waits, and one that never has its name is
   fx.put("morning-walk/take.wav", "half and the rest", { quiet: false });
   assert.equal((await fx.pass(3 * MINUTE)).length, 1);
   assert.deepEqual(fx.waiting("orpheus-1").map(({ file }) => [file.path, file.bytes]), [["morning-walk/take.wav", 17]]);
+});
+
+test("a file that the copy brings is told once the copy has looked at the studio's a second time", async () => {
+  const fx = world();
+  fx.seat("orpheus-1");
+  const looked = (began, ...names) => {
+    mkdirSync(join(fx.shared, ".looked"), { recursive: true });
+    writeFileSync(join(fx.shared, ".looked", "from-studio"), [began, ...names, ""].join("\n"));
+  };
+  // A pass brought it, 60 minutes after its date there: that says how long the copy took, and not that it was left alone.
+  fx.put("morning-walk/take 1.wav", "half");
+  fx.put("morning-walk/a\tb.mid", "whole");
+  looked(Date.now() - MINUTE, "morning-walk/take 1.wav", "morning-walk/a\\#011b.mid");
+  assert.deepEqual(await fx.pass(), [], "that pass began before the file was here");
+  assert.deepEqual(await fx.pass(3 * MINUTE), [], "time alone does not make it whole");
+  assert.deepEqual(await fx.pass(11 * MINUTE), []);
+  await fx.pass();
+  assert.equal(fx.lines.filter((line) => /take 1\.wav waits: the copy has not found it the same/.test(line)).length, 1, fx.lines.join("\n"));
+
+  // The next pass brought the rest of one, and found the other the same.
+  await sleep(20);
+  fx.put("morning-walk/take 1.wav", "half and the rest");
+  looked(Date.now() + 1, "morning-walk/a\\#011b.mid");
+  assert.equal((await fx.pass()).length, 1);
+  await sleep(20);
+  looked(Date.now(), "morning-walk/take 1.wav", "morning-walk/a\\#011b.mid");
+  assert.equal((await fx.pass()).length, 1);
+  assert.deepEqual(fx.waiting("orpheus-1").map(({ file }) => file.bytes).sort((a, b) => a - b), [5, 17]);
+
+  // The one its notice describes does not wait for a second look.
+  fx.put("morning-walk/v3.mid", "MThd");
+  fx.put("morning-walk/v3.json", notice({ "v3.mid": "MThd" }).replace(/"sha256":"([0-9a-f]+)"/, (_, one) => `"sha256":"${one.toUpperCase()}"`));
+  assert.equal((await fx.pass()).length, 2);
+  assert.ok(fx.waiting("orpheus-1").some(({ file, heard }) => file.notice?.agrees && heard.subject === "a file for morning-walk"));
+});
+
+test("a file refused under a wrong account is told once the account is right", async () => {
+  const fx = world();
+  fx.seat("orpheus-1");
+  fx.put("morning-walk/a.mid", "one");
+  fx.env.MIADI_SHARED_STUDIOS = "from-studio=ben";
+  fx.start();
+  assert.deepEqual(await fx.pass(), []);
+  assert.deepEqual(await fx.pass(), []);
+  assert.equal(fx.lines.filter((line) => /a\.mid is no fact: account must be provider:name/.test(line)).length, 1, "said once");
+  fx.env.MIADI_SHARED_STUDIOS = "from-studio=studio:ben";
+  fx.start();
+  assert.equal((await fx.pass()).length, 1);
+  assert.equal(fx.waiting("orpheus-1").length, 1);
 });
 
 test("files with their notice are told in one look, at once, and the notice's words are kept apart", async () => {

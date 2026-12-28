@@ -32,9 +32,10 @@ const DELIVERY = /^[A-Za-z0-9-]{1,64}$/;
 const TITLE_CHARS = 200;
 const BRANCH_CHARS = 100;
 
-function whatHappened(action: PullRequestAction, draft: boolean, merged: boolean): string {
+function whatHappened(action: PullRequestAction, draft: boolean, merged: boolean, rebased: boolean): string {
   if (action === "opened") return draft ? "opened as a draft" : "opened";
   if (action === "closed") return merged ? "merged" : "closed without merging";
+  if (action === "edited" && rebased) return "changed: its base branch";
   return { reopened: "opened again", edited: "changed: its text", synchronize: "changed: new commits", ready_for_review: "marked ready", converted_to_draft: "turned back into a draft" }[action];
 }
 
@@ -79,7 +80,7 @@ export function normalizeGitHubPullRequest(
   const payload: PullRequestPayload = {
     heard: {
       happened_at: happened,
-      what: whatHappened(action, draft, merged),
+      what: whatHappened(action, draft, merged, Boolean(body.changes?.base)),
       subject: `pull request ${exact}`,
       about: [repository, exact],
       by: { account: `github:${login}` },
