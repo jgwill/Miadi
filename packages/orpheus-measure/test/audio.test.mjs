@@ -465,6 +465,22 @@ test("decodeWav refuses what it cannot decode, out loud", () => {
   assert.throws(() => decodeWav(new Uint8Array(64)), /RIFF/)
 })
 
+test("a WAV cut in the middle is read, and says how long it was meant to be", () => {
+  const whole = wavBytes(square(44100, 20))
+  const half = decodeWav(whole.slice(0, 44 + 44100))
+  assert.equal(half.samples.length, 22050)
+  assert.equal(half.announcedSeconds, 1)
+  assert.equal("announcedSeconds" in decodeWav(whole), false, "a whole file has nothing to say")
+
+  // A program that writes to a pipe does not know the length yet, and says so with a number that is none.
+  for (const unknown of [0xffffffff, 0x7ffff000]) {
+    const piped = whole.slice()
+    new DataView(piped.buffer).setUint32(40, unknown, true)
+    assert.equal(decodeWav(piped).samples.length, 44100)
+    assert.equal(decodeWav(piped).announcedSeconds, undefined, unknown.toString(16))
+  }
+})
+
 test("decodeWav reads a Uint8Array with a byte offset", () => {
   const good = wavBytes(square(2048, 20))
   const padded = new Uint8Array(good.length + 7)

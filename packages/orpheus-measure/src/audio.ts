@@ -54,6 +54,11 @@ export interface Audio {
   readonly rate: number
   /** Channel count of the source, before the mixdown. */
   readonly channels: number
+  /**
+   * How long the file says it is, in seconds, when it ends before that: a copy
+   * that stopped, or a recorder that lost its power. Absent on a whole file.
+   */
+  readonly announcedSeconds?: number
 }
 
 /** Thrown for a WAV this module will not guess at. */
@@ -67,6 +72,12 @@ export class UnsupportedWav extends Error {
 const WAVE_FORMAT_PCM = 0x0001
 const WAVE_FORMAT_IEEE_FLOAT = 0x0003
 const WAVE_FORMAT_EXTENSIBLE = 0xfffe
+
+/**
+ * From here up, the length of the data is not a length. A program that writes
+ * to a pipe cannot know it yet: ffmpeg writes 0xffffffff, and sox 0x7ffff000.
+ */
+const LENGTH_NOT_KNOWN = 0x7ffff000
 
 function fourcc(view: DataView, at: number): string {
   return String.fromCharCode(
@@ -112,6 +123,7 @@ export function decodeWav(bytes: Uint8Array, opts: { readonly float?: boolean } 
   let bits = 0
   let dataAt = -1
   let dataLen = 0
+  let announcedLen = 0
 
   let pos = 12
   while (pos + 8 <= bytes.byteLength) {
@@ -132,6 +144,7 @@ export function decodeWav(bytes: Uint8Array, opts: { readonly float?: boolean } 
     } else if (id === "data") {
       dataAt = body
       dataLen = Math.min(size, bytes.byteLength - body)
+      announcedLen = size
     }
     pos = body + size + (size & 1)
   }
@@ -193,7 +206,9 @@ export function decodeWav(bytes: Uint8Array, opts: { readonly float?: boolean } 
   } else {
     samples.set(flat)
   }
-  return { samples, rate, channels }
+  const announced = Math.floor(announcedLen / block)
+  if (announced <= frames || announcedLen >= LENGTH_NOT_KNOWN) return { samples, rate, channels }
+  return { samples, rate, channels, announcedSeconds: announced / rate }
 }
 
 // --------------------------------------------------------------------------

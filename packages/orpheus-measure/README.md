@@ -152,6 +152,9 @@ line says so.
 `torchaudio.save` writes one for a float tensor on some backends. The default is unchanged:
 `decodeWav(bytes)` still refuses anything that is not linear PCM, as the numpy original does.
 
+**A WAV that was cut.** What is there is decoded, and `announcedSeconds` says how long the file was
+meant to be. It is absent on a whole file, and on one written to a pipe, whose length was never known.
+
 ## The first act on a movement capture is always dedupe
 
 A capture requested at 100 Hz delivered 1627 packets in 16.6 s — 98 Hz of packets, of which
