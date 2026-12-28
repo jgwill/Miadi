@@ -30,6 +30,12 @@ composition practice, end-to-end film and performance orchestration, consent
 governance, or field validation with performers and audiences. Those relations
 remain design work, and the APIs may change while the family remains in 0.x.
 
+## 0.6.1
+
+The web page that ships in `example/vanilla` plays again. Since 0.4.0 the package loads `@miadi/orpheus-atelier`
+and `@miadi/orpheus-measure` too, and neither the page nor the import map of this README named them. A page of
+yours with an import map needs the two lines that [the map below](#browser-without-a-bundler--what-the-import-map-needs) has now.
+
 ## 0.6.0
 
 A score plays at the speed it was written, and what goes wrong is said.
@@ -375,16 +381,18 @@ entries are not equally urgent:
     "@miadi/orpheus":       "/node_modules/@miadi/orpheus/dist/index.js",
     "@miadi/orpheus-core":  "/node_modules/@miadi/orpheus-core/dist/index.js",
     "@miadi/orpheus-abcjs": "/node_modules/@miadi/orpheus-abcjs/dist/index.js",
+    "@miadi/orpheus-atelier": "/node_modules/@miadi/orpheus-atelier/dist/index.js",
+    "@miadi/orpheus-measure": "/node_modules/@miadi/orpheus-measure/dist/index.js",
     "midi-writer-js":    "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
   }
 }
 </script>
 ```
 
-- **The umbrella and its two siblings** are what `@miadi/orpheus` re-exports, so the
-  browser resolves all three when the page imports the package by name.
+- **The umbrella and its four siblings** are what `@miadi/orpheus` re-exports, so the
+  browser resolves all five when the page imports the package by name.
   **Engraving, playback, the cursor, transport and volume all work with exactly
-  these three** — abcjs is *not* mapped, because `setDefaultAbcjsSource({strategy:'cdn'})`
+  these five** — abcjs is *not* mapped, because `setDefaultAbcjsSource({strategy:'cdn'})`
   makes the package fetch its own pinned build.
 - **`midi-writer-js` is needed by `notesToMidiBytes` and nothing else.** Core reaches
   its CommonJS dependency through a dynamic `import()`, so an absent mapping surfaces
