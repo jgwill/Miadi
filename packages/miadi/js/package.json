@@ -36,7 +36,7 @@
     "@miadi/musical-composition": "^0.1.7",
     "@miadi/musical-composition-to-episode": "^0.3.6",
     "@miadi/node-service-kit": "^0.1.1",
-    "@miadi/orpheus": "^0.6.0",
+    "@miadi/orpheus": "^0.6.1",
     "@miadi/orpheus-abcjs": "^0.5.0",
     "@miadi/orpheus-atelier": "^0.2.0",
     "@miadi/orpheus-core": "^0.4.0",
