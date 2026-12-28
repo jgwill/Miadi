@@ -27,6 +27,8 @@ export interface TurnRecord {
   title: string;
   prose?: string;
   description: string;
+  /** The finished pieces the turn speaks about, kept beside its words. */
+  media?: { address: string; title?: string }[];
   timestamp: string;
   speaker?: string;
   speaker_name?: string;
@@ -82,7 +84,7 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
         ) : (
           <>
             {(frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]"><TurnText text={said} people={people} /></p>)}
-            <NamedPieces text={said} />
+            <NamedPieces text={said} media={t.media} />
           </>
         )}
         {(witnessLine === "always" || t.witness_names.length > 0 || onWitness || (post?.kind === "proposal" && onRevise)) && (

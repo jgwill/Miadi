@@ -38,6 +38,14 @@ export interface SaidAt {
   at: string
 }
 
+/** One place where a piece was spoken about, as the piece's own page says it. */
+export interface SaidBy extends SaidAt {
+  /** Who spoke or wrote. Absent when the wheel has no name for them. */
+  who?: string
+  /** The ceremony, by the name of its circle, or by its kind when it has none. */
+  called: string
+}
+
 /** A piece that people named in an episode's ceremonies, the last place first. */
 export interface SpokenPiece {
   address: string

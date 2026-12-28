@@ -17,7 +17,7 @@ import { api } from "@/lib/community/client";
 import { displayTitle } from "@/lib/wall";
 import { phaseLabel } from "./activity-item";
 
-type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
+type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; media?: { address: string; title?: string }[]; timestamp: string; metadata?: { participant_name?: string } };
 interface DiaryView {
   diary: Entry[];
   names: Record<string, string>;
@@ -65,7 +65,7 @@ export function DiarySheet({ ceremonyId, title, open, onOpenChange, onChanged }:
               <li key={d.id} className="rounded-md border p-3 text-sm">
                 <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? view?.names[d.participant] ?? d.participant} · {d.entryType} · {phaseLabel(d.phase)} · <WhenLabel iso={d.timestamp} /></p>
                 <p className="whitespace-pre-wrap leading-relaxed"><TurnText text={d.content} /></p>
-                <NamedPieces text={d.content} />
+                <NamedPieces text={d.content} media={d.media} />
               </li>
             ))}
           </ol>
