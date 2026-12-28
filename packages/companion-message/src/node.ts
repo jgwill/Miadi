@@ -77,7 +77,7 @@ export class MessageDrafts {
   addPicture(id: string, bytes: Uint8Array, name = ""): DraftPicture {
     const draft = this.read(id)
     if (draft.pictures.length >= MAX_PICTURES) throw new MessageRefusal(409, `a message takes ${MAX_PICTURES} pictures`)
-    if (!bytes.length) throw new MessageRefusal(400, "the picture arrived empty")
+    if (!bytes.length) throw new MessageRefusal(415, "the picture arrived empty")
     if (bytes.length > MAX_PICTURE_BYTES) throw new MessageRefusal(413, `a picture is limited to ${MAX_PICTURE_BYTES / 1024 / 1024} MB`)
     const type = pictureType(bytes)
     if (!type) throw new MessageRefusal(415, "a message takes PNG, JPEG, WebP and GIF pictures")

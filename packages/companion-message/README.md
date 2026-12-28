@@ -82,7 +82,7 @@ announceMessage("/var/lib/my-service/events.jsonl", named ?? message)  // one ev
 
 Call `store` before you write whatever wakes the reader of the take, so the pictures are there when it looks. It refuses a room, a companion or a purpose it cannot place with a `MessageRefusal` of status 400, before it writes anything. `companionMessage` refuses them with a `TypeError`. The take's folder is yours to choose: `store` does not derive it from the room. Who may write is your own gate: ask it before `handle`.
 
-A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. At most 10 pictures of 20 MB and 20 000 characters. `drafts.sweep(ms)` deletes what nobody touched for that long.
+A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. One that is not, or that arrives empty, is refused with 415. At most 10 pictures of 20 MB and 20 000 characters. `drafts.sweep(ms)` deletes what nobody touched for that long.
 
 ## On the page
 
@@ -99,6 +99,8 @@ extras.forget(id)                 // the host stored the recording
 ```
 
 What the person adds is kept in their browser (IndexedDB) and sent to the host as they add it, so a reload, a lost network or a closed page loses nothing. `extras.restored` settles once an earlier visit's message is back. The element fires `extras-change` with `{ message, empty, said }`.
+
+The box says how many characters are left from 18 000 on, and past 20 000 how many are too many. Nothing the person wrote is cut. Words over the limit stay in the box when `seal()` closes the message, the host drops what it had of them, and `extras.empty` is then false: say on your page that they did not go. A note names each picture that was refused, and why, until the message is closed.
 
 Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`.
 
