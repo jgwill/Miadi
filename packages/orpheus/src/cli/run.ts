@@ -43,7 +43,7 @@ import {
 } from './args.js'
 import { ACTED_FLAGS, DEFAULT_ACTED_SECONDS_TOLERANCE, verbActed } from './acted.js'
 import { CliError } from './error.js'
-import { err, out, readStdinBytes } from './io.js'
+import { decodeText, err, out, readStdinBytes } from './io.js'
 import {
   DEFAULT_SECONDS_TOLERANCE,
   MEASURE_FLAGS,
@@ -194,7 +194,7 @@ An unknown flag is an error — nothing is accepted and discarded.
 `
 
 async function readStdin(): Promise<string> {
-  return (await readStdinBytes()).toString('utf8')
+  return decodeText(await readStdinBytes())
 }
 
 /** `-` means stdin; anything else is a path. */
@@ -206,7 +206,7 @@ async function readAbcArgument(args: ParsedArgs, verb: string): Promise<string> 
   if (target === '-') return readStdin()
 
   try {
-    return await readFile(resolve(target), 'utf8')
+    return decodeText(await readFile(resolve(target)))
   } catch (error) {
     throw new CliError(`Cannot read ${target}: ${(error as Error).message}`)
   }

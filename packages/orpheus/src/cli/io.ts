@@ -34,3 +34,21 @@ export async function readStdinBytes(): Promise<Buffer> {
   }
   return Buffer.concat(chunks)
 }
+
+/**
+ * A text file as text, whatever program saved it.
+ *
+ * Notepad puts a mark before the first letter, or saves two bytes a letter, and older music
+ * programs save one byte for an accented letter. Read as plain UTF-8, the first two are refused
+ * for a missing `X:` that is there, and the third loses every accent of the title.
+ */
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes)
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    err('orpheus: this file is not UTF-8. It is read as Western European (Windows-1252): check its accents.\n')
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}

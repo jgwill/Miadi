@@ -57,6 +57,26 @@ test('--help names every verb and every engraving flag', async () => {
   }
 })
 
+test('a score is read whatever program saved it, with its accents', async () => {
+  const score = 'X:1\nT:Été à Trois-Rivières\nM:4/4\nL:1/4\nK:C\nCDEF|]\n'
+  const saved = {
+    'UTF-8 with a mark': Buffer.from(`\ufeff${score}`, 'utf8'),
+    'UTF-16': Buffer.from(`\ufeff${score}`, 'utf16le'),
+    'UTF-16, high byte first': Buffer.from(`\ufeff${score}`, 'utf16le').swap16(),
+    'Windows-1252': Buffer.from(score, 'latin1'),
+  }
+  for (const [how, bytes] of Object.entries(saved)) {
+    const path = join(dir, 'saved.abc')
+    await writeFile(path, bytes)
+    const read = await runAva8(['info', path, '--json'])
+    assert.equal(read.code, 0, `${how}: ${read.stderr}`)
+    assert.equal(JSON.parse(read.text).headers.title, 'Été à Trois-Rivières', how)
+    assert.equal(/Windows-1252/.test(read.stderr), how === 'Windows-1252', `${how}: ${read.stderr}`)
+  }
+  const piped = await runAva8(['info', '-', '--json'], { input: saved['UTF-8 with a mark'] })
+  assert.equal(piped.code, 0, piped.stderr)
+})
+
 test('glyphs lists the loaded cosmology', async () => {
   const result = await runAva8(['glyphs'])
   assert.equal(result.code, 0)
