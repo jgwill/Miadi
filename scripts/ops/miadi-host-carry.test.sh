@@ -52,11 +52,15 @@ far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due
 ok "a daily run ends complete, with copy rows and facts on the far host and near rows here only" "[ $rc = 0 ] && [ \"\$(cat $W/far/root$W/src/.env)\" = s ] && [ -s $W/far/facts/host.json ] && [ ! -e $W/far/root$W/near ] && [ -e $W/dest/root$W/near/n ] && [ -s $W/watch/complete ]"
 ok "the far host's files are compared by checksum" "grep -qE '[1-9][0-9]* files read whole are identical on far, part 1 of 1\$' $W/10.log"
 X=$W/far/root$W/src/.env; cp -p $X $W/good; printf 'Z\n' > $X; touch -r $W/good $X
+# While this host's own file is another one than the copy here, nothing says which copy is good: it is only named.
+cp -p $W/src/.env $W/own; printf 'L\n' > $W/src/.env
 far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/14.log 2>&1; rc=$?; ok "a far file that decayed with its size and date unchanged is found and named" "[ $rc = 1 ] && grep -q 'DIFFERS on far: root$W/src/.env' $W/14.log"
 K=$(/usr/bin/python3 -c "import zlib,sys;print(zlib.crc32(sys.argv[1].encode())%1000)" root$W/src/.env); part(){ sed -i "s/\"slice\": [0-9]*/\"slice\": $1/" $W/dest/state/_offhost.json; far env MIADI_CARRY_SLICES=1000 MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > $W/$2.log 2>&1; }
 part $((K + 500)) 15; ok "it is named again in a round whose share does not hold it" "grep -q 'DIFFERS on far: root$W/src/.env' $W/15.log"
 cp -p $W/good $X; part $((K + 500)) 16; ok "and no longer once it is good" "[ $? = 0 ] && ! grep -q DIFFERS $W/16.log"
 printf 'Z\n' > $X; touch -r $W/good $X; part $(( (K + 999) % 1000 )) 17; ok "the rounds go through the shares, so the one that holds a file finds it" "grep -q 'DIFFERS on far: root$W/src/.env' $W/17.log && grep -q '\"slice\": $K,' $W/dest/state/_offhost.json"
+cp -p $W/own $W/src/.env; part $((K + 500)) 18; ok "once the copy here equals the file this host uses, the far one is sent whole again" "[ \"\$(cat $X)\" = s ] && grep -q 'identical now on far: root$W/src/.env' $W/18.log && grep -q '\"differ\": \[\]' $W/dest/state/_offhost.json"
+part $((K + 500)) 19; ok "and it is not named after that" "! grep -q DIFFERS $W/19.log"
 cp -p $W/good $X; far env MIADI_CARRY_RESERVE_GB=0 MIADI_CARRY_MANIFEST=$W/d.tsv $T offhost > /dev/null 2>&1
 far env MIADI_CARRY_MANIFEST=$W/d.tsv $T daily --if-due > $W/11.log 2>&1; ok "in the same round again it ends at once" "grep -q 'complete already' $W/11.log && [ \$(wc -l < $W/11.log) = 1 ]"
 due(){ env MIADI_CARRY_MANIFEST=$W/d.tsv /usr/bin/python3 -B - "$T" "$1" "$2" <<'P'
