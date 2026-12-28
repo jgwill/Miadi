@@ -138,7 +138,7 @@ extras.written                                                                  
 extras.show(false)                                                                // close the panel; show() opens it
 ```
 
-After choosing a sound file the person says how it goes: "As if I had just said it", offered while `send` is set, or "With my message", which keeps it with the pictures. Nothing goes before the answer.
+A chosen sound file is part of the message at once, like a picture: it goes with the next recording, or with words the person sends. While `send` is set its row also has "Send it now, as if I had just said it", which takes it out of the message and fires `extras-sound`. A line under the files says what they go with.
 
 Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`, `send`.
 

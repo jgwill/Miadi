@@ -28,7 +28,8 @@
 import { MAX_PICTURES, MAX_PICTURE_BYTES, MAX_SOUNDS, MAX_SOUND_BYTES, MAX_TEXT_CHARS, PICTURE_TYPES, sayExtras, soundType } from "./index.js"
 
 interface KeptFile { key: string; name: string; blob: Blob; remote: string | null }
-interface Kept { id: string; text: string; textSent: string; pictures: KeptFile[]; sounds: KeptFile[]; at: number }
+/** `gone`: what the person took off and the host still holds, as its routes name it (`sounds/<id>`). */
+interface Kept { id: string; text: string; textSent: string; pictures: KeptFile[]; sounds: KeptFile[]; gone?: string[]; at: number }
 /** As the browser stores it. A file is stored as its bytes: WebKit can refuse to store a Blob itself. */
 type ShelvedFile = Omit<KeptFile, "blob"> & { type: string; data: ArrayBuffer }
 /** `sounds` is absent in what 0.3 stored. */
@@ -155,7 +156,8 @@ textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px
 .sound .size { font-size: 13px; opacity: .8; }
 .sound.waits .name { opacity: .7; }
 .sound .off { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-.sound .ways { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 10px 0; }
+.sound .ways { flex: 1 1 100%; padding: 0 10px 10px 0; }
+.sounds p { margin: 0; font-size: 13px; opacity: .85; }
 .send { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 4px 18px; border-radius: 8px; font-size: 15px; font-weight: 700;
   background: color-mix(in srgb, currentColor 18%, transparent); }
 .send[hidden], .add[hidden] { display: none; }
@@ -169,7 +171,7 @@ const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12
 const PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>'
 const SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>'
 const SPOKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>'
-const CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>'
+
 const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>'
 const OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 
@@ -191,8 +193,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     private row!: HTMLDivElement
     private files!: HTMLDivElement
     private go!: HTMLButtonElement
-    /** A sound file that is there, and whose way is not chosen yet. */
-    private asked: File | null = null
+
     private limit!: HTMLParagraphElement
     private note!: HTMLParagraphElement
     /** What was not taken of the message being written, a sentence each, said until the message is closed. */
@@ -236,7 +237,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       root.querySelector(".add.pictures")!.addEventListener("click", () => input.click())
       input.addEventListener("change", () => { this.add([...(input.files ?? [])]); input.value = "" })
       root.querySelector(".add.sounded")!.addEventListener("click", () => heard.click())
-      heard.addEventListener("change", () => { const file = heard.files?.[0]; heard.value = ""; if (file) void this.ask(file) })
+      heard.addEventListener("change", () => { const file = heard.files?.[0]; heard.value = ""; if (file) void this.addSound(file) })
       this.go.addEventListener("click", () => { if (this.written) this.dispatchEvent(new CustomEvent("extras-send", { detail: { message: this.kept.id } })) })
       this.words.addEventListener("paste", (event) => {
         const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"))
@@ -289,7 +290,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     }
 
     private sayNote() {
-      this.note.textContent = [...this.refused, ...(this.waits ? [`Kept on this device. It goes ${this.hasAttribute("send") ? "when you send or record" : "with your recording"}.`] : [])].join("\n")
+      this.note.textContent = [...this.refused, ...(this.waits && !this.empty ? [`Kept on this device. It goes ${this.hasAttribute("send") ? "when you send or record" : "with your recording"}.`] : [])].join("\n")
     }
 
     private refuse(why: string) {
@@ -310,34 +311,35 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.quietly()
     }
 
-    /** A sound file is there: how it goes is asked, and nothing goes before the answer. */
-    private async ask(file: File) {
+    /** A sound file goes with the message like a picture, and nothing waits for an answer (jgwill/miadi-orchestration-kit#390). */
+    private async addSound(file: File) {
       const type = soundType(new Uint8Array(await file.slice(0, 16).arrayBuffer().catch(() => new ArrayBuffer(0))))
       if (file.size > MAX_SOUND_BYTES) this.refuse(`Not added: ${file.name} is over ${MAX_SOUND_BYTES / 1024 / 1024} MB.`)
       else if (!type) this.refuse(`Not added: ${file.name} is not an m4a, mp3, wav, ogg or webm sound file.`)
-      else this.asked = new File([file], file.name, { type })
-      this.draw()
-    }
-
-    private goesWith(file: File) {
-      this.asked = null
-      if (this.kept.sounds.length >= MAX_SOUNDS) this.refuse(`Not added: a message takes ${MAX_SOUNDS} sound files.`)
-      else this.kept.sounds.push({ key: newId(), name: file.name, blob: file, remote: null })
+      else if (this.kept.sounds.length >= MAX_SOUNDS) this.refuse(`Not added: a message takes ${MAX_SOUNDS} sound files.`)
+      else this.kept.sounds.push({ key: newId(), name: file.name, blob: new File([file], file.name, { type }), remote: null })
       this.draw()
       void this.shelf.put(this.kept)
       this.quietly()
     }
 
     private takeOff(kind: FileKind, key: string) {
-      const gone = this.kept[kind].find((file) => file.key === key)
+      const off = this.kept[kind].find((file) => file.key === key)
       this.kept[kind] = this.kept[kind].filter((file) => file.key !== key)
+      if (off?.remote) (this.kept.gone ??= []).push(`${kind}/${off.remote}`)
       this.draw()
+      this.sayNote()
       void this.shelf.put(this.kept)
-      const id = this.kept.id
-      // After what is being sent: the file may be on its way.
-      void (this.sending.get(id) ?? Promise.resolve()).catch(() => {}).then(() => {
-        if (gone?.remote) return fetch(`${this.base}/${id}/${kind}/${gone.remote}`, { method: "DELETE" })
-      }).catch(() => {})
+      this.quietly()
+    }
+
+    /** The host drops what the person took off, before the message goes: without that it would go with it. */
+    private async dropGone(kept: Kept) {
+      for (const path of [...(kept.gone ?? [])]) {
+        const answer = await fetch(`${this.base}/${kept.id}/${path}`, { method: "DELETE" })
+        if (!answer.ok && ![400, 404, 409].includes(answer.status)) throw new Error(`a file taken off is still there (${answer.status})`)
+        kept.gone = kept.gone!.filter((other) => other !== path)
+      }
     }
 
     /** Send what was just added. A failure is said, and `flush` sends it again with the recording. */
@@ -365,8 +367,10 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
         if (!answer.ok) throw new Error(`the typed words were not received (${answer.status})`)
         kept.textSent = text
       }
+      await this.dropGone(kept)
       await this.sendFiles(kept, "pictures")
       await this.sendFiles(kept, "sounds")
+      await this.dropGone(kept)
       if (id === this.kept.id || !isEmpty(kept)) await this.shelf.put(kept)
     }
 
@@ -379,12 +383,13 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
           const got = (await answer.json()) as { picture?: { id: string }; sound?: { id: string } }
           file.remote = String((got.picture ?? got.sound)!.id)
           // Taken off the message while it was on its way.
-          if (!kept[kind].includes(file)) await fetch(`${at}/${file.remote}`, { method: "DELETE" }).catch(() => {})
+          if (!kept[kind].includes(file)) (kept.gone ??= []).push(`${kind}/${file.remote}`)
         } else if ([409, 413, 415, 422].includes(answer.status)) {
           // The host will not take it on a later try either, and the recording must not wait for it.
           const why = ((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? answer.statusText
           kept[kind] = kept[kind].filter((other) => other !== file)
           this.refuse(`${file.name} was not taken: ${why}.`)
+          if (kept !== this.kept) this.toggle(true) // the message has left, and the box is closed
         } else throw new Error(`${file.name} was not received (${answer.status})`)
         if (kept === this.kept) this.draw()
       }
@@ -456,36 +461,34 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       return button
     }
 
-    /** One sound file: what it is called, how large it is, and what may be done with it. */
-    private drawSound(name: string, bytes: number, off: () => void, waits = false) {
-      const row = document.createElement("div")
-      row.className = `sound${waits ? " waits" : ""}`
-      row.innerHTML = `${SOUND}<span class="name"></span><span class="size">${megabytes(bytes)}</span>`
-      const called = row.querySelector(".name") as HTMLElement
-      called.textContent = called.title = name || "Sound file"
-      row.append(this.button(`Remove ${name || "the sound file"}`, "off", OFF, off))
-      this.files.append(row)
-      return row
-    }
-
+    /** Each sound file with its name and its size. It goes with the message, and one touch sends it now instead. */
     private drawSounds() {
+      const alone = this.hasAttribute("send"), { sounds } = this.kept
       this.files.textContent = ""
-      for (const sound of this.kept.sounds) this.drawSound(sound.name, sound.blob.size, () => this.takeOff("sounds", sound.key), !sound.remote)
-      const file = this.asked
-      if (!file) return
-      const ways = document.createElement("div")
-      ways.className = "ways"
-      ways.setAttribute("role", "group")
-      ways.setAttribute("aria-label", `How ${file.name} goes`)
-      if (this.hasAttribute("send")) {
-        ways.append(this.button("", "add said", `${SPOKEN}<span>As if I had just said it</span>`, () => {
-          this.asked = null
-          this.draw()
-          this.dispatchEvent(new CustomEvent("extras-sound", { detail: { file, name: file.name } }))
-        }))
+      for (const { key, name, blob, remote } of sounds) {
+        const row = document.createElement("div")
+        row.className = `sound${remote ? "" : " waits"}`
+        row.setAttribute("role", "group")
+        row.setAttribute("aria-label", name || "Sound file")
+        row.innerHTML = `${SOUND}<span class="name"></span><span class="size">${megabytes(blob.size)}</span>`
+        const called = row.querySelector(".name") as HTMLElement
+        called.textContent = called.title = name || "Sound file"
+        row.append(this.button(`Remove ${name || "the sound file"}`, "off", OFF, () => this.takeOff("sounds", key)))
+        if (alone) {
+          const ways = document.createElement("div")
+          ways.className = "ways"
+          ways.append(this.button("", "add now", `${SPOKEN}<span>Send it now, as if I had just said it</span>`, () => {
+            this.takeOff("sounds", key)
+            this.dispatchEvent(new CustomEvent("extras-sound", { detail: { file: new File([blob], name, { type: blob.type }), name } }))
+          }))
+          row.append(ways)
+        }
+        this.files.append(row)
       }
-      ways.append(this.button("", "add with", `${CLIP}<span>With my message</span>`, () => this.goesWith(file)))
-      this.drawSound(file.name, file.size, () => { this.asked = null; this.draw() }).append(ways)
+      if (!sounds.length) return
+      const line = document.createElement("p")
+      line.textContent = `${sounds.length > 1 ? "They go" : "It goes"} with ${!alone ? "your recording" : this.written ? "these words when you touch Send, or with your next recording" : "your next recording, or with words: write some, then touch Send"}.`
+      this.files.append(line)
     }
 
     private draw() {
@@ -495,7 +498,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       const offers = alone ? `Write, or add ${heard ? "pictures or a sound file" : "pictures"}` : `Add words${heard ? ", pictures or a sound file" : " or pictures"}`
       this.words.placeholder = alone ? "Write a message, or words that go with your recording" : "Words that go with your recording"
       this.words.setAttribute("aria-label", this.words.placeholder)
-      for (const part of this.shadowRoot!.querySelectorAll<HTMLElement>(".add.sounded, .hint")) part.hidden = !heard
+      for (const part of this.shadowRoot!.querySelectorAll<HTMLElement>(".add.sounded, .hint")) part.hidden = !heard || (part.matches(".hint") && this.kept.sounds.length > 0)
       this.go.hidden = !alone
       this.go.disabled = !this.written
       this.drawSounds()
