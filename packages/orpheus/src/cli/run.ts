@@ -724,7 +724,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
     args = parseArgs(argv)
   } catch (error) {
     err(`orpheus: ${(error as Error).message}\n`)
-    return 1
+    return 2
   }
 
   if (flagPresent(args, 'version', 'v') && args.verb === undefined) {
@@ -742,7 +742,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
   const spec = VERBS[args.verb]
   if (spec === undefined) {
     err(`orpheus: unknown verb ${JSON.stringify(args.verb)}\n\n${HELP}`)
-    return 1
+    return 2
   }
 
   try {
