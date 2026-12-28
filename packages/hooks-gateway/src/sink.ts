@@ -6,6 +6,7 @@
 // optional callbacks instead of being silently dropped.
 
 import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 
 import type { HookSink, SinkContext, HookEventEnvelope } from "@miadi/hooks-core";
 
@@ -15,11 +16,9 @@ export function postEnvelope(url: string, envelope: HookEventEnvelope): Promise<
   return new Promise((resolve, reject) => {
     const body = JSON.stringify(envelope);
     const target = new URL(url);
-    const req = httpRequest(
+    const req = (target.protocol === "https:" ? httpsRequest : httpRequest)(
+      target,
       {
-        hostname: target.hostname,
-        port: target.port,
-        path: target.pathname,
         method: "POST",
         headers: {
           "content-type": "application/json",
