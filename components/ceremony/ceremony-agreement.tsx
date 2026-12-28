@@ -8,14 +8,22 @@
  * accepted. Nothing here can accept: a sign-in on this site is a token. A device that cannot touch it reads the text
  * here, and is told why and where to touch. Where the person can stop is another place than where they accept.
  *
+ * It is one closed line until a person touches it: at the top where somebody holds the agreement, and the last line of
+ * the page where nobody makes a piece together (`lib/agreement-line.ts`). Coming back from the touch, or an address that
+ * ends in `#agreement`, opens it where it stands.
+ *
  * The companion's page answers with a code, and the words are this card's: an address could carry anybody's words.
  * Nothing shows to a reader with no seat before anybody accepted, nor when the answer cannot be read.
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, CircleCheck, CircleDashed, CirclePause, Handshake, History, Languages, LoaderCircle, RefreshCw, TriangleAlert, Unplug, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { agreementLine, agreementPlace } from "@/lib/agreement-line";
+import { holdInView } from "@/lib/hold-in-view";
+import { cn } from "@/lib/utils";
 
 type Lang = "en" | "fr";
 interface Accepted { at: string; version: number; sha256: string; current: boolean }
@@ -54,6 +62,7 @@ const SAID = {
     closeEarlier: (version: number) => `Close version ${version}`,
     read: "Read the text",
     close: "Close the text",
+    fold: "Close",
     who: "Who has accepted",
     others: "Not in the agreement now",
     on: (version: number) => `version ${version}, `,
@@ -67,8 +76,8 @@ const SAID = {
     linux: "Agents work on Linux computers, so this one cannot say that it is you.",
     unreached: "This device does not reach the companion's page, which knows you by your own login. Connect it to your network, then try again.",
     where: {
-      linux: { accept: "Touch the button on your phone or your tablet: here, or on the companion's page, at the top of this ceremony's conversation.", stop: "Stop on your phone or your tablet: here, or on the companion's page, where you touch the second line at the top, then \"We make this together\"." },
-      unreached: { accept: "The same button is on that page, at the top of this ceremony's conversation.", stop: "You can stop on that page too: touch the second line at the top, then \"We make this together\"." },
+      linux: { accept: "Touch the button on your phone or your tablet: here, or on the companion's page, where you touch the second line at the top, then \"Read the six points\".", stop: "Stop on your phone or your tablet: here, or on the companion's page, where you touch the second line at the top, then \"Read the six points\" and \"How to stop\"." },
+      unreached: { accept: "The same button is on that page: touch the second line at the top, then \"Read the six points\".", stop: "You can stop on that page too: touch the second line at the top, then \"Read the six points\" and \"How to stop\"." },
     },
     lost: "Miadi does not say now who accepted.",
     lostKept: "What you touched on the companion's page is kept. Miadi does not say now who accepted.",
@@ -110,6 +119,7 @@ const SAID = {
     closeEarlier: (version: number) => `Fermer la version ${version}`,
     read: "Lire le texte",
     close: "Fermer le texte",
+    fold: "Fermer",
     who: "Qui a accepté",
     others: "Pas dans l'accord pour le moment",
     on: (version: number) => `version ${version}, `,
@@ -123,8 +133,8 @@ const SAID = {
     linux: "Des agents travaillent sur les ordinateurs Linux, celui-ci ne peut donc pas dire que c'est vous.",
     unreached: "Cet appareil n'atteint pas la page du compagnon, qui vous connaît par votre propre compte. Connectez-le à votre réseau, puis essayez encore.",
     where: {
-      linux: { accept: "Touchez le bouton sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, en haut de la conversation de cette cérémonie.", stop: "Arrêtez sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, où vous touchez la deuxième ligne du haut, puis « We make this together »." },
-      unreached: { accept: "Le même bouton est sur cette page, en haut de la conversation de cette cérémonie.", stop: "Vous pouvez aussi arrêter sur cette page : touchez la deuxième ligne du haut, puis « We make this together »." },
+      linux: { accept: "Touchez le bouton sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, où vous touchez la deuxième ligne du haut, puis « Lire les six points ».", stop: "Arrêtez sur votre téléphone ou votre tablette : ici, ou sur la page du compagnon, où vous touchez la deuxième ligne du haut, puis « Lire les six points » et « Comment arrêter »." },
+      unreached: { accept: "Le même bouton est sur cette page : touchez la deuxième ligne du haut, puis « Lire les six points ».", stop: "Vous pouvez aussi arrêter sur cette page : touchez la deuxième ligne du haut, puis « Lire les six points » et « Comment arrêter »." },
     },
     lost: "Miadi ne dit pas en ce moment qui a accepté.",
     lostKept: "Ce que vous avez touché sur la page du compagnon est gardé. Miadi ne dit pas en ce moment qui a accepté.",
@@ -197,20 +207,27 @@ function takeReturn(): { act: Act; refused: string | null } | null {
   return { act, refused: code === null ? null : Object.hasOwn(SAID.en.refused, code) ? code : "failed" };
 }
 
-export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId: string; closed: boolean; onShown?: (shown: boolean) => void }) {
+/** `foot`: the last place of the page, for a ceremony where nobody holds the agreement. `onShown`: whether it stands at the top. */
+export function CeremonyAgreement({ ceremonyId, closed, foot, onShown }: { ceremonyId: string; closed: boolean; foot: HTMLElement | null; onShown?: (shown: boolean) => void }) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [lang, setLang] = useState<Lang>("en");
+  // The card is one closed line until it is touched, or until the address asks for it.
+  const [unfolded, setUnfolded] = useState(false);
   const [open, setOpen] = useState(false);
   const [older, setOlder] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [refused, setRefused] = useState<{ act: Act; code: string } | null>(null);
   const [returned, setReturned] = useState(false);
+  // How many times the address brought somebody here: each time the card comes into view.
+  const [brought, setBrought] = useState(0);
   const [reach, setReach] = useState<Reach>("asking");
   const [tries, setTries] = useState(0);
   const [sending, setSending] = useState(false);
   const [lost, setLost] = useState(false);
   const [reading, setReading] = useState(false);
   const card = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLButtonElement>(null);
+  const folding = useRef(false);
   // The button a person asked for with "Try again": the focus goes to it when it is there.
   const awaited = useRef<Act | null>(null);
   const buttons = useRef<Partial<Record<Act, HTMLButtonElement | null>>>({});
@@ -235,6 +252,8 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     const back = takeReturn();
     if (back) {
       setReturned(true);
+      setUnfolded(true);
+      setBrought((times) => times + 1);
       setRefused(back.refused === null ? null : { act: back.act, code: back.refused });
       if (back.refused !== null && back.act === "stop") setStopping(true);
     }
@@ -245,19 +264,50 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
       setSending(false);
       void read();
     };
+    const named = () => {
+      if (window.location.hash !== "#agreement") return;
+      setUnfolded(true);
+      setBrought((times) => times + 1);
+    };
+    named();
     window.addEventListener("pageshow", shown);
-    return () => window.removeEventListener("pageshow", shown);
+    window.addEventListener("hashchange", named);
+    return () => {
+      window.removeEventListener("pageshow", shown);
+      window.removeEventListener("hashchange", named);
+    };
   }, [read]);
 
   const seated = answer?.you?.seat === true;
-  const visible = answer !== null && (answer.shared_creation || (seated && !closed));
+  const stands = answer && agreementPlace({ shared: answer.shared_creation, seated, closed });
   const unread = !answer && lost && returned;
-  useEffect(() => { onShown?.(visible || unread); }, [visible, unread, onShown]);
+  const there = unread || stands === "top" || (stands === "foot" && foot !== null);
+  useEffect(() => { onShown?.(unread || stands === "top"); }, [stands, unread, onShown]);
 
-  // Whoever comes back from the touch finds the card again, with what it says now.
+  // Whoever comes back from the touch, or by its address, finds the card with what it says now, while the page above fills.
   useEffect(() => {
-    if ((visible || unread) && returned) card.current?.scrollIntoView({ block: "start" });
-  }, [visible, unread, returned]);
+    if (!there || brought === 0 || !card.current) return;
+    card.current.scrollIntoView({ block: "start" });
+    return holdInView(card.current);
+  }, [there, stands, brought]);
+
+  const fold = () => {
+    setUnfolded(false);
+    setOpen(false);
+    setStopping(false);
+    setRefused(null);
+    setBrought(0);
+    // The bar's link leads here again only if the address has left it.
+    if (window.location.hash === "#agreement") window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    folding.current = true;
+  };
+  // Closed from its end, the card is far shorter: the person is brought back to its line.
+  useEffect(() => {
+    if (unfolded || !folding.current) return;
+    folding.current = false;
+    line.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, [unfolded]);
 
   const known = answer !== null;
   const acceptAt = answer?.accept_at ?? null;
@@ -302,17 +352,36 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     </button>
   );
 
-  const header = (title: string) => (
-    <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-3">
-      <h2 className="flex min-w-0 items-start gap-2 text-lg font-semibold leading-snug tracking-tight">
-        <Handshake aria-hidden size={16} strokeWidth={1.9} style={ICON} className="mt-1.5 text-muted-foreground" />
-        <span>{title}</span>
+  const muted = stands === "foot" && !unfolded;
+  const Turn = unfolded ? ChevronUp : ChevronDown;
+  /** The line that opens the card and closes it, and stays its heading. Open, it says so in its name: the button that accepts has the same words. */
+  const header = (title: string, beside?: string) => (
+    <div className={cn("flex items-center gap-3", unfolded && "pb-2 pl-4 pr-6 pt-3")}>
+      <h2 className="min-w-0 flex-1">
+        <button
+          ref={line}
+          type="button"
+          onClick={unfolded ? fold : () => setUnfolded(true)}
+          aria-expanded={unfolded}
+          aria-controls={unfolded ? `${ids}-card` : undefined}
+          aria-label={unfolded ? `${said.fold}: ${title}` : undefined}
+          className={cn("miadi-press flex min-h-[44px] w-full items-center gap-2 rounded-md text-left text-sm", unfolded ? "px-2" : muted ? "px-1 text-muted-foreground" : "px-3 py-1.5")}
+        >
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1">
+            {/* The dot stays with the title, so a second row never starts with it. */}
+            <span className={cn(unfolded ? "text-lg font-semibold leading-snug tracking-tight" : !muted && "font-medium")}>{title}{!unfolded && beside && <span className="font-normal text-muted-foreground"> ·</span>}</span>
+            {!unfolded && beside && <span className={cn("min-w-0 [overflow-wrap:anywhere]", !muted && "text-muted-foreground")}>{beside}</span>}
+          </span>
+          <Turn aria-hidden size={16} strokeWidth={1.9} style={ICON} className="text-muted-foreground" />
+        </button>
       </h2>
-      <button type="button" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")} className="miadi-press inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-sm" aria-label={said.other} title={said.other}>
-        <Languages aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-        {lang === "en" ? "FR" : "EN"}
-      </button>
-    </CardHeader>
+      {unfolded && (
+        <button type="button" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")} className="miadi-press inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-sm" aria-label={said.other} title={said.other}>
+          <Languages aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          {lang === "en" ? "FR" : "EN"}
+        </button>
+      )}
+    </div>
   );
 
   // The person came back from the companion's page and Miadi does not answer: what that page said is not lost.
@@ -320,15 +389,17 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     return (
       <Card ref={card} id="agreement" className="scroll-mt-12" lang={lang}>
         {header(said.agreement)}
-        <CardContent className="space-y-4 text-sm">
-          {warning}
-          <Line icon={Unplug} role="status">{refused ? said.lost : said.lostKept}</Line>
-          {again("accept")}
-        </CardContent>
+        {unfolded && (
+          <CardContent id={`${ids}-card`} className="space-y-4 text-sm">
+            {warning}
+            <Line icon={Unplug} role="status">{refused ? said.lost : said.lostKept}</Line>
+            {again("accept")}
+          </CardContent>
+        )}
       </Card>
     );
   }
-  if (!answer || !visible) return null;
+  if (!answer || !there) return null;
   const { text, people } = answer;
   const mine = seated ? people.find((one) => one.person === answer.you?.person) ?? null : null;
   const outdated = mine?.holds === true && mine.accepted?.current === false;
@@ -379,10 +450,11 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
     );
   };
 
-  return (
-    <Card ref={card} id="agreement" className="scroll-mt-12" lang={lang}>
-      {header(text.title[lang])}
-      <CardContent className="space-y-4 text-sm">
+  const beside = agreementLine(lang, { holding: holding.map((one) => one.name), accepted: mine?.holds ? mine.accepted?.at : null, waits });
+  const drawn = (
+    <Card ref={card} id="agreement" className={cn("scroll-mt-12", muted && "border-0 bg-transparent shadow-none")} lang={lang}>
+      {header(text.title[lang], beside)}
+      {unfolded && <CardContent id={`${ids}-card`} className="space-y-4 text-sm">
         {!(refused?.act === "stop" && mine?.holds && !closed) && warning}
         {waits && mine?.accepted && (
           <div className="space-y-1">
@@ -471,7 +543,14 @@ export function CeremonyAgreement({ ceremonyId, closed, onShown }: { ceremonyId:
             </div>
           </div>
         )}
-      </CardContent>
+        {offered && (
+          <button type="button" onClick={fold} className={PRESS}>
+            <ChevronUp aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+            {said.fold}
+          </button>
+        )}
+      </CardContent>}
     </Card>
   );
+  return stands === "foot" && foot ? createPortal(drawn, foot) : drawn;
 }

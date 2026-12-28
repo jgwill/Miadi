@@ -19,7 +19,7 @@ Taking part in a ceremony is already making something together. What a person pu
 ## Desired state
 
 1. **The text.** Six points and one button, in English and in French, one file for each version in `docs/agreements/shared-creation/`. A version a person may have met never changes. A changed word is a new version with a checksum of its own, and it is met again. What was accepted before stays readable.
-2. **Met once, where the person is.** On the companion's page, at the top of a conversation held in the ceremony, and on the ceremony's page. It blocks nothing and never comes back once accepted. The way back to it stays: on the page, under "Where this conversation is held".
+2. **Met where people make something together, and discreet everywhere.** A ceremony can be a conversation where nobody makes a piece, so the agreement takes its place only where somebody holds it (`shared_creation`). It blocks nothing. "Where it stands" says the rest. The way to it always stays: on the companion's page, under "Where this conversation is held", and on the ceremony's page.
 3. **Accepted by the person's own touch.** Their own login, on a device of theirs. Nothing else accepts: no agent, no token, no list of participants.
 4. **One answer that code reads.** Who accepted, which version, and whether it holds.
 5. **Nothing is asked inside it.** Between people who accepted, what is made there goes, and is continued, changed, combined and played, and no agent asks. A sound to which a person gave a rule of its own keeps that rule. A voice recording is neither published nor copied.
@@ -50,6 +50,17 @@ Taking part in a ceremony is already making something together. What a person pu
 - `earlier_texts`: the older versions somebody accepted there. Both pages open them to the person who accepted them.
 - The answer carries no login and nothing of a device.
 - When the wheel or the record cannot be read, the answer is an error. It never says "nobody accepted" then, and a reader treats an error as not known.
+
+## Where it stands
+
+| who reads | the companion's page | the ceremony's page |
+|---|---|---|
+| Nobody holds it there | Nothing among the words. The menu, "Where this conversation is held", has the six points and the button | One closed line in muted text, the last of the page. No sign for it in the bar |
+| Somebody holds it, and this person has a seat and does not, or a new version waits for them | One closed line at the top of the words: the title and who accepted | The same line, under why the ceremony is held |
+| This person holds it | Nothing among the words. The menu keeps the way back | The same line, with the day they accepted. How to stop is inside |
+| Somebody Miadi cannot tell | Nothing among the words. The menu says why no button is there | They have no seat: the line only where somebody holds it |
+
+A line is one row, at least 44 px to touch. It opens the card where it stands, and closes it again. Coming back from the touch, or an address that ends in `#agreement`, opens the card wherever it stands, so nobody misses what was kept or refused.
 
 ## The rules of a touch
 
@@ -84,11 +95,12 @@ A closed ceremony asks nobody on its page. Whoever accepted an earlier version r
 
 ## Scenarios
 
-1. A musician takes a seat, opens the conversation on their phone and sees "We make this together". They read the six points in French and touch the button. The card leaves. The ceremony's page says since when they accepted.
+1. A musician takes a seat where a piece is being made, opens the conversation on their phone and sees one line: "We make this together", and who accepted. They touch it, read the six points in French and touch the button. Once they close the card, nothing of it is left among the words. The ceremony's page says since when they accepted.
 2. An administrator's token, held by an agent, asks for the same. There is no door for it on the site, and the companion's page refuses it.
 3. The text changes. The musician meets version 2. Version 1 holds for them until they touch the button again, and stays readable.
 4. They stop. What they add from then on is outside it. The piece they made together stays shared.
-5. Two people accepted. One of them asks for the score on a card. It opens, and the companion asks nobody. The sound that carries a rule of its own stays closed beside it.
+5. Somebody talks with a companion in a circle of their own, where nobody makes a piece. No agreement stands before them, on either page. The day they want to make something there, the menu has it, and so does the last line of the ceremony's page.
+6. Two people accepted. One of them asks for the score on a card. It opens, and the companion asks nobody. The sound that carries a rule of its own stays closed beside it.
 
 ## Path
 

@@ -190,6 +190,21 @@ test("when the wheel or the record cannot be read, the answer is an error and ne
   rmSync(file, { recursive: true })
 })
 
+test("its card takes the top of the page only where somebody holds it, and one line says who", async () => {
+  const { agreementPlace, agreementLine } = await importRoute("lib/agreement-line.ts")
+  assert.equal(agreementPlace({ shared: true, seated: false, closed: true }), "top")
+  assert.equal(agreementPlace({ shared: false, seated: true, closed: false }), "foot", "nobody makes a piece together there")
+  assert.equal(agreementPlace({ shared: false, seated: true, closed: true }), null)
+  assert.equal(agreementPlace({ shared: false, seated: false, closed: false }), null)
+  const said = (more) => ["en", "fr"].map((lang) => agreementLine(lang, { holding: [], ...more }))
+  assert.deepEqual(said({}), ["read the text", "lire le texte"])
+  assert.deepEqual(said({ holding: ["Ana"] }), ["Ana accepted", "Ana a accepté"])
+  assert.deepEqual(said({ holding: ["Ana", "Ben"] }), ["Ana and Ben accepted", "Ana et Ben ont accepté"])
+  assert.deepEqual(said({ holding: ["Ana", "Ben", "Dov"] }), ["Ana and 2 others accepted", "Ana et 2 autres ont accepté"])
+  assert.deepEqual(said({ holding: ["Ana", "Ben"], accepted: "2026-12-26T15:10:00.000Z" }), ["you accepted 26 Dec", "accepté le 26 déc."])
+  assert.deepEqual(said({ holding: ["Ben"], accepted: "2026-12-26T15:10:00.000Z", waits: true }), ["a new version to read", "nouvelle version"])
+})
+
 test("no door of this application accepts: the route only reads, whatever token is presented", async () => {
   assert.deepEqual(Object.keys(door).filter((name) => /^[A-Z]+$/.test(name)), ["GET"])
   await ask("writer")

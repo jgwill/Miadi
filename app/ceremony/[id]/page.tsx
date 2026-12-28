@@ -87,7 +87,9 @@ export default function CeremonyPage() {
   const [running, setRunning] = useState<RunningCompanionsAnswer | null>(null);
   const [drawings, setDrawings] = useState(false);
   const [sessions, setSessions] = useState(false);
+  // Whether the agreement stands at the top, so the bar leads to it, and the last place of the page, where it stands otherwise.
   const [agreement, setAgreement] = useState(false);
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
 
   const read = useCallback(async (again: boolean) => {
     if (again) setAsking(true);
@@ -244,7 +246,7 @@ export default function CeremonyPage() {
         present={ceremony.participants.map((pid) => ({ id: pid, name: name(pid), being: being(pid) }))}
       />
 
-      {me && <CeremonyAgreement ceremonyId={ceremony.id} closed={closed} onShown={setAgreement} />}
+      {me && <CeremonyAgreement ceremonyId={ceremony.id} closed={closed} foot={foot} onShown={setAgreement} />}
 
       {!me && <p className="text-sm text-muted-foreground"><ReturnLink className="underline">Sign in</ReturnLink> to take part.</p>}
 
@@ -298,7 +300,7 @@ export default function CeremonyPage() {
           <CardHeader><HelpTip topic="the diary" terms={["diary entry"]} about={about} lines={["Each entry is one voice, in one phase of the ceremony.", "A turn is said to the circle. A diary entry is your own notebook in the ceremony, for whoever reads it later."]}><CardTitle>Diary</CardTitle></HelpTip></CardHeader>
           <CardContent className="space-y-4">
             {diary.length === 0 ? <p className="text-sm text-muted-foreground">The diary is empty.</p> : (
-              <ul className="space-y-3">
+              <ul className="space-y-3 [overflow-wrap:anywhere]">
                 {diary.map((d) => (
                   <li key={d.id} {...placeOf(`diary-${d.id}`, "rounded-md border p-3 text-sm")}>
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
@@ -317,7 +319,7 @@ export default function CeremonyPage() {
           <CardHeader><HelpTip topic="the closing" terms={["ceremony"]} about={about} lines={["The facilitator closes the ceremony, with what the circle learned, one line each.", "A closed ceremony keeps every turn and the diary, and takes no new turn."]}><CardTitle>Closing</CardTitle></HelpTip>{closing && <CardDescription>Closed {new Date(closing.timestamp).toLocaleString()}</CardDescription>}{!closing && !can.close && <CardDescription>Still open.</CardDescription>}</CardHeader>
           <CardContent className="space-y-3">
             {closing ? (
-              <ul className="list-disc space-y-1 pl-5 text-sm">{closing.intentions.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              <ul className="list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere]">{closing.intentions.map((l, i) => <li key={i}>{l}</li>)}</ul>
             ) : can.close ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="learnings">What the circle learned (one line each, optional)</Label><Textarea id="learnings" rows={3} value={learnings} onChange={(e) => setLearnings(e.target.value)} /></div>
@@ -329,6 +331,8 @@ export default function CeremonyPage() {
           </CardContent>
         </Card>
       </div>
+
+      <div ref={setFoot} className="empty:hidden" />
     </PageShell>
   );
 }

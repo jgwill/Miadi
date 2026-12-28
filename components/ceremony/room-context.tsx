@@ -79,7 +79,7 @@ export function RoomContext({ episode, direction, whyLabel, why, subject, presen
   const vars = { "--room-dir": dir ? `var(--mw-${dir.key})` : "hsl(var(--border))" } as CSSProperties;
   return (
     <Card className={styles.context} style={vars}>
-      <CardContent className="space-y-3 pt-5">
+      <CardContent className="space-y-3 pt-5 [overflow-wrap:anywhere]">
         {episode && (
           <Link href={episode.href} className={`${styles.episodeLink} miadi-press`} aria-label={`Open episode ${episode.numberLabel}: ${episode.title}`}>
             <div className="flex items-start gap-2">
