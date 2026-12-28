@@ -205,9 +205,8 @@ export function createWatcher(settings, { log = (line) => console.log(`${new Dat
           { received_at: new Date(now()).toISOString() },
         );
         if ("error" in read) {
-          log(`shared files: ${key} is no fact: ${read.error}`);
-          told[key] = { bytes: stat.size, mtime_ms: stat.mtimeMs, sha256 };
-          changed = true;
+          // Not told, so not kept as told: a setting that was wrong is put right at a later start.
+          problems.add(`${key} is no fact: ${read.error}`);
           return;
         }
         try {

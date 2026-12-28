@@ -151,6 +151,21 @@ test("a file that the copy brings is told once the copy has looked at the studio
   assert.ok(fx.waiting("orpheus-1").some(({ file, heard }) => file.notice?.agrees && heard.subject === "a file for morning-walk"));
 });
 
+test("a file refused under a wrong account is told once the account is right", async () => {
+  const fx = world();
+  fx.seat("orpheus-1");
+  fx.put("morning-walk/a.mid", "one");
+  fx.env.MIADI_SHARED_STUDIOS = "from-studio=ben";
+  fx.start();
+  assert.deepEqual(await fx.pass(), []);
+  assert.deepEqual(await fx.pass(), []);
+  assert.equal(fx.lines.filter((line) => /a\.mid is no fact: account must be provider:name/.test(line)).length, 1, "said once");
+  fx.env.MIADI_SHARED_STUDIOS = "from-studio=studio:ben";
+  fx.start();
+  assert.equal((await fx.pass()).length, 1);
+  assert.equal(fx.waiting("orpheus-1").length, 1);
+});
+
 test("files with their notice are told in one look, at once, and the notice's words are kept apart", async () => {
   const fx = world();
   // This seat named the conversation, and not the folder.
