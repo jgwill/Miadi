@@ -1,6 +1,6 @@
 /**
  * scripts/firekeeper/act-decision.mjs: the factory's act decision through
- * @medicine-wheel/fire-keeper 0.33.0 (jgwill/Miadi#753, jgwill/medicine-wheel#207).
+ * @medicine-wheel/fire-keeper (jgwill/Miadi#753, jgwill/medicine-wheel#207).
  *
  *   node --test tests/firekeeper-act-decision.test.mjs
  */
@@ -10,8 +10,11 @@ import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
+import { createRequire } from "node:module"
 
+/** The installed rules: a decision says which version of them answered. */
+const INSTALLED = JSON.parse(readFileSync(join(dirname(createRequire(import.meta.url).resolve("@medicine-wheel/fire-keeper")), "..", "package.json"), "utf8")).version
 const SCRIPT = new URL("../scripts/firekeeper/act-decision.mjs", import.meta.url).pathname
 
 function withLedger(fn) {
@@ -30,7 +33,7 @@ test("an owner's own act goes with a notice and asks nobody", () => withLedger((
   assert.equal(d.kind, "decision")
   assert.equal(d.outcome, "act")
   assert.equal(d.ask_of, null)
-  assert.match(d.model, /^@medicine-wheel\/fire-keeper@0\.33\./)
+  assert.equal(d.model, `@medicine-wheel/fire-keeper@${INSTALLED}`)
 }))
 
 test("work its owner already put out goes with a notice", () => withLedger(({ run, lines }) => {
