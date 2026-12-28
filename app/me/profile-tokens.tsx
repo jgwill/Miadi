@@ -9,8 +9,10 @@ import { TokenDialog } from "@/components/community/token-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Token } from "@/lib/community/client";
+import { revokeWarning } from "@/lib/community/revoke-warning";
 
-export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
+/** `inUse`: the token this browser is signed in with. `onSignedOut`: it was revoked here, so nobody is signed in any more. */
+export function ProfileTokens({ canIssue, inUse, onSignedOut }: { canIssue: boolean; inUse?: string; onSignedOut: () => void }) {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [issuing, setIssuing] = useState(false);
@@ -34,6 +36,10 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
     setRevoking(false);
     if (!result?.ok) return toast.error(result?.data.error ?? "Could not revoke the token");
     setConfirmId(null);
+    if (id === inUse) {
+      toast.success("Token revoked. You are signed out here.");
+      return onSignedOut();
+    }
     setTokens((records) => records?.map((token) => token.id === id ? { ...token, revoked_at: new Date().toISOString() } : token) ?? null);
     title.current?.focus();
     toast.success("Token revoked");
@@ -88,7 +94,7 @@ export function ProfileTokens({ canIssue }: { canIssue: boolean }) {
               <div className="flex basis-full flex-wrap items-center gap-2 rounded-md border border-[#d4a843] p-2">
                 <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">
                   <TriangleAlert size={16} strokeWidth={1.9} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--mw-south-ink)]" />
-                  Devices and sites using this token will lose access.
+                  {revokeWarning(token.id, tokens, { inUse, canIssue })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="ghost" onClick={() => { revokeTrigger.current?.focus(); setConfirmId(null); }} disabled={revoking} className="miadi-press min-h-9">
