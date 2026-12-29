@@ -47,7 +47,7 @@ Each has its data, the reason it follows, how sure it is, and what would overtur
 | **P1** | keep Miadi Companion on Chapbook, unchanged inside | F2, F3 | the least to maintain, and the only one that works in the frame | strong for Chrome | a Chapbook 3 that closes `engine.extend`, or a reader who needs what Chapbook refuses |
 | **P2** | drop the licence as a reason against Harlowe. H5 and H6 are the reasons | H1 | the LICENSE file is zlib in four places | certain | nothing foreseen |
 | **P3** | try the film beside the page with three readers, against the film in another tab | F4, R3 | the behaviour is built and measured, and its effect is not known | a trial, not a change | readers who lose their page, or a phone too small for both |
-| **P4** | move the focus to the new page when a link is followed | O5 | WCAG 2.4.3 asks for an order that keeps the meaning | medium | a screen reader that says the page twice |
+| **P4** | move the focus to the new page when a link is followed | O5 | WCAG 2.4.3 asks for an order that keeps the meaning | medium. Narrower than first written, and made in Miadi Companion 1.2.0: see the correction in the [README](./README.md) | a screen reader that says the page twice |
 | **P5** | give Harlowe links a role in any Harlowe book we publish | H4 | one line of script | medium, not tried | a Harlowe release that does it |
 | **P6** | put the engine's notice in each book that is given or sold | O6 | MIT asks it of all copies | strong as a reading of the text. It is not legal advice | a lawyer's reading |
 

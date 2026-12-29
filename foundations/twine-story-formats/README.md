@@ -48,9 +48,20 @@ Two details of `measures.json`: SugarCube's list of errors in the frame is empty
 
 Not checked again: the other findings, and the research of T6 apart from R3.
 
+**A correction to T5 O5, 2026-12-29.** This reading let the finding pass, and it said too much. The focus is on the document after a page turns, as measured. What follows from it was then measured with Miadi Companion 1.1.3, on a book of 17 pages:
+
+| the page was opened from | the next Tab, in Chrome | in WebKit |
+|---|---|---|
+| a link in the text | the first control of the new page | the same |
+| the list at the foot of the book | the list at the foot again. In a frame, the Tab after it leaves the book | the first control of the new page |
+
+Miadi Companion 1.2.0 puts the focus on the name of the new page (jgwill/miadi-orchestration-kit#410). The other formats were not measured again.
+
+Orca 43 was then listened to by its log, in Chromium and Firefox. When a page turns in Miadi Companion, the `aria-live` region of Chapbook has the whole page read, and in Chromium its parts come in disorder, links before text. This is so with and without the focus on the new page, and the text is not said twice.
+
 ## What stays open
 
-- Safari, Firefox, a real phone, a screen reader used by a person, captions.
+- Safari, a real phone, a screen reader used by a person, captions. Firefox, apart from what Orca said in it.
 - A sound of a format, played and measured. A book that follows music by bars.
 - The years of care a runtime of our own would take.
 - The rights of fonts, sounds and films inside a book that is sold.
