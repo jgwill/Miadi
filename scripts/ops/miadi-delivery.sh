@@ -236,6 +236,14 @@ part_apt() {
     grep -qxF "$spec" "$KIT/packages/miadi/deb/prep/miadi-chronicle-client.packages" || drift+=("$spec")
   done
   [ ${#drift[@]} -eq 0 ] || hold apt "miadi-chronicle-client does not pin the plugin's ${drift[*]}: move prep/miadi-chronicle-client.packages, bump, build, test, publish"
+  # miadi-tools carries the commands that the globals part kept current while they were npm copies
+  # (jgwill/miadi-orchestration-kit#399). Its pins move with a build, so a pin behind npm is held.
+  local lat behind=()
+  for spec in $(grep -oE '^(@[a-z-]+/)?[a-z][a-z0-9-]*@[0-9][0-9.]*' "$KIT/packages/miadi/deb/prep/miadi-tools.packages" 2>/dev/null); do
+    lat=$(latest "${spec%@*}")
+    [ -n "$lat" ] && gt "$lat" "${spec##*@}" && behind+=("$spec -> $lat")
+  done
+  [ ${#behind[@]} -eq 0 ] || hold apt "miadi-tools pins older releases (${behind[*]}): move prep/miadi-tools.packages, bump, build, test, publish"
   [ ${#up[@]} -eq 0 ] && { say apt "installed miadi* debs current"; return; }
   [ "$DRY" = 1 ] && return
   sudo -n apt-get install -y -qq --only-upgrade --no-install-recommends "${up[@]}" >/dev/null 2>&1 \
