@@ -10,7 +10,7 @@ measured in a browser, and what that says of the format we make. It grounds the 
 | date | 2026-12-29 |
 | method | `deep-research-foundations@0.3.0`: six lanes, one set of measures, a check of what is missing and a synthesis, all by one seat |
 | verification | mixed: 47 sources, 42 opened (nine of them as an abstract), 2 read in an excerpt, 3 as a record only. No finding rests on those 3 |
-| second reading | by the same seat: 16 quotations compared word for word with their sources, and four statements corrected. **A reader who did not write the claims (SR5) has not read it yet** |
+| second reading | by the same seat: 16 quotations compared word for word with their sources, and four statements corrected. Then by a reader who did not write the claims (SR5), the same day: see [below](#the-reading-by-another-seat) |
 | grounds | jgwill/Miadi#1309, `rispecs/film-companion/`, jgwill/miadi-orchestration-kit#257, the skill `miadi-film-companion` |
 | accountable | Guillaume, who asked for it. The seat that wrote it ran in the `gmusic` account on gaia |
 
@@ -30,6 +30,23 @@ measured in a browser, and what that says of the format we make. It grounds the 
 3. [`measures.json`](./measures.json): the seven-page book in six files, in Chrome.
 4. [`lanes/`](./lanes/): [Harlowe](./lanes/T1-harlowe.md), [SugarCube](./lanes/T2-sugarcube.md), [Chapbook](./lanes/T3-chapbook.md), [Snowman](./lanes/T4-snowman.md), [a format of ours](./lanes/T5-a-format-of-ours.md), [reading beside a film](./lanes/T6-reading-beside-a-film.md).
 5. [`context-layer.md`](./context-layer.md) and [`source-ledger.yaml`](./source-ledger.yaml).
+
+## The reading by another seat
+
+Done on 2026-12-29 by a session of the `mia` account, which had written the context page of the request and none of the claims. It read the whole packet and checked these against their sources:
+
+| claim | how | result |
+|---|---|---|
+| T1 H1, Harlowe is zlib | `LICENSE` and `package.json` read on the default branch, on 3.x and at v3.3.8 and v1.2.4, and in the mirror | holds |
+| the files measured are the ones Twine carries | sha256 of Harlowe 3.3.9, SugarCube 2.37.3, Chapbook 2.3.1 and Snowman 2.1.4 against twinejs at `4edcbe67` | the same bytes |
+| T5 O2, the locked frame | another script, in Chrome, on the six published books | holds: Miadi Companion alone opens and turns its pages there |
+| T5 O6, the notices | the six published books searched for their engine's author and licence | holds. The "MIT License" lines in the books of Chapbook, Harlowe and Snowman 2.1.4 belong to other packages |
+| T5 O7, the security fault | Twine's release notes | the quotation is exact |
+| T6 R3, text near the film | the abstract deposited with the DOI | the four figures are exact |
+
+Two details of `measures.json`: SugarCube's list of errors in the frame is empty, while the message quoted in T2 S4 was seen again in this reading. `scene_end_asked_s` is 37 because that measure was taken on the page of the scene from 35 to 37 seconds.
+
+Not checked again: the other findings, and the research of T6 apart from R3.
 
 ## What stays open
 
