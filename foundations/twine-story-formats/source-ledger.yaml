@@ -1,0 +1,393 @@
+# Source ledger of twine-story-formats. Codes are those cited in the lanes.
+meta:
+  packet: twine-story-formats
+  generated: '2026-12-29'
+  method: deep-research-foundations@0.3.0
+  verification_status: mixed
+  counts:
+    sources: 47
+    verified: 42
+    partial: 2
+    record_only: 3
+  note: 'verified true: opened, and it says what it is cited for. A note says when that was the abstract and not
+    the text. partial: an excerpt of the abstract. false: the record only, and no finding rests on it.'
+  read_at:
+    tmedwards/sugarcube-2: ba17b12343728d191b5cc6a82e4dc5713379863d
+    klembot/chapbook: 5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e
+    videlais/snowman: 980fe8390bad277dc92afd5a99edda544872235d
+    klembot/twinejs: 4edcbe67efb3c409cdc3c2c39a84a8fd8cd9437e
+    iftechfoundation/twine-specs: 74b3d89
+    games/harlowe: branch/3.x.x and branch/default on 2026-12-29
+  measures: measures.json
+  grounds:
+  - jgwill/Miadi#1309
+  - jgwill/miadi-orchestration-kit#257
+fields:
+- id: harlowe
+  name: Harlowe
+  file: lanes/T1-harlowe.md
+- id: sugarcube
+  name: SugarCube
+  file: lanes/T2-sugarcube.md
+- id: chapbook
+  name: Chapbook
+  file: lanes/T3-chapbook.md
+- id: snowman
+  name: Snowman
+  file: lanes/T4-snowman.md
+- id: own-format
+  name: The contract of a format, and a format of ours
+  file: lanes/T5-a-format-of-ours.md
+- id: reading
+  name: Reading that goes with a film
+  file: lanes/T6-reading-beside-a-film.md
+sources:
+- id: h-licence
+  title: Harlowe LICENSE and package.json
+  url: https://foss.heptapod.net/games/harlowe/-/blob/branch/3.x.x/LICENSE
+  supports: H1, O6. zlib on the default branch, branch 3.x.x, v3.3.8 and v1.2.4
+  verified: true
+  field: harlowe
+- id: h-mirror
+  title: modality/harlowe, a mirror of version 1.1.0
+  url: https://github.com/modality/harlowe
+  supports: H1. package.json says GPL v3 and LICENSE holds the zlib text
+  verified: true
+  field: harlowe
+- id: h-repo
+  title: 'Harlowe repository: branches, tags and commits'
+  url: https://foss.heptapod.net/games/harlowe
+  supports: the versions and dates of T1
+  verified: true
+  field: harlowe
+- id: h-manual
+  title: Harlowe 3.3.8 manual
+  author: Arnott, L.
+  url: https://twine2.neocities.org/
+  supports: H2, H5 and the stated audience
+  verified: true
+  field: harlowe
+- id: h-changes
+  title: Harlowe change list, in README.md of the default branch
+  url: https://foss.heptapod.net/games/harlowe/-/blob/branch/default/README.md
+  supports: 'H2, H3: session storage since 3.0.0, (image:) and (pic:) in 4.0'
+  verified: true
+  field: harlowe
+- id: s-releases
+  title: SugarCube releases
+  url: https://github.com/tmedwards/sugarcube-2/releases
+  supports: versions and dates of T2
+  verified: true
+  field: sugarcube
+- id: s-licence
+  title: SugarCube LICENSE
+  url: https://github.com/tmedwards/sugarcube-2/blob/ba17b12343728d191b5cc6a82e4dc5713379863d/LICENSE
+  supports: T2, O6
+  verified: true
+  field: sugarcube
+- id: s-audio
+  title: SimpleAudio API
+  url: https://github.com/tmedwards/sugarcube-2/blob/ba17b12343728d191b5cc6a82e4dc5713379863d/docs/api/api-simpleaudio.md
+  supports: S1 and its four limits
+  verified: true
+  field: sugarcube
+- id: s-media
+  title: 'Guide: Media Passages'
+  url: https://github.com/tmedwards/sugarcube-2/blob/ba17b12343728d191b5cc6a82e4dc5713379863d/docs/guides/guide-media-passages.md
+  supports: S2
+  verified: true
+  field: sugarcube
+- id: s-saves
+  title: Config API, saves
+  url: https://github.com/tmedwards/sugarcube-2/blob/ba17b12343728d191b5cc6a82e4dc5713379863d/docs/api/api-config.md
+  supports: S3. maxAutoSaves is 0 by default
+  verified: true
+  field: sugarcube
+- id: s-eval
+  title: Scripting source
+  url: https://github.com/tmedwards/sugarcube-2/blob/ba17b12343728d191b5cc6a82e4dc5713379863d/src/markup/scripting.js
+  supports: S4. eval of code
+  verified: true
+  field: sugarcube
+- id: c-history
+  title: Chapbook version history
+  url: https://klembot.github.io/chapbook/guide/references/version-history.html
+  supports: 2.3.1 and its date
+  verified: true
+  field: chapbook
+- id: c-licence
+  title: Chapbook LICENSE
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/LICENSE
+  supports: T3, O6
+  verified: true
+  field: chapbook
+- id: c-goals
+  title: Chapbook design goals
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/DESIGN_GOALS.md
+  supports: C1
+  verified: true
+  field: chapbook
+- id: c-video
+  title: 'Guide: Video'
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/guide/en/multimedia/video.md
+  supports: C2
+  verified: true
+  field: chapbook
+- id: c-youtube
+  title: Source of the YouTube insert
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/src/runtime/template/inserts/embed-youtube-video.ts
+  supports: C2. controls are off unless asked for
+  verified: true
+  field: chapbook
+- id: c-audio
+  title: 'Guide: Audio'
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/guide/en/multimedia/audio.md
+  supports: C3
+  verified: true
+  field: chapbook
+- id: c-state
+  title: 'Guide: Continuity'
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/guide/en/state/continuity.md
+  supports: C4. local storage, by itself
+  verified: true
+  field: chapbook
+- id: c-inserts
+  title: 'Guide: Adding custom inserts'
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/guide/en/advanced/adding-custom-inserts.md
+  supports: C5 and the caution under it
+  verified: true
+  field: chapbook
+- id: c-eval
+  title: Source of inserts
+  url: https://github.com/klembot/chapbook/blob/5cfd522ae88529b14ad4ec903fd3c4f4ed2a9b9e/src/runtime/template/render-inserts.ts
+  supports: C6. new Function for the arguments
+  verified: true
+  field: chapbook
+- id: n-readme
+  title: Snowman README
+  url: https://github.com/videlais/snowman/blob/980fe8390bad277dc92afd5a99edda544872235d/README.md
+  supports: the stated audience
+  verified: true
+  field: snowman
+- id: n-releases
+  title: Snowman releases
+  url: https://github.com/videlais/snowman/releases
+  supports: versions and dates of T4
+  verified: true
+  field: snowman
+- id: n-storage
+  title: Snowman 3.0.0 Storage
+  url: https://github.com/videlais/snowman/blob/980fe8390bad277dc92afd5a99edda544872235d/src/Storage.js
+  supports: N2
+  verified: true
+  field: snowman
+- id: n-links
+  title: Snowman 3.0.0 Markdown links
+  url: https://github.com/videlais/snowman/blob/980fe8390bad277dc92afd5a99edda544872235d/src/Markdown.js
+  supports: N3. tw-link with a role and no tabindex
+  verified: true
+  field: snowman
+- id: spec-formats
+  title: Twine 2 Story Formats Specification
+  url: https://github.com/iftechfoundation/twine-specs/blob/master/twine-2-storyformats-spec.md
+  supports: the contract in T5
+  verified: true
+  field: own-format
+- id: spec-html
+  title: Twine 2 HTML Output Specification
+  url: https://github.com/iftechfoundation/twine-specs/blob/master/twine-2-htmloutput-spec.md
+  supports: the name and version kept in tw-storydata
+  verified: true
+  field: own-format
+- id: t-notes
+  title: Twine 2.12 release notes
+  url: https://github.com/klembot/twinejs/blob/4edcbe67efb3c409cdc3c2c39a84a8fd8cd9437e/docs/en/src/release-notes/2-12.md
+  supports: O7, and the versions Twine carries
+  verified: true
+  field: own-format
+- id: k-spec
+  title: Film companion toolchain, and the source of Miadi Companion
+  url: https://github.com/jgwill/miadi-orchestration-kit/tree/main/packages/miadi-twine/format
+  supports: O1
+  verified: true
+  note: our own work, cited as a description of itself
+  field: own-format
+- id: k-grammar
+  title: Miadi Companion, GRAMMAR.md
+  url: https://github.com/jgwill/miadi-orchestration-kit/blob/main/packages/miadi-twine/format/GRAMMAR.md
+  supports: O2
+  verified: true
+  note: our own work
+  field: own-format
+- id: r-meixner
+  title: Hypervideos and Interactive Multimedia Presentations
+  author: Meixner, B.
+  year: 2017
+  venue: ACM Computing Surveys
+  doi: 10.1145/3038925
+  url: https://ir.cwi.nl/pub/25679/25679.pdf
+  supports: R1, R2
+  verified: true
+  field: reading
+- id: r-hypercafe
+  title: 'HyperCafe: narrative and aesthetic properties of hypervideo'
+  author: Sawhney, N., Balcom, D. & Smith, I.
+  year: 1996
+  doi: 10.1145/234828.234829
+  url: https://doi.org/10.1145/234828.234829
+  supports: the field table
+  verified: false
+  note: only the bibliographic record was read. Cited for the field it names
+  field: reading
+- id: r-chambel
+  title: Hypervideo and cognition
+  author: Chambel, T., Zahn, C. & Finke, M.
+  year: 2006
+  doi: 10.4018/978-1-59140-842-0.ch002
+  url: https://doi.org/10.4018/978-1-59140-842-0.ch002
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-nash
+  title: 'Modes of interactivity: analysing the webdoc'
+  author: Nash, K.
+  year: 2012
+  doi: 10.1177/0163443711430758
+  url: https://doi.org/10.1177/0163443711430758
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-aston
+  title: 'Interactive documentary: setting the field'
+  author: Aston, J. & Gaudenzi, S.
+  year: 2012
+  doi: 10.1386/sdf.6.2.125_1
+  url: https://doi.org/10.1386/sdf.6.2.125_1
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-bernstein
+  title: Patterns of hypertext
+  author: Bernstein, M.
+  year: 1998
+  doi: 10.1145/276627.276630
+  url: https://doi.org/10.1145/276627.276630
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-genette
+  title: 'Paratexts: Thresholds of Interpretation'
+  author: Genette, G.
+  year: 1997
+  doi: 10.1017/CBO9780511549373
+  url: https://doi.org/10.1017/CBO9780511549373
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-gray
+  title: 'Show Sold Separately: Promos, Spoilers, and Other Media Paratexts'
+  author: Gray, J.
+  year: 2010
+  doi: 10.18574/nyu/9780814733158.001.0001
+  url: https://doi.org/10.18574/nyu/9780814733158.001.0001
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text. The book of 2010 has an online record dated 2020
+  field: reading
+- id: r-contiguity
+  title: Enhancing Digital Learning Through Spatial Contiguity
+  year: 2026
+  doi: 10.9743/jeo.2026.23.3.1
+  url: https://doi.org/10.9743/jeo.2026.23.3.1
+  supports: R3
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-contiguity-ginns
+  title: 'Integrating information: A meta-analysis of the spatial contiguity and temporal contiguity effects'
+  author: Ginns, P.
+  year: 2006
+  doi: 10.1016/j.learninstruc.2006.10.001
+  url: https://doi.org/10.1016/j.learninstruc.2006.10.001
+  supports: R3 names it as existing, with no result
+  verified: false
+  note: only the bibliographic record was read. Cited for the field it names
+  field: reading
+- id: r-contiguity-schroeder
+  title: 'Spatial contiguity and spatial split-attention effects in multimedia learning environments: a meta-analysis'
+  author: Schroeder, N. L. & Cenkci, A. T.
+  year: 2018
+  doi: 10.1007/s10648-018-9435-9
+  url: https://doi.org/10.1007/s10648-018-9435-9
+  supports: R3 names it as existing, with no result
+  verified: false
+  note: only the bibliographic record was read. Cited for the field it names
+  field: reading
+- id: r-segmenting
+  title: A meta-analysis of the segmenting effect
+  author: Rey, G. D. et al.
+  year: 2019
+  doi: 10.1007/s10648-018-9456-4
+  url: https://doi.org/10.1007/s10648-018-9456-4
+  supports: R4
+  verified: partial
+  note: an excerpt of the abstract, seen in search results
+  field: reading
+- id: r-merkt
+  title: 'Learning with videos vs. learning with print: the role of interactive features'
+  author: Merkt, M. et al.
+  year: 2011
+  doi: 10.1016/j.learninstruc.2011.03.004
+  url: https://doi.org/10.1016/j.learninstruc.2011.03.004
+  supports: R5
+  verified: partial
+  note: an excerpt of the abstract, seen in search results
+  field: reading
+- id: r-friedhoff
+  title: 'Untangling Twine: A Platform Study'
+  author: Friedhoff, J.
+  year: 2013
+  doi: 10.26503/dl.v2013i1.693
+  url: https://doi.org/10.26503/dl.v2013i1.693
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text. The paper of 2013 has a record dated 2014
+  field: reading
+- id: r-twining
+  title: 'Twining: Critical and Creative Approaches to Hypertext Narratives'
+  author: Salter, A. & Moulthrop, S.
+  year: 2021
+  doi: 10.3998/mpub.12255695
+  url: https://doi.org/10.3998/mpub.12255695
+  supports: the field table
+  verified: true
+  note: read as an abstract, not the text
+  field: reading
+- id: r-iftf
+  title: Accessibility Testing Report
+  author: Interactive Fiction Technology Foundation
+  year: 2019
+  url: https://accessibility.iftechfoundation.org/
+  supports: R6
+  verified: true
+  field: reading
+- id: w-fragments
+  title: Media Fragments URI 1.0 (basic)
+  year: 2012
+  author: W3C
+  url: https://www.w3.org/TR/media-frags/
+  supports: R7
+  verified: true
+  field: reading
+- id: wcag
+  title: Web Content Accessibility Guidelines (WCAG) 2.2
+  author: W3C
+  url: https://www.w3.org/TR/WCAG22/
+  supports: H4, N3, P4, R7
+  verified: true
+  field: reading
