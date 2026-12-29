@@ -1,0 +1,313 @@
+{
+ "packet": "twine-story-formats",
+ "measured": "2026-12-29",
+ "browser": "Google Chrome 159, headless, on Linux",
+ "method": "One invented book of seven pages (the seed library of packages/miadi-twine in jgwill/miadi-orchestration-kit, MIT) and one film of 84 s with a tone, published in each format the way Twine publishes. In the first five the film is plain HTML in the passage: <video controls preload=\"metadata\" src=\"film.mp4#t=28,34\">. In Miadi Companion the pages are those of its starter. Each book has a browser context of its own, and no request leaves the host.",
+ "frame": "<iframe sandbox=\"allow-scripts\">, then the same with a content security policy that has unsafe-inline and not unsafe-eval",
+ "scene_end_asked_s": 37,
+ "not_measured": [
+  "Safari and Firefox",
+  "a real phone",
+  "a screen reader used by a person",
+  "captions"
+ ],
+ "books": [
+  {
+   "format": "Harlowe 3.3.9",
+   "story_bytes": 472473,
+   "in_a_sandboxed_frame": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-loan",
+    "errors": []
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": null,
+    "link_turns_to": null,
+    "errors": [
+     "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src "
+    ]
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 0,
+    "role_button": 0,
+    "html": "<tw-link tabindex=\"0\" data-raw=\"\"></tw-link>"
+   },
+   "page_region": [],
+   "keyboard": {
+    "tabs": 8,
+    "enter_turns_to": "p-loan",
+    "focus_after": "body"
+   },
+   "place_after_reload": "p-loan",
+   "place_in_a_new_tab": "p-library",
+   "film": {
+    "stands_at": 28,
+    "plays": true
+   },
+   "film_when_the_page_turns": {
+    "still_in_page": false,
+    "goes_on": false
+   },
+   "film_at_the_end_of_its_scene": {
+    "paused": true,
+    "at": 37
+   },
+   "phone_390": {
+    "text_px": 24,
+    "line": "36px",
+    "column": 351,
+    "wider_than_screen": 0,
+    "link_box": "53x26"
+   }
+  },
+  {
+   "format": "SugarCube 2.37.3",
+   "story_bytes": 611458,
+   "in_a_sandboxed_frame": {
+    "opens_on": null,
+    "link_turns_to": null,
+    "errors": []
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": null,
+    "link_turns_to": null,
+    "errors": []
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 1,
+    "role_button": 0,
+    "html": "<a data-passage=\"p-loan\" class=\"link-internal\" role=\"link\" tabindex=\"0\"></a>"
+   },
+   "page_region": [
+    "div aria-live=null",
+    "div aria-live=polite"
+   ],
+   "keyboard": {
+    "tabs": 11,
+    "enter_turns_to": "p-loan",
+    "focus_after": "body"
+   },
+   "place_after_reload": "p-loan",
+   "place_in_a_new_tab": "p-library",
+   "film": {
+    "stands_at": 28,
+    "plays": true
+   },
+   "film_when_the_page_turns": {
+    "still_in_page": false,
+    "goes_on": false
+   },
+   "film_at_the_end_of_its_scene": {
+    "paused": true,
+    "at": 37.2
+   },
+   "phone_390": {
+    "text_px": 16,
+    "line": "28px",
+    "column": 310,
+    "wider_than_screen": 0,
+    "link_box": "38x19"
+   }
+  },
+  {
+   "format": "Chapbook 2.3.1",
+   "story_bytes": 147598,
+   "in_a_sandboxed_frame": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-library",
+    "errors": [
+     "Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag."
+    ]
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-library",
+    "errors": [
+     "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src ",
+     "Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag."
+    ]
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 1,
+    "role_button": 0,
+    "html": "<passage-link class=\"link\" to=\"p-loan\" tabindex=\"0\" role=\"link\"></passage-link>"
+   },
+   "page_region": [
+    "div aria-live=polite"
+   ],
+   "keyboard": {
+    "tabs": 8,
+    "enter_turns_to": "p-loan",
+    "focus_after": "body"
+   },
+   "place_after_reload": "p-loan",
+   "place_in_a_new_tab": "p-loan",
+   "film": {
+    "stands_at": 28,
+    "plays": true
+   },
+   "film_when_the_page_turns": {
+    "still_in_page": false,
+    "goes_on": false
+   },
+   "film_at_the_end_of_its_scene": {
+    "paused": true,
+    "at": 37.05
+   },
+   "phone_390": {
+    "text_px": 18,
+    "line": "27px",
+    "column": 354,
+    "wider_than_screen": 0,
+    "link_box": "37x20"
+   }
+  },
+  {
+   "format": "Snowman 2.1.4",
+   "story_bytes": 173365,
+   "in_a_sandboxed_frame": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-loan",
+    "errors": []
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": null,
+    "link_turns_to": null,
+    "errors": []
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 1,
+    "role_button": 0,
+    "html": "<a href=\"javascript:void(0)\" data-passage=\"p-loan\"></a>"
+   },
+   "page_region": [
+    "tw-passage aria-live=polite"
+   ],
+   "keyboard": {
+    "tabs": 8,
+    "enter_turns_to": "p-loan",
+    "focus_after": "body"
+   },
+   "place_after_reload": "p-library",
+   "place_in_a_new_tab": "p-library",
+   "film": {
+    "stands_at": 28,
+    "plays": true
+   },
+   "film_when_the_page_turns": {
+    "still_in_page": false,
+    "goes_on": false
+   },
+   "film_at_the_end_of_its_scene": {
+    "paused": true,
+    "at": 37.02
+   },
+   "phone_390": {
+    "text_px": 24,
+    "line": "36px",
+    "column": 366,
+    "wider_than_screen": 0,
+    "link_box": "53x27"
+   }
+  },
+  {
+   "format": "Snowman 3.0.0, unreleased, at 980fe83",
+   "story_bytes": 652697,
+   "in_a_sandboxed_frame": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-loan",
+    "errors": []
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": null,
+    "link_turns_to": null,
+    "errors": [
+     "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src "
+    ]
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 1,
+    "role_button": 0,
+    "html": "<tw-link role=\"link\" onclick=\"\" data-passage=\"p-loan\"></tw-link>"
+   },
+   "page_region": [
+    "tw-passage aria-live=polite"
+   ],
+   "keyboard": "the link is never reached",
+   "mouse_turns": "p-loan",
+   "place_after_reload": "p-library",
+   "place_in_a_new_tab": "p-library",
+   "film": {
+    "stands_at": 28,
+    "plays": true
+   },
+   "film_when_the_page_turns": {
+    "still_in_page": false,
+    "goes_on": false
+   },
+   "film_at_the_end_of_its_scene": {
+    "paused": true,
+    "at": 37.01
+   },
+   "phone_390": {
+    "text_px": 36,
+    "line": "54px",
+    "column": 320,
+    "wider_than_screen": 0,
+    "link_box": "80x41"
+   }
+  },
+  {
+   "format": "Miadi Companion 1.1.3",
+   "story_bytes": 193707,
+   "in_a_sandboxed_frame": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-loan",
+    "errors": []
+   },
+   "in_that_frame_without_eval": {
+    "opens_on": "p-library",
+    "link_turns_to": "p-loan",
+    "errors": []
+   },
+   "requests_outside": [],
+   "opens_on": "p-library",
+   "link_as_named_role": {
+    "role_link": 1,
+    "role_button": 0,
+    "html": "<passage-link class=\"link\" to=\"p-loan\" tabindex=\"0\" role=\"link\"></passage-link>"
+   },
+   "page_region": [
+    "div aria-live=polite"
+   ],
+   "keyboard": {
+    "tabs": 1,
+    "enter_turns_to": "p-loan",
+    "focus_after": "body"
+   },
+   "place_after_reload": "p-loan",
+   "place_in_a_new_tab": "p-loan",
+   "film": {
+    "video_in_page": 0,
+    "button": "https://film.test/film.mp4#t=28"
+   },
+   "phone_390": {
+    "text_px": 17,
+    "line": "27.2px",
+    "column": 350,
+    "wider_than_screen": 0,
+    "link_box": "46x20"
+   }
+  }
+ ]
+}
