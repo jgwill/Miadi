@@ -26,6 +26,7 @@ import {
   agentReadersOfCircle,
   circleFromNode,
   circleNode,
+  circleNodePatch,
   membersOf,
   membershipEdge,
   NewCircleSchema,
@@ -40,6 +41,7 @@ import {
   type Person,
 } from "@medicine-wheel/community-identity";
 import { audit, seatHolderNodes, type Identity } from "@/lib/identity";
+import { ownCirclePatchOnRename } from "@/lib/person-circle-rename";
 import { wheel } from "@/lib/wheel";
 
 export type PersonCircleHold =
@@ -140,4 +142,20 @@ export async function openPersonMainCircle(identity: Identity, input: { personId
   });
   await audit(identity, "ceremony.opened", { type: "ceremony", id: ceremony.id }, { type: ceremony.type, direction: ceremony.direction, circle_id: circle.id, subject_id: person.id, main: true }, input.request);
   return { state: "opened", circle: circleRef, ceremony: { id: ceremony.id, opened: true }, seated, agents_seated: agentsSeated };
+}
+
+/**
+ * After a person is renamed, their own circle takes the new name where the wheel wrote the old one
+ * (lib/person-circle-rename.ts). Answers the circle renamed, or null when there is none or it keeps
+ * what it holds.
+ */
+export async function renamePersonMainCircle(identity: Identity, input: { personId: string; before: string; after: string; request?: Request }): Promise<{ id: string; name: string } | null> {
+  const nodes = await wheel().nodes.list({ type: "circle", limit: "all" });
+  const circle = personCircleOf(input.personId, nodes.items.map(circleFromNode).filter((c): c is Circle => c !== null));
+  const node = circle ? nodes.items.find((n) => n.id === circle.id) : undefined;
+  const patch = circle ? ownCirclePatchOnRename(circle, input.before, input.after) : null;
+  if (!circle || !node || !patch) return null;
+  const renamed = circleFromNode(await wheel().nodes.patch(circle.id, circleNodePatch(node, patch))) ?? circle;
+  await audit(identity, "circle.updated", { type: "circle", id: circle.id }, { name: renamed.name, changed: Object.keys(patch), person_renamed: input.personId }, input.request);
+  return { id: circle.id, name: renamed.name };
 }
