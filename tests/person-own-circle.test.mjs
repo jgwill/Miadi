@@ -10,7 +10,9 @@
  *     not say, is not seated;
  *   - another person cannot open it, an admin can, the writer token cannot;
  *   - POST /api/circles and PATCH /api/circles/[id] refuse person_role 'main';
- *   - an account held by two persons is refused, never given to a third.
+ *   - an account held by two persons is refused, never given to a third;
+ *   - a renamed person's own circle takes the new name where the wheel wrote the old one, and keeps
+ *     what someone chose (jgwill/Miadi#1502).
  *
  * The wheel is tests/helpers/stubs/kinship-wheel.mjs. People hold real credentials
  * in a temporary MIADI_IDENTITY_DIR. Nothing here reaches http://127.0.0.1:8040.
@@ -41,7 +43,7 @@ const T0 = "2026-12-08T12:00:00.000Z"
 const person = (id, name, role, extra = {}) => ({ id, name, type: id.startsWith("node:agent:") ? "agent" : "human", metadata: { kind: "person", role, api_access: false, ...extra }, created_at: T0, updated_at: T0 })
 const service = (agent, person_id, said_by, grants) => ({ from_id: agent, to_id: person_id, relationship_type: "SERVES", kinship_type: "SERVES", strength: 1, ceremony_honored: false, obligations: [], context: { stated_by: said_by, ...(grants ? { grants } : {}) }, created_at: T0 })
 
-let personCircleRoute, circlesRoute, circleRoute, meRoute, proposals
+let personCircleRoute, personRoute, circlesRoute, circleRoute, meRoute, proposals
 const tokens = {}
 
 function reset() {
@@ -80,6 +82,7 @@ before(async () => {
   const store = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
   for (const [name, id] of Object.entries({ gmusic: GMUSIC, bo: BO, admin: ADMIN })) tokens[name] = (await store.issue(id, "test")).token
   personCircleRoute = await importRoute("app/api/identity/people/[id]/circle/route.ts")
+  personRoute = await importRoute("app/api/identity/people/[id]/route.ts")
   circlesRoute = await importRoute("app/api/circles/route.ts")
   circleRoute = await importRoute("app/api/circles/[id]/route.ts")
   meRoute = await importRoute("app/api/identity/me/route.ts")
@@ -185,4 +188,35 @@ test("an account names its holder, nobody, or several, and several is refused", 
   assert.deepEqual([...shared.person_ids].sort(), [TWIN_A, TWIN_B].sort())
   assert.match(proposals.localAccountRefusal(shared), /the wheel names none of them/)
   assert.equal((await proposals.localAccountHolder({ host: "", user: "x" })).found, "not_an_account")
+})
+
+const rename = (id, name) => personRoute.PATCH(req("PATCH", `/api/identity/people/${id}`, tokens.admin, { name }), at(id))
+
+test("a renamed person's own circle takes the new name, and its open ceremony keeps what was said", async () => {
+  await openFor("gmusic", GMUSIC)
+  const said = structuredClone(globalThis.__kinshipWheel.ceremonies)
+  const res = await rename(GMUSIC, "G. Music")
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  const own = personCircleOf(GMUSIC, circles())
+  assert.deepEqual(body.circle_renamed, { id: own.id, name: "G. Music's circle" })
+  assert.equal(own.name, "G. Music's circle")
+  assert.ok(own.intention.includes("G. Music") && !own.intention.includes("gmusic"))
+  assert.equal(own.person_role, "main")
+  assert.equal(own.facilitator_id, GMUSIC)
+  assert.deepEqual(globalThis.__kinshipWheel.ceremonies, said)
+})
+
+test("a rename leaves a circle its own chosen name, other people's circles, and a person with none", async () => {
+  await openFor("gmusic", GMUSIC)
+  await openFor("bo", BO)
+  const own = personCircleOf(GMUSIC, circles())
+  const node = globalThis.__kinshipWheel.nodes.get(own.id)
+  globalThis.__kinshipWheel.nodes.set(own.id, { ...node, name: "The kitchen table" })
+  assert.equal((await rename(GMUSIC, "G. Music")).status, 200)
+  assert.equal(personCircleOf(GMUSIC, circles()).name, "The kitchen table")
+  assert.equal(personCircleOf(BO, circles()).name, "Bo's circle")
+  const none = await rename(TWIN_A, "Twin One")
+  assert.equal(none.status, 200)
+  assert.equal((await none.json()).circle_renamed, undefined)
 })
