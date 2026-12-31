@@ -7,7 +7,7 @@
  */
 
 import { NextResponse } from "next/server"
-import { createAgentService, promptScopeOf, type AgentCaller, type AgentService, type PromptScope, type Refusal } from "@miadi/llmops/agent-service"
+import { createAgentService, defaultAgentServiceDeps, promptScopeOf, type AgentCaller, type AgentService, type PromptScope, type Refusal } from "@miadi/llmops/agent-service"
 import { requireIdentity, wheelFailure, type Identity } from "@/lib/identity"
 import { isAgentPerson } from "@/lib/agent-kinship"
 import { wheel } from "@/lib/wheel"
@@ -16,9 +16,9 @@ export const noStore = { "cache-control": "no-store" }
 
 let service: AgentService | null = null
 
-/** The process's agent service, over the domain keys this host holds. */
+/** The process's agent service, over the domain keys this host holds. The commons says which prompts graduated and take no new version (lib/skill-doors.ts). */
 export function agentService(): AgentService {
-  if (!service) service = createAgentService()
+  if (!service) service = createAgentService({ ...defaultAgentServiceDeps(), frozen: async (path) => (await import("@/lib/skill-doors")).skillService().frozen(path) })
   return service
 }
 

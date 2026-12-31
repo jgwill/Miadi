@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { agentKindLabel, api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
-import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, roleCarries, type PermissionEntry } from "@/lib/community/permissions";
 
 type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
 
@@ -127,7 +127,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
 
   /** One permission's switch. Held through the role, or through `coveredBy` when that is given, it is on and cannot be turned off here. */
   function grantRow(perm: PermissionEntry, coveredBy?: PermissionEntry) {
-    const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
+    const byRole = roleCarries(rolePerms, perm.id);
     const given = grants.includes(perm.id);
     const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);
     const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];

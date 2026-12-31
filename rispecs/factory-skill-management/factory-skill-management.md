@@ -1,6 +1,6 @@
 # Specification — Factory Skill Management (llmops)
 
-> **Submitted as a DRAFT pull request for issue jgwill/Miadi #1206 (2026-12-07).** This specification remains a proposal — Guillaume has not decided it — and nothing in it is implemented.
+> **Status (2026-12-30): decided and in part implemented.** Submitted as a draft for jgwill/Miadi#1206 on 2026-12-07; Guillaume ruled on questions 1, 2 and 4 to 7 on 2026-12-22 (§9). Section 10 says what is built and what is not. Where §10 and an earlier section differ, §10 is what runs.
 > Its delivery expectation — the diagram viewable and interactive in the Weaverbird canvas — is tracked in issue #1212.
 >
 > **Companion diagram:** the entity-relationship diagram for this specification is the ERDF document [factory-skill-management.erdf.json](factory-skill-management.erdf.json), which sits beside this file in the same directory (Weaverbird/Stateloom format, jgwill/smcraft Spec 80) — 16 entities, 27 relationships (revised 2026-12-07 against the Eva Eight test case, §8) — to be opened in the loom (Loomino / Stateloom designer, `?doc=<path>.erdf.json`) and previewed on the Weaverbird canvas. An earlier Markdown rendering exists in Iggy's workspace as superseded reading notes only; it is not part of this PR.
@@ -196,7 +196,18 @@ Amendments to this specification, proposed by this test case:
 
 ## 9. Open questions
 
-For Guillaume, and then for the factory. Each is genuinely open; this draft takes no position beyond naming the options where they are known.
+Ruled by Guillaume on 2026-12-22 (jgwill/Miadi#1206):
+
+| Question | Ruling |
+|---|---|
+| 1. Permission names and holders | `skills_read`, `skills_contribute`, `skills_publish`, `skills_admin`. Guillaume alone holds publish and admin at the start |
+| 2. Graduation approval | The author and the one who asked |
+| 4. Visibility of provenance | Whole in the commons (author, incident, consent), with personal data stripped at the gate |
+| 5. Private folders in the site | None. Own-scope endpoints only |
+| 6. Partial graduation | A pointer: name, resolved version and SHA-256 digest |
+| 7. After graduation | The author keeps proposing revisions; the steward publishes |
+
+Questions 3 and 8 to 11 are open. They are kept below as they were asked, with the others.
 
 1. **Permission names and holders.** Are `skills_read` / `skills_contribute` / `skills_publish` / `skills_admin` the right names and grain? Who holds `skills_publish` at the start — only each skill's own steward, or a small named group?
 2. **Graduation approval.** Is approval the owner's alone, or owner + the requester who asked for the skill (the requester confirming the decontextualised version still serves the need that prompted graduation)?
@@ -212,4 +223,40 @@ For Guillaume, and then for the factory. Each is genuinely open; this draft take
 
 ---
 
-*End of draft. Status: proposal, undecided — submitted as draft PR for #1206 on 2026-12-07.*
+## 10. What is built (2026-12-30)
+
+### 10.1 Built
+
+- **The module** `packages/llmops/src/skills/`, as §6 names it, with `package.ts`, `strip.ts`, `ledger.ts` and `service.ts` beside the files listed there.
+- **The routes**, under `/api/llmops` beside the prompt and trace doors, not `/api/skills`:
+
+| Route | Asks for | Effect |
+|---|---|---|
+| `GET /api/llmops/skills` | `skills_read` | The commons |
+| `GET /api/llmops/skills/<name>` | `skills_read` | One shared skill: files, provenance, reference to pin |
+| `POST /api/llmops/skills/<name>/graduate` | `skills_contribute`, own workshop | A graduation proposed, stripped |
+| `POST /api/llmops/skills/<name>/revisions` | `skills_contribute` | A revision proposed, stripped |
+| `GET /api/llmops/skill-proposals`, `GET …/<id>` | taking part in it, or `skills_publish`, `skills_admin` | Proposals and where each stands |
+| `POST /api/llmops/skill-proposals/<id>` | approve: author, then the one who asked. Publish: `skills_publish`. Return: the one who asked or `skills_publish`. Withdraw: author | The act |
+| `GET /api/llmops/workshop/skills`, `GET` and `POST …/<name>` | being signed in | The caller's own workshop, and no other |
+
+- **Graduation is proposed with `skills_contribute` and published with `skills_publish`**, where §5.2 had one act. The two approvals of ruling 2 stand between them.
+- **The gate's four conditions** (§2.2) are checked in code. A use may name a trace, which is verified to exist. A skill with no use, no one who asked, no incident or no consent is refused.
+- **What is personal is stripped in code**: names of everyone the wheel knows, emails, phones, ids, private addresses, hosts, paths, handles and personal prompt paths become parameters. A secret stops the proposal.
+- **The stored name of a personal prompt is `u/<user>/<agent>/…`.** The provider refuses a name that starts with a slash. `/u/…` is the system path at every door (§3).
+- **A trace names the skills it followed**: `skill: { name, version }` on the trace or an observation, with the digest computed by the factory.
+
+### 10.2 Not built
+
+- **Accepting a proposal in part** (§4.3). A proposal is published whole or returned with reasons, and proposed again.
+- **Stewardship transfer** (§4.3). The steward is whoever published the graduation.
+- **A steward's own publish right** (§4.3). Publishing asks for `skills_publish`, which ruling 1 gives to Guillaume alone at the start.
+- **Any page of the site** (§1, browse and understand). Only endpoints exist.
+- **The lifecycle skill** (§7), and everything of §8: production folders, assets, segment maps, trace records as objects.
+- **The factory's own scope** (question 8).
+
+### 10.3 What code cannot do here
+
+The gate recognises the people and agents the wheel knows. A name the factory never met passes, unless the author declares it. The two approvals are the reading that catches it.
+
+*Specification of jgwill/Miadi#1206.*

@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PermissionsMailDialog } from "@/components/admin/permissions-mail-dialog";
-import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, roleCarries, type PermissionEntry } from "@/lib/community/permissions";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib/community/client";
 
@@ -108,7 +108,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
   }
   /** One permission's checkbox. Held through the role, or through `coveredBy` when that is given, it shows checked and cannot be unticked here. */
   function grantItem(p: Person, perm: PermissionEntry, coveredBy?: PermissionEntry) {
-    const byRole = (p.role_permissions ?? []).some((x) => x === "*" || x === perm.id);
+    const byRole = roleCarries(p.role_permissions ?? [], perm.id);
     const grants = p.grants ?? [];
     const given = grants.includes(perm.id);
     const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);

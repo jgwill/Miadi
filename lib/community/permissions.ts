@@ -28,14 +28,21 @@
  * companion added to that list gets both here, with nothing else to write.
  * They are read by `lib/companion-access.ts` (jgwill/Miadi#1427).
  *
+ * NAMED PERMISSIONS. A few are held by name only (`named: true`): no role
+ * carries them, an admin's `*` does not reach them, and neither does a shared
+ * token. They are the first holder's (`lib/identity.ts`) and whoever they are
+ * given to here, by someone who holds `skills_admin` (jgwill/Miadi#1206).
+ *
  * NOT HERE. `manage_people` stays with admins: whoever holds it can change any
  * role, including their own to admin, so granting it one person at a time
  * would be admin under another name. `*` is never grantable. This module
- * imports nothing but the schema's list and the companions' list, which are
- * browser-safe, so the admin page can use it in the browser.
+ * imports nothing but the schema's list, the companions' list and the names of
+ * the skills permissions, which are browser-safe, so the admin page can use it
+ * in the browser.
  */
 
 import { COMPANION_SEATS, seatLabel } from "@miadi/companion-ui/seat";
+import { SKILL_NAMED_PERMISSIONS, SKILLS_ADMIN, SKILLS_CONTRIBUTE, SKILLS_PUBLISH, SKILLS_READ } from "@miadi/llmops/skills/permissions";
 import { EPISODE_HOLDINGS, type EpisodeHoldingKind } from "@miadi/episodic-memory-schema";
 
 export type PermissionSource = "community" | "miadi";
@@ -49,6 +56,8 @@ export interface PermissionEntry {
   reserved?: boolean;
   /** `episode` for what episodes hold: the admin menu nests these. */
   group?: "episode";
+  /** Held by name only: no role, no `*` and no shared token gives it. */
+  named?: true;
 }
 
 /** Manage every kind an episode holds, including a kind added later. */
@@ -165,6 +174,11 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "story_architect_generate", source: "miadi", reserved: true, label: "Generate in the Story Architect studio", description: "A generation in the Story Architect studio calls the model with the factory's key, which costs money. Without this permission a signed-in person keeps their library and cannot generate. The studio does not check it yet." },
   // Weaverbird, the drawings people and agents talk over (rispecs/weaverbird/SPEC.md). Checked by lib/weaverbird/access.ts.
   { id: "weaverbird_read", source: "miadi", label: "Open drawings in Weaverbird", description: "Open a drawing (a state machine, an ERD, a scenario, a decision model or a system) kept in a repository the factory lists, by its rise:// address at a branch, a pull request or a commit, through /api/weaverbird/drawing and on the canvas at /weaverbird. The factory reads it with its own GitHub token, so this reaches the drawings of private repositories in that list, and nothing else in them. Holders of the API read tier open them without it. Admins hold it through their role." },
+  // The shared skills, the commons (rispecs/factory-skill-management). Checked by lib/skill-doors.ts (jgwill/Miadi#1206).
+  { id: SKILLS_READ, source: "miadi", label: "Read shared skills", description: "List and read the skills of the commons, their versions and where each comes from, through /api/llmops/skills. Opens nobody's own prompts or skills. Admins hold it through their role." },
+  { id: SKILLS_CONTRIBUTE, source: "miadi", label: "Propose shared skills", description: "Propose that a skill of their own be shared, once someone else has asked for it, and propose revisions of shared skills. A proposal changes nothing published. Includes reading shared skills. Admins hold it through their role." },
+  { id: SKILLS_PUBLISH, source: "miadi", named: true, label: "Publish shared skills", description: "Publish a skill that its author and the one who asked for it have both approved, publish a proposed revision, or return either with reasons. Includes reading shared skills. Held by name only: no role gives it, not even Admin." },
+  { id: SKILLS_ADMIN, source: "miadi", named: true, label: "Manage who holds the skills permissions", description: "Give and take back the permissions to read, propose, publish and manage shared skills. Includes reading shared skills and seeing every proposal. Held by name only: no role gives it, not even Admin." },
   ...COMPANION_ENTRIES,
   ...EPISODE_HOLDING_ENTRIES,
   { id: FOUNDATIONS_READ_PERMISSION, source: "miadi", label: "Read Chronicle foundations", description: "Read the whole text of an episode's foundation documents (foundations/<topic>/*.md) with their own token, in Miadi or from ChatGPT through the Miadi connector, in episodes they can see. Nothing else: no other API route or file, no editing, publishing or managing what episodes hold. Admins hold it through their role." },
@@ -200,6 +214,16 @@ export function miadiRolePermissions(role: string): readonly string[] {
   return MIADI_ROLE_PERMISSIONS[role] ?? [];
 }
 
+/** Held by name only: the first holder's and those given to one person, never a role's or a shared token's. */
+export function isNamedPermission(id: unknown): boolean {
+  return SKILL_NAMED_PERMISSIONS.some((p) => p === id);
+}
+
+/** Does this list of a role's permissions carry this one? An admin's `*` carries everything but what is held by name. */
+export function roleCarries(rolePermissions: readonly string[], id: string): boolean {
+  return rolePermissions.includes(id) || (rolePermissions.includes("*") && !isNamedPermission(id));
+}
+
 const GRANTABLE = new Set(PERMISSION_CATALOG.map((p) => p.id));
 
 export function isGrantable(id: unknown): id is string {
@@ -228,10 +252,10 @@ export function explainPermissions(rolePermissions: readonly string[], grants: r
   const fromRole = new Set(rolePermissions);
   const everything = fromRole.has("*");
   const given = new Set(grants);
-  const held = PERMISSION_CATALOG.filter((p) => everything || fromRole.has(p.id) || given.has(p.id));
+  const held = PERMISSION_CATALOG.filter((p) => roleCarries(rolePermissions, p.id) || given.has(p.id));
   return {
     everything,
-    works: held.filter((p) => !p.reserved).map((p) => ({ id: p.id, label: p.label, description: p.description, from: fromRole.has(p.id) || everything ? "role" : "given" })),
+    works: held.filter((p) => !p.reserved).map((p) => ({ id: p.id, label: p.label, description: p.description, from: roleCarries(rolePermissions, p.id) ? "role" : "given" })),
     not_active: held.filter((p) => p.reserved).map((p) => ({ id: p.id, label: p.label })),
   };
 }
@@ -240,7 +264,7 @@ export function explainPermissions(rolePermissions: readonly string[], grants: r
 export function permissionsMailDraft(input: { name: string; roleLabel: string; explained: ExplainedPermissions; siteUrl: string; adminName: string }): { subject: string; text: string } {
   const { name, roleLabel, explained, siteUrl, adminName } = input;
   const lines = [`${name},`, "", `${adminName} gave you the role ${roleLabel} on Miadi (${siteUrl}). This is what that lets you do.`, ""];
-  if (explained.everything) lines.push("Everything: an admin holds every permission.", "");
+  if (explained.everything) lines.push("Everything: an admin holds every permission, except those given to a person by name.", "");
   for (const p of explained.works) lines.push(`${p.label}: ${p.description}`, "");
   if (explained.not_active.length) lines.push(`Also given, and doing nothing yet because no feature uses them: ${explained.not_active.map((p) => p.label).join(", ")}.`, "");
   lines.push(`Questions go to ${adminName}.`);

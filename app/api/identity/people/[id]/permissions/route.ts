@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { personFromNode, permissionsFor, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { explainPermissions, miadiRolePermissions, permissionsMailDraft, personGrantsOf } from "@/lib/community/permissions";
-import { communityConfig, may, requireIdentity, wheelFailure } from "@/lib/identity";
+import { communityConfig, firstHolderPermissions, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { publicUrl } from "@/lib/mail";
 import { wheel } from "@/lib/wheel";
 
@@ -23,7 +23,7 @@ export async function GET(request: Request, context: RouteContext) {
     const node = await wheel().nodes.get(id);
     const person = personFromNode(node);
     if (!person) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
-    const rolePermissions = [...permissionsFor(person.role, await communityConfig().get()), ...miadiRolePermissions(person.role)];
+    const rolePermissions = [...permissionsFor(person.role, await communityConfig().get()), ...miadiRolePermissions(person.role), ...firstHolderPermissions(person.id)];
     const explained = explainPermissions(rolePermissions, personGrantsOf(node?.metadata));
     const roleLabel = ROLE_LABELS[person.role];
     return NextResponse.json(
