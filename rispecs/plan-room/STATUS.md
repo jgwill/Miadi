@@ -1,13 +1,14 @@
 # Status
 
-As of 2026-12-31. **The page works in the app, on branch `mia/plan-readings`. Nothing of it is on main, and the two packages are not made.**
+As of 2026-12-31. **Built: the page, the two packages and the plugin's side.** Releases are named in jgwill/Miadi#1512 and jgwill/miadi-orchestration-kit#417.
 
 | part | state |
 |---|---|
-| `lib/plan-room.ts` and its twelve tests | written. It reads the recommendation of the ten filed readings and the changes of the nine that ask for some, among them a reading that withdraws one |
-| **A4** the answer cites the version of the reading it answers | written. Seen in the browser: the agent opened `insight-<stamp>.md` |
-| **A5** the request carries the reading, the choices, the words and the text | written. Seen in the browser: another text, another reading and another plan each answered 409 and the agent's screen did not change |
-| server file, routes, `/plans`, `/plans/<id>` | written. A plan in a throwaway session was answered from the page at 400 px, and the kept line holds the text that was shown |
-| **A1** to **A3**, **A6**, **A7** the packages | not made. The code stands in `lib/` and `components/plans/` |
-| the plugin's side (part 04) | not made |
+| **A1** to **A5** `@miadi/plan-insight` 0.4.0: `./reading`, `./answer`, `./rooms` | built, 65 tests |
+| **A6** `@miadi/plan-ui` 0.1.0 | built, 8 tests |
+| **A7** `/plans`, `/plans/<id>` and their doors, over the packages | built. Three tests against the real write doors |
+| **A8** the walk | a plan in a throwaway session, read by a throwaway Miette on the plugin's branch: an act asked and reported, an answer pressed, a second version, an answer carried by her, a third version, an approval. At 400 px, the list and the page also at 1280 px |
+| the critic | three passes. The third found one state without a glyph and nine weak points, all changed since |
+| **B1** to **B5** `miette-plan-insight` 0.2.0 | built, 28 tests |
+| beyond the first specification | what she can be asked to do (part 04, *A request to her*), and the guard that keeps her from typing into the planning session |
 | H2, H3 | open. Neither holds back the work |

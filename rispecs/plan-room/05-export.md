@@ -11,7 +11,7 @@ For the agent that holds branch `mia/plan-readings`. The code of F13 is the star
 | **A3** | the folder readers of the same file | `src/rooms.ts`, entry `./rooms`. The app keeps a short file that supplies `live` | tests on a temporary folder: a path that leaves the folder, a missing file, `plans_dir` present and absent |
 | **A4** | `reading.path` naming `plans/miette_perspective.md` | the version's own `insight-<stamp>.md` | a test that files a second reading and finds the first answer's path unchanged |
 | **A5** | the answer body `{ expect, option, text }` and `SentAnswer` | the request and the line of part 04 | route tests: another reading, another text and another plan each answer 409 and type nothing |
-| **A6** | `components/plans/*` | `packages/plan-ui/src/`, with the transport and the renderers of part 03 | no import of `@/` or `next/` in the package. A test renders `ReadingCard` and `ChangeList` with no transport |
+| **A6** | `components/plans/*` | `packages/plan-ui/src/`, with the transport and the renderers of part 03 | no import of `@/` or `next/` in the package. A test draws the views on a server |
 | **A7** | `app/plans/*` | the same pages, over `@miadi/plan-ui`, with Miadi's Markdown, links and `OpenInTide` | type-check, build, the site-map test |
 | **A8** | | | a plan in a throwaway session answered from the page at 1280 and at 400 px. Then the critic and the UI gate, naming the package's files with `--files` |
 | **A9** | | `@miadi/plan-insight` 0.4.0, then `@miadi/plan-ui` 0.1.0 on npm (`pnpm publish`), then :3335 | `verify-published-deps.mjs`, both installed in an empty project, `/plans` answering on :3335 |

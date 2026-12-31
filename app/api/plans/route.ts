@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { factorySeatDenied } from "@/lib/session-gate"
-import { listRooms } from "@/lib/plan-room-server"
+import { planRooms } from "@/lib/plan-room-server"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const denied = await requireApiAccess(req, { write: true, readOnly: true })
   if (denied) return denied
   try {
-    return NextResponse.json({ plans: await listRooms() }, { headers: { "cache-control": "no-store" } })
+    return NextResponse.json({ plans: await planRooms().list() }, { headers: { "cache-control": "no-store" } })
   } catch (err) {
     return NextResponse.json({ error: `the plans could not be read: ${err instanceof Error ? err.message : String(err)}` }, { status: 500 })
   }

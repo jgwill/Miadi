@@ -1,6 +1,7 @@
-import { PlanRoomView } from "@/components/plans/plan-room"
+import { PlanPage } from "@/components/plans/plan-page"
 
-export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
+/** /plans/<planning session>: one plan, Miette's reading of it, and the person's answer. */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  return <PlanRoomView id={decodeURIComponent(id)} />
+  return <PlanPage id={decodeURIComponent(id)} />
 }

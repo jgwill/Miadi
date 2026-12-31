@@ -1,18 +1,14 @@
 /**
- * A plan an agent presented, Miette's reading of it, and a person's answer to both, for /plans.
+ * What a reading of a plan says, what the plan dialog on an agent's screen offers, and the answer a
+ * person puts together from both.
  *
- * Miette files her reading beside the plan (jgwill/miadi-orchestration-kit, claude/miette-plan-insight)
- * and until this page a person met it only by attaching her tmux seat. Guillaume, 2026-12-31: "Do we
- * have something in the factory's app that can feed on that perspective and that we can interact with
- * in any user experience other than attaching the tmux ?"
- *
- * Pure and React-free: this reads the reading's markdown and the plan dialog's screen, and writes the
- * answer. lib/plan-room-server.ts touches the disk and tmux.
+ * Pure: no Node module and nothing of this package's main entry, so a browser can load it. Reading the
+ * seats on disk is `./rooms`, and pressing an answer in a live dialog is `./answer`.
  */
 
 export type Recommendation = "accept" | "revise"
 
-/** One change Miette asks for: the code she gave it, its title, and what she wrote under it. */
+/** One change she asks for (V1), or one act she offers (M1): its code, its title, and what she wrote under it. */
 export interface ReadingChange {
   code: string
   title: string
@@ -27,6 +23,8 @@ export interface PlanReading {
   changes: ReadingChange[]
   /** codes she asked for in an earlier reading and takes back in this one */
   withdrawn: string[]
+  /** what she offers to do herself, toward the session that proposes the plan, once a person asks for it */
+  acts: ReadingChange[]
 }
 
 const heading = (line: string) => /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line)
@@ -128,6 +126,7 @@ export function readReading(markdown: string): PlanReading {
   const verb = /^\W*(accept|revise)\b/i.exec(said)?.[1]?.toLowerCase() as Recommendation | undefined
   const reason = said.replace(/^\W*(?:accept|revise)\b[\s.,:;]*/i, "").trim()
   // "The five changes", "The changes", "Changes asked for": a section of their own, else the recommendation's.
+  const offered = all.find((s) => /^(?:what I can do|acts I (?:can|offer))\b/i.test(plainWords(s.title)))
   const asked = all.find((s) => /^(?:the\s+)?(?:\S+\s+)?changes?\b/i.test(plainWords(s.title))) ?? own
   const found = asked ? changesIn(asked.lines) : []
   const takenBack = (c: ReadingChange) => /^withdrawn\b/i.test(c.title)
@@ -137,6 +136,7 @@ export function readReading(markdown: string): PlanReading {
     reason: reason ? reason.charAt(0).toUpperCase() + reason.slice(1) : null,
     changes: found.filter((c) => !takenBack(c)),
     withdrawn: found.filter(takenBack).map((c) => c.code),
+    acts: offered ? changesIn(offered.lines).filter((a) => /^M\d/.test(a.code)) : [],
   }
 }
 
@@ -226,6 +226,8 @@ export interface ChangeAnswer {
   code: string
   choice: Choice | null
   note: string
+  /** what the code named, kept with the answer: the next reading may use the code again, or not at all */
+  title?: string
 }
 
 export interface PlanAnswer {
@@ -311,4 +313,128 @@ export function boxHolds(typed: string | null, sent: string): boolean {
   const bare = (s: string) => s.replace(/\s+/g, "")
   const [shown, want] = [bare(typed), bare(sent)]
   return shown === want || (want.length > 80 && shown.includes(want.slice(0, 40)) && shown.endsWith(want.slice(-40)))
+}
+
+// ── what a host serves and a page shows ─────────────────────────────────────
+
+export interface RoomLine {
+  id: string
+  title: string
+  recommendation: Recommendation | null
+  changes: number
+  presented_at: string | null
+  read_at: string | null
+  planner: string | null
+  mission: string | null
+  /** the plan's dialog is open on its agent's screen */
+  waits: boolean
+  /** the session that presented it runs */
+  planner_live: boolean
+  /** what the person last answered to this version from the page, or through her */
+  answered: DialogKind | null
+  /** her seat runs */
+  seat_live: boolean
+}
+
+export interface Person { name: string; person_id: string }
+
+/** One line of `plans/miette_answers.jsonl`. */
+export interface SentAnswer {
+  v: 1
+  at: string
+  by: Person | null
+  /** the versions answered, by file name */
+  plan: string | null
+  reading: string | null
+  act: DialogKind
+  changes: ChangeAnswer[]
+  words: string
+  /** the line that was typed, null for an approval */
+  text: string | null
+  modality: "text"
+}
+
+/** What a page sends: the versions it showed, the person's choices, and the exact text they read. */
+export interface AnswerRequest {
+  /** the fingerprint of the dialog the page showed */
+  expect: string
+  option: number
+  reading: string | null
+  changes: ChangeAnswer[]
+  words: string
+  text: string | null
+}
+
+export interface SeatPlace {
+  tmux: string | null
+  /** its pane, when it runs */
+  pane: string | null
+  /** its agent session, to resume it when it does not */
+  session_id: string | null
+}
+
+export interface PlanRoom {
+  id: string
+  mission: string | null
+  title: string
+  plan: { file: string | null; markdown: string; at: string | null; version: number; versions: number; places: string[] } | null
+  /** `path` names this version's own file: the copy in plans/ is replaced by her next reading */
+  reading: (PlanReading & { file: string; markdown: string; at: string; path: string; version: number; answers_this_plan: boolean; plan_version: number | null }) | null
+  seat: SeatPlace & { listening: boolean }
+  planner: SeatPlace & { dialog: (PlanDialog & { fingerprint: string }) | null }
+  voice: { id: string; audio: string } | null
+  answers: SentAnswer[]
+  /** what a person asked her to do, and what she said she did */
+  acts: AskedAct[]
+}
+
+// ── what a person asks her to do ────────────────────────────────────────────
+
+/** carry: take the person's answer to the planning session · offered: do one of the acts her reading offers */
+export type ActKind = "carry" | "offered"
+
+/** One line of `plans/miette_acts.jsonl` that a page appends. */
+export interface ActRequest {
+  v: 1
+  id: string
+  at: string
+  by: Person | null
+  plan: string | null
+  reading: string | null
+  act: ActKind
+  /** the code of the offered act, null when she carries an answer */
+  code: string | null
+  title: string
+  /** what the person read and asked for, letter for letter */
+  text: string
+  changes: ChangeAnswer[]
+  words: string
+}
+
+export type ActState = "asked" | "taken" | "done" | "not_done"
+
+/** The line she appends to the same file. */
+export interface ActReport { v: 1; of: string; at: string; state: Exclude<ActState, "asked">; report: string }
+
+export type AskedAct = ActRequest & { state: ActState; report: string; reported_at: string | null }
+
+/** What a page sends to ask for an act. */
+export interface ActAsk { act: ActKind; code: string | null; reading: string | null; changes: ChangeAnswer[]; words: string; text: string }
+
+/** The text of an offered act: what it is, and what the person added. */
+export const actText = (a: ReadingChange, words: string) => [`${a.code}. ${sentence(a.title)}`, sentence(words)].filter(Boolean).join(" ")
+
+/** The ledger of acts, oldest first, each with the last thing she said of it. A line that does not parse is left out. */
+export function readActs(jsonl: string): AskedAct[] {
+  const asked = new Map<string, AskedAct>()
+  for (const line of jsonl.split("\n")) {
+    if (!line.trim()) continue
+    let l: ActRequest | ActReport
+    try { l = JSON.parse(line) as ActRequest | ActReport } catch { continue }
+    if ("of" in l) {
+      const a = asked.get(l.of)
+      if (a) asked.set(l.of, { ...a, state: l.state, report: l.report, reported_at: l.at })
+    } else if (l.id) asked.set(l.id, { ...l, state: "asked", report: "", reported_at: null })
+  }
+  return [...asked.values()]
 }

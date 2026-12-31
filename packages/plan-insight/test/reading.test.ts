@@ -1,12 +1,10 @@
 /**
  * The readings below keep the three shapes Miette's filed readings have had since 2026-10-25, and the
  * screens are captures of Claude Code 2.1.358's plan dialog, taken from a throwaway session.
- *
- *   node --experimental-strip-types --test lib/plan-room.test.ts
  */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle, withoutTitle } from "./plan-room.ts"
+import { actText, boxHolds, readActs, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle, withoutTitle } from "../src/reading"
 
 const HEADINGS = `# 🌸 Miette's insight: one page for each mission
 
@@ -177,4 +175,37 @@ test("a second reading keeps a choice only where the change reads the same", () 
   const other = carryDraft(draft, { plan: "plan-2.md", reading: "insight-1.md", changes: first })
   assert.deepEqual([other.draft.choices, other.draft.notes, other.draft.words, other.reopened, other.another_plan], [{}, { V3: "later" }, "short", ["V1", "V2", "V3"], true])
   assert.equal(carryDraft(draft, { plan: "plan-1.md", reading: "insight-1.md", changes: first }).draft, draft)
+})
+
+test("an act she offers is not a change she asks for", () => {
+  const r = readReading(`# Miette's insight: a note
+
+**Recommendation: revise.** One change.
+
+## The changes
+
+### V1. Name the file
+
+It has none.
+
+## What I can do
+
+### M1. Ask the planning session what C4 costs
+
+I send the question and bring its answer here.
+
+### X9. Not an act
+
+No.
+`)
+  assert.deepEqual(r.changes.map((c) => c.code), ["V1"])
+  assert.deepEqual(r.acts.map((a) => [a.code, a.title, a.body]), [["M1", "Ask the planning session what C4 costs", "I send the question and bring its answer here."]])
+  assert.equal(actText(r.acts[0], " today,\n please "), "M1. Ask the planning session what C4 costs. today, please.")
+  assert.deepEqual(readReading("Recommendation: accept.").acts, [])
+})
+
+test("the ledger of acts keeps the last thing she said of each, and a torn line is left out", () => {
+  const ask = { v: 1, id: "a", at: "1", by: null, plan: "p", reading: "r", act: "offered", code: "M1", title: "t", text: "M1. t.", changes: [], words: "" }
+  const acts = readActs([JSON.stringify(ask), JSON.stringify({ ...ask, id: "b" }), "{torn", JSON.stringify({ v: 1, of: "a", at: "2", state: "taken", report: "" }), JSON.stringify({ v: 1, of: "a", at: "3", state: "done", report: "It costs a day." }), JSON.stringify({ v: 1, of: "nobody", at: "3", state: "done", report: "" })].join("\n"))
+  assert.deepEqual(acts.map((a) => [a.id, a.state, a.report, a.reported_at]), [["a", "done", "It costs a day.", "3"], ["b", "asked", "", null]])
 })

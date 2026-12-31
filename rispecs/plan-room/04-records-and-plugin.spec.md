@@ -17,7 +17,7 @@ The Markdown stays the reading (K1). The JSON serves readers that have no parser
 
 After `file` keeps a reading, it says what was read in it: "read: revise, 5 changes (V1, V2, V3, V4, V5)". When it finds no recommendation, or `revise` with no change, it says so and names the shape to use. Miette corrects it in the same turn, before a person meets it.
 
-The skill gives one shape for new readings: a line `**Recommendation: revise.** <reason>`, then `## Recommendation` holding one `### V1. <title>` heading per change. The older shapes stay readable.
+The skill gives one shape for new readings: a line `**Recommendation: revise.** <reason>`, then `## Recommendation` holding one `### V1. <title>` heading per change, then `## What I can do` holding one `### M1. <title>` heading per act she offers. An accept opens with the strongest objection that stands. The older shapes stay readable.
 
 ## The answer line
 
@@ -30,7 +30,7 @@ The skill gives one shape for new readings: a line `**Recommendation: revise.** 
 | `by` | `{ name, person_id }`, or `null` when the request carried a writer token and no person |
 | `plan`, `reading` | the file names of the versions answered. `reading` is `null` when none was filed |
 | `act` | `change`, `approve_each` or `approve_all` |
-| `changes` | `[{ code, choice: "take" | "leave" | null, note }]`, one per change of that reading, in her order |
+| `changes` | `[{ code, choice: "take" | "leave" | null, note, title }]`, one per change of that reading, in her order. `title` is what the code named, because the next reading may use the code again |
 | `words` | the person's own words, as written |
 | `text` | the line that was sent, or `null` for an approval |
 | `modality` | `text` |
@@ -57,9 +57,23 @@ their words: …
 
 - Her turn on it: she re-arms and says one line. She files nothing until the next version.
 - Her turn on the next version: she says, for each change the person took, whether the new plan holds it. She does not ask again for a change they left out, unless the new plan gives a reason, which she names.
-- After an approval she re-arms nothing: the plan is decided.
+- An approval is noted in `heard_answer` and wakes nobody: the plan is decided.
 
 An answer given in the terminal leaves no line. She then learns of it from the next version, as today.
+
+## A request to her
+
+`plans/miette_acts.jsonl` in `plans_dir`. The host appends a request, the plugin appends what became of it, and nothing is rewritten.
+
+| line | fields |
+|---|---|
+| request | `v`, `id`, `at`, `by`, `plan`, `reading`, `act`: `offered` or `carry`, `code`, `title`, `text` (what the person read before asking), `changes`, `words` |
+| report | `v`, `of` (the request's `id`), `at`, `state`: `taken`, `done` or `not_done`, `report` (her sentence) |
+
+- `POST /api/plans/<id>/acts` with `{ act, code, reading, changes, words, text }`, behind the gate of the answer. It answers 201 with the request and `heard`: whether her listener runs. When it does not, the page also writes one line to her seat.
+- `listen` wakes her on each request that has no report and writes `taken`. `acted <id> --state done|not_done --report "<sentence>"` writes the end of it, which the page shows in the request's row.
+- She acts from her own seat, and reaches the planning session with `tide message`, which waits while a dialog is open there.
+- A PreToolUse hook in her seat (`guard`) refuses a command that types into the planning pane, whether the command names the session or the pane. K7 then holds by code for her tools, and by her skill for the rest.
 
 ## The page's address
 

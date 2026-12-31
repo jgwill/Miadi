@@ -1,3 +1,8 @@
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import * as path from "node:path"
+
+import { readReading } from "./reading"
 import type { PerspectiveEpisode } from "./record"
 import {
   PerspectiveRegistrationError,
@@ -134,7 +139,9 @@ export async function runRegisterCli(
       transport: options.transport,
     })
     if (args.json || args.dryRun) {
-      stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+      const markdown = readFileSync(path.join(sessionDir, "plans", "miette_perspective.md"), "utf8")
+      const reading = { ...readReading(markdown), of_sha256: createHash("sha256").update(markdown).digest("hex") }
+      stdout.write(`${JSON.stringify({ ...result, reading }, null, 2)}\n`)
     } else {
       stdout.write(
         `registered: ${result.record.id}\n  episodes: ${result.record.episodes.length}\n`,

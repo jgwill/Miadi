@@ -1,0 +1,55 @@
+/*
+ * @miadi/plan-ui: one stylesheet, themed by custom properties.
+ * Every colour and face is `--plan-ui-*`; the defaults are Miadi's dark ground and gold.
+ */
+.plan-ui { color: var(--plan-ui-text, #f9f9f9); font-family: var(--plan-ui-font, inherit); min-width: 0; color-scheme: var(--plan-ui-scheme, dark); }
+.plan-ui *, .plan-ui *::before, .plan-ui *::after { box-sizing: border-box; }
+.plan-ui-list { display: flex; flex-direction: column; gap: 14px; }
+
+.plan-ui-row { background-color: var(--plan-ui-row, #202020); }
+.plan-ui-press { background-color: transparent; font-family: inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease; }
+.plan-ui-row.plan-ui-press { background-color: var(--plan-ui-row, #202020); }
+.plan-ui-press:hover:not(:disabled):not(.plan-ui-filled) { background-color: var(--plan-ui-wash, rgba(212, 168, 67, 0.12)); }
+.plan-ui-press:active:not(:disabled) { transform: scale(0.94); }
+.plan-ui-press:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.plan-ui-press.plan-ui-filled:focus-visible { outline-color: var(--plan-ui-text, #f9f9f9); }
+.plan-ui-press:disabled { cursor: default; }
+
+/* Facts in one line: each carries its dot before it, and the line's own start is clipped. */
+.plan-ui-facts { display: flex; flex-wrap: wrap; align-items: center; margin-left: -1.2em; clip-path: inset(0 -4px 0 1.2em); }
+.plan-ui-facts > *::before { content: "·"; display: inline-block; width: 1.2em; text-align: center; color: #5f5f5f; }
+
+/* Read by a screen reader, not drawn. */
+.plan-ui-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.plan-ui-spin { animation: plan-ui-spin 1s linear infinite; }
+@keyframes plan-ui-spin { to { transform: rotate(360deg); } }
+
+.plan-ui-room { max-width: 1320px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.plan-ui-room__change { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
+.plan-ui-room__acts { display: flex; gap: 6px; grid-column: 2; grid-row: 1; }
+.plan-ui-room__what { grid-column: 1 / -1; }
+.plan-ui-room__more { display: none; }
+.plan-ui-room__doc [data-shown="true"] { outline: 2px solid var(--plan-ui-accent, #d4a843); outline-offset: 6px; border-radius: 4px; }
+
+@media (min-width: 1080px) {
+  .plan-ui-room { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; align-items: start; }
+  .plan-ui-room > * { grid-column: 1; }
+  .plan-ui-room > .plan-ui-room__head { grid-column: 1 / -1; }
+  .plan-ui-room > .plan-ui-room__doc { grid-column: 2; grid-row: 2 / -1; position: sticky; top: 14px; max-height: calc(100dvh - 28px); overflow-y: auto; }
+  .plan-ui-room__tabs { position: sticky; top: -14px; z-index: 1; margin: -14px 0 0; padding: 14px 0 12px; background: var(--plan-ui-panel, #1c1c1c); }
+  .plan-ui-room__doc[data-more="true"] > .plan-ui-room__more { display: block; position: sticky; bottom: -14px; height: 56px; margin: -56px 0 -14px; pointer-events: none; background: linear-gradient(transparent, var(--plan-ui-panel, #1c1c1c)); }
+  .plan-ui-room__narrow { display: none !important; }
+}
+@media (max-width: 1079.98px) {
+  .plan-ui-room__text[data-folded="true"] { max-height: 340px; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
+}
+@media (max-width: 560px) {
+  .plan-ui-room__change:not(.plan-ui-room__change--read) { grid-template-columns: minmax(0, 1fr); }
+  .plan-ui-room__change:not(.plan-ui-room__change--read) > .plan-ui-room__acts { grid-column: 1; grid-row: auto; padding-left: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-ui-press { transition: none; }
+  .plan-ui-press:active:not(:disabled) { transform: none; }
+  .plan-ui-spin { animation: none; }
+}
