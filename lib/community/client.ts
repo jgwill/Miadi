@@ -40,7 +40,7 @@ export interface Me { person: Person; kind?: AgentKind; role_label: string; perm
  */
 export type SeesCircles = "none" | "facilitated" | "sits_in";
 /** What an agent inherits of the sessions of the person it serves (jgwill/Miadi#1203): it starts sessions where the person may, and reaches the sessions the person reaches at most at `reach`. */
-export interface SessionChoice { start: boolean; reach: "none" | "session_witness" | "session_full" }
+export interface SessionChoice { start: boolean; reach: "none" | "session_witness" | "session_full"; /** Full was chosen, and the person steers no session: today it only reads. */ only_reads?: true }
 export interface Said { words?: string; said_by?: string; said_by_name?: string; since: string }
 export interface SaidOfPerson extends Said { person_id: string; person_name: string }
 export interface AgentRelations { comes_from: SaidOfPerson[]; responsibility_held_by: SaidOfPerson[]; serves: (SaidOfPerson & { sees_circles: SeesCircles; sessions?: SessionChoice })[]; sees_circles: { circle_id: string; circle_name: string; through_person_id: string; through_person_name: string; scope: string }[] }

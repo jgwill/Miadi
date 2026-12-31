@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentReach, agentRelationsNow, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
+import { beyondWhatTheyHold } from "@/lib/agent-reach-held";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -43,6 +44,8 @@ export async function POST(request: Request, context: RouteContext) {
     if (!stated.ok) return NextResponse.json({ error: stated.error, issues: stated.issues }, { status: stated.status, headers: noStore });
     const refused = statementRefusal(stated.input, { personId: me.id, manages: reach.manages, defining: false, held: reach.reading });
     if (refused) return NextResponse.json({ error: refused.error, issues: refused.issues }, { status: refused.status, headers: noStore });
+    const beyond = await beyondWhatTheyHold(me, stated.input);
+    if (beyond) return NextResponse.json({ error: beyond.error, issues: beyond.issues }, { status: beyond.status, headers: noStore });
     const written = await wheel().kinship.relate(id, stated.input);
     await audit(gate.identity, "person.updated", { type: "person", id }, { name: reach.reading.person.name, relations_said: written.edges.map((edge) => ({ relation: edge.relationship_type, from: edge.from_id, to: edge.to_id })) }, request);
     const reading = await wheel().kinship.of(id);

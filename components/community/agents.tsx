@@ -28,7 +28,8 @@ import { agentKindLabel, api, type AgentDetail, type AgentRelations, type Person
 const ICON = { flex: "0 0 auto" } as const;
 type Changed = () => void | Promise<void>;
 type Kind = "comes_from" | "responsibility_held_by" | "serves";
-type Self = { id: string; name: string };
+/** The person at the page. `steers`: they steer a session, so they can give an agent full reach (jgwill/Miadi#1513). */
+type Self = { id: string; name: string; steers: boolean };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 /** The last segment of a wheel or credential id: what tells one from another. The whole id goes in `title`. */
@@ -64,7 +65,7 @@ const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
 export function sessionsLabel(sessions: SessionChoice | undefined, whose: "your" | "their"): string {
   const s = sessions ?? NO_SESSIONS;
   const they = whose === "your" ? "you" : "they";
-  const reach = s.reach === "session_full" ? `has full reach on the sessions ${they} reach` : s.reach === "session_witness" ? `witnesses the sessions ${they} reach` : `reaches none of ${whose} sessions`;
+  const reach = s.only_reads ? `reads the sessions ${they} reach (full reach once ${they} steer one)` : s.reach === "session_full" ? `has full reach on the sessions ${they} reach` : s.reach === "session_witness" ? `witnesses the sessions ${they} reach` : `reaches none of ${whose} sessions`;
   return s.start ? `${reach}, starts sessions where ${they} may` : `${reach}, starts none`;
 }
 
@@ -72,7 +73,7 @@ export function sessionsLabel(sessions: SessionChoice | undefined, whose: "your"
 export function sessionsShort(sessions: SessionChoice | undefined): string {
   const s = sessions ?? NO_SESSIONS;
   if (s.reach === "none" && !s.start) return "no sessions";
-  const level = s.reach === "session_full" ? "full" : s.reach === "session_witness" ? "witness" : "none";
+  const level = s.only_reads ? "reads" : s.reach === "session_full" ? "full" : s.reach === "session_witness" ? "witness" : "none";
   return `sessions: ${level}${s.start ? ", starts" : ""}`;
 }
 
@@ -82,7 +83,7 @@ export function sessionsShort(sessions: SessionChoice | undefined): string {
  */
 export function SessionsGlyph({ sessions, className = "ml-1.5" }: { sessions: SessionChoice | undefined; className?: string }) {
   const s = sessions ?? NO_SESSIONS;
-  const Reach = REACH_ICON[s.reach];
+  const Reach = reachIcon(s);
   return (
     // Decoration beside words that say the same: hidden from screen readers, its words in title (critic U15).
     <span aria-hidden className={`${className} inline-flex items-center gap-0.5 align-[-3px]`} title={sessionsShort(s)}>
@@ -94,8 +95,10 @@ export function SessionsGlyph({ sessions, className = "ml-1.5" }: { sessions: Se
 
 /** One glyph per reach level (critic U2, U13): none MonitorOff, witness ScanEye, full MonitorDot. */
 const REACH_ICON: Record<SessionChoice["reach"], typeof Sprout> = { none: MonitorOff, session_witness: ScanEye, session_full: MonitorDot };
+/** What it reaches today: a full reach that only reads shows the witness glyph. */
+const reachIcon = (s: SessionChoice) => REACH_ICON[s.only_reads ? "session_witness" : s.reach];
 /** The glyph of a whole session choice, for a line that states it. */
-const sessionsIcon = (s: SessionChoice) => (s.reach === "none" && s.start ? AppWindow : REACH_ICON[s.reach]);
+const sessionsIcon = (s: SessionChoice) => (s.reach === "none" && s.start ? AppWindow : reachIcon(s));
 
 const REACH_RANK: Record<SessionChoice["reach"], number> = { none: 0, session_witness: 1, session_full: 2 };
 
@@ -105,7 +108,7 @@ const SWITCH = "data-[state=unchecked]:bg-[#7a7a7a]";
 /** The same choice said to the agent itself, about the person it serves. */
 export function sessionsSaidToAgent(sessions: SessionChoice | undefined): string {
   const s = sessions ?? NO_SESSIONS;
-  const reach = s.reach === "session_full" ? "you have full reach on the sessions they reach" : s.reach === "session_witness" ? "you witness the sessions they reach" : "you reach none of their sessions";
+  const reach = s.only_reads ? "you read the sessions they reach (full reach once they steer one)" : s.reach === "session_full" ? "you have full reach on the sessions they reach" : s.reach === "session_witness" ? "you witness the sessions they reach" : "you reach none of their sessions";
   return s.start ? `${reach}, you start sessions where they may` : `${reach}, you start none`;
 }
 
@@ -228,11 +231,11 @@ const REACH_OPTIONS: { value: SessionChoice["reach"]; label: string }[] = [
   { value: "session_full", label: "Full: every act you may do" },
 ];
 
-function ReachSelect({ id, describedBy, value, onChange }: { id: string; describedBy?: string; value: SessionChoice["reach"]; onChange: (v: SessionChoice["reach"]) => void }) {
+function ReachSelect({ id, describedBy, steers, value, onChange }: { id: string; describedBy?: string; steers: boolean; value: SessionChoice["reach"]; onChange: (v: SessionChoice["reach"]) => void }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as SessionChoice["reach"])}>
-      <SelectTrigger id={id} aria-describedby={describedBy} className="w-full sm:w-64"><SelectValue /></SelectTrigger>
-      <SelectContent>{REACH_OPTIONS.map((o) => { const Glyph = REACH_ICON[o.value]; return <SelectItem key={o.value} value={o.value}><span className="inline-flex items-center gap-2"><Glyph aria-hidden size={15} strokeWidth={1.9} style={ICON} />{o.label}</span></SelectItem>; })}</SelectContent>
+      <SelectTrigger id={id} aria-describedby={describedBy} className="w-full sm:w-80"><SelectValue /></SelectTrigger>
+      <SelectContent>{REACH_OPTIONS.map((o) => { const Glyph = REACH_ICON[o.value]; return <SelectItem key={o.value} value={o.value} disabled={o.value === "session_full" && !steers}><span className="inline-flex items-center gap-2"><Glyph aria-hidden size={15} strokeWidth={1.9} style={ICON} />{o.label}</span></SelectItem>; })}</SelectContent>
     </Select>
   );
 }
@@ -242,10 +245,10 @@ function ReachSelect({ id, describedBy, value, onChange }: { id: string; describ
  * it reaches of the sessions they reach, and whether it starts sessions where they may. Two
  * choices: reach without start, start without reach, both, or neither, which is the default.
  */
-function SessionChoices({ id, value, onChange }: { id: string; value: SessionChoice; onChange: (v: SessionChoice) => void }) {
+function SessionChoices({ id, steers, value, onChange }: { id: string; steers: boolean; value: SessionChoice; onChange: (v: SessionChoice) => void }) {
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5"><Label htmlFor={`${id}-reach`} className={FIELD_LABEL}><Monitor aria-hidden size={15} strokeWidth={1.9} style={ICON} />What it reaches of the sessions you reach</Label><ReachSelect id={`${id}-reach`} describedBy={`${id}-reach-help`} value={value.reach} onChange={(reach) => onChange({ ...value, reach })} /><p id={`${id}-reach-help`} className="text-xs text-muted-foreground">Your own sessions and those your trust reaches, never more than you hold. It never holds your seat itself.</p></div>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-reach`} className={FIELD_LABEL}><Monitor aria-hidden size={15} strokeWidth={1.9} style={ICON} />What it reaches of the sessions you reach</Label><ReachSelect id={`${id}-reach`} describedBy={`${id}-reach-help`} steers={steers} value={value.reach} onChange={(reach) => onChange({ ...value, reach })} /><p id={`${id}-reach-help`} className="text-xs text-muted-foreground">{steers ? "Your own sessions and those your trust reaches, never more than you hold. It never holds your seat itself." : "You steer no session today, so you can give it reading and not full reach. Full opens once you have an account of your own here, or someone gives you full trust on theirs."}</p></div>
       <Label htmlFor={`${id}-start`} className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id={`${id}-start`} className={SWITCH} checked={value.start} onCheckedChange={(start) => onChange({ ...value, start })} /><AppWindow aria-hidden size={15} strokeWidth={1.9} style={ICON} />Let it start sessions where you may</Label>
     </div>
   );
@@ -337,7 +340,7 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
             {serves.person === me.id ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="agent-serves-sees" className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id="agent-serves-sees" value={serves.sees} onChange={(sees) => setServes({ ...serves, sees })} /><p className="text-xs text-muted-foreground">Seeing is reading. To speak in a circle it needs a seat of its own there, and each circle can refuse the agents of its members.</p></div>
-                <SessionChoices id="agent-serves-sessions" value={serves.sessions} onChange={(sessions) => setServes({ ...serves, sessions })} />
+                <SessionChoices id="agent-serves-sessions" steers={me.steers} value={serves.sessions} onChange={(sessions) => setServes({ ...serves, sessions })} />
               </>
             ) : (
               <p className="text-xs text-muted-foreground">What it sees and reaches through another person is theirs to give.</p>
@@ -398,7 +401,8 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
   const [words, setWords] = useState("");
   const [sees, setSees] = useState<SeesCircles>(seesNow);
   const sessionsNow: SessionChoice = agent.served_by?.sessions ?? NO_SESSIONS;
-  const [sessions, setSessions] = useState<SessionChoice>(sessionsNow);
+  // A full reach that only reads is more than this person can say again: the form starts from what it is today.
+  const [sessions, setSessions] = useState<SessionChoice>(sessionsNow.only_reads ? { start: sessionsNow.start, reach: "session_witness" } : sessionsNow);
   const sessionsChange = sessions.start !== sessionsNow.start || sessions.reach !== sessionsNow.reach;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -450,7 +454,7 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
       {givesSight && (
         <>
           <div className="space-y-1.5"><Label htmlFor={`${p}-sees`} className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id={`${p}-sees`} value={sees} onChange={setSees} /></div>
-          <SessionChoices id={`${p}-sessions`} value={sessions} onChange={setSessions} />
+          <SessionChoices id={`${p}-sessions`} steers={me.steers} value={sessions} onChange={setSessions} />
         </>
       )}
       <ul className="space-y-1.5 border-t pt-3 text-sm" aria-label="What saying it does" aria-live="polite">
@@ -459,7 +463,7 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
         {/* A change says today's choice, then each new choice on its line: red only where it gives more (critic U4, U10). */}
         {givesSight && sessionsChange && <Fact icon={sessionsIcon(sessionsNow)}>Today {agent.name} {sessionsLabel(sessionsNow, "your")}.</Fact>}
         {givesSight && REACH_RANK[sessions.reach] > REACH_RANK[sessionsNow.reach] && <Fact icon={ShieldAlert} warn>{sessions.reach === "session_full" ? "After this it reads and steers every session you reach, as far as you hold it." : "After this it reads every session you reach, and steers none."}</Fact>}
-        {givesSight && REACH_RANK[sessions.reach] < REACH_RANK[sessionsNow.reach] && <Fact icon={REACH_ICON[sessions.reach]}>{sessions.reach === "none" ? `After this it reaches none of your sessions${sessions.start ? ", and still starts sessions where you may" : ""}.` : "After this it reads the sessions you reach, and steers none."}</Fact>}
+        {givesSight && REACH_RANK[sessions.reach] < REACH_RANK[sessionsNow.reach] && <Fact icon={REACH_ICON[sessions.reach]}>{sessions.reach === "none" ? `After this it reaches none of your sessions${sessions.start ? ", and still starts sessions where you may" : ""}.` : sessionsNow.only_reads ? "After this it reads the sessions you reach. If you steer one later, it still only reads." : "After this it reads the sessions you reach, and steers none."}</Fact>}
         {givesSight && sessions.start && !sessionsNow.start && <Fact icon={AppWindow} warn>After this it starts sessions where you may: on a team you hold, and in your own account.</Fact>}
         {givesSight && !sessions.start && sessionsNow.start && <Fact icon={CircleSlash}>After this it starts none.</Fact>}
         {givesSight && !sessionsChange && <Fact icon={sessionsIcon(sessionsNow)}>Its sessions stay as they are: {agent.name} {sessionsLabel(sessionsNow, "your")}.</Fact>}
