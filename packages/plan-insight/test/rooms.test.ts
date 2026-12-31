@@ -75,6 +75,21 @@ test("the folder the plugin names is used, and one outside its two roots is not"
   }
 })
 
+test("a tmux name used again belongs to the latest plan under it, so an older room reaches nobody", async () => {
+  const h = host()
+  const later = "5b740ef7-7613-4c69-a608-77456b8bf57f"
+  fs.mkdirSync(path.join(h.seatsRoot, later))
+  fs.writeFileSync(path.join(h.seatsRoot, later, "plan-261231063316287.md"), PLAN)
+  fs.writeFileSync(path.join(h.seatsRoot, later, "seat.json"), JSON.stringify({ planning_tmux: "work", seat: "work-miette-insight", last_plan: path.join(h.seatsRoot, later, "plan-261231063316287.md") }))
+  const room = (await h.rooms.read(SID))!
+  assert.deepEqual([room.planner.pane, room.planner.dialog, room.planner.session_id, room.seat.pane], [null, null, SID, null])
+  assert.deepEqual(await h.rooms.panes(SID), { planner: null, seat: null })
+  assert.deepEqual((await h.rooms.list()).map((l) => [l.id, l.waits, l.planner_live, l.seat_live]), [[later, true, true, true], [SID, false, false, false]])
+  await assert.rejects(h.rooms.answer(SID, { expect: "", option: 1, reading: null, changes: [], words: "", text: null, by: null }, h.deps), refused("not_running"))
+  await assert.rejects(h.rooms.ask(SID, { act: "offered", code: "M1", reading: "insight-261231054157.md", changes: [], words: "", text: "M1. Ask what C1 costs.", by: null }), refused("not_running"))
+  assert.equal(h.at.open, true)
+})
+
 test("an act she offers is asked for by name, with who asked", async () => {
   const h = host()
   const ask = { act: "offered" as const, code: "M1", reading: "insight-261231054157.md", changes: [], words: "before noon", text: "M1. Ask what C1 costs. before noon.", by: { name: "Ada", person_id: "p1" } }

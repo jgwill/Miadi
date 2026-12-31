@@ -102,7 +102,7 @@ function Asked({ a }: { a: AskedAct }) {
         <Facts style={{ fontSize: 12 }}><span>{stamp(a.reported_at ?? a.at)}</span>{a.by && <span>{a.by.name}</span>}<span>{STATE[a.state]}</span></Facts>
         <span style={{ display: "block", color: PALETTE.textDim }}>{a.act === "carry" ? "Take your answer to the agent" : `${a.code}. ${a.title}`}</span>
         {a.act === "offered" && a.words.trim() && <span style={{ display: "flex", gap: 7, marginTop: 3, color: PALETTE.text }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}>{a.words}</span></span>}
-        {a.act === "carry" && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} /></span></span>}
+        {a.act === "carry" && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} text={a.text} /></span></span>}
         {a.report && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Reply, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}>{a.report}</span></span>}
       </span>
     </div>

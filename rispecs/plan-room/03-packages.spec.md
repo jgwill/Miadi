@@ -26,6 +26,7 @@ Loads in a browser: no Node module, and nothing from the package's main entry (F
 
 - `live` is what the host knows and the folder does not: `panes()`, `screen(pane)`, `sessionIdOf(name)`, `voiceOf(seat, since)`. Without `live`, rooms are read with no pane, no dialog and no voice.
 - An id is one path segment. A file that `seat.json` names is read only from the seat's own folder.
+- A tmux name is used again by the next session. It belongs to the room that holds the latest plan presented under it, and an older room reaches no pane.
 - `plans/` is found from `seat.json`'s `plans_dir` (part 04), so the rule of F6 stays in the plugin. It is used only when it lies under the capture root or in the seat's own folder. When the field is absent, the rule for Claude Code sessions applies.
 - `read` gives the reading with `file` and `path` naming its own version, `insight-<stamp>.md` in the seat's folder. The answer cites that path. The copy in `plans/` is replaced by the next reading (F4), and the agent may open it after that.
 

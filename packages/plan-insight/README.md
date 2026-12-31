@@ -79,6 +79,37 @@ That invocation belongs after the generator has verified
 `$session_folder/plans/miette_perspective.md`. It is deliberately non-fatal to
 successful generation.
 
+## A plan answered by a person (0.4.0)
+
+Three entries serve a page where a person reads a plan beside the perspective written about it, and
+answers it. `@miadi/plan-ui` draws that page.
+
+| entry | runs in | gives |
+|---|---|---|
+| `@miadi/plan-insight/reading` | a browser or a server, with no Node module | `readReading(markdown)`: the recommendation, the reason, the changes `V1`… and the acts `M1`… of a perspective. `parsePlanDialog(screen)`, `composeAnswer`, `carryDraft`, `readActs`, and the types of the records |
+| `@miadi/plan-insight/answer` | a server | `answerDialog(input, deps)`: presses an answer in an agent's plan dialog once, after it checked that the dialog is the one the person saw. `AnswerRefused` says why nothing was sent |
+| `@miadi/plan-insight/rooms` | a server | `openPlanRooms({ seatsRoot, captureRoot, live })`: `list`, `read`, `answer` and `ask` over the folders where plans and perspectives are filed |
+
+```ts
+import { openPlanRooms } from "@miadi/plan-insight/rooms"
+
+const rooms = openPlanRooms({ live: { panes, screen } })
+const room = await rooms.read(sessionId)          // the plan, its reading, the open dialog, what was answered
+await rooms.answer(sessionId, request, { screen, key, type, wait })
+await rooms.ask(sessionId, { act: "offered", code: "M1", reading: room.reading.file, changes: [], words: "", text, by: null })
+```
+
+`live` is what a host knows and the folders do not: which panes run, and what each shows. Without it,
+rooms are read and nothing is sent. The folders are `$MIADI_MIETTE_STATE_DIR` and
+`$MIADI_SESSIONDATA_ROOT` unless they are given.
+
+- An answer goes only as the person read it: another dialog, another reading or another text is
+  refused, and nothing is typed.
+- `ask` keeps a request for the agent that wrote the perspective. It refuses an act that her reading
+  does not offer, and an answer to carry while the plan's dialog is open for the person.
+- `plan-insight-register --json` prints `reading`, the result of `readReading` with the SHA-256 of the
+  Markdown it was read from.
+
 ## Required capabilities
 
 ```ts

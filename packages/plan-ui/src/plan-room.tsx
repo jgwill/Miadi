@@ -435,7 +435,7 @@ function Sent({ answers, ruled }: { answers: SentAnswer[]; ruled: boolean }) {
       {[...answers].reverse().map((a) => (
         <div key={a.at} style={{ display: "flex", gap: 8, marginTop: 7, fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>
           <span style={{ marginTop: 2 }}>{glyph(a.act === "change" ? Quote : Check, PALETTE.textDim, 15)}</span>
-          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{stamp(a.at)}{a.by ? ` · ${a.by.name}` : ""}</span><br />{a.text ? <><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} /></> : "Approved"}</span>
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{stamp(a.at)}{a.by ? ` · ${a.by.name}` : ""}</span><br />{a.text ? <><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} text={a.text} /></> : "Approved"}</span>
         </div>
       ))}
     </div>

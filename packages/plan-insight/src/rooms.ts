@@ -106,6 +106,23 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
   const append = (id: string, seat: SeatFile, file: string, line: unknown) =>
     mkdir(plansDir(id, seat), { recursive: true }).then(() => appendFile(join(plansDir(id, seat), file), `${JSON.stringify(line)}\n`))
 
+  /** Every room of this host by its id. */
+  async function seats(): Promise<[string, SeatFile][]> {
+    const ids = (await readdir(seatsRoot, { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory() && d.name !== "seats").map((d) => d.name)
+    return (await Promise.all(ids.map(async (id) => [id, await readSeat(id)] as const))).filter((s): s is [string, SeatFile] => s[1] !== null)
+  }
+
+  /**
+   * The panes of a room's agent and of its Miette. A tmux name is used again by the next session, so it
+   * belongs to the room that holds the latest plan presented under it: an answer to an older one would
+   * reach an agent that never wrote it.
+   */
+  function panesOf(id: string, seat: SeatFile | null, all: [string, SeatFile][], panes: LivePane[]): { planner: LivePane | null; mine: LivePane | null; passed: boolean } {
+    const at = (s: SeatFile) => (s.last_plan ? basename(s.last_plan) : "")
+    const passed = Boolean(seat?.planning_tmux) && all.some(([other, s]) => other !== id && s.planning_tmux === seat!.planning_tmux && at(s) > at(seat!))
+    return passed || !seat ? { planner: null, mine: null, passed } : { planner: paneOf(panes, seat.planning_tmux), mine: paneOf(panes, seat.seat), passed }
+  }
+
   async function listening(id: string): Promise<boolean> {
     try {
       const { pid } = JSON.parse(await readFile(join(seatsRoot, id, "listener.pid"), "utf8")) as { pid: number | null }
@@ -132,11 +149,11 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     const seat = await readSeat(id)
     if (!seat) return null
     const filed = seat.insights?.at(-1)
-    const [files, plan, reading, panes, heard, voice, answers, acts] = await Promise.all([
+    const [files, plan, reading, { planner, mine, passed }, heard, voice, answers, acts] = await Promise.all([
       readdir(join(seatsRoot, id)).catch(() => [] as string[]),
       readOwn(id, seat.last_plan),
       readOwn(id, filed?.file),
-      livePanes(),
+      Promise.all([seats(), livePanes()]).then(([all, panes]) => panesOf(id, seat, all, panes)),
       listening(id),
       seat.seat && filed && live?.voiceOf ? live.voiceOf(seat.seat, filed.at).catch(() => null) : null,
       ledger(id, seat, ANSWERS_FILE).then((raw) => jsonLines<SentAnswer>(raw)),
@@ -145,10 +162,8 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     const versions = files.filter((f) => /^plan-.*\.md$/.test(f)).sort()
     const last = seat.last_plan ? basename(seat.last_plan) : null
     const answeredPlan = filed?.plan ? basename(filed.plan) : null
-    const planner = paneOf(panes, seat.planning_tmux)
-    const mine = paneOf(panes, seat.seat)
     const dialog = planner ? parsePlanDialog(await screenOf(planner.pane)) : null
-    const sessionIdOf = async (tmux: string | null | undefined) => (tmux && live?.sessionIdOf ? live.sessionIdOf(tmux) : null)
+    const sessionIdOf = async (tmux: string | null | undefined) => (tmux && !passed && live?.sessionIdOf ? live.sessionIdOf(tmux) : null)
     return {
       id,
       mission: seat.mission ?? null,
@@ -164,16 +179,13 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
   }
 
   async function list(): Promise<RoomLine[]> {
-    const ids = (await readdir(seatsRoot, { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory() && d.name !== "seats").map((d) => d.name)
-    const panes = await livePanes()
-    const lines = await Promise.all(ids.map(async (id): Promise<RoomLine | null> => {
-      const seat = await readSeat(id)
-      if (!seat) return null
+    const [all, panes] = await Promise.all([seats(), livePanes()])
+    const lines = await Promise.all(all.map(async ([id, seat]): Promise<RoomLine> => {
       const filed = seat.insights?.at(-1)
       const [plan, reading, answers, acts] = await Promise.all([readOwn(id, seat.last_plan), readOwn(id, filed?.file), ledger(id, seat, ANSWERS_FILE).then((raw) => jsonLines<SentAnswer>(raw)), ledger(id, seat, ACTS_FILE).then(readActs)])
       const last = seat.last_plan ? basename(seat.last_plan) : null
       const said = reading ? readReading(reading) : null
-      const pane = paneOf(panes, seat.planning_tmux)
+      const { planner: pane, mine } = panesOf(id, seat, all, panes)
       return {
         id,
         title: roomTitle(plan, reading, id),
@@ -186,10 +198,10 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
         waits: Boolean(pane && parsePlanDialog(await screenOf(pane.pane))),
         planner_live: Boolean(pane),
         answered: answers.filter((a) => a.plan === last).at(-1)?.act ?? (acts.some((a) => a.act === "carry" && a.plan === last && a.state !== "not_done") ? "change" : null),
-        seat_live: Boolean(paneOf(panes, seat.seat)),
+        seat_live: Boolean(mine),
       }
     }))
-    return lines.filter((l): l is RoomLine => l !== null).sort((a, b) => Number(b.waits) - Number(a.waits) || (b.presented_at ?? "").localeCompare(a.presented_at ?? ""))
+    return lines.sort((a, b) => Number(b.waits) - Number(a.waits) || (b.presented_at ?? "").localeCompare(a.presented_at ?? ""))
   }
 
   return {
@@ -197,12 +209,12 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     read,
     async panes(id) {
       const seat = await readSeat(id)
-      const all = seat ? await livePanes() : []
-      return { planner: paneOf(all, seat?.planning_tmux)?.pane ?? null, seat: paneOf(all, seat?.seat)?.pane ?? null }
+      const { planner, mine } = panesOf(id, seat, await seats(), seat ? await livePanes() : [])
+      return { planner: planner?.pane ?? null, seat: mine?.pane ?? null }
     },
     async answer(id, input, deps) {
       const seat = await readSeat(id)
-      const pane = paneOf(await livePanes(), seat?.planning_tmux)
+      const { planner: pane } = panesOf(id, seat, await seats(), await livePanes())
       if (!seat || !pane) throw new AnswerRefused("Nothing was sent: the planning session does not run.", 409, "not_running")
       const plan = seat.last_plan ? basename(seat.last_plan) : null
       const reading = await filedReading(id, seat)
@@ -229,8 +241,8 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     async ask(id, input) {
       const seat = await readSeat(id)
       if (!seat) throw new AnswerRefused("Miette holds no plan under that id on this host.", 404, "not_running")
-      const panes = await livePanes()
-      if (!paneOf(panes, seat.seat)) throw new AnswerRefused("Nothing was asked: Miette's seat does not run.", 409, "not_running")
+      const { planner: pane, mine } = panesOf(id, seat, await seats(), await livePanes())
+      if (!mine) throw new AnswerRefused("Nothing was asked: Miette's seat does not run.", 409, "not_running")
       const reading = await filedReading(id, seat)
       let title = "Take your answer to the planning session"
       let text: string
@@ -242,7 +254,6 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
         if (text !== input.text) throw new AnswerRefused("Nothing was asked: what you read is not what would be asked now. Read it again.", 409, "changed")
         title = act.title
       } else {
-        const pane = paneOf(panes, seat.planning_tmux)
         if (!pane) throw new AnswerRefused("Nothing was asked: the planning session does not run.", 409, "not_running")
         // An open dialog is the person's to answer, and the page presses it for them. She never does.
         if (parsePlanDialog(await screenOf(pane.pane))) throw new AnswerRefused("Nothing was asked: the plan waits for your answer again. Answer it on this page.", 409, "changed")

@@ -66,7 +66,8 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/orpheus-react` | React components and hooks for ABC notation: engraving, playback, a playback cursor on the visible score, transport and volume, and SVG/print export — headless, unstyled, ESM only, over @miadi/orpheus-core and @miadi/orpheus-abcjs. |
 | `@miadi/osc` | Open Sound Control 1.0 over UDP, both directions — strict encoding, total decoding (a malformed packet keeps its metadata and names its parse error), and sender/listener that never confuse a destination port with an observed source port. |
 | `passages` | Miadi Passages - Narrative Formulations for the Miadi Chronicle |
-| `@miadi/plan-insight` | Capability-injected plan interpretation and relational carriage for existing Miette perspective files. |
+| `@miadi/plan-insight` | An agent's plan and the perspective written about it: carriage to the medicine wheel, and since 0.4.0 the entries `./reading`, `./answer` and `./rooms`, over which a person answers a plan from a page. |
+| `@miadi/plan-ui` | The page where a person meets a plan an agent proposes: the plan beside Miette's reading, each change to take or leave out, the answer shown before it is sent, what Miette can be asked to do, and the talk with her. |
 | `@miadi/receptions` | Prepared receptions for Miadi events: a record names the event it expects and what was prepared for it, and a subscriber of the event gateway records or offers when that event arrives. |
 | `@miadi/reference-ui` | Render Miadi references — miadi-chronicle:<episode>, miadi-foundation:<slug>, miadi-ceremony:<id>, miadi-circle:<id> — as chips and cards in any host. |
 | `@miadi/rispecs-builder` | Compile a repository's RISE specifications into deterministic Markdown context for humans and agents. |
