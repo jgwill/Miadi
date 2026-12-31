@@ -1,10 +1,11 @@
 /**
  * An agent never passes what the person it serves holds (jgwill/Miadi#1203). This says what that
- * leaves of a full reach (jgwill/Miadi#1513): a person who steers no session cannot give one, and
- * an agent given one earlier reads as what it is today, one that only reads.
+ * leaves of a session choice (jgwill/Miadi#1513). A person who steers no session starts none either
+ * (`mayStartOn`, lib/cockpit-accounts.ts), so they give an agent witness and nothing more, and an
+ * agent given more earlier reads as what it is today: one that only reads.
  */
 
-import { SESSION_REACH_EDGE, sessionReachOf, type AgentKinshipInput, type KinshipEdge, type Person } from "@medicine-wheel/community-identity";
+import { SESSION_REACH_EDGE, sessionReachOf, START_SESSIONS, type AgentKinshipInput, type KinshipEdge, type Person } from "@medicine-wheel/community-identity";
 import type { SessionChoice } from "@/lib/agent-kinship";
 import { wheel } from "@/lib/wheel";
 
@@ -15,18 +16,22 @@ export async function steersASession(person: Pick<Person, "id" | "local_accounts
   return sessionReachOf(edges, person.id).reaches.some((reach) => reach.state === "active" && reach.grants.some((grant) => grant.kind === "session_full"));
 }
 
-/** The choice as it holds today: a full reach through a person who steers no session is marked as one that only reads. */
+/** The choice as it holds today: through a person who steers no session, full reach only reads and start starts nothing. */
 export function heldToday(sessions: SessionChoice, steers: boolean): SessionChoice {
-  return sessions.reach === "session_full" && !steers ? { ...sessions, only_reads: true } : sessions;
+  if (steers) return sessions;
+  return { ...sessions, ...(sessions.reach === "session_full" ? { only_reads: true as const } : {}), ...(sessions.start ? { starts_none: true as const } : {}) };
 }
+
+/** What a person who steers no session cannot give. */
+const NEEDS_STEERING: ReadonlySet<string> = new Set(["session_full", START_SESSIONS]);
 
 /** Why this statement gives more than the person holds, or null when it does not. */
 export async function beyondWhatTheyHold(person: Pick<Person, "id" | "local_accounts">, input: AgentKinshipInput): Promise<{ status: 409; error: string; issues: string[] } | null> {
-  const full = (input.serves ?? []).flatMap((r, i) => (r.person_id === person.id && (r.grants ?? []).some((g) => g.kind === "session_full") ? [i] : []));
-  if (!full.length || (await steersASession(person))) return null;
+  const more = (input.serves ?? []).flatMap((r, i) => (r.person_id === person.id ? (r.grants ?? []).filter((g) => NEEDS_STEERING.has(g.kind)).map((g) => `serves.${i}.grants: ${g.kind} is more than you hold`) : []));
+  if (!more.length || (await steersASession(person))) return null;
   return {
     status: 409,
-    error: "You steer no session today, so you cannot give an agent full reach on any. Choose witness: it reads the sessions you reach.",
-    issues: full.map((i) => `serves.${i}.grants: session_full is more than you hold`),
+    error: "You steer no session today and start none, so an agent that serves you can only witness the sessions you reach.",
+    issues: more,
   };
 }

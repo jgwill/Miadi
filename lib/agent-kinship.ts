@@ -59,6 +59,8 @@ export interface SessionChoice {
   reach: SessionReachChoice;
   /** Full was chosen, and the person steers no session: today the agent only reads (lib/agent-reach-held.ts). */
   only_reads?: true;
+  /** Start was chosen, and the person can start no session: today the agent starts none. */
+  starts_none?: true;
 }
 export const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
 export interface CircleSeen {
@@ -171,13 +173,13 @@ export async function agentsAnsweredFor(personId: string): Promise<{ id: string;
 
 /**
  * An agent's relations as they stand now: the circles it sees are those seen through a person who is
- * active, and a full reach through a person who steers no session is marked as one that only reads.
+ * active, and a session choice through a person who steers no session is marked with what it opens.
  */
 export async function agentRelationsNow(reading: KinshipReading): Promise<AgentRelations> {
   const relations = agentRelationsFrom(reading, await activePersonIds(reading.sees_circles.map((view) => view.through_person_id)));
   const serves = await Promise.all(
     relations.serves.map(async (r) => {
-      if (r.sessions.reach !== "session_full") return r;
+      if (r.sessions.reach !== "session_full" && !r.sessions.start) return r;
       const person = personFromNode(await wheel().nodes.get(r.person_id));
       return person ? { ...r, sessions: heldToday(r.sessions, await steersASession(person)) } : r;
     }),
