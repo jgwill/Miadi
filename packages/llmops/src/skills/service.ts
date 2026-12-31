@@ -227,7 +227,7 @@ export function createSkillService(deps: SkillServiceDeps): SkillService {
     for (const f of files) {
       const secrets = secretsIn(f.content)
       if (secrets.length) return refuse(422, `${f.path} holds ${secrets.join(" and ")}: take it out and change it, nothing was kept`)
-      if (namesSomeone(f.path, options)) return refuse(422, `a file's path names someone: give ${files.length > 1 ? "it" : "the file"} another path`)
+      if (namesSomeone(f.path, options) || personalIn(f.path, options).length) return refuse(422, `a file's path names someone: give ${files.length > 1 ? "it" : "the file"} another path`)
     }
     const shared = { ...options, seen: new Map<string, string>() }
     const done = files.map((f) => ({ path: f.path, ...stripText(f.content, shared, f.path) }))
@@ -382,23 +382,34 @@ export function createSkillService(deps: SkillServiceDeps): SkillService {
     // The factory may know someone it did not know when this was proposed: the text is read again now.
     const gate = await strippingWith(undefined)
     if (!gate.ok) return gate
-    const left = addStripped(...candidate.files.map((f) => personalIn(f.content, gate.options, f.path)))
+    const told = e.type === "graduation" ? [e.incident, e.consent.statement, ...e.lived.flatMap((o) => [o.what, o.where ?? ""]), ...p.approvals.map((a) => a.serves ?? "")] : [e.reason]
+    const left = addStripped(...candidate.files.map((f) => personalIn(f.content, gate.options, f.path)), ...told.map((t) => personalIn(t, gate.options)))
     if (left.length) return refuse(409, `the text now holds ${left.map((l) => `${l.count} ${l.kind}`).join(", ")} the gate did not know when it was proposed: return it, and let it be proposed again`)
     if (packageDigest(candidate.files) !== candidate.digest) return refuse(409, "the text in the ledger is not the one that was approved")
+
+    // What else was published while this waited: a name is one skill's, and what graduated whole does not graduate again.
+    if (e.type === "graduation") {
+      if (publishedOf(events).has(candidate.name)) return refuse(409, `${candidate.name} is already in the commons: propose a revision of it`)
+      if (graduationsOf(events, e.birth.name).some((g) => g.part === "whole")) return refuse(409, `${e.birth.name} has already graduated whole`)
+    }
+    const closed = new Set(proposalsOf(events).filter((x) => x.state === "returned" || x.state === "withdrawn").map((x) => x.id))
 
     const notes: string[] = []
     let made: { name: string; version: number } | null = null
     let before: SkillProvenance | null = null
+    // A version left by a publication that failed and was then returned or withdrawn: nobody was served it, and the next one goes over it.
+    let leftover = false
     try {
       // A publication interrupted after the version was made is finished, not made twice.
       const newest = await deps.registry.get(domain, candidate.name, { label: "latest" })
       if (newest) {
         const checked = verifyVersion(newest.files)
         if (checked.ok && checked.provenance.proposal === p.id) made = { name: newest.name, version: newest.version }
+        leftover = checked.ok && closed.has(checked.provenance.proposal)
       }
       if (e.type === "graduation" && !made) {
         for (const d of deps.registry.domains()) {
-          if (d === domain ? newest : await deps.registry.get(d, candidate.name, { label: "latest" })) return refuse(409, `the registry already holds a skill named ${candidate.name}: propose it under another name`)
+          if (d === domain ? newest && !leftover : await deps.registry.get(d, candidate.name, { label: "latest" })) return refuse(409, `the registry already holds a skill named ${candidate.name}: propose it under another name`)
         }
       }
       if (e.type === "revision") {
@@ -551,8 +562,9 @@ export function createSkillService(deps: SkillServiceDeps): SkillService {
         const proposals = proposalsOf(events)
         if (publishedOf(events).has(ready.candidate.name)) return refuse(409, `${ready.candidate.name} is already in the commons: propose a revision of it`)
         if (graduationsOf(events, born.prompt.systemPath).some((g) => g.part === "whole")) return refuse(409, `${born.prompt.systemPath} has already graduated whole`)
-        const open = proposals.find((p) => p.proposed.type === "graduation" && p.proposed.candidate.name === ready.candidate.name && (p.state === "to-approve" || p.state === "to-publish"))
-        if (open) return refuse(409, `${ready.candidate.name} is already proposed${isAuthor(actor, open) ? ` (${open.id})` : ""}`)
+        // Another person's open proposal of this name is not told: which of the two is published is settled at publication.
+        const open = proposals.find((p) => p.proposed.type === "graduation" && isAuthor(actor, p) && p.proposed.candidate.name === ready.candidate.name && (p.state === "to-approve" || p.state === "to-publish"))
+        if (open) return refuse(409, `${ready.candidate.name} is already proposed (${open.id})`)
         const event: SkillEvent = {
           kind: "proposed",
           type: "graduation",

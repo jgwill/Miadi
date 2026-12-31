@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { personFromNode, publicCredential } from "@medicine-wheel/community-identity";
-import { audit, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { personGrantsOf } from "@/lib/community/permissions";
+import { audit, credentials, requireIdentity, tokenRefusal, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -9,7 +10,8 @@ type RouteContext = { params: Promise<{ id: string }> };
 /**
  * An admin issues a token for an existing person: the "I lost my token" door,
  * and the way a newcomer's first token is handed over again. The secret is
- * shown once; the record says who issued it. Needs `manage_people`.
+ * shown once; the record says who issued it. Needs `manage_people`, and
+ * `skills_admin` for someone who holds a permission by name (jgwill/Miadi#1206).
  */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
@@ -23,8 +25,11 @@ export async function POST(request: Request, context: RouteContext) {
     /* no body is fine */
   }
   try {
-    const person = personFromNode(await wheel().nodes.get(id));
+    const node = await wheel().nodes.get(id);
+    const person = personFromNode(node);
     if (!person) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    const refused = await tokenRefusal(gate.identity, person.id, personGrantsOf(node?.metadata));
+    if (refused) return NextResponse.json({ error: refused }, { status: 403, headers: { "cache-control": "no-store" } });
     const issued = await credentials().issue(person.id, `${label} (by ${gate.identity.person.name})`);
     await audit(gate.identity, "token.issued", { type: "token", id: issued.record.id }, { for: person.id, label: issued.record.label }, request);
     return NextResponse.json(

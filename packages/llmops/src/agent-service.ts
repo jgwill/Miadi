@@ -80,6 +80,9 @@ export function scopeSegment(name: string): string {
     .replace(/^-+|-+$/g, "")
 }
 
+/** Folders the naming uses: every stored name begins with `u/`, and `skills/` is a person's workshop. */
+const RESERVED = new Set(["u", "skills"])
+
 /**
  * The caller's scope. A person reads and writes under `<person>/`; an agent under
  * `<person>/<agent>/`, where the person is the one it comes from. An agent that comes from no
@@ -89,8 +92,9 @@ export function scopeSegment(name: string): string {
 export function promptScopeOf(caller: AgentCaller): Outcome<{ scope: PromptScope }> {
   const own = scopeSegment(caller.name)
   if (!own) return refuse(403, `${caller.name} has no name that can be a prompt folder`)
+  if (RESERVED.has(own)) return refuse(403, `${own}/ is a folder of the naming itself, so nobody's prompts are kept in it`)
   if (caller.being !== "agent") return { ok: true, scope: { prefix: `${own}/`, userPrefix: `${own}/` } }
-  const origins = [...new Set((caller.comesFrom ?? []).map(scopeSegment).filter(Boolean))]
+  const origins = [...new Set((caller.comesFrom ?? []).map(scopeSegment).filter((s) => s && !RESERVED.has(s)))]
   if (origins.length === 0) return refuse(403, `${caller.name} is an agent that comes from no person on the wheel, so it has no prompt folder: a person states where it comes from first`)
   if (origins.length > 1) return refuse(409, `${caller.name} comes from ${origins.join(" and ")}: whose folder it writes in is not chosen here`)
   return { ok: true, scope: { prefix: `${origins[0]}/${own}/`, userPrefix: `${origins[0]}/` } }
@@ -315,6 +319,25 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
     for (const key of counts.keys()) if ([scope.prefix, scope.userPrefix].some((p) => key.endsWith(`\n${p}`) || key.endsWith(`\n${storedName(p)}`))) counts.delete(key)
   }
 
+  // Prompts whose move is known to be whole, and since when that was read.
+  const whole = new Map<string, number>()
+
+  /**
+   * Does this prompt live at its system path? Not until the newest version of its old name was
+   * copied there: while a move is under way, or stopped, the old name is still the whole prompt.
+   */
+  async function moved(domain: Domain, address: string): Promise<boolean> {
+    const key = `${domain}\n${address}`
+    const at = whole.get(key)
+    if (at !== undefined && now().getTime() - at < ttl) return true
+    const [here, old] = await Promise.all([storedName(address), address].map((n) => deps.writer.promptText(domain, n, { label: "latest" })))
+    if (!here) return false
+    const birth = birthOf(here)
+    if (old && birth?.name === address && birth.version < old.version) return false
+    whole.set(key, now().getTime())
+    return true
+  }
+
   /**
    * One prompt version, wherever it is kept. At its system path first. A prompt that is there is
    * read there only: a label its old name still carries is not today's. A version named in the old
@@ -329,20 +352,20 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
       if (here && birth?.name === address && birth.version === selector.version) return here
       return (await deps.writer.promptText(domain, address, selector)) ?? here
     }
-    if (here) return here
-    if (await deps.writer.promptText(domain, stored, { label: "latest" })) return null
+    if (here && "version" in selector) return here
+    if (await moved(domain, address)) return here
     return deps.writer.promptText(domain, address, selector)
   }
 
   /** Where a write to this name goes, or why it goes nowhere. */
   async function writable(domain: Domain, name: string): Promise<Outcome<{ stored: string }>> {
     const address = promptAddress(name)
-    const [moved, old] = await Promise.all([storedName(address), address].map((n) => deps.writer.promptText(domain, n, { label: "latest" })))
-    if (moved && old && spelledOld(name)) return refuse(409, `${address} moved to /u/${address} and is kept as its birth record: write there`)
+    const [there, old] = await Promise.all([moved(domain, address), deps.writer.promptText(domain, address, { label: "latest" })])
+    if (there && old && spelledOld(name)) return refuse(409, `${address} moved to /u/${address} and is kept as its birth record: write there`)
     // Only a skill graduates, so only a skill's name asks the commons.
     const why = deps.frozen && address.includes("/skills/") ? await deps.frozen(`/u/${address}`) : null
     if (why) return refuse(409, why)
-    return { ok: true, stored: old && !moved ? address : storedName(address) }
+    return { ok: true, stored: old && !there ? address : storedName(address) }
   }
 
   async function home(scope: PromptScope, domain?: string): Promise<Outcome<{ domain: Domain }>> {
@@ -684,6 +707,8 @@ export function reviewedTrace(raw: unknown): SubmittedTrace {
   if (!Array.isArray(raw.observations) || raw.observations.length === 0) throw new TraceShapeError("a trace carries at least one observation")
   if (raw.observations.length > MAX_OBSERVATIONS) throw new TraceShapeError(`a trace carries at most ${MAX_OBSERVATIONS} observations`)
   if (raw.tags !== undefined && tagsProblem(raw.tags, "tags")) throw new TraceShapeError(tagsProblem(raw.tags, "tags")!)
+  // The factory writes this tag from a skill it read. A caller names the skill, not the tag.
+  if ((raw.tags as string[] | undefined)?.some((t) => t.trim().toLowerCase().startsWith("skill:"))) throw new TraceShapeError("a tag that begins with skill: is the factory's: name the skill in the skill field")
   const keys = new Set<string>()
   const observations = raw.observations.map((o, i): SubmittedObservation => {
     const where = `observations[${i}]`

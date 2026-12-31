@@ -70,6 +70,7 @@ function fakePrompts(store) {
   const pick = (name, sel) => (sel.version !== undefined ? store[name]?.find((v) => v.version === sel.version) : sel.label === "latest" ? store[name]?.at(-1) : store[name]?.find((v) => v.labels.includes(sel.label ?? "production")))
   const under = (prefix) => Object.keys(store).filter((n) => n.startsWith(prefix))
   return {
+    store,
     labelled,
     deps: {
       writer: {
@@ -124,13 +125,19 @@ const author = actor(ORIN, "read", "contribute")
 const asker = actor(SAM, "read")
 const publisher = actor(PIA, "publish")
 
-/** A graduation carried to the commons. */
-async function graduated(s, body = {}) {
+/** A graduation both have approved. */
+async function approved(s, body = {}) {
   const made = await s.svc.graduate(author, orin, "open-a-circle", { ...ASK, ...body })
   assert.equal(made.ok, true, made.reason)
   const { id, skill } = made.proposal
   assert.equal((await s.svc.act(author, id, { act: "approve", digest: skill.digest })).ok, true)
   assert.equal((await s.svc.act(asker, id, { act: "approve", digest: skill.digest, serves: "it still opens our circle" })).ok, true)
+  return { id, skill }
+}
+
+/** A graduation carried to the commons. */
+async function graduated(s, body = {}) {
+  const { id, skill } = await approved(s, body)
   const done = await s.svc.act(publisher, id, { act: "publish", digest: skill.digest })
   assert.equal(done.ok, true, done.reason)
   return done
@@ -217,6 +224,22 @@ test("a megabyte of one unbroken run is read in a moment, whatever it is made of
     secretsIn(text)
   }
   assert.ok(Date.now() - began < 5000, `${Date.now() - began} ms`)
+})
+
+test("a phone number is recognised in the ways people write one, and a time or a version is not one", () => {
+  for (const n of ["06 12 34 56 78", "06.12.34.56.78", "+33 6 12 34 56 78", "+33612345678", "(418)555-0199", "(418) 555-0199", "418-555-0199", "1 418 555 0199", "+1 (418) 555-0199", "4185550199"]) assert.equal(stripText(`call ${n} now`, { known: KNOWN }).text, "call {{phone}} now", n)
+  for (const n of ["1791110394", "1791110394383", "2026-12-30", "0.10.0", "10 000 000", "port 3335", "4185550199abc", "#4185550199f"]) assert.deepEqual(personalIn(`see ${n} now`, { known: KNOWN }), [], n)
+})
+
+test("a whole name is recognised in lower case, and a first name alone is left, since it is as often a word", () => {
+  assert.equal(stripText("ask lea tremblay about it", { known: KNOWN }).text, "ask {{person_1}} about it")
+  assert.equal(stripText("ask sam about it", { known: KNOWN }).text, "ask sam about it")
+})
+
+test("the shapes a secret is pasted in are all recognised, and a parameter or a word is not one", () => {
+  const v = "a1B2c3D4e5F6g7H8i9J0"
+  for (const t of [`MIADI_API_TOKEN=mwt_${v}`, `mwt_${v}`, `OPENAI_API_KEY=${v}`, `DB_PASSWORD=${v}`, "password: hunter22", `client_secret: ${v}`, `access_token=${v}`, `"apiKey": "${v}"`, `Authorization: Basic ${v}`, `sk-${v}`, `hf_${v}`, `glpat-${v}`, `export AWS_SECRET_ACCESS_KEY="${v}"`]) assert.ok(secretsIn(`x\n${t}\ny`).length, t)
+  for (const t of ["token: {{token}}", "Authorization: Bearer $TOKEN", "API_KEY=<your key>", "max_tokens: 4096", "password: required", "the secret: listen first", "a task-force-with-a-long-name", "Basic understanding of the wheel", "tokenizer: words"]) assert.deepEqual(secretsIn(t), [], t)
 })
 
 test("what the author declares private becomes the parameter they name", () => {
@@ -491,6 +514,52 @@ test("the registry is asked once for a version and at most once a minute for wha
   assert.equal(later.skills.length, 1)
   assert.equal(later.notThroughTheGate.count, null)
   assert.match(later.notThroughTheGate.reason, /no more calls/)
+})
+
+test("a publication that failed and was then returned does not keep the skill's name for ever", async () => {
+  const s = setup()
+  const first = await approved(s)
+  s.registry.failLabels = true
+  assert.equal((await s.svc.act(publisher, first.id, { act: "publish", digest: first.skill.digest })).status, 502)
+  s.registry.failLabels = false
+  assert.equal((await s.svc.act(publisher, first.id, { act: "return", reason: "say it shorter" })).ok, true)
+  const second = await approved(s)
+  const done = await s.svc.act(publisher, second.id, { act: "publish", digest: second.skill.digest })
+  assert.equal(done.ok, true, done.reason)
+  assert.equal(done.skill.version, 2)
+  assert.equal((await s.svc.read(asker, "open-a-circle")).skill.provenance.proposal, second.id)
+})
+
+test("two proposals of one workshop skill, or of one name, are not both published", async () => {
+  const s = setup()
+  const one = await approved(s, { name: "circle-one" })
+  const two = await approved(s, { name: "circle-two" })
+  assert.equal((await s.svc.act(publisher, one.id, { act: "publish", digest: one.skill.digest })).ok, true)
+  const late = await s.svc.act(publisher, two.id, { act: "publish", digest: two.skill.digest })
+  assert.equal(late.status, 409)
+  assert.match(late.reason, /already graduated whole/)
+})
+
+test("another person's open proposal is not told by a refusal", async () => {
+  const s = setup()
+  await approved(s, { name: "circle-one" })
+  const sam = { caller: SAM, scope: promptScopeOf(SAM).scope }
+  s.prompts.store["u/sam-okafor/skills/circle-one"] = [{ version: 1, text: "Open it.", labels: ["production"] }]
+  const r = await s.svc.graduate(actor(SAM, "contribute"), sam, "circle-one", { ...ASK, requester: ORIN.id })
+  assert.equal(r.ok, true, r.reason)
+})
+
+test("a file named after an address does not pass, and a name learned later stops the provenance too", async () => {
+  const s = setup()
+  const files = [{ path: "SKILL.md", content: md("open-a-circle") }, { path: "notes/bob@acme.com.md", content: "hello" }]
+  assert.match((await s.svc.graduate(author, orin, "open-a-circle", { ...ASK, files })).reason, /path names someone/)
+  let known = KNOWN
+  const late = setup({ deps: { known: async () => known } })
+  const p = await approved(late, { incident: "A circle that Marguerite opened" })
+  known = [...KNOWN, { name: "Marguerite Roy", being: "human" }]
+  const r = await late.svc.act(publisher, p.id, { act: "publish", digest: p.skill.digest })
+  assert.equal(r.status, 409)
+  assert.match(r.reason, /1 person/)
 })
 
 test("a name the registry holds is not taken over by a graduation", async () => {

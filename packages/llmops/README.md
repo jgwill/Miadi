@@ -189,14 +189,16 @@ on the server.
 
 - **Scope.** A person works under `<person>/`, an agent under `<person>/<agent>/`, where the person is
   the one in its `comesFrom`. `promptScopeOf(caller)` refuses an agent that comes from no one (403) or
-  from several people (409). A scope reaches the prompts under its own prefix and no other.
+  from several people (409). A scope reaches the prompts under its own prefix and no other. Nobody has
+  the folder `u/` or `skills/`: the naming uses both. The prefix comes from a name, and two people can
+  have one name, so the server also keeps which id holds each folder.
 - **Domain.** It is where prompts under the prefix already live, or under the person's prefix for an
   agent with none of its own. No domain is picked by default. A scope with no prompt anywhere is
   refused, and so is one that lives in several domains until `domain` names one.
 - **Names.** A prompt's system path is `/u/` and its place in the scope: `/u/ada/scribe/summary`. The
   provider takes no name that starts with a slash, so it keeps `u/ada/scribe/summary`. An older prompt
   may still be kept under the bare name `ada/scribe/summary`. Every spelling finds the prompt, and a new
-  one is always made at its system path. Once a prompt was copied there (see "Moving prompts"), it is
+  one is always made at its system path. Once every version was copied there (see "Moving prompts"), it is
   read there, the answer says what it was copied from (`movedFrom`), and a write to its bare name is
   refused (409).
 - **Prompts.** `readPrompt` gives a prompt's text by `label` (`production` unless named) or `version`,
@@ -273,8 +275,8 @@ read it. The host says who holds them. The service checks them at every act.
 @handles, prompt paths of a person, and the names of every person and agent the host knows. Each becomes a
 parameter (`{{person_1}}`, `{{email}}`), and the count by kind is kept, never the words. The author names
 other private words with `parameters`. A secret is not stripped: it stops the proposal. **The gate cannot
-recognise the name of someone the host has never met**, which is why two people read the text before it is
-published.
+recognise the name of someone the host has never met, nor a first name written in lower case**, which is as
+often a word. That is why two people read the text before it is published.
 
 **What is served.** A version is served from the commons only if this host's ledger published it and its
 files still match the digest it was published with. A skill someone put in the provider by hand is counted

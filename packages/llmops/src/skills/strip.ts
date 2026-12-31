@@ -43,17 +43,21 @@ const PROSE = new Set([".md", ".markdown", ".mdx", ".txt", ".rst", ".adoc"])
 
 /** Shapes of a key, a token or a password in clear. Their text is never repeated. */
 const SECRETS: ReadonlyArray<[string, RegExp]> = [
-  ["a provider key", /(?:sk-lf-|pk-lf-|sk-ant-|sk-proj-|sk_live_|rk_live_|ghp_|gho_|ghs_|github_pat_|xox[abps]-|npm_[A-Za-z0-9]{20}|AKIA[0-9A-Z]{12}|AIza[0-9A-Za-z_-]{20})/],
+  ["a provider key", /(?:sk-lf-|pk-lf-|sk-ant-|sk-proj-|sk_live_|sk_test_|rk_live_|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[abeprs]-|xapp-|npm_[A-Za-z0-9]{20}|hf_[A-Za-z0-9]{20}|AKIA[0-9A-Z]{12}|ASIA[0-9A-Z]{12}|AIza[0-9A-Za-z_-]{20}|ya29\.|shp(?:at|ss)_)/],
+  ["a provider key", /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20}/],
+  ["a Miadi token", /(?<![A-Za-z0-9])mwt_[A-Za-z0-9_-]{12}/],
   ["a private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ["a bearer token", /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/],
+  ["a sign-in header", /\bAuthorization\b["']?\s*[:=]\s*["']?(?:Basic|Token|ApiKey)\s+[A-Za-z0-9._~+/=-]{8,}/i],
   ["a signed token", /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/],
-  ["a password or key written beside its name", /\b(?:api[_-]?key|secret|password|passwd|token)\b["']?\s*[:=]\s*["']?(?![{<$[])[A-Za-z0-9_\-+/=.]{16,}/i],
+  ["a password or key written beside its name", /(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token)(?:[_-][A-Za-z0-9_-]{0,40})?["']?\s*[:=]\s*["']?(?![{<$[])[A-Za-z0-9_\-+/=.]{16,}/i],
+  ["a password or key written beside its name", /(?:password|passwd|passphrase)["']?\s*[:=]\s*["']?(?=[^\s"'`,;]{0,60}\d)[^\s"'`,;{}<>$[\]()]{8,}/i],
   ["an address that carries a password", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s/:@{}]+:[^\s/@{}]+@/i],
 ]
 
 /** The kinds of secret a text holds, by name. Never the secret. */
 export function secretsIn(text: string): string[] {
-  return SECRETS.filter(([, re]) => re.test(text)).map(([kind]) => kind)
+  return [...new Set(SECRETS.filter(([, re]) => re.test(text)).map(([kind]) => kind))]
 }
 
 const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -124,8 +128,11 @@ function rulesFor(options: StripOptions, prose: boolean): Rule[] {
     { kind: "path", pattern: /(?<![\w.}/:-])(?:~\/|\/(?:home|Users|root|srv|mnt|media|private|workspace|data|a|g|src)\/)[^\s"'`)\]>,;]*/g, becomes: "{{path}}" },
     { kind: "host", pattern: /(?<![a-z0-9.-])(?:[a-z0-9-]+\.)+(?:ts\.net|local|internal|lan|ngrok\.io|ngrok\.app|ngrok-free\.app|ngrok-free\.dev)\b/gi, becomes: "{{host}}" },
     { kind: "host", pattern: /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\w|\.\d)/g, becomes: "{{host}}", keep: (m) => DOCUMENTATION_IPS.test(m) },
-    { kind: "phone", pattern: /(?<![\w.+-])(?:\+\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\w-])/g, becomes: "{{phone}}" },
-    { kind: "phone", pattern: /(?<![\w.+-])\+\d{10,15}(?!\w)/g, becomes: "{{phone}}" },
+    { kind: "phone", pattern: /(?<![\w.+-])\+\d(?:[ .()-]{0,2}\d){7,14}(?!\w)/g, becomes: "{{phone}}" },
+    { kind: "phone", pattern: /(?<![\w.+-])(?:\d{1,3}[ .-])?(?:\(\d{3}\)[ .-]?|\d{3}[ .-])\d{3}[ .-]\d{4}(?![\w-])/g, becomes: "{{phone}}" },
+    { kind: "phone", pattern: /(?<![\w.+-])0[1-9](?:[ .-]\d{2}){4}(?![\w-])/g, becomes: "{{phone}}" },
+    // Ten digits in a row, as a North American number is made: one that begins with 1 is a time.
+    { kind: "phone", pattern: /(?<![\w.+/=-])[2-9]\d{2}[2-9]\d{6}(?![\w-])/g, becomes: "{{phone}}" },
   )
   // In prose an @name is a person. In code it is as often a decorator or a rule, so only known ones are turned there.
   if (prose) rules.push({ kind: "handle", pattern: /(?<![\w/@.}])@[A-Za-z0-9][A-Za-z0-9_-]{0,38}(?![\w/-])/g, becomes: "{{handle}}" })
@@ -142,7 +149,8 @@ function rulesFor(options: StripOptions, prose: boolean): Rule[] {
       if (!seen.has(key)) seen.set(key, `{{${kind}_${[...seen.values()].filter((v) => v.startsWith(`{{${kind}_`)).length + 1}}}`)
       return seen.get(key)!
     }
-    const forms = names.flatMap((name) => [spelled(name), spelled(name.toUpperCase())])
+    // In lower case a first name is as often a word, so only a whole name of several words is read that way.
+    const forms = names.flatMap((name) => [spelled(name), spelled(name.toUpperCase()), ...(name.includes(" ") ? [spelled(name.toLowerCase())] : [])])
     rules.push({ kind, pattern: word(forms.join("|")), becomes })
   }
   // After the names: a person whose account is their first name reads as that person.

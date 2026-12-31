@@ -144,7 +144,7 @@ test('public browser token does not resolve to a community identity', async () =
     '@/lib/api-tokens': tokens, '@/lib/api-gate': {}, '@/lib/wheel': noEffects,
     // #712: the browser token is no longer special, only unknown: a person lookup that finds no one.
     '@medicine-wheel/community-identity': {JsonlCredentialStore: class { async verify() { return null; } }}, '@medicine-wheel/client': {},
-    '@/lib/community/permissions': {personGrantsOf: () => []},
+    '@/lib/community/permissions': {personGrantsOf: () => []}, '@miadi/llmops/skills/permissions': {},
   }, env);
   assert.equal(await identity.identityFromToken('fixture-public'), null);
   assert.equal((await identity.identityFromToken('fixture-private')).system, 'reader');
@@ -330,7 +330,7 @@ for (const [file, method, write] of [
 // #662: the route policy matrix. A route file either calls one of the gates or
 // is named here with the reason it is public. A new ungated route fails this
 // test until someone decides which it is.
-const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature|smsIntakeDenied|viewerAccessDenied/;
+const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireScopedCaller|requireSkillActor|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature|smsIntakeDenied|viewerAccessDenied/;
 const PUBLIC_ROUTES = {
   'app/api/health/route.ts': 'liveness probe',
   'app/api/identity/register/route.ts': 'registration by invitation code; community config opens or closes it',

@@ -400,14 +400,34 @@ test("a prompt that moved is written at its system path, and its old name takes 
   assert.equal((await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/skills/rise-specifications", { text: "v3" }, "Iggy")).prompt.version, 3)
 })
 
+test("a move that stopped halfway leaves the prompt at its old name, for reading and writing, until the rest is copied", async () => {
+  const store = movedStore()
+  const whole = store.ceremony["u/guillaume/iggy/soul"]
+  store.ceremony["u/guillaume/iggy/soul"] = [whole[0]]
+  const { deps, calls } = fakeProvider(store)
+  const svc = createAgentService(deps)
+  for (const name of ["/u/guillaume/iggy/soul", "guillaume/iggy/soul"]) {
+    for (const label of ["production", "latest"]) assert.equal((await svc.readPrompt(iggyScope(), name, { label })).prompt.text, "Iggy's soul, v2", `${name} ${label}`)
+    assert.equal((await svc.readPrompt(iggyScope(), name, { version: 2 })).prompt.name, "guillaume/iggy/soul")
+  }
+  store.ceremony["u/guillaume/iggy/soul"] = whole
+  assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul")).prompt.name, "u/guillaume/iggy/soul", "the move is seen as soon as it is whole")
+  store.ceremony["u/guillaume/iggy/soul"] = [whole[0]]
+  const other = createAgentService(deps)
+  assert.equal((await other.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy")).prompt.name, "guillaume/iggy/soul")
+  assert.equal(calls.writes.length, 1)
+})
+
+test("a caller names a skill, never the tag the factory writes for one", async () => {
+  for (const tag of ["skill:never-read@9", " Skill:x@1"]) assert.throws(() => reviewedTrace({ traceId: "0123456789abcdef0123456789abcdef", name: "n", input: "i", output: "o", observations: [{ name: "n", input: "i", output: "o" }], tags: [tag] }), /skill field/)
+})
+
 test("no spelling opens another scope", async () => {
   const { deps, calls } = fakeProvider(movedStore())
   const svc = createAgentService(deps)
   for (const name of ["u/guillaume/scratchpads/261114", "/u/u/guillaume/iggy/soul", "u/u/guillaume/iggy/soul", "u/guillaume/iggyx/soul"]) assert.equal((await svc.readPrompt(iggyScope(), name)).status, 404, name)
-  // A person called U has the folder u/, which is not everyone's.
-  const u = promptScopeOf({ id: "x", name: "U", being: "human" }).scope
-  assert.equal(inScope(u, "u/guillaume/iggy/soul"), false)
-  assert.equal(inScope(u, "/u/guillaume/iggy/soul"), false)
+  // Every stored name begins with u/, so a person called U has no folder: theirs would hold everyone's.
+  for (const caller of [{ id: "x", name: "U", being: "human" }, { id: "x", name: "ü", being: "human" }, { id: "x", name: "Iggy", being: "agent", comesFrom: ["U"] }, { id: "x", name: "Skills", being: "agent", comesFrom: ["Guillaume"] }]) assert.equal(promptScopeOf(caller).status, 403, caller.name)
   assert.equal(calls.reads, 0)
 })
 
