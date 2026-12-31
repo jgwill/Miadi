@@ -1,0 +1,134 @@
+{
+ "stateMachine": {
+  "settings": {
+   "namespace": "Miadi.RepositoryHousekeeping",
+   "name": "PathDisposition",
+   "asynchronous": false,
+   "objects": [
+    {
+     "instance": "path",
+     "class": "RepositoryPath"
+    },
+    {
+     "instance": "copy",
+     "class": "ArchivedCopy"
+    }
+   ]
+  },
+  "events": [
+   {
+    "name": "People",
+    "events": [
+     {
+      "id": "RuledToStay",
+      "description": "A person decided that the path stays."
+     },
+     {
+      "id": "RuledToLeave",
+      "description": "A person decided that the path leaves, and where it goes."
+     }
+    ]
+   },
+   {
+    "name": "Work",
+    "events": [
+     {
+      "id": "Recommended",
+      "description": "A plan names the path, with a recommendation and its evidence."
+     },
+     {
+      "id": "Copied",
+      "description": "The tracked files are at the destination."
+     },
+     {
+      "id": "CopyDiffers",
+      "description": "A checksum does not match."
+     },
+     {
+      "id": "RemovedFromMain",
+      "description": "The pull request that takes the path out and corrects its citations is merged."
+     },
+     {
+      "id": "ReasonChanged",
+      "description": "Something new asks the question again."
+     }
+    ]
+   }
+  ],
+  "state": {
+   "name": "Root",
+   "states": [
+    {
+     "name": "Carried",
+     "kind": "normal",
+     "description": "The path is in jgwill/Miadi and nobody asked about it.",
+     "transitions": [
+      {
+       "event": "Recommended",
+       "nextState": "Proposed"
+      }
+     ]
+    },
+    {
+     "name": "Proposed",
+     "kind": "normal",
+     "description": "A recommendation waits for a person.",
+     "transitions": [
+      {
+       "event": "RuledToStay",
+       "nextState": "Kept"
+      },
+      {
+       "event": "RuledToLeave",
+       "nextState": "Leaving"
+      }
+     ]
+    },
+    {
+     "name": "Kept",
+     "kind": "normal",
+     "description": "It stays, and the register says why.",
+     "transitions": [
+      {
+       "event": "ReasonChanged",
+       "nextState": "Proposed"
+      }
+     ]
+    },
+    {
+     "name": "Leaving",
+     "kind": "normal",
+     "description": "It is ruled out and still on main.",
+     "transitions": [
+      {
+       "event": "Copied",
+       "nextState": "AtBothPlaces"
+      }
+     ]
+    },
+    {
+     "name": "AtBothPlaces",
+     "kind": "normal",
+     "description": "The copy exists. The original stays until the two are compared.",
+     "transitions": [
+      {
+       "event": "CopyDiffers",
+       "nextState": "Leaving"
+      },
+      {
+       "event": "RemovedFromMain",
+       "nextState": "Housed",
+       "condition": "copy.checksum == path.checksum"
+      }
+     ]
+    },
+    {
+     "name": "Housed",
+     "kind": "final",
+     "description": "It lives at its new place. The register names it and the last commit that held it.",
+     "transitions": []
+    }
+   ]
+  }
+ }
+}

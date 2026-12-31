@@ -1,0 +1,14 @@
+{
+ "settings": {
+  "namespace": "Miadi.RepositoryHousekeeping",
+  "name": "RepositoryHousekeeping",
+  "description": "The life of one path of jgwill/Miadi, from carried to kept or housed elsewhere. Its specification is SPEC.md beside it.",
+  "notes": "2026-12-30, jgwill/Miadi#1505."
+ },
+ "members": [
+  {
+   "path": "path-disposition.smdf.json",
+   "notes": "role: path-disposition. The states of the register."
+  }
+ ]
+}
