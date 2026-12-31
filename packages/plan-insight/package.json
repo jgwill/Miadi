@@ -1,7 +1,7 @@
 {
   "name": "@miadi/plan-insight",
-  "version": "0.3.10",
-  "description": "Capability-injected plan interpretation and relational carriage for existing Miette perspective files.",
+  "version": "0.4.0",
+  "description": "An agent's plan and the reading Miette files beside it: read both in a browser or on the host that keeps them, press a person's answer in the plan dialog, ask her to act on it, and carry the reading to the medicine wheel.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/plan-insight",
@@ -17,6 +17,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./reading": {
+      "types": "./dist/reading.d.ts",
+      "default": "./dist/reading.js"
+    },
+    "./rooms": {
+      "types": "./dist/rooms.d.ts",
+      "default": "./dist/rooms.js"
+    },
+    "./answer": {
+      "types": "./dist/answer.d.ts",
+      "default": "./dist/answer.js"
     },
     "./package.json": "./package.json"
   },

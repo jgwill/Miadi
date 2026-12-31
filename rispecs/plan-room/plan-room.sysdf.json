@@ -1,0 +1,39 @@
+{
+  "settings": {
+    "namespace": "Miadi.PlanRoom",
+    "name": "PlanRoom",
+    "description": "The system of rispecs/plan-room: the data of a plan, its readings and its answers, the life of one plan version, and the scenario of a person answering. Its specification is SPEC.md beside it.",
+    "notes": "Capability miadi-capability://jgwill/Miadi/package/@miadi/plan-insight. Its plugin side is built in jgwill/miadi-orchestration-kit, claude/miette-plan-insight. 2026-12-31."
+  },
+  "members": [
+    {
+      "path": "plan-room.erdf.json",
+      "notes": "role: data."
+    },
+    {
+      "path": "plan-version-lifecycle.smdf.json",
+      "notes": "role: plan-version-lifecycle. One version of a plan, from its dialog to an approval or the next version."
+    },
+    {
+      "path": "a-person-answers-a-plan.sqdf.json",
+      "notes": "role: a-person-answers-a-plan. The first scenario of SPEC.md."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Person",
+      "kind": "person",
+      "description": "Reads the plan and answers it."
+    },
+    {
+      "name": "PlanningAgent",
+      "kind": "agent",
+      "description": "Presents the plan and revises or builds it."
+    },
+    {
+      "name": "Miette",
+      "kind": "agent",
+      "description": "Reads the plan for the people it touches and recommends."
+    }
+  ]
+}

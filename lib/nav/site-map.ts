@@ -8,6 +8,7 @@
 import {
   Activity,
   BookOpen,
+  ClipboardCheck,
   Coins,
   Compass,
   Database,
@@ -108,6 +109,7 @@ export const SITE_MAP: NavMap<LucideIcon> = [
         label: "In flight",
         items: [
           { href: "/missions", label: "Missions", description: "Every mission and the sessions doing it", Icon: Target, need: "reader" },
+          { href: "/plans", label: "Plans", description: "Agents' plans, read by Miette", Icon: ClipboardCheck, need: "admin" },
           { href: "/reviews", label: "Reviews", description: "Each review, its versions and decisions", Icon: MonitorPlay, need: { permission: "read_public_api" } },
           { href: "/tide", label: "Tide cockpit", description: "Agents in their panes, steered live", Icon: SquareTerminal, need: "admin" },
           { href: "/pde", label: "Decompositions", description: "Prompts broken into plans", Icon: Split, need: "admin" },

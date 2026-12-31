@@ -6,7 +6,8 @@
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-  `TDD-EVIDENCE.md` records the red/green sequence for each 0.1.0 behaviour.
+- `TDD-EVIDENCE.md` records the red/green sequence for each 0.1.0 behaviour.
+- `./reading`, `./answer` and `./rooms` (0.4.0) serve a page where a person answers a plan: jgwill/Miadi#1512, spec `rispecs/plan-room/`. Consumers: `@miadi/plan-ui` in a browser, `lib/plan-room-server.ts` and the plugin `miette-plan-insight` 0.2.0 on a host.
 - The Next.js route `app/api/session/plan-insight` is a future consumer, not this package's
   transport. Consumer today: miadisabelle/gmtermux.
 - `rispecs/` (no longer shipped): `plan-perspective-registration.spec.md`,
