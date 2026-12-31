@@ -19,6 +19,8 @@ function fakeProvider(store = {}, options = {}) {
   const versionsOf = (d, name) => store[d]?.[name] ?? []
   const pick = (d, name, sel) => {
     const vs = versionsOf(d, name)
+    // As the provider does: `latest` is the newest version, whatever labels it was given.
+    if (sel.version === undefined && sel.label === "latest") return vs.at(-1)
     return sel.version !== undefined ? vs.find((v) => v.version === sel.version) : vs.find((v) => v.labels.includes(sel.label ?? "production"))
   }
   const deps = {
@@ -27,7 +29,7 @@ function fakeProvider(store = {}, options = {}) {
         calls.reads++
         if (options.down) throw new LangfuseWriteError(503, "provider down")
         const v = pick(d, name, sel)
-        return v ? { name, version: v.version, labels: [...v.labels], text: v.text } : null
+        return v ? { name, version: v.version, labels: [...v.labels], text: v.text, ...(v.commitMessage ? { commitMessage: v.commitMessage } : {}) } : null
       },
       async createPrompt(d, draft) {
         if (options.refuseWrite) throw new LangfuseWriteError(400, "bad label")
@@ -198,18 +200,19 @@ test("R2 writes a version under the caller's own prefix and reads it back; R2 mo
   const svc = createAgentService(deps)
   const made = await svc.writePrompt(iggyScope(), "guillaume/iggy/skills/new-skill", { text: "a new skill", labels: ["draft"], tags: ["skill"], commitMessage: "first" }, "Iggy")
   assert.equal(made.ok, true)
-  assert.deepEqual(made.prompt, { name: "guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 1, labels: ["draft"], digest: { algorithm: "sha256", value: sha("a new skill") }, domain: "ceremony" })
+  // A new prompt is kept at its system path (without the slash the provider refuses), however it was spelled.
+  assert.deepEqual(made.prompt, { name: "u/guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 1, labels: ["draft"], digest: { algorithm: "sha256", value: sha("a new skill") }, domain: "ceremony" })
   assert.equal(calls.writes[0].commitMessage, "first (Iggy, on Miadi)")
   const second = await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/skills/new-skill", { text: "a new skill, v2" }, "Iggy")
   assert.equal(second.prompt.version, 2)
   assert.equal(second.prompt.name, made.prompt.name)
   const moved = await svc.labelPrompt(iggyScope(), "/u/guillaume/iggy/skills/new-skill", { version: 2, labels: ["production"] })
-  assert.deepEqual(moved, { ok: true, prompt: { name: "guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 2, labels: ["production"], domain: "ceremony" } })
+  assert.deepEqual(moved, { ok: true, prompt: { name: "u/guillaume/iggy/skills/new-skill", systemPath: "/u/guillaume/iggy/skills/new-skill", version: 2, labels: ["production"], domain: "ceremony" } })
   assert.equal(calls.writes[1].name, made.prompt.name)
   assert.equal(calls.labels[0].name, made.prompt.name)
-  assert.deepEqual(store.ceremony["guillaume/iggy/skills/new-skill"][0].labels, ["draft"])
+  assert.deepEqual(store.ceremony["u/guillaume/iggy/skills/new-skill"][0].labels, ["draft"])
   assert.equal((await svc.labelPrompt(iggyScope(), made.prompt.name, { version: 2, labels: ["draft"] })).ok, true)
-  assert.deepEqual(store.ceremony["guillaume/iggy/skills/new-skill"][0].labels, [])
+  assert.deepEqual(store.ceremony["u/guillaume/iggy/skills/new-skill"][0].labels, [])
   assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/skills/new-skill")).prompt.version, 2)
 })
 
@@ -327,4 +330,160 @@ test("reviewedTrace keeps only what was checked", () => {
   const t = reviewedTrace(trace())
   assert.equal(t.observations.length, 2)
   assert.throws(() => reviewedTrace({ ...trace(), input: "x".repeat(1501) }), /1500/)
+})
+
+// ─── prompts at their system path (jgwill/Miadi#1206) ───────────────────────
+
+/** Iggy's soul copied to its system path, and a scratchpad whose first version was gone before the copy. */
+const movedStore = () => {
+  const store = iggyStore()
+  store.ceremony["u/guillaume/iggy/soul"] = [
+    { version: 1, text: "Iggy's soul, v1", labels: [], tags: ["iggy"], commitMessage: "migrated from guillaume/iggy/soul@v1 (2026-12-30): first" },
+    { version: 2, text: "Iggy's soul, v2", labels: ["production"], tags: ["iggy"], commitMessage: "migrated from guillaume/iggy/soul@v2 (2026-12-30)" },
+  ]
+  store.ceremony["guillaume/scratchpads/261114"] = [{ version: 2, text: "the pad, v2", labels: ["production"] }]
+  store.ceremony["u/guillaume/scratchpads/261114"] = [{ version: 1, text: "the pad, v2", labels: ["production"], commitMessage: "migrated from guillaume/scratchpads/261114@v2 (2026-12-30)" }]
+  return store
+}
+
+test("a prompt that moved is read at its system path by every spelling, and says what it was copied from", async () => {
+  const { deps } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  for (const name of ["/u/guillaume/iggy/soul", "u/guillaume/iggy/soul", "guillaume/iggy/soul"]) {
+    const { prompt } = await svc.readPrompt(iggyScope(), name)
+    assert.equal(prompt.name, "u/guillaume/iggy/soul", name)
+    assert.equal(prompt.systemPath, "/u/guillaume/iggy/soul")
+    assert.equal(prompt.version, 2)
+    assert.equal(prompt.digest.value, sha("Iggy's soul, v2"))
+    assert.deepEqual(prompt.movedFrom, { name: "guillaume/iggy/soul", version: 2 })
+  }
+  assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul", { version: 1 })).prompt.name, "u/guillaume/iggy/soul")
+  // One that has not moved answers as it did, and says nothing of a move.
+  const still = await svc.readPrompt(iggyScope(), "guillaume/iggy/skills/rise-specifications")
+  assert.equal(still.prompt.name, "guillaume/iggy/skills/rise-specifications")
+  assert.equal("movedFrom" in still.prompt, false)
+})
+
+test("a version named in the old spelling is the version that name held, whatever its new number", async () => {
+  const { deps, store } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  const person = promptScopeOf(GUILLAUME).scope
+  assert.equal((await svc.readPrompt(person, "/u/guillaume/scratchpads/261114", { version: 1 })).prompt.text, "the pad, v2")
+  const old = await svc.readPrompt(person, "guillaume/scratchpads/261114", { version: 2 })
+  assert.equal(old.prompt.name, "guillaume/scratchpads/261114", "the birth record itself")
+  assert.equal(old.prompt.text, "the pad, v2")
+  store.ceremony["u/guillaume/scratchpads/261114"].push({ version: 2, text: "the pad, revised", labels: [] })
+  assert.equal((await svc.readPrompt(person, "guillaume/scratchpads/261114", { version: 2 })).prompt.text, "the pad, v2")
+  assert.equal((await svc.readPrompt(person, "/u/guillaume/scratchpads/261114", { version: 2 })).prompt.text, "the pad, revised")
+})
+
+test("a label the old name still carries is not read once the prompt has moved", async () => {
+  const store = movedStore()
+  store.ceremony["u/guillaume/iggy/soul"][1].labels = []
+  const svc = createAgentService(fakeProvider(store).deps)
+  assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul")).status, 404)
+})
+
+test("a prompt that moved is written at its system path, and its old name takes no version and no label", async () => {
+  const { deps, calls } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  const refused = await svc.writePrompt(iggyScope(), "guillaume/iggy/soul", { text: "v3" }, "Iggy")
+  assert.equal(refused.status, 409)
+  assert.match(refused.reason, /moved to \/u\/guillaume\/iggy\/soul/)
+  assert.equal((await svc.labelPrompt(iggyScope(), "guillaume/iggy/soul", { version: 1, labels: ["production"] })).status, 409)
+  assert.equal(calls.writes.length + calls.labels.length, 0)
+  const written = await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy")
+  assert.equal(written.prompt.name, "u/guillaume/iggy/soul")
+  assert.equal(written.prompt.version, 3)
+  // One that has not moved is written where it is: its history stays in one place.
+  assert.equal((await svc.writePrompt(iggyScope(), "guillaume/iggy/skills/rise-specifications", { text: "v2" }, "Iggy")).prompt.name, "guillaume/iggy/skills/rise-specifications")
+  assert.equal((await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/skills/rise-specifications", { text: "v3" }, "Iggy")).prompt.version, 3)
+})
+
+test("a move that stopped halfway leaves the prompt at its old name, for reading and writing, until the rest is copied", async () => {
+  const store = movedStore()
+  const whole = store.ceremony["u/guillaume/iggy/soul"]
+  store.ceremony["u/guillaume/iggy/soul"] = [whole[0]]
+  const { deps, calls } = fakeProvider(store)
+  const svc = createAgentService(deps)
+  for (const name of ["/u/guillaume/iggy/soul", "guillaume/iggy/soul"]) {
+    for (const label of ["production", "latest"]) assert.equal((await svc.readPrompt(iggyScope(), name, { label })).prompt.text, "Iggy's soul, v2", `${name} ${label}`)
+    assert.equal((await svc.readPrompt(iggyScope(), name, { version: 2 })).prompt.name, "guillaume/iggy/soul")
+  }
+  store.ceremony["u/guillaume/iggy/soul"] = whole
+  assert.equal((await svc.readPrompt(iggyScope(), "guillaume/iggy/soul")).prompt.name, "u/guillaume/iggy/soul", "the move is seen as soon as it is whole")
+  store.ceremony["u/guillaume/iggy/soul"] = [whole[0]]
+  const other = createAgentService(deps)
+  assert.equal((await other.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy")).prompt.name, "guillaume/iggy/soul")
+  assert.equal(calls.writes.length, 1)
+})
+
+test("a caller names a skill, never the tag the factory writes for one", async () => {
+  for (const tag of ["skill:never-read@9", " Skill:x@1"]) assert.throws(() => reviewedTrace({ traceId: "0123456789abcdef0123456789abcdef", name: "n", input: "i", output: "o", observations: [{ name: "n", input: "i", output: "o" }], tags: [tag] }), /skill field/)
+})
+
+test("no spelling opens another scope", async () => {
+  const { deps, calls } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  for (const name of ["u/guillaume/scratchpads/261114", "/u/u/guillaume/iggy/soul", "u/u/guillaume/iggy/soul", "u/guillaume/iggyx/soul"]) assert.equal((await svc.readPrompt(iggyScope(), name)).status, 404, name)
+  // Every stored name begins with u/, so a person called U has no folder: theirs would hold everyone's.
+  for (const caller of [{ id: "x", name: "U", being: "human" }, { id: "x", name: "ü", being: "human" }, { id: "x", name: "Iggy", being: "agent", comesFrom: ["U"] }, { id: "x", name: "Skills", being: "agent", comesFrom: ["Guillaume"] }]) assert.equal(promptScopeOf(caller).status, 403, caller.name)
+  assert.equal(calls.reads, 0)
+})
+
+test("a skill the commons froze takes no version and no label, and a prompt that is no skill never asks the commons", async () => {
+  const { deps, calls } = fakeProvider(movedStore())
+  const skill = "guillaume/iggy/skills/rise-specifications"
+  const svc = createAgentService({ ...deps, frozen: async (path) => (path === `/u/${skill}` ? "it graduated" : assert.fail(`${path} was asked for`)) })
+  assert.deepEqual(await svc.writePrompt(iggyScope(), `/u/${skill}`, { text: "v3" }, "Iggy"), { ok: false, status: 409, reason: "it graduated" })
+  assert.equal((await svc.labelPrompt(iggyScope(), skill, { version: 1, labels: ["x"] })).status, 409)
+  assert.equal((await svc.readPrompt(iggyScope(), skill)).ok, true, "it is still read")
+  assert.equal(calls.writes.length + calls.labels.length, 0)
+  assert.equal((await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy")).ok, true)
+})
+
+test("a scope whose prompts have all moved still has its home", async () => {
+  const svc = createAgentService(fakeProvider({ eng: { "u/guillaume/iggy/soul": [{ version: 1, text: "x", labels: [] }] } }).deps)
+  assert.deepEqual(await svc.home(iggyScope()), { ok: true, domain: "eng" })
+})
+
+// ─── the skill a trace followed (jgwill/Miadi#1206) ─────────────────────────
+
+test("R3 keeps the skill a trace and an observation followed, with the digest the factory computed", async () => {
+  const { deps, calls } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  const asked = []
+  const commons = async (name, version) => {
+    asked.push([name, version])
+    return name === "talking-circle" ? { ok: true, skill: { name, version, digest: "d".repeat(64), home: "commons" } } : { ok: false, status: 422, reason: `the commons holds no ${name} v${version}` }
+  }
+  const t = trace({ skill: { name: "talking-circle", version: 3 } })
+  t.observations[1].skill = { name: "/u/guillaume/iggy/skills/rise-specifications", version: 1 }
+  const written = await svc.writeTrace(iggyScope(), IGGY, t, { commons })
+  assert.equal(written.ok, true, written.reason)
+  const own = { name: "/u/guillaume/iggy/skills/rise-specifications", version: 1, digest: sha("RISE skill"), home: "workshop" }
+  assert.deepEqual(written.trace.skills, [{ name: "talking-circle", version: 3, digest: "d".repeat(64), home: "commons" }, { ...own, observation: "write the result" }])
+  const { record } = calls.traces[0]
+  assert.equal(record.skill.name, "talking-circle")
+  assert.deepEqual(record.observations[1].skill, own)
+  assert.equal(record.observations[1].type, "generation", "the provider shows a skill on a generation")
+  assert.deepEqual(asked, [["talking-circle", 3]])
+})
+
+test("R3 refuses a skill of another scope, one that is no skill, one nobody holds, and a digest it is told", async () => {
+  const { deps, calls } = fakeProvider(movedStore())
+  const svc = createAgentService(deps)
+  const commons = async () => ({ ok: false, status: 403, reason: "this needs the permission skills_read, which you do not hold" })
+  const bad = async (skill, status, pattern, options = {}) => {
+    const r = await svc.writeTrace(iggyScope(), IGGY, trace({ skill }), options)
+    assert.equal(r.status, status, JSON.stringify(skill))
+    assert.match(r.reason, pattern)
+  }
+  await bad({ name: "/u/guillaume/mia/skills/x", version: 1 }, 403, /not a skill of your scope/)
+  await bad({ name: "/u/guillaume/iggy/soul", version: 1 }, 403, /not a skill of your scope/)
+  await bad({ name: "/u/guillaume/iggy/skills/rise-specifications", version: 9 }, 422, /does not hold/)
+  await bad({ name: "talking-circle", version: "production" }, 400, /resolved version/)
+  await bad({ name: "talking-circle", version: 1 }, 422, /serves no commons/)
+  await bad({ name: "talking-circle", version: 1 }, 403, /skills_read/, { commons })
+  assert.equal(calls.traces.length, 0)
 })

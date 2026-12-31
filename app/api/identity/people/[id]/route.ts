@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, githubHandlePatch, isRole, localAccountsPatch, normalizeGithubHandle, outputLanguagePatch, normalizeLocalAccount, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { profileLanguageOf } from "@/lib/memory-language";
 import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
-import { audit, auditLog, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
+import { isSkillPermission, SKILLS_ADMIN } from "@miadi/llmops/skills/permissions";
+import { audit, auditLog, communityConfig, credentials, firstHolderPermissions, may, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
 import { localAccountHolder, localAccountRefusal } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
 import { agentsAnsweredFor } from "@/lib/agent-kinship";
@@ -22,7 +23,7 @@ export async function GET(request: Request, context: RouteContext) {
     if (!found) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
     const kind = agentKind(found);
     // What the role already carries, so the admin page shows those as given by the role.
-    const person = { ...found, grants: personGrantsOf(node?.metadata), role_permissions: permissionsFor(found.role, await communityConfig().get()) };
+    const person = { ...found, grants: personGrantsOf(node?.metadata), role_permissions: [...permissionsFor(found.role, await communityConfig().get()), ...firstHolderPermissions(id)] };
     const [tokens, edges] = await Promise.all([credentials().list(id), wheel().edges.list({ limit: "all" })]);
     const circles = await Promise.all(
       circlesOf(id, edges.items).map(async (m) => ({ ...m, name: circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null))?.name ?? m.circle_id })),
@@ -83,6 +84,11 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (isRole(body.role)) metadata = roleGrant(body.role, metadata);
     const grantsBefore = personGrantsOf(node.metadata);
     const grantsAfter = Array.isArray(body.grants) ? [...new Set(body.grants as string[])].sort() : grantsBefore;
+    // Who reads, proposes, publishes and manages shared skills is said by a holder of skills_admin, not by every admin (jgwill/Miadi#1206).
+    const skillsChanged = [...grantsAfter.filter((g) => !grantsBefore.includes(g)), ...grantsBefore.filter((g) => !grantsAfter.includes(g))].filter(isSkillPermission);
+    if (skillsChanged.length && !(await may(gate.identity, SKILLS_ADMIN))) {
+      return NextResponse.json({ error: `${skillsChanged.join(", ")}: given and taken back by a holder of ${SKILLS_ADMIN}, which you are not` }, { status: 403 });
+    }
     if (Array.isArray(body.grants)) metadata.grants = grantsAfter;
     if (typeof body.email === "string" && body.email.trim() && (await personByEmail(body.email, id))) {
       return NextResponse.json({ error: `${body.email.trim()} already belongs to another person on the wheel` }, { status: 409 });

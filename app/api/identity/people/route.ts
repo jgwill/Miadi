@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { circlesOf, isRole, NewPersonSchema, permissionsFor, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { personGrantsOf } from "@/lib/community/permissions";
-import { audit, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, firstHolderPermissions, personByEmail, personByGithubHandle, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
           ...(lastSeen ? { last_seen: lastSeen } : {}),
           circles: edges ? circlesOf(p.id, edges.items).length : 0,
           grants: grantsById.get(p.id) ?? [],
-          role_permissions: config ? permissionsFor(p.role, config) : [],
+          role_permissions: config ? [...permissionsFor(p.role, config), ...firstHolderPermissions(p.id)] : [],
         };
       }),
     );

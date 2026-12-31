@@ -49,6 +49,13 @@ What crosses this layer is metadata: names, versions, labels, sessions, timestam
 provider's page. Never a key, never a prompt body, never a trace's input or output. A provider
 that is unreachable answers `null` or an empty list; the service never throws.
 
+## The skills a trace used
+
+A skill is named by a trace as `{ name, version, digest?, home? }` (`SkillReference`). `home` is
+`commons` for a shared skill and `workshop` for one its author keeps in their own folder. The trace
+carries one tag for each, `skill:<name>@<version>` (`skillTraceTag`), so the traces that used a version
+can be listed. `describe` answers them as `skills` when a trace has any.
+
 ## A decision instance
 
 `miadi-tracing:eng/decision/<instance id>` names one decision a decision model made. The instance is

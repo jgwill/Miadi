@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { explainPermissions, isGrantable, PERMISSION_CATALOG, permissionsMailDraft } from "./permissions.ts";
+import { explainPermissions, isGrantable, PERMISSION_CATALOG, permissionsMailDraft, mayGive, roleCarries } from "./permissions.ts";
 
 test("what works today is apart from what was given and does nothing yet, and each says where it came from", () => {
   const e = explainPermissions(["create_circles", "moderate"], ["tide_peek", "create_wisdom", "ncp_comment"]);
@@ -22,7 +22,16 @@ test("what the catalog does not know is left out, and an admin holds everything"
   assert.deepEqual(explainPermissions(["unknown_thing"], []).works, []);
   const admin = explainPermissions(["*"], []);
   assert.equal(admin.everything, true);
-  assert.equal(admin.works.length, PERMISSION_CATALOG.filter((p) => !p.reserved).length);
+  assert.equal(admin.works.length, PERMISSION_CATALOG.filter((p) => !p.reserved && !p.named).length);
+});
+
+test("publishing and managing shared skills are held by name: an admin's * does not carry them (jgwill/Miadi#1206)", () => {
+  assert.deepEqual(PERMISSION_CATALOG.filter((p) => p.named).map((p) => p.id), ["skills_publish", "skills_admin"]);
+  assert.equal(roleCarries(["*"], "skills_publish"), false);
+  assert.equal(roleCarries(["*"], "skills_contribute"), true);
+  const given = explainPermissions(["*"], ["skills_publish"]).works;
+  assert.equal(given.find((p) => p.id === "skills_publish")?.from, "given");
+  assert.equal(given.some((p) => p.id === "skills_admin"), false);
 });
 
 test("the email says what each permission does and names what does nothing yet", () => {
@@ -48,4 +57,12 @@ test("the Story Architect prototype has a family of its own, given ahead of its 
   assert.deepEqual(given.not_active.map((p) => p.id).sort(), [...family].sort());
   const ncp = explainPermissions([], ["ncp_read", "ncp_write", "ncp_agent"]);
   assert.equal([...ncp.works, ...ncp.not_active].some((p) => p.id.startsWith("story_architect_")), false);
+});
+
+test("a skills permission is given by a holder of skills_admin, which an admin's * is not (jgwill/Miadi#1206)", () => {
+  for (const id of ["skills_read", "skills_contribute", "skills_publish", "skills_admin"]) {
+    assert.equal(mayGive(["*"], id), false, id);
+    assert.equal(mayGive(["*", "skills_admin"], id), true, id);
+  }
+  assert.equal(mayGive(["*"], "tide_peek"), true);
 });

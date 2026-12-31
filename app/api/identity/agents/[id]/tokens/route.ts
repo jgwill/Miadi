@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { agentReach, DEFINED_AGENT_ROLE, type AgentReach } from "@/lib/agent-kinship";
-import { audit, credentials, requireIdentity, wheelFailure, type Identity } from "@/lib/identity";
+import { personGrantsOf } from "@/lib/community/permissions";
+import { audit, credentials, requireIdentity, tokenRefusal, wheelFailure, type Identity } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -57,9 +58,12 @@ export async function POST(request: Request, context: RouteContext) {
     const { identity, reach } = found;
     const agent = reach.reading.person;
     if (agent.status === "deactivated") return NextResponse.json({ error: `${agent.name} is deactivated: its tokens open nothing` }, { status: 409, headers: noStore });
+    const metadata = (await wheel().nodes.get(agent.id))?.metadata;
+    const refused = await tokenRefusal(identity, agent.id, personGrantsOf(metadata));
+    if (refused) return NextResponse.json({ error: refused }, { status: 403, headers: noStore });
     if (!reach.manages) {
       // The grants are read from the node as it stands, known to the catalog or not: one the catalog learns later would reach the token too.
-      const own = (await wheel().nodes.get(agent.id))?.metadata?.grants;
+      const own = metadata?.grants;
       const granted = Array.isArray(own) && own.length > 0;
       if (agent.role !== DEFINED_AGENT_ROLE || granted) {
         return NextResponse.json(

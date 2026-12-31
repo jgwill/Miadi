@@ -189,10 +189,18 @@ on the server.
 
 - **Scope.** A person works under `<person>/`, an agent under `<person>/<agent>/`, where the person is
   the one in its `comesFrom`. `promptScopeOf(caller)` refuses an agent that comes from no one (403) or
-  from several people (409). A scope reaches the prompts under its own prefix and no other.
+  from several people (409). A scope reaches the prompts under its own prefix and no other. Nobody has
+  the folder `u/` or `skills/`: the naming uses both. The prefix comes from a name, and two people can
+  have one name, so the server also keeps which id holds each folder.
 - **Domain.** It is where prompts under the prefix already live, or under the person's prefix for an
   agent with none of its own. No domain is picked by default. A scope with no prompt anywhere is
   refused, and so is one that lives in several domains until `domain` names one.
+- **Names.** A prompt's system path is `/u/` and its place in the scope: `/u/ada/scribe/summary`. The
+  provider takes no name that starts with a slash, so it keeps `u/ada/scribe/summary`. An older prompt
+  may still be kept under the bare name `ada/scribe/summary`. Every spelling finds the prompt, and a new
+  one is always made at its system path. Once every version was copied there (see "Moving prompts"), it is
+  read there, the answer says what it was copied from (`movedFrom`), and a write to its bare name is
+  refused (409).
 - **Prompts.** `readPrompt` gives a prompt's text by `label` (`production` unless named) or `version`,
   with its labels, tags and sha256 digest. `writePrompt(scope, name, { text, labels, tags }, by)` adds
   a version, `by` naming the writer in its commit message. `labelPrompt(scope, name, { version,
@@ -200,13 +208,15 @@ on the server.
 - **Traces.** `writeTrace` writes under an id the caller chooses: the same id writes the caller's own
   trace again, and another caller's trace is refused. Each text is at most 1500 characters and holds no
   host path, key prefix or media file name. A prompt is linked by name and version, from the caller's
-  own scope.
+  own scope. A skill is named the same way, on the trace or on an observation: `skill: { name, version }`
+  is one of the caller's own workshop by its path, or a shared one by its name when the host passes a
+  `commons` reader. The digest of that version is computed by the service and kept with it.
 - **Answers.** Each method answers `{ ok: true, ... }`, or `{ ok: false, status, reason }` with an HTTP
   status. When the provider fails, `readPrompt` gives the last copy this service read, with
   `stale: true`, and refuses when it has none.
 
 The service trusts the caller it is given, so the server authenticates it first. The scope check is
-the only authorisation here.
+the only authorisation here. Shared skills have permissions of their own, below.
 
 ```js
 import { createAgentService, defaultAgentServiceDeps, promptScopeOf } from "@miadi/llmops/agent-service"
@@ -230,6 +240,73 @@ const written = await service.writeTrace(who.scope, caller, {
 })
 if (!written.ok) console.log(written.status, written.reason)
 ```
+
+## Skills, from a workshop to the commons (0.10.0)
+
+`@miadi/llmops/skills` (Node only) carries a skill from its author's own folder to a place where others
+can load it.
+
+- **Workshop.** A skill starts as a prompt of its author's scope, `/u/<person>/<agent>/skills/<name>`.
+  Only its author's side reads it.
+- **Gate.** The author proposes it with what the gate asks for: who asked for it (someone else), the work
+  it was born from, under whose consent it is shared, and at least one time it was really used. The text
+  is stripped of what is personal. Its author and the one who asked each approve that exact text, by its
+  digest. Then a holder of `skills_publish` publishes it.
+- **Commons.** The published skill is an Agent Skills package (`SKILL.md` and its files) with a
+  `provenance.json` beside it: author, work, consent, uses, birth version, approvals and every revision.
+  Later changes, its author's own included, are proposed as revisions and published the same way.
+
+`createSkillService(deps)` gives `list`, `read`, `resolve`, `graduate`, `revise`, `proposals`,
+`proposal`, `act` (approve, publish, return, withdraw), `workshopList`, `workshopRead` and
+`workshopWrite`. The host hands it a registry (`langfuseSkillRegistry()` is the first adapter), a ledger
+(`fileSkillLedger(path)`), the agent service, and the people it knows.
+
+**Permissions.** `@miadi/llmops/skills/permissions` holds the names and imports nothing, so a browser can
+read it. The host says who holds them. The service checks them at every act.
+
+| permission | what it lets its holder do |
+|---|---|
+| `skills_read` | list and read shared skills, with their provenance |
+| `skills_contribute` | propose a skill of their own, or a revision of a shared one |
+| `skills_publish` | publish what was approved, publish a revision, or return either with reasons |
+| `skills_admin` | say who holds these permissions, and see every proposal |
+
+**What the gate strips.** Emails, phone numbers, ids, private addresses, host names, paths of a machine,
+@handles, prompt paths of a person, and the names of every person and agent the host knows. Each becomes a
+parameter (`{{person_1}}`, `{{email}}`), and the count by kind is kept, never the words. The author names
+other private words with `parameters`. A secret is not stripped: it stops the proposal. **The gate cannot
+recognise the name of someone the host has never met, nor a first name written in lower case**, which is as
+often a word. That is why two people read the text before it is published.
+
+**What is served.** A version is served from the commons only if this host's ledger published it and its
+files still match the digest it was published with. A skill someone put in the provider by hand is counted
+in `notThroughTheGate` and not listed. `production` is the version published last. A published version never
+changes, so the provider is asked for it once and then kept in memory: a project may be allowed few skill
+calls a minute.
+
+**A part of a skill.** With `part: "form"` and the files to share, the rest stays in the workshop, and the
+published skill points to it by name, version and sha256. A skill that graduates whole is kept as its birth
+record and takes no new version.
+
+**A reference** is `{ name, version, digest: { algorithm: "sha256", value } }`. The digest is the sha256 of
+the package's `sha256sum` lines, sorted by path, without `provenance.json`:
+
+```bash
+find . -type f ! -name provenance.json -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum | sha256sum
+```
+
+## Moving prompts to their system path (0.10.0)
+
+```bash
+npx @miadi/llmops migrate-prompts ada/ --domain ceremony                                # the plan, nothing written
+npx @miadi/llmops migrate-prompts ada/ --domain ceremony --ledger moved.jsonl --send    # the copy
+```
+
+Every version is copied in order with its text, config, tags and labels, and its commit message says which
+version it came from. Each copy is read back, and its line in the ledger holds both names, both versions
+and the sha256 the two texts share. The old names are only read, and nothing is deleted. Run again, it
+copies what is missing. `--exclude <prefix>` leaves names out. A name that cannot be moved safely stops
+with its reason, and the others go on (exit 1).
 
 ## Access to the tracing domains on a host (0.4.0)
 

@@ -197,8 +197,8 @@ export default function AdminPage() {
         <TabsContent value="people" className="mt-4 space-y-4">
           <AccountProposals onDecided={() => setRefreshKey((k) => k + 1)} />
           <div className="grid gap-4 lg:grid-cols-[1fr_minmax(18rem,22rem)]">
-            <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
-            <div className="space-y-4">
+            <div className="min-w-0"><UsersTable meId={me!.person.id} myPermissions={me!.permissions} onPick={openPerson} refreshKey={refreshKey} /></div>
+            <div className="min-w-0 space-y-4">
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>{newPerson.mode === "token" ? "They get a first token, shown once." : "They get one invitation code for the circles you check, open 96 hours, and register themselves."}</CardDescription></CardHeader>
                 <CardContent className="space-y-3">
@@ -237,7 +237,7 @@ export default function AdminPage() {
                   {invited && <MintedInvitation minted={invited.minted} showQr={invited.qr} />}
                 </CardContent>
               </Card>
-              <PersonDetail personId={selectedId} meId={me!.person.id} refreshKey={refreshKey} onChanged={changed} onClosed={() => setSelectedId(null)} />
+              <PersonDetail personId={selectedId} meId={me!.person.id} myPermissions={me!.permissions} refreshKey={refreshKey} onChanged={changed} onClosed={() => setSelectedId(null)} />
             </div>
           </div>
         </TabsContent>

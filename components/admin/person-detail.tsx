@@ -20,16 +20,16 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { agentKindLabel, api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
-import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, mayGive, permissionTitle, roleCarries, type PermissionEntry } from "@/lib/community/permissions";
 
-type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
+type Props = { personId: string | null; meId: string; /** What the one looking holds (`/api/identity/me`). */ myPermissions: readonly string[]; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
 
 /** Additional permissions outside what episodes hold, then the one for all of it, then each kind (jgwill/Miadi#830). */
 const OWN_PERMISSIONS = PERMISSION_CATALOG.filter((perm) => perm.group !== "episode");
 const ALL_HOLDINGS = PERMISSION_CATALOG.find((perm) => perm.id === EPISODE_HOLDINGS_PERMISSION)!;
 const HOLDING_KINDS = PERMISSION_CATALOG.filter((perm) => perm.group === "episode" && perm.id !== EPISODE_HOLDINGS_PERMISSION);
 
-export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }: Props) {
+export function PersonDetail({ personId, meId, myPermissions, refreshKey, onChanged, onClosed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState({ name: "", email: "", github_handle: "", output_language: "" });
@@ -127,15 +127,16 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
 
   /** One permission's switch. Held through the role, or through `coveredBy` when that is given, it is on and cannot be turned off here. */
   function grantRow(perm: PermissionEntry, coveredBy?: PermissionEntry) {
-    const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
+    const byRole = roleCarries(rolePerms, perm.id);
     const given = grants.includes(perm.id);
     const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);
+    const locked = !mayGive(myPermissions, perm.id);
     const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];
     return (
       <li key={perm.id} className="flex items-start gap-2">
-        <Switch id={`pd-grant-${perm.id}`} checked={byRole || given || covered} disabled={byRole || covered} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${permissionTitle(perm)}"` : `${person.name} may now: ${permissionTitle(perm)}`)} />
+        <Switch id={`pd-grant-${perm.id}`} checked={byRole || given || covered} disabled={byRole || covered || locked} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${permissionTitle(perm)}"` : `${person.name} may now: ${permissionTitle(perm)}`)} />
         <div className="leading-tight">
-          <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}{covered && <span className="ml-1 text-xs font-normal text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
+          <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">({perm.named ? "first holder" : "from role"})</span>}{!byRole && locked && <span className="ml-1 text-xs font-normal text-muted-foreground">(set by a skills admin)</span>}{covered && <span className="ml-1 text-xs font-normal text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
           <p className="text-xs text-muted-foreground">{perm.description}</p>
         </div>
       </li>
