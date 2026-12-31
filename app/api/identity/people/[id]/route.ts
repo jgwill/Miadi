@@ -8,6 +8,7 @@ import { localAccountHolder, localAccountRefusal } from "@/lib/account-proposals
 import { wheel } from "@/lib/wheel";
 import { agentsAnsweredFor } from "@/lib/agent-kinship";
 import { agentKind } from "@/lib/session-reach";
+import { renamePersonMainCircle } from "@/lib/person-main-circle";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -113,6 +114,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     const being = typeof body.agent === "boolean" ? (body.agent ? "agent" : "human") : undefined;
     const patched = await wheel().nodes.patch(id, { ...(name ? { name } : {}), ...(being ? { type: being } : {}), metadata });
     const person = personFromNode(patched)!;
+    // The person's own circle carries their name: it follows wherever the wheel wrote it.
+    const circleRenamed = name ? await renamePersonMainCircle(gate.identity, { personId: id, name, former: before.name, request }) : null;
     // The agents this person answers for keep their own tokens: their view of this person's circles ends
     // (lib/ceremony-access.ts), and what else to do with them is the admin's to decide, so the answer
     // and the audit record name them. Left out when the wheel cannot say.
@@ -136,7 +139,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const added = grantsAfter.filter((g) => !grantsBefore.includes(g));
     const removed = grantsBefore.filter((g) => !grantsAfter.includes(g));
     if (added.length || removed.length) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, grants_added: added, grants_removed: removed }, request);
-    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role], grants: grantsAfter }, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role], grants: grantsAfter }, ...(answersFor ? { answers_for_agents: answersFor } : {}), ...(circleRenamed ? { circle_renamed: circleRenamed } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/person patch");
   }

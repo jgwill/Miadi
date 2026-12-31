@@ -6,6 +6,7 @@ import { actsAsFactory, factoryIdentity } from "@/lib/miadi-factory";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 import { circleFor } from "@/lib/agent-kinship";
+import { circleNamedNow } from "@/lib/person-circle-rename";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
           if (!names.has(c.facilitator_id)) names.set(c.facilitator_id, personFromNode(await wheel().nodes.get(c.facilitator_id).catch(() => null))?.name ?? c.facilitator_id);
           // A circle's answer to agents is listed for its members, the facilitator it names and an admin (lib/agent-kinship.ts).
           const admitted = admin || mine.has(c.id) || c.facilitator_id === gate.identity.person.id;
-          return { ...circleFor(c, admitted), facilitator_name: names.get(c.facilitator_id)!, members: membersOf(c.id, edges.items).length, member: mine.has(c.id) };
+          return { ...circleFor(circleNamedNow(c, { id: c.facilitator_id, name: names.get(c.facilitator_id)! }), admitted), facilitator_name: names.get(c.facilitator_id)!, members: membersOf(c.id, edges.items).length, member: mine.has(c.id) };
         }),
     );
     circles.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));

@@ -5,6 +5,8 @@ import { audit, cookieToken, effectivePermissions, personByEmail, personByGithub
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
 import { agentRelationsNow, type AgentRelations } from "@/lib/agent-kinship";
+import { circleNamedNow, ownCirclePatch } from "@/lib/person-circle-rename";
+import { renamePersonMainCircle } from "@/lib/person-main-circle";
 import { agentKind } from "@/lib/session-reach";
 
 export const runtime = "nodejs";
@@ -42,10 +44,13 @@ export async function GET(request: Request) {
         : null;
     const circles = await Promise.all(
       memberships.map(async (m) => {
-        const circle = circleFromNode(listed?.get(m.circle_id) ?? (await wheel().nodes.get(m.circle_id).catch(() => null)));
+        const kept = circleFromNode(listed?.get(m.circle_id) ?? (await wheel().nodes.get(m.circle_id).catch(() => null)));
+        const circle = kept && circleNamedNow(kept, person);
         // `own`: the person's own circle (person_role 'main'), which /me opens on first arrival (miadisabelle/mightyeagle#48).
         const own = circle?.person_id === person.id && circle?.person_role === "main";
-        return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "", ...(own ? { own: true } : {}) };
+        return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "", ...(own ? { own: true } : {}),
+          // The wheel still holds a former name of theirs: /me asks for their circle, which writes it (jgwill/Miadi#1502).
+          ...(own && kept && ownCirclePatch(kept, person.name) ? { name_due: true } : {}) };
       }),
     );
     // An agent also reads its relations: whom it comes from, who answers for it, whom it serves and
@@ -127,8 +132,10 @@ export async function PATCH(request: Request) {
     if (github !== undefined) metadata = githubHandlePatch(github, metadata);
     if (language.value !== undefined) metadata = outputLanguagePatch(language.value, metadata);
     const patched = await wheel().nodes.patch(me.id, { ...(name ? { name } : {}), metadata });
+    // Their own circle carries their name: it follows wherever the wheel wrote it.
+    const circleRenamed = name ? await renamePersonMainCircle(gate.identity, { personId: me.id, name, former: node.name, request }) : null;
     await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}), ...(github !== undefined ? { github_handle: github } : {}), ...(language.value !== undefined ? { output_language: language.value } : {}) }, request);
-    return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ person: personFromNode(patched), ...(circleRenamed ? { circle_renamed: circleRenamed } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/me patch");
   }

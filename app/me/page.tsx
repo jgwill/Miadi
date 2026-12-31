@@ -83,7 +83,7 @@ export default function MePage() {
       void api<{ count: number }>("/api/research/shared").then((s) => setShared(s.ok ? s.data.count : null));
       void api<{ agents: PersonAgent[]; can: { define: boolean } }>("/api/identity/agents").then((a) => setAgents(a.ok ? a.data : null));
     }
-    if (!r.data.system && r.data.person.being !== "agent" && !r.data.circles_unavailable && !r.data.circles.some((c) => c.own) && !ownCircleAsked.current) {
+    if (!r.data.system && r.data.person.being !== "agent" && !r.data.circles_unavailable && (!r.data.circles.some((c) => c.own) || r.data.circles.some((c) => c.name_due)) && !ownCircleAsked.current) {
       ownCircleAsked.current = true;
       setOpeningOwn(true);
       const opened = await api<{ state: string; circle: { name: string } }>(`/api/identity/people/${encodeURIComponent(r.data.person.id)}/circle`, { method: "POST" });

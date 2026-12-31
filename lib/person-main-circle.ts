@@ -26,6 +26,7 @@ import {
   agentReadersOfCircle,
   circleFromNode,
   circleNode,
+  circleNodePatch,
   membersOf,
   membershipEdge,
   NewCircleSchema,
@@ -40,6 +41,7 @@ import {
   type Person,
 } from "@medicine-wheel/community-identity";
 import { audit, seatHolderNodes, type Identity } from "@/lib/identity";
+import { circleNamedNow, ownCirclePatch } from "@/lib/person-circle-rename";
 import { wheel } from "@/lib/wheel";
 
 export type PersonCircleHold =
@@ -103,6 +105,11 @@ export async function openPersonMainCircle(identity: Identity, input: { personId
     opened = true;
   }
 
+  if (!opened && ownCirclePatch(circle, person.name)) {
+    await renamePersonMainCircle(identity, { personId: person.id, name: person.name, request: input.request });
+    circle = circleNamedNow(circle, person);
+  }
+
   // Seat the chosen agents before the ceremony opens: its participants are the circle's members at that moment.
   const agentsSeated: { id: string; name: string }[] = [];
   const chosen = new Set(chosenAgentIds(person.id, edges));
@@ -140,4 +147,27 @@ export async function openPersonMainCircle(identity: Identity, input: { personId
   });
   await audit(identity, "ceremony.opened", { type: "ceremony", id: ceremony.id }, { type: ceremony.type, direction: ceremony.direction, circle_id: circle.id, subject_id: person.id, main: true }, input.request);
   return { state: "opened", circle: circleRef, ceremony: { id: ceremony.id, opened: true }, seated, agents_seated: agentsSeated };
+}
+
+/**
+ * The person's own circle takes the name the person has now, where the wheel wrote the name it holds
+ * (lib/person-circle-rename.ts). Every door that writes a person's name calls it, and so does the
+ * person's arrival at their circle, for one left with a former name. Answers the circle renamed, or
+ * null when there is none or it keeps what it holds. The person is already renamed when it runs, and
+ * the circle reads under the new name either way, so a wheel that refuses it is logged and stops nothing.
+ */
+export async function renamePersonMainCircle(identity: Identity, input: { personId: string; name: string; former?: string; request?: Request }): Promise<{ id: string; name: string } | null> {
+  try {
+    const nodes = await wheel().nodes.list({ type: "circle", limit: "all" });
+    const circle = personCircleOf(input.personId, nodes.items.map(circleFromNode).filter((c): c is Circle => c !== null));
+    const node = circle ? nodes.items.find((n) => n.id === circle.id) : undefined;
+    const patch = circle ? ownCirclePatch(circle, input.name, input.former) : null;
+    if (!circle || !node || !patch) return null;
+    const renamed = circleFromNode(await wheel().nodes.patch(circle.id, circleNodePatch(node, patch))) ?? circle;
+    await audit(identity, "circle.updated", { type: "circle", id: circle.id }, { name: renamed.name, changed: Object.keys(patch), person_renamed: input.personId }, input.request);
+    return { id: circle.id, name: renamed.name };
+  } catch (err) {
+    console.error(`[person-main-circle] the own circle of ${input.personId} keeps its former name on the wheel: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  }
 }

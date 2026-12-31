@@ -5,6 +5,7 @@ import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { circleFor, readsAgentReaders } from "@/lib/agent-kinship";
+import { circleNamedNow } from "@/lib/person-circle-rename";
 import { foldReactions, splitResponses } from "@/lib/turn-response";
 import { roomEpisodeSummary } from "@/lib/room-episode";
 import { wheel } from "@/lib/wheel";
@@ -101,7 +102,7 @@ export async function GET(request: Request, context: RouteContext) {
         episode: bound ? { ...bound, ...(episodeSummary ? { summary: episodeSummary } : {}) } : null,
         siblings,
         subject,
-        circle: circle ? { ...circleFor(circle, !!who && readsAgentReaders(who, circle, memberships)), members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
+        circle: circle ? { ...circleFor(circleNamedNow(circle, circle.person_id && names[circle.person_id] ? { id: circle.person_id, name: names[circle.person_id]! } : null), !!who && readsAgentReaders(who, circle, memberships)), members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
         // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
         turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)), responses: (responses[t.id] ?? []).map((r) => ({ ...r, speaker_name: r.speaker ? (names[r.speaker] ?? r.speaker) : undefined })), reactions: foldReactions(reactions[t.id] ?? []).map((r) => ({ reaction: r.reaction, people: r.people.map((pid) => ({ id: pid, name: names[pid] ?? pid })) })) })),
         diary: diary.items,
