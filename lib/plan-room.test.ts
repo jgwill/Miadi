@@ -1,0 +1,148 @@
+/**
+ * The readings below keep the three shapes Miette's filed readings have had since 2026-10-25, and the
+ * screens are captures of Claude Code 2.1.358's plan dialog, taken from a throwaway session.
+ *
+ *   node --experimental-strip-types --test lib/plan-room.test.ts
+ */
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading } from "./plan-room.ts"
+
+const HEADINGS = `# 🌸 Miette's insight: one page for each mission
+
+**Recommendation: revise, with two changes (V1 and V2, at the end). The direction answers what William asked.**
+
+## Risks the plan does not name
+
+### W1. A press acts on a real mission
+
+Not a change.
+
+## The two changes
+
+### V1. The preview, in A3 and A5
+
+Every preview runs on the second connector.
+
+### V2. The decision, in C2
+
+Show what is already done.
+
+**Reason**: V1 keeps a trial from acting on real work.
+
+🌸: William can try the page.
+`
+const BULLETS = `# Miette's insight
+## Recommendation
+
+**revise.** Code \`V\` marks a change asked of the planning agent.
+
+- **V1.** In 0.1.5, \`poll\` stops before reading any channel. Keep the guard for other error
+  bodies.
+- V2. Add a test.
+
+Reason: both serve the reporter.
+`
+const NUMBERS = `# Miette on the plan
+## Recommendation
+
+\`revise\`, with two changes:
+
+1. **A3:** raise the bound to 0.1.12. Keep the others.
+2. Add one line for the author.
+
+Reason: they serve the reporter.
+`
+
+test("a reading with headings gives its changes, and its risks are not among them", () => {
+  const r = readReading(HEADINGS)
+  assert.equal(r.recommendation, "revise")
+  assert.deepEqual(r.changes.map((c) => [c.code, c.title]), [["V1", "The preview, in A3 and A5"], ["V2", "The decision, in C2"]])
+  assert.equal(r.changes[1].body, "Show what is already done.")
+  assert.match(r.reason ?? "", /^With two changes/)
+})
+
+test("a second reading that takes one change back", () => {
+  const r = readReading("# x\n\n**Recommendation: revise, with the changes V2 and V3 at the end. V1 is withdrawn.**\n\n## Risks the plan does not name\n\n### W1. Withdrawn\n\nx\n\n## The changes\n\n### V1. Withdrawn\n\nSee W1.\n\n### V2. The decision\n\nShow it.\n\n### V3. An earlier visit\n\nSoon.\n")
+  assert.deepEqual(r.changes.map((c) => c.code), ["V2", "V3"])
+  assert.deepEqual(r.withdrawn, ["V1"])
+})
+
+test("a reading with bullets keeps the lines that wrapped and stops at the reason", () => {
+  const r = readReading(BULLETS)
+  assert.equal(r.recommendation, "revise")
+  assert.deepEqual(r.changes.map((c) => c.code), ["V1", "V2"])
+  assert.match(r.changes[0].body, /other error\nbodies\.$/)
+  assert.equal(r.changes[1].body, "Add a test.")
+})
+
+test("a reading with numbers", () => {
+  const r = readReading(NUMBERS)
+  assert.equal(r.recommendation, "revise")
+  assert.deepEqual(r.changes.map((c) => c.code), ["1", "2"])
+})
+
+test("an accept with no change asked", () => {
+  const r = readReading("# x\n## Recommendation: accept. All seven changes are applied.\n\n## Notes\n- **N1.** later\n")
+  assert.equal(r.recommendation, "accept")
+  assert.deepEqual(r.changes, [])
+  assert.equal(r.reason, "All seven changes are applied.")
+})
+
+test("a reading that recommends nothing says nothing", () => {
+  assert.equal(readReading("# x\n\nwords").recommendation, null)
+  assert.equal(planTitle("# 🧠 The mission room: one place"), "The mission room: one place")
+})
+
+const FOOT = "   ctrl+g to edit in Editor.sh · ~/.claude/plans/snuggly-summit-of-e1989969.md · esc to cancel"
+const OPEN = ["   Would you like to proceed?", "", "   ❯ 1. Yes, and switch to BYPASS PERMISSIONS (no further prompts) for this session", "     2. Yes, manually approve edits", "     3. Tell Claude what to change", "        shift+tab to approve with this feedback", "", FOOT].join("\n")
+const TYPED = ["   Would you like to proceed?", "", "     1. Yes, and use auto mode", "     2. Yes, manually approve edits", "   ❯ 3. V1. The file is named bye.txt, not hello.txt, and this sentence wraps over more than", "        one line of the pane.", "        shift+tab to approve with this feedback", "", FOOT].join("\n")
+
+test("the dialog's choices, and which one lets the agent act without asking", () => {
+  const d = parsePlanDialog(OPEN)
+  assert.deepEqual(d?.options.map((o) => [o.n, o.kind, o.selected]), [[1, "approve_all", true], [2, "approve_each", false], [3, "change", false]])
+  assert.equal(d?.typed, null)
+  assert.equal(d?.plan_file, "~/.claude/plans/snuggly-summit-of-e1989969.md")
+})
+
+test("words already in the box are read whole and never taken for a choice", () => {
+  const d = parsePlanDialog(TYPED)
+  assert.equal(d?.options[2].kind, "change")
+  assert.equal(d?.typed, "V1. The file is named bye.txt, not hello.txt, and this sentence wraps over more than one line of the pane.")
+  assert.ok(boxHolds(d?.typed ?? null, "V1. The file is named bye.txt, not hello.txt, and this sentence wraps over more than one line of the pane."))
+  assert.equal(boxHolds(d?.typed ?? null, "Something else"), false)
+})
+
+test("a screen with no dialog, and one that only quotes the question", () => {
+  assert.equal(parsePlanDialog("$ ls\n"), null)
+  assert.equal(parsePlanDialog("the agent wrote: Would you like to proceed?\n\nand went on"), null)
+})
+
+test("the answer names what is taken, left out, noted and undecided", () => {
+  const reading = { changes: ["V1", "V2", "V3"].map((code) => ({ code, title: code, body: "" })), path: "/p/miette_perspective.md" }
+  assert.equal(
+    composeAnswer({ changes: [{ code: "V1", choice: "take", note: "" }, { code: "V2", choice: "leave", note: "not now" }], words: "Show me\nthe page first" }, reading),
+    "Revise the plan with V1 from Miette's reading, /p/miette_perspective.md. Leave out V2. On V2: not now. I have not decided V3: say what you would do with it. Show me the page first.",
+  )
+  assert.equal(composeAnswer({ changes: [], words: "just this" }, reading), "just this.")
+  assert.equal(composeAnswer({ changes: [], words: "  " }, reading), "")
+})
+
+test("a key typed in a note never reaches the terminal, and the text shown is the text sent", () => {
+  assert.equal(composeAnswer({ changes: [], words: "go\u001b[A on\r\nnow\t!" }, { changes: [], path: "" }), "go[A on now !")
+})
+
+test("a second reading keeps a choice only where the change reads the same", () => {
+  const change = (code: string, body: string) => ({ code, title: `title ${code}`, body })
+  const first = [change("V1", "a"), change("V2", "b"), change("V3", "c")]
+  const draft = { plan: "plan-1.md", reading: "insight-1.md", choices: { V1: "take" as const, V2: "take" as const, V3: "leave" as const }, notes: { V3: "later" }, of: Object.fromEntries(first.map((c) => [c.code, changeText(c)])), words: "short" }
+  // V1 is withdrawn, V2 says something else, V3 stands.
+  const next = carryDraft(draft, { plan: "plan-1.md", reading: "insight-2.md", changes: [change("V2", "B"), change("V3", "c")] })
+  assert.deepEqual(next.reopened, ["V1", "V2"])
+  assert.deepEqual(next.draft.choices, { V3: "leave" })
+  assert.deepEqual(next.draft.notes, { V3: "later" })
+  assert.equal(next.draft.words, "short")
+  const other = carryDraft(draft, { plan: "plan-2.md", reading: "insight-1.md", changes: first })
+  assert.deepEqual([other.draft.choices, other.draft.words, other.reopened], [{}, "short", []])
+  assert.equal(carryDraft(draft, { plan: "plan-1.md", reading: "insight-1.md", changes: first }).draft, draft)
+})
