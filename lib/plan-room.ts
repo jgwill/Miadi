@@ -41,6 +41,24 @@ export function planTitle(markdown: string): string | null {
   return null
 }
 
+/** The one name of a plan on every page: its own title, else what Miette's reading is about, else its first words. */
+export function roomTitle(plan: string | null, reading: string | null, id: string): string {
+  const own = plan && planTitle(plan)
+  if (own) return own
+  const about = (reading && planTitle(reading))?.replace(/^Miette(?:['’]s (?:plan )?insight)?\s*(?::|on\b)\s*/i, "")
+  if (about) return about[0].toUpperCase() + about.slice(1)
+  const first = plan?.replace(/<!--[\s\S]*?-->/g, "").split("\n").map((l) => plainWords(l.replace(/^\s*(?:[-*+>]|\d+[.)])\s+/, ""))).find((l) => /\w/.test(l))
+  return !first ? id : first.length > 90 ? `${first.slice(0, 90).replace(/\s+\S*$/, "")}…` : first
+}
+
+/** Her box with one more change named in it. What the person typed there stays. */
+export function askAbout(typed: string, c: ReadingChange): string {
+  const about = `About ${c.code} (${c.title}): `
+  if (typed.includes(about.trim())) return typed
+  const bare = /^About [^\n]*\): *$/.test(typed)
+  return bare || !typed.trim() ? about : `${typed.trimEnd()}\n${about}`
+}
+
 /** The lines of each section under a level-2 heading, with the heading's own words. */
 function sections(markdown: string): { title: string; lines: string[] }[] {
   const out: { title: string; lines: string[] }[] = [{ title: "", lines: [] }]

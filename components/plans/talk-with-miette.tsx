@@ -11,7 +11,8 @@ import { LoaderCircle, Send, SquareTerminal, TriangleAlert } from "lucide-react"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { PROSE_VARS } from "@/app/chronicle/lib/theme"
-import { confirmStyle, FAILED, FIELD, glyph, IconAction, spinner, when } from "@/components/research/pieces"
+import { confirmStyle, FAILED, FIELD, glyph, IconAction, spinner } from "@/components/research/pieces"
+import { stamp } from "./facts"
 import type { DialogueEntry } from "@/components/tide/pane-inspector"
 import { tideHref } from "@/lib/tide-missions"
 
@@ -31,6 +32,8 @@ export function TalkWithMiette({ pane, session, text, setText }: { pane: string;
   const [sent, setSent] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  // More was said above what shows: the top fades instead of cutting a sentence.
+  const [above, setAbove] = useState(false)
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/tide/transcript?pane=${encodeURIComponent(pane)}&limit=60`).catch(() => null)
@@ -45,7 +48,14 @@ export function TalkWithMiette({ pane, session, text, setText }: { pane: string;
 
   const said = spoken(talk?.entries ?? []).slice(-8)
   const newest = said.at(-1)
-  useEffect(() => { if (follow.current && box.current) box.current.scrollTop = box.current.scrollHeight }, [newest?.at, newest?.text])
+  // The newest message opens at its first line: a long one scrolled to its end would hide who speaks.
+  useEffect(() => {
+    const el = box.current
+    const last = el?.querySelector<HTMLElement>("[data-said]:last-of-type")
+    if (!follow.current || !el || !last) return
+    el.scrollTop = last.offsetHeight > el.clientHeight ? last.offsetTop - el.offsetTop : el.scrollHeight
+    setAbove(el.scrollTop > 4)
+  }, [newest?.at, newest?.text])
   // The words sent leave the box; they stay on screen until her transcript holds them.
   useEffect(() => { if (sent && said.some((e) => e.role === "human" && e.text.replace(/\s+/g, " ").includes(sent.replace(/\s+/g, " ").slice(0, 60)))) setSent(null) }, [sent, said])
 
@@ -72,14 +82,14 @@ export function TalkWithMiette({ pane, session, text, setText }: { pane: string;
   const busy = talk?.agent?.status === "busy"
   return (
     <div>
-      <div ref={box} onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40 }} tabIndex={0} aria-label="What you and Miette said" style={{ maxHeight: 380, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "4px 2px" }}>
+      <div ref={box} onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; setAbove(el.scrollTop > 4) }} tabIndex={0} aria-label="What you and Miette said" style={{ maxHeight: 380, maskImage: above ? "linear-gradient(transparent, #000 40px)" : undefined, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "4px 2px" }}>
         {!talk && <span role={unread ? "status" : undefined} style={{ fontSize: 14, color: PALETTE.faint }}>{unread ? "Her conversation could not be read. It is tried again every few seconds, and you can still write to her." : "Reading her conversation…"}</span>}
         {talk && !said.length && <span style={{ fontSize: 14, color: PALETTE.faint }}>She has not spoken yet.</span>}
         {said.map((e, i) => {
           const person = e.role === "human"
           return (
-            <div key={`${e.at}-${i}`} style={{ borderLeft: `2px solid ${person ? PALETTE.accent : PALETTE.border}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
-              <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{person ? "To Miette" : "Miette"}{e.at ? ` · ${when(e.at)}` : ""}</span>
+            <div data-said key={`${e.at}-${i}`} style={{ borderLeft: `2px solid ${person ? PALETTE.accent : PALETTE.border}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{person ? "To Miette" : "Miette"}{e.at ? ` · ${stamp(e.at)}` : ""}</span>
               {person ? <p style={{ margin: "2px 0 0", fontSize: 14.5, lineHeight: 1.5, color: PALETTE.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 180, overflowY: "auto" }}>{e.text}</p> : <MarkdownDocument style={{ ...PROSE_VARS, fontSize: 14.5 }} idPrefix={`said-${i}-`} header={false}>{e.text}</MarkdownDocument>}
             </div>
           )

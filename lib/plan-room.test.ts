@@ -6,7 +6,7 @@
  */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading } from "./plan-room.ts"
+import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle } from "./plan-room.ts"
 
 const HEADINGS = `# 🌸 Miette's insight: one page for each mission
 
@@ -66,6 +66,23 @@ test("a second reading that takes one change back", () => {
   const r = readReading("# x\n\n**Recommendation: revise, with the changes V2 and V3 at the end. V1 is withdrawn.**\n\n## Risks the plan does not name\n\n### W1. Withdrawn\n\nx\n\n## The changes\n\n### V1. Withdrawn\n\nSee W1.\n\n### V2. The decision\n\nShow it.\n\n### V3. An earlier visit\n\nSoon.\n")
   assert.deepEqual(r.changes.map((c) => c.code), ["V2", "V3"])
   assert.deepEqual(r.withdrawn, ["V1"])
+})
+
+test("one plan has one name: its title, what the reading is about, or its first words", () => {
+  assert.equal(roomTitle("# 🧠 The mission room\n\nx", "# Miette's insight: other\n", "id"), "The mission room")
+  assert.equal(roomTitle("1. Create `hello.txt`.", "# Miette's insight: a file that says hello\n", "id"), "A file that says hello")
+  assert.equal(roomTitle("<!-- asked by\nhand -->\n1. Create `hello.txt` in the folder.\n2. Verify.", null, "id"), "Create hello.txt in the folder.")
+  assert.equal(roomTitle(null, "# 🌸 Miette's insight: the follow-up prompt\n", "id"), "The follow-up prompt")
+  assert.equal(roomTitle(null, "# Miette on the follow-up\n", "id"), "The follow-up")
+  assert.equal(roomTitle(null, null, "id"), "id")
+})
+
+test("asking about a change keeps what was already typed to her", () => {
+  const v2 = { code: "V2", title: "The decision", body: "" }, v3 = { code: "V3", title: "A visit (soon)", body: "" }
+  assert.equal(askAbout("", v2), "About V2 (The decision): ")
+  assert.equal(askAbout("About V2 (The decision): ", v3), "About V3 (A visit (soon)): ")
+  assert.equal(askAbout("About V2 (The decision): why?", v3), "About V2 (The decision): why?\nAbout V3 (A visit (soon)): ")
+  assert.equal(askAbout("About V2 (The decision): why?", v2), "About V2 (The decision): why?")
 })
 
 test("a reading with bullets keeps the lines that wrapped and stops at the reason", () => {

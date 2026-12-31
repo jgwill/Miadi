@@ -6,20 +6,21 @@
  * An agent's plan waits in a terminal, and Miette's reading of it was filed where only her own tmux
  * seat showed it. Here each change she asks for is a row to take, leave out or write on; the answer is
  * put together from those and shown whole before it is pressed into the agent's dialog; and she can be
- * asked about any of it in the same place. Built for a phone first: the plan itself, which is long,
- * comes after what is asked of the person.
+ * asked about any of it in the same place. Built for a phone first: the plan stands before the answer,
+ * folded because it is long, and beside the reading where the screen is wide enough.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowDownToLine, Check, CheckCheck, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleMinus, CircleSlash, ClipboardCheck, FileText, Headphones, MessageCircleQuestion, PencilLine, Send, ShieldAlert, Terminal, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleDot, CircleMinus, CircleSlash, ClipboardCheck, Eraser, FileText, Glasses, Headphones, MessageCircleQuestion, PencilLine, Quote, RefreshCw, Reply, Send, ShieldAlert, StickyNote, Terminal, TriangleAlert, Undo2 } from "lucide-react"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
-import { ConfirmUnfold, FAILED, FIELD, glyph, IconAction, plural, smooth, when, WordAction } from "@/components/research/pieces"
+import { ConfirmUnfold, FAILED, FIELD, glyph, IconAction, plural, smooth, WordAction } from "@/components/research/pieces"
 import { OpenInTide } from "@/components/tide/open-in-tide"
-import { carryDraft, changeText, composeAnswer, emptyDraft, placesOf, type AnswerDraft, type Choice, type DialogOption, type ReadingChange } from "@/lib/plan-room"
+import { askAbout as withChange, carryDraft, changeText, composeAnswer, emptyDraft, placesOf, type AnswerDraft, type Choice, type DialogOption, type ReadingChange } from "@/lib/plan-room"
 import type { PlanRoom, SentAnswer } from "@/lib/plan-room-server"
+import { Facts, stamp } from "./facts"
 import { ReadingGlyph, recommendationWords } from "./reading-glyph"
 import { TalkWithMiette } from "./talk-with-miette"
 
@@ -31,17 +32,27 @@ const LIVE = "#6cc28a"
 
 const CSS = `
 .plan-room { max-width: 1320px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.plan-room__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .plan-room__change { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
-.plan-room__acts { display: flex; gap: 6px; }
+.plan-room__acts { display: flex; gap: 6px; grid-column: 2; grid-row: 1; }
+.plan-room__what { grid-column: 1 / -1; }
+.plan-room__more { display: none; }
 @media (min-width: 1080px) {
-  .plan-room { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); align-items: start; }
-  .plan-room__head { grid-column: 1 / -1; }
-  .plan-room__doc { position: sticky; top: 70px; max-height: calc(100dvh - 86px); overflow-y: auto; }
+  /* The site's content box scrolls nothing itself, and as an overflow container it would stop the plan from staying beside the reading. */
+  #main-content:has(.plan-room) { overflow: visible; }
+  .plan-room { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
+  .plan-room > * { grid-column: 1; }
+  .plan-room > .plan-room__head { grid-column: 1 / -1; }
+  .plan-room > .plan-room__doc { grid-column: 2; grid-row: 2 / -1; position: sticky; top: 14px; max-height: calc(100dvh - 28px); overflow-y: auto; }
+  .plan-room__tabs { position: sticky; top: -14px; z-index: 1; margin: -14px 0 0; padding: 14px 0 12px; background: ${PALETTE.panel}; }
+  .plan-room__doc[data-more="true"] > .plan-room__more { display: block; position: sticky; bottom: -14px; height: 56px; margin: -56px 0 -14px; pointer-events: none; background: linear-gradient(transparent, ${PALETTE.panel}); }
+  .plan-room__narrow { display: none !important; }
+}
+@media (max-width: 1079.98px) {
+  .plan-room__text[data-folded="true"] { max-height: 340px; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
 }
 @media (max-width: 560px) {
   .plan-room__change:not(.plan-room__change--read) { grid-template-columns: minmax(0, 1fr); }
-  .plan-room__acts { padding-left: 2px; }
+  .plan-room__change:not(.plan-room__change--read) > .plan-room__acts { grid-column: 1; grid-row: auto; padding-left: 2px; }
 }
 .plan-room__doc [data-shown="true"] { outline: 2px solid ${PALETTE.accent}; outline-offset: 6px; border-radius: 4px; }
 `
@@ -109,18 +120,58 @@ export function PlanRoomView({ id }: { id: string }) {
   const change = useCallback<Edit>((next) => { if (held.current) keep(next(held.current)) }, [keep])
 
   const [sent, setSent] = useState<Said | null>(null)
-  const [ask, setAsk] = useState("")
+  // What is typed to Miette stays through a reload too, and asking about a change adds to it.
+  const askKey = `miadi-plan-ask:${id}`
+  const [ask, setAskText] = useState("")
+  useEffect(() => { try { setAskText(localStorage.getItem(askKey) ?? "") } catch { /* a private window starts empty */ } }, [askKey])
+  const setAsk = useCallback((s: string) => {
+    setAskText(s)
+    try { if (s) localStorage.setItem(askKey, s); else localStorage.removeItem(askKey) } catch { /* it stays in memory */ }
+  }, [askKey])
+  const typed = useRef("")
+  typed.current = ask
   const talk = useRef<HTMLDivElement>(null)
   const askAbout = useCallback((c: ReadingChange) => {
-    setAsk(`About ${c.code} (${c.title}): `)
+    setAsk(withChange(typed.current, c))
     talk.current?.scrollIntoView({ behavior: smooth(), block: "center" })
     talk.current?.querySelector("textarea")?.focus({ preventScroll: true })
-  }, [])
+  }, [setAsk])
 
   const [doc, setDoc] = useState<"plan" | "reading">("plan")
   const docBox = useRef<HTMLDivElement>(null)
-  const showPlace = useCallback((code: string) => {
+  const docText = useRef<HTMLDivElement>(null)
+  // On a narrow screen a long plan is folded; on a wide one it scrolls in its own box, which says when more follows.
+  const [unfolded, setUnfolded] = useState(false)
+  const [long, setLong] = useState(false)
+  const [more, setMore] = useState(false)
+  const measure = useCallback(() => {
+    const box = docBox.current
+    if (!box) return
+    setLong((docText.current?.firstElementChild?.scrollHeight ?? 0) > 400)
+    setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24)
+  }, [])
+  const read = useCallback((which: "plan" | "reading") => { setDoc(which); docBox.current?.scrollTo({ top: 0 }) }, [])
+  const drawn = Boolean(room)
+  useEffect(() => {
+    if (!drawn || !docBox.current || !docText.current) return
+    const seen = new ResizeObserver(measure)
+    seen.observe(docBox.current)
+    for (const el of docText.current.children) seen.observe(el)
+    measure()
+    return () => seen.disconnect()
+  }, [drawn, doc, measure])
+  // Which change sent the person into the plan, for the way back on a narrow screen.
+  const [from, setFrom] = useState<string | null>(null)
+  const goBack = () => {
+    const row = document.querySelector<HTMLElement>(`[data-change="${from}"]`)
+    row?.scrollIntoView({ behavior: smooth(), block: "center" })
+    row?.querySelector("button")?.focus({ preventScroll: true })
+    setFrom(null)
+  }
+  const showPlace = useCallback((code: string, change: string) => {
     setDoc("plan")
+    setUnfolded(true)
+    setFrom(change)
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const box = docBox.current
       const starts = new RegExp(`^${code}\\s*[.:)]`)
@@ -142,6 +193,8 @@ export function PlanRoomView({ id }: { id: string }) {
   const { plan, reading, seat, voice } = room
   // What the person answered to this version and this reading: the rows show it once the dialog is closed.
   const answered = room.answers.filter((a) => a.act === "change" && a.plan === planFile && a.reading === readingFile).at(-1) ?? null
+  // Said once: her reason often names what she withdrew.
+  const takenBack = (reading?.withdrawn ?? []).filter((c) => !new RegExp(`\\b${c}\\b[^.]*withdrawn`, "i").test(reading?.reason ?? ""))
   const open = reopened.filter((c) => !reading?.withdrawn.includes(c) && !draft.choices[c] && !draft.notes[c]?.trim() && room.planner.dialog)
   return (
     <main style={PAGE_STYLE}>
@@ -149,17 +202,20 @@ export function PlanRoomView({ id }: { id: string }) {
       <div className="plan-room">
         <header className="plan-room__head" style={{ minWidth: 0 }}>
           <Link href="/plans" className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 8px 0 0", borderRadius: 8, color: PALETTE.accent, fontSize: 14, textDecoration: "none" }}>{glyph(ClipboardCheck, PALETTE.accent)}Plans</Link>
-          <h1 style={{ margin: "2px 0 4px", fontSize: 22, lineHeight: 1.25, fontWeight: 800, overflowWrap: "anywhere" }}>{plan?.title ?? id}</h1>
-          <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.faint }}>
-            {plan?.at && <span>presented {when(plan.at)}</span>}
+          <h1 style={{ margin: "2px 0 4px", fontSize: 22, lineHeight: 1.25, fontWeight: 800, overflowWrap: "anywhere" }}>{room.title}</h1>
+          <Facts>
+            {plan?.at && <span>presented {stamp(plan.at)}</span>}
             {plan && plan.versions > 1 && <span>version {plan.version}</span>}
-            {episodes.map((e) => <Link key={e.path} href={`/chronicle/${e.path}`} title={e.path} style={{ color: PALETTE.accent }}>Episode {e.number ?? e.path}</Link>)}
+            {episodes.map((e) => <Link key={e.path} href={`/chronicle/${e.path}`} title={e.path} style={{ display: "inline-flex", alignItems: "center", minHeight: 34, color: PALETTE.accent }}>Episode {e.number ?? e.path}</Link>)}
+          </Facts>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 12px", marginTop: 6 }}>
+            <PlannerState room={room} />
+            <div className="plan-room__narrow"><WordAction icon={ArrowDownToLine} onClick={() => docBox.current?.scrollIntoView({ behavior: smooth(), block: "start" })}>Read the plan</WordAction></div>
           </div>
-          <PlannerState room={room} />
           {error && <p role="alert" style={{ margin: "8px 0 0", fontSize: 13.5, color: FAILED }}>{error} What is shown may be old.</p>}
         </header>
 
-        <div className="plan-room__side">
+        <div style={{ minWidth: 0 }}>
           {reading ? (
             <Section title={recommendationWords(reading.recommendation)} icon={<ReadingGlyph recommendation={reading.recommendation} size={19} />}>
               {reading.reason && <p style={{ margin: "0 0 10px", fontSize: 15, lineHeight: 1.5, color: PALETTE.textDim }}>{reading.reason}</p>}
@@ -171,9 +227,9 @@ export function PlanRoomView({ id }: { id: string }) {
                   <audio controls preload="none" src={voice.audio.startsWith("http") ? voice.audio : `/api/voice/audio/${voice.audio.replace(/^\/+/, "")}`} aria-label="Miette reads it to you" style={{ flex: 1, minWidth: 0, height: 38 }} />
                 </div>
               )}
-              {reading.withdrawn.length > 0 && <Note icon={Undo2}>She takes back {listed(reading.withdrawn)}, which her earlier reading asked for.</Note>}
+              {takenBack.length > 0 && <Note icon={Undo2}>She takes back {listed(takenBack)}, which her earlier reading asked for.</Note>}
               {reading.changes.length > 0 && (
-                <Changes changes={reading.changes} places={plan?.places ?? []} draft={draft} change={room.planner.dialog ? change : null} answered={answered} askAbout={askAbout} showPlace={showPlace} canAsk={Boolean(seat.pane)} />
+                <Changes changes={reading.changes} places={plan?.places ?? []} draft={draft} change={room.planner.dialog ? change : null} answered={answered} reopened={open} askAbout={askAbout} showPlace={showPlace} canAsk={Boolean(seat.pane)} />
               )}
             </Section>
           ) : (
@@ -181,31 +237,41 @@ export function PlanRoomView({ id }: { id: string }) {
               <p style={{ margin: 0, fontSize: 15, color: PALETTE.textDim }}>{seat.pane ? "Her reading comes here by itself, usually within ten minutes. You can already answer the plan or ask her about it." : "Her seat closed before she filed a reading."}</p>
             </Section>
           )}
-
-          {(room.planner.dialog || room.answers.length > 0 || sent) && <Answer room={room} api={api} draft={draft} change={change} said={sent} setSaid={setSent} onSent={load} />}
-
-          <div ref={talk}>
-            <Section title="Talk with Miette" icon={glyph(MessageCircleQuestion, PALETTE.textDim, 18)}>
-              {seat.pane && seat.tmux ? (
-                <TalkWithMiette pane={seat.pane} session={seat.tmux} text={ask} setText={setAsk} />
-              ) : seat.session_id ? (
-                <OpenInTide session={seat.session_id} how="Miette's seat" tmux={seat.tmux} live={false} palette={PALETTE_SEAT} />
-              ) : (
-                <p style={{ margin: 0, fontSize: 14, color: PALETTE.faint }}>Her seat is closed.</p>
-              )}
-            </Section>
-          </div>
         </div>
 
-        <section className="plan-room__doc" ref={docBox} aria-label={doc === "plan" ? "The plan" : "Miette's reading"} style={{ ...CARD, background: PALETTE.panel }}>
-          <div role="group" aria-label="What to read" style={{ display: "flex", gap: 7, marginBottom: 12 }}>
-            <WordAction icon={FileText} pressed={doc === "plan"} onClick={() => setDoc("plan")}>The plan</WordAction>
-            {reading && <WordAction icon={PencilLine} pressed={doc === "reading"} onClick={() => setDoc("reading")}>Her whole reading</WordAction>}
+        <section className="plan-room__doc" ref={docBox} data-more={more} onScroll={measure} aria-label={doc === "plan" ? "The plan" : "Miette's reading"} style={{ ...CARD, background: PALETTE.panel }}>
+          <div role="group" aria-label="What to read" className="plan-room__tabs" style={{ display: "flex", gap: 7 }}>
+            <WordAction icon={FileText} pressed={doc === "plan"} onClick={() => read("plan")}>The plan</WordAction>
+            {reading && <WordAction icon={Glasses} pressed={doc === "reading"} onClick={() => read("reading")}>Her whole reading</WordAction>}
           </div>
-          {doc === "plan" || !reading
-            ? plan ? <MarkdownDocument style={PROSE_VARS} idPrefix="plan-" header={false}>{plan.markdown}</MarkdownDocument> : <p style={{ color: PALETTE.faint }}>The plan's file is gone from this host.</p>
-            : <MarkdownDocument style={PROSE_VARS} idPrefix="reading-" header={false}>{reading.markdown}</MarkdownDocument>}
+          <div className="plan-room__text" ref={docText} data-folded={long && !unfolded} style={{ marginTop: 10 }}>
+            {doc === "plan" || !reading
+              ? plan ? <MarkdownDocument style={PROSE_VARS} idPrefix="plan-" header={false}>{plan.markdown}</MarkdownDocument> : <p style={{ color: PALETTE.faint }}>The plan's file is gone from this host.</p>
+              : <MarkdownDocument style={PROSE_VARS} idPrefix="reading-" header={false}>{reading.markdown}</MarkdownDocument>}
+          </div>
+          {long && <div className="plan-room__narrow" style={{ marginTop: 10 }}><WordAction icon={unfolded ? ChevronUp : ChevronDown} onClick={() => { if (unfolded) docBox.current?.scrollIntoView({ block: "start" }); setUnfolded(!unfolded) }}>{unfolded ? "Fold it" : doc === "plan" ? "Read the whole plan" : "Read all of it"}</WordAction></div>}
+          <div className="plan-room__more" aria-hidden />
         </section>
+
+        {(room.planner.dialog || room.answers.length > 0 || sent) && <Answer room={room} api={api} draft={draft} change={change} said={sent} setSaid={setSent} onSent={load} />}
+
+        <div ref={talk}>
+          <Section title="Talk with Miette" icon={glyph(MessageCircleQuestion, PALETTE.textDim, 18)}>
+            {seat.pane && seat.tmux ? (
+              <TalkWithMiette pane={seat.pane} session={seat.tmux} text={ask} setText={setAsk} />
+            ) : seat.session_id ? (
+              <OpenInTide session={seat.session_id} how="Miette's seat" tmux={seat.tmux} live={false} palette={PALETTE_SEAT} />
+            ) : (
+              <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontSize: 14, color: PALETTE.textDim }}>{glyph(CircleSlash, PALETTE.faint)}Her seat is closed, so nobody answers here. What she wrote stays in her reading.</p>
+            )}
+          </Section>
+        </div>
+
+        {from && (
+          <div className="plan-room__narrow" style={{ position: "fixed", left: 0, right: 0, bottom: 14, zIndex: 5, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+            <span style={{ pointerEvents: "auto", borderRadius: 10, background: PALETTE.card, boxShadow: "0 4px 18px rgba(0,0,0,.6)" }}><WordAction icon={ArrowUpToLine} onClick={goBack}>Back to {from}</WordAction></span>
+          </div>
+        )}
       </div>
     </main>
   )
@@ -224,33 +290,33 @@ function PlannerState({ room }: { room: PlanRoom }) {
     : !planner.pane
       ? ([CircleSlash, PALETTE.faint, planner.tmux ? "The planning session does not run" : "No session waits on this plan"] as const)
       : last && plan && (!plan.at || last.at > plan.at)
-        ? ([CircleCheck, LIVE, last.act === "change" ? "The agent has your changes and works on the plan" : "You approved it, and the agent works"] as const)
+        ? ([CircleDot, LIVE, last.act === "change" ? "The agent has your changes and works on the plan" : "You approved it, and the agent works"] as const)
         : ([CircleCheck, PALETTE.textDim, "The agent asks nothing now"] as const)
-  return <p aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0 0", fontSize: 15, color: PALETTE.text }}>{glyph(icon, color, 17)}{words}</p>
+  return <p aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, minHeight: 34, fontSize: 15, color: PALETTE.text }}>{glyph(icon, color, 17)}{words}</p>
 }
 
 /** Without `change` the rows are to read: nobody waits for an answer, and they show the one that was given. */
-function Changes({ changes, places, draft, change, answered, askAbout, showPlace, canAsk }: { changes: ReadingChange[]; places: string[]; draft: AnswerDraft; change: Edit | null; answered: SentAnswer | null; askAbout: (c: ReadingChange) => void; showPlace: (code: string) => void; canAsk: boolean }) {
+function Changes({ changes, places, draft, change, answered, reopened, askAbout, showPlace, canAsk }: { changes: ReadingChange[]; places: string[]; draft: AnswerDraft; change: Edit | null; answered: SentAnswer | null; reopened: string[]; askAbout: (c: ReadingChange) => void; showPlace: (code: string, change: string) => void; canAsk: boolean }) {
   const all = changes.every((c) => draft.choices[c.code] === "take")
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ flex: 1, fontSize: 14, color: PALETTE.textDim }}>{!change && answered ? "What you answered" : `She ${change ? "asks" : "asked"} for ${plural(changes.length, "change")}`}</span>
         {change && changes.length > 1 && (
-          <WordAction icon={all ? Undo2 : CheckCheck} onClick={() => change((d) => ({ ...d, choices: all ? {} : Object.fromEntries(changes.map((c) => [c.code, "take" as const])), of: { ...d.of, ...Object.fromEntries(changes.map((c) => [c.code, changeText(c)])) } }))}>{all ? "Clear" : "Take all"}</WordAction>
+          <WordAction icon={all ? Eraser : CheckCheck} onClick={() => change((d) => ({ ...d, choices: all ? {} : Object.fromEntries(changes.map((c) => [c.code, "take" as const])), of: { ...d.of, ...Object.fromEntries(changes.map((c) => [c.code, changeText(c)])) } }))}>{all ? "Clear" : "Take all"}</WordAction>
         )}
       </div>
       {changes.map((c) => (
-        <ChangeRow key={c.code} c={c} places={placesOf(c, places)} choice={change ? draft.choices[c.code] ?? null : answered?.changes.find((a) => a.code === c.code)?.choice ?? null} note={change ? draft.notes[c.code] ?? "" : answered?.changes.find((a) => a.code === c.code)?.note ?? ""} said={!change && Boolean(answered)}
+        <ChangeRow key={c.code} c={c} places={placesOf(c, places)} choice={change ? draft.choices[c.code] ?? null : answered?.changes.find((a) => a.code === c.code)?.choice ?? null} note={change ? draft.notes[c.code] ?? "" : answered?.changes.find((a) => a.code === c.code)?.note ?? ""} said={!change && Boolean(answered)} changed={reopened.includes(c.code)}
           onChoice={change && ((choice) => change((d) => ({ ...d, choices: { ...d.choices, [c.code]: d.choices[c.code] === choice ? null : choice }, of: { ...d.of, [c.code]: changeText(c) } })))}
           onNote={(note) => change?.((d) => ({ ...d, notes: { ...d.notes, [c.code]: note }, of: { ...d.of, [c.code]: changeText(c) } }))}
-          onAsk={canAsk ? () => askAbout(c) : null} showPlace={showPlace} />
+          onAsk={canAsk ? () => askAbout(c) : null} showPlace={(code) => showPlace(code, c.code)} />
       ))}
     </div>
   )
 }
 
-function ChangeRow({ c, places, choice, note, said, onChoice, onNote, onAsk, showPlace }: { c: ReadingChange; places: string[]; choice: Choice | null; note: string; said: boolean; onChoice: ((c: Choice) => void) | null; onNote: (s: string) => void; onAsk: (() => void) | null; showPlace: (code: string) => void }) {
+function ChangeRow({ c, places, choice, note, said, changed, onChoice, onNote, onAsk, showPlace }: { c: ReadingChange; places: string[]; choice: Choice | null; note: string; said: boolean; changed: boolean; onChoice: ((c: Choice) => void) | null; onNote: (s: string) => void; onAsk: (() => void) | null; showPlace: (code: string) => void }) {
   const [open, setOpen] = useState(false)
   const [writing, setWriting] = useState(false)
   const edge = onChoice && choice === "take" ? PALETTE.accent : PALETTE.borderMid
@@ -260,26 +326,27 @@ function ChangeRow({ c, places, choice, note, said, onChoice, onNote, onAsk, sho
         <button type="button" className="miadi-press" aria-expanded={open} aria-label={`${open ? "Close" : "Read"} ${c.code}: ${c.title}`} onClick={() => setOpen(!open)} style={{ display: "flex", alignItems: "flex-start", gap: 8, minHeight: 38, padding: "7px 6px", border: "none", borderRadius: 8, textAlign: "left", color: "inherit", minWidth: 0 }}>
           <span style={{ marginTop: 3 }}>{glyph(open ? ChevronDown : ChevronRight, open ? PALETTE.accent : PALETTE.textDim, 16)}</span>
           <span style={{ fontFamily: FONT_MONO, fontSize: 13, lineHeight: "21px", color: PALETTE.textDim }}>{c.code}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", color: choice === "leave" ? PALETTE.faint : PALETTE.text, textDecoration: choice === "leave" ? "line-through" : undefined, overflowWrap: "anywhere" }}>{c.title}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", color: choice === "leave" ? PALETTE.textDim : PALETTE.text, textDecoration: choice === "leave" ? "line-through" : undefined, overflowWrap: "anywhere" }}>{c.title}</span>
+          {changed && <span role="img" aria-label="Changed since you decided" title="Changed since you decided" style={{ marginTop: 3 }}>{glyph(RefreshCw, FAILED, 15)}</span>}
         </button>
+        {open && (
+          <div className="plan-room__what" style={{ padding: "2px 8px 6px 30px" }}>
+            <MarkdownDocument style={{ ...PROSE_VARS, fontSize: 14.5 }} idPrefix={`${c.code}-`} header={false}>{c.body || c.title}</MarkdownDocument>
+            {places.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                {places.map((code) => <WordAction key={code} icon={ArrowDownToLine} label={`Show ${code} in the plan`} onClick={() => showPlace(code)}>{code}</WordAction>)}
+              </div>
+            )}
+          </div>
+        )}
         <div className="plan-room__acts" role="group" aria-label={`Your answer to ${c.code}`}>
-          {!onChoice && said && <span role="img" aria-label={choice === "take" ? "Taken" : choice === "leave" ? "Left out" : "Not decided"} title={choice === "take" ? "Taken" : choice === "leave" ? "Left out" : "Not decided"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34 }}>{glyph(choice === "take" ? Check : choice === "leave" ? CircleMinus : CircleDashed, choice === "take" ? LIVE : PALETTE.textDim)}</span>}
+          {!onChoice && said && <span role="img" aria-label={choice === "take" ? "Taken" : choice === "leave" ? "Left out" : "Not decided"} title={choice === "take" ? "Taken" : choice === "leave" ? "Left out" : "Not decided"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34 }}>{glyph(choice === "take" ? Check : choice === "leave" ? CircleMinus : CircleDashed, choice === "take" ? PALETTE.text : PALETTE.textDim)}</span>}
           {onChoice && <><IconAction icon={Check} label={choice === "take" ? `${c.code} is taken: press to undo` : `Take ${c.code}`} pressed={choice === "take"} onClick={() => onChoice("take")} />
-          <IconAction icon={CircleMinus} label={choice === "leave" ? `${c.code} is left out: press to undo` : `Leave ${c.code} out`} pressed={choice === "leave"} onClick={() => onChoice("leave")} />
-          <IconAction icon={PencilLine} label={writing ? `Close your note on ${c.code}` : `Write a note on ${c.code}`} expanded={writing} onClick={() => setWriting(!writing)} /></>}
+          <IconAction icon={CircleMinus} label={choice === "leave" ? `${c.code} is left out: press to undo` : `Leave ${c.code} out`} pressed={choice === "leave"} quiet onClick={() => onChoice("leave")} />
+          <IconAction icon={StickyNote} label={writing ? `Close your note on ${c.code}` : `Write a note on ${c.code}`} expanded={writing} onClick={() => setWriting(!writing)} /></>}
           {onAsk && <IconAction icon={MessageCircleQuestion} label={`Ask Miette about ${c.code}`} onClick={onAsk} />}
         </div>
       </div>
-      {open && (
-        <div style={{ padding: "2px 8px 6px 30px" }}>
-          <MarkdownDocument style={{ ...PROSE_VARS, fontSize: 14.5 }} idPrefix={`${c.code}-`} header={false}>{c.body || c.title}</MarkdownDocument>
-          {places.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-              {places.map((code) => <WordAction key={code} icon={ArrowDownToLine} label={`Show ${code} in the plan`} onClick={() => showPlace(code)}>{code}</WordAction>)}
-            </div>
-          )}
-        </div>
-      )}
       {writing && onChoice && <textarea autoFocus aria-label={`Your note on ${c.code}`} value={note} onChange={(e) => onNote(e.target.value)} rows={2} placeholder={`Your words on ${c.code}`} style={{ ...FIELD, marginTop: 6, resize: "vertical" }} />}
       {(!writing || !onChoice) && note && <p style={{ margin: "2px 8px 4px 30px", fontSize: 14, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{note}</p>}
     </div>
@@ -307,7 +374,7 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
       const body = (await r.json().catch(() => null)) as { error?: string; message?: string; closed?: boolean; recorded?: boolean } | null
       if (!r.ok) setSaid({ ok: false, text: body?.message ?? body?.error ?? `Nothing was sent (${r.status}).` })
       else {
-        setSaid({ ok: Boolean(body?.closed), text: `${body?.closed ? (option.kind === "change" ? "The agent has your changes. Its next version comes here." : "The agent has your approval.") : "It was sent, but the dialog is still on the agent's screen. Look at it in the cockpit."}${body?.recorded === false ? " It could not be kept beside the reading." : ""}` })
+        setSaid({ ok: Boolean(body?.closed), text: `${body?.closed ? (option.kind === "change" ? "Sent. The next version of the plan comes here." : "Your approval was pressed.") : "It was sent, but the dialog is still on the agent's screen. Look at it in the cockpit."}${body?.recorded === false ? " It could not be kept beside the reading." : ""}` })
         setOpen(null)
         // What was sent is kept below. Leaving it in the box would send it again with the next version.
         if (option.kind === "change") change((d) => emptyDraft(d.plan, d.reading))
@@ -322,43 +389,50 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
 
   const box = dialog?.options.find((o) => o.kind === "change")
   const approvals = dialog?.options.filter((o) => o.kind !== "change") ?? []
+  const card = (n: number): CSSProperties => ({ border: `1px solid ${open === n ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, minWidth: 0 })
+  const row: CSSProperties = { display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 42, padding: "7px 10px", border: "none", borderRadius: 10, textAlign: "left", fontSize: 14.5 }
   const where = { icon: Terminal, text: <>Pressed in the plan dialog of <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, overflowWrap: "anywhere" }}>{planner.tmux}</span></> }
   return (
-    <Section title="Your answer" icon={glyph(Send, PALETTE.textDim, 18)}>
+    <Section title="Your answer" icon={glyph(Reply, PALETTE.textDim, 18)}>
       {dialog && <textarea aria-label="Your words for the agent" rows={3} value={draft.words} onChange={(e) => change((d) => ({ ...d, words: e.target.value }))} placeholder="Anything else you want in the plan" style={{ ...FIELD, resize: "vertical" }} />}
       {dialog?.typed && <div style={{ marginTop: 10 }}><Note icon={TriangleAlert} warn>Somebody has words typed in that dialog already. Nothing can be sent from here until they are sent or cleared.</Note></div>}
-      {box && !dialog?.typed && (open === box.n ? (
-        <ConfirmUnfold busy={busy} verb="Send" icon={Send} onCancel={() => setOpen(null)} onConfirm={() => void send(box)} lines={[
-          where,
-          { icon: PencilLine, text: <span data-answer-text style={{ color: PALETTE.text, overflowWrap: "anywhere" }}>{text}</span> },
-          { icon: Undo2, text: "The agent revises the plan and shows it again. It builds nothing yet." },
-        ]} />
-      ) : (
-        <button type="button" className="miadi-press miadi-filled" disabled={!text} onClick={() => setOpen(box.n)} style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, minHeight: 42, padding: "9px 16px", borderRadius: 10, fontSize: 14.5, fontWeight: 700, border: `1px solid ${text ? PALETTE.accent : PALETTE.borderMid}`, background: text ? PALETTE.accent : PALETTE.cardAlt, color: text ? "#151515" : PALETTE.faint, opacity: 1 }}><Send size={16} strokeWidth={2.2} aria-hidden />Ask for these changes</button>
-      ))}
+      {box && !dialog?.typed && (
+        <div className="miadi-row" style={{ ...card(box.n), marginTop: 10, ...(text && open !== box.n ? { borderColor: PALETTE.accent } : {}) }}>
+          <button type="button" className="miadi-press" disabled={!text} aria-expanded={open === box.n} onClick={() => setOpen(open === box.n ? null : box.n)} style={{ ...row, fontWeight: 700, color: text ? PALETTE.accent : PALETTE.faint, opacity: 1 }}>
+            {glyph(PencilLine, text ? PALETTE.accent : PALETTE.faint)}
+            <span style={{ flex: 1, minWidth: 0 }}>Ask for these changes</span>
+            {glyph(open === box.n ? ChevronDown : ChevronRight, text ? PALETTE.accent : PALETTE.faint)}
+          </button>
+          {open === box.n && (
+            <ConfirmUnfold bare busy={busy} verb="Send" icon={Send} onCancel={() => setOpen(null)} onConfirm={() => void send(box)} lines={[
+              where,
+              { icon: Quote, text: <AnswerText text={text} path={reading?.path} words={draft.words} /> },
+              { icon: FileText, text: "The agent revises the plan and shows it again. It builds nothing yet." },
+            ]} />
+          )}
+        </div>
+      )}
       {said && <div role="status" style={{ marginTop: 10 }}><Note icon={said.ok ? CircleCheck : TriangleAlert} warn={!said.ok}>{said.text}</Note></div>}
 
       {approvals.length > 0 && !dialog?.typed && (
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 7 }}>
           <span style={{ fontSize: 14, color: PALETTE.textDim }}>Or approve it as it is</span>
           {approvals.map((o) => (
-            <div key={o.n} style={{ border: `1px solid ${open === o.n ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, minWidth: 0 }} className="miadi-row">
-              <button type="button" className="miadi-press" aria-expanded={open === o.n} aria-label={`${open === o.n ? "Close" : "Look at"}: ${o.text}`} onClick={() => setOpen(open === o.n ? null : o.n)} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 42, padding: "7px 10px", border: "none", borderRadius: 10, textAlign: "left", color: PALETTE.text, fontSize: 14.5 }}>
+            <div key={o.n} style={card(o.n)} className="miadi-row">
+              <button type="button" className="miadi-press" aria-expanded={open === o.n} aria-label={`${open === o.n ? "Close" : "Look at"}: ${o.text}`} onClick={() => setOpen(open === o.n ? null : o.n)} style={{ ...row, color: PALETTE.text }}>
                 {glyph(o.kind === "approve_all" ? ShieldAlert : Check, o.kind === "approve_all" ? FAILED : PALETTE.textDim)}
                 <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{o.text}</span>
                 {glyph(open === o.n ? ChevronDown : ChevronRight, open === o.n ? PALETTE.accent : PALETTE.textDim)}
               </button>
               {open === o.n && (
-                <div style={{ padding: "0 8px 8px" }}>
-                  <ConfirmUnfold busy={busy} verb="Approve" icon={Check} onCancel={() => setOpen(null)} onConfirm={() => void send(o)} lines={[
+                  <ConfirmUnfold bare busy={busy} verb="Approve" icon={Check} onCancel={() => setOpen(null)} onConfirm={() => void send(o)} lines={[
                     where,
                     o.kind === "approve_all"
-                      ? { icon: ShieldAlert, text: <span style={{ color: FAILED }}>The agent then works without asking you before each act.</span> }
+                      ? { icon: ShieldAlert, warn: true, text: "The agent then works without asking you before each act." }
                       : { icon: Check, text: "The agent starts the work and asks you before each edit." },
-                    ...(reading?.recommendation === "revise" ? [{ icon: PencilLine, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
-                    ...(text ? [{ icon: TriangleAlert, text: "What you wrote above is not sent with an approval." }] : []),
+                    ...(reading?.recommendation === "revise" ? [{ icon: TriangleAlert, warn: true, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
+                    ...(text ? [{ icon: TriangleAlert, warn: true, text: "What you decided and wrote above is not sent with an approval." }] : []),
                   ]} />
-                </div>
               )}
             </div>
           ))}
@@ -369,14 +443,26 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
   )
 }
 
+/** The line that is typed, letter for letter: the file in mono, the person's own words in the brightest text. */
+function AnswerText({ text, path, words }: { text: string; path?: string; words?: string }) {
+  const own = words?.replace(/\s+/g, " ").trim()
+  const marks = [path, own].filter((m): m is string => Boolean(m) && text.includes(m as string))
+  const parts = marks.reduce<string[]>((all, m) => all.flatMap((p) => { const at = marks.includes(p) ? -1 : p.indexOf(m); return at < 0 ? [p] : [p.slice(0, at), m, p.slice(at + m.length)] }), [text])
+  return (
+    <span data-answer-text style={{ color: PALETTE.textDim, overflowWrap: "anywhere" }}>
+      {parts.map((p, i) => p === path ? <span key={i} style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{p.split("/").map((s, n) => <span key={n}>{n ? <>/<wbr /></> : null}{s}</span>)}</span> : p === own ? <span key={i} style={{ color: PALETTE.text }}>{p}</span> : p)}
+    </span>
+  )
+}
+
 function Sent({ answers }: { answers: SentAnswer[] }) {
   return (
     <div style={{ marginTop: 14, borderTop: `1px solid ${PALETTE.borderMid}`, paddingTop: 10 }}>
       <span style={{ fontSize: 14, color: PALETTE.textDim }}>What was sent</span>
       {[...answers].reverse().map((a) => (
         <div key={a.at} style={{ display: "flex", gap: 8, marginTop: 7, fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>
-          <span style={{ marginTop: 2 }}>{glyph(a.act === "change" ? PencilLine : Check, PALETTE.textDim, 15)}</span>
-          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{when(a.at)}{a.by ? ` · ${a.by.name}` : ""}</span><br />{a.text ?? "Approved"}</span>
+          <span style={{ marginTop: 2 }}>{glyph(a.act === "change" ? Quote : Check, PALETTE.textDim, 15)}</span>
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{stamp(a.at)}{a.by ? ` · ${a.by.name}` : ""}</span><br />{a.text ? <AnswerText text={a.text} path={a.text.match(/\/\S+\/insight-[\w-]+\.md/)?.[0]} words={a.words} /> : "Approved"}</span>
         </div>
       ))}
     </div>

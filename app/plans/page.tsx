@@ -4,12 +4,13 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ChevronRight, ClipboardCheck, RefreshCw } from "lucide-react"
-import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
+import { ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, ClipboardCheck, PencilLine, RefreshCw } from "lucide-react"
+import { PALETTE } from "@/app/chronicle/lib/theme"
 import { ROW_CLASS } from "@/app/chronicle/components/Reference"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
-import { FAILED, glyph, IconAction, plural, when } from "@/components/research/pieces"
-import { ReadingGlyph, recommendationWords } from "@/components/plans/reading-glyph"
+import { FAILED, glyph, IconAction, plural } from "@/components/research/pieces"
+import { Facts, stamp } from "@/components/plans/facts"
+import { recommendationWords } from "@/components/plans/reading-glyph"
 import type { RoomLine } from "@/lib/plan-room-server"
 
 export default function PlansPage() {
@@ -51,25 +52,34 @@ export default function PlansPage() {
   )
 }
 
+/** What became of a plan, as the glyph that leads its row and the words beside it. Gold is the one that waits. */
+const became = (p: RoomLine) =>
+  p.waits ? ([CircleDashed, PALETTE.accent, null] as const)
+    : p.answered === "change" ? ([PencilLine, PALETTE.textDim, "changes sent"] as const)
+    : p.answered ? ([CircleCheck, PALETTE.textDim, "approved"] as const)
+    : p.planner_live ? ([CircleDot, "#6cc28a", "its session runs"] as const)
+    : ([CircleSlash, PALETTE.faint, p.mission ? null : "its session is closed"] as const)
+
 function PlanList({ title, plans, empty }: { title: string; plans: RoomLine[]; empty?: string }) {
   return (
     <section aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       <h2 style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 700, color: PALETTE.textDim }}>{title}{plans.length ? ` (${plans.length})` : ""}</h2>
       {!plans.length && empty && <p style={{ margin: 0, fontSize: 14, color: PALETTE.faint }}>{empty}</p>}
-      {plans.map((p) => (
+      {plans.map((p) => { const [icon, color, words] = became(p); return (
         <Link key={p.id} href={`/plans/${encodeURIComponent(p.id)}`} className={`${ROW_CLASS} miadi-press`} style={{ display: "flex", alignItems: "center", gap: 11, minHeight: 56, padding: "8px 12px", borderRadius: 10, border: `1px solid ${p.waits ? PALETTE.accent : PALETTE.borderMid}`, color: PALETTE.text, textDecoration: "none", minWidth: 0 }}>
-          <ReadingGlyph recommendation={p.recommendation} reading={p.seat_live && !p.read_at} />
+          {glyph(icon, color, 18)}
           <span style={{ flex: "1 1 auto", minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 15, lineHeight: 1.35, overflowWrap: "anywhere" }}>{p.title}</span>
-            <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 2, fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>
+            <Facts style={{ marginTop: 2, fontSize: 12 }}>
               <span>{p.read_at ? `${recommendationWords(p.recommendation)}${p.changes ? `, ${plural(p.changes, "change")}` : ""}` : p.seat_live ? "Miette is reading it" : "not read"}</span>
-              {p.presented_at && <span>{when(p.presented_at)}</span>}
+              {p.presented_at && <span>{stamp(p.presented_at)}</span>}
+              {words && <span>{words}</span>}
               {p.mission && <span>a mission's prompt</span>}
-            </span>
+            </Facts>
           </span>
-          {glyph(ChevronRight, PALETTE.accent)}
+          {glyph(ChevronRight, p.waits ? PALETTE.accent : PALETTE.textDim)}
         </Link>
-      ))}
+      ) })}
     </section>
   )
 }

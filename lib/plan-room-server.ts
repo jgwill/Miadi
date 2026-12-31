@@ -18,7 +18,7 @@ import { basename, join } from "node:path"
 import { promisify } from "node:util"
 import { sendKeys, sendPaneKey, type SendKeysOptions } from "@miadi/tide"
 import { getLedger } from "@miadi/voice"
-import { boxHolds, composeAnswer, parsePlanDialog, planPlaces, planTitle, readReading, type ChangeAnswer, type DialogKind, type PlanDialog, type PlanReading } from "@/lib/plan-room"
+import { boxHolds, composeAnswer, parsePlanDialog, planPlaces, readReading, roomTitle, type ChangeAnswer, type DialogKind, type PlanDialog, type PlanReading } from "@/lib/plan-room"
 import { sessionFolds } from "@/lib/tide-sessions-server"
 import { wheel } from "@/lib/wheel"
 
@@ -105,6 +105,10 @@ export interface RoomLine {
   mission: string | null
   /** the plan's dialog is open on its agent's screen */
   waits: boolean
+  /** the session that presented it runs */
+  planner_live: boolean
+  /** what the person last answered to this version from the page */
+  answered: DialogKind | null
   /** Miette's seat runs */
   seat_live: boolean
 }
@@ -116,13 +120,14 @@ export async function listRooms(): Promise<RoomLine[]> {
     const seat = await readSeat(id)
     if (!seat) return null
     const filed = seat.insights?.at(-1)
-    const [plan, reading] = await Promise.all([readOwn(id, seat.last_plan), readOwn(id, filed?.file)])
+    const [plan, reading, answers] = await Promise.all([readOwn(id, seat.last_plan), readOwn(id, filed?.file), readAnswers(id)])
+    const last = seat.last_plan ? basename(seat.last_plan) : null
     const read = reading ? readReading(reading) : null
     const pane = paneOf(panes, seat.planning_tmux)
     const dialog = pane ? parsePlanDialog(await screenOf(pane.pane).catch(() => "")) : null
     return {
       id,
-      title: (plan && planTitle(plan)) || read?.title || id,
+      title: roomTitle(plan, reading, id),
       recommendation: read?.recommendation ?? null,
       changes: read?.changes.length ?? 0,
       presented_at: stampOf(seat.last_plan),
@@ -130,6 +135,8 @@ export async function listRooms(): Promise<RoomLine[]> {
       planner: seat.planning_tmux ?? null,
       mission: seat.mission ?? null,
       waits: Boolean(dialog),
+      planner_live: Boolean(pane),
+      answered: answers.filter((a) => a.plan === last).at(-1)?.act ?? null,
       seat_live: Boolean(paneOf(panes, seat.seat)),
     }
   }))
@@ -173,7 +180,8 @@ export interface SeatPlace {
 export interface PlanRoom {
   id: string
   mission: string | null
-  plan: { file: string | null; title: string; markdown: string; at: string | null; version: number; versions: number; places: string[] } | null
+  title: string
+  plan: { file: string | null; markdown: string; at: string | null; version: number; versions: number; places: string[] } | null
   /** `path` names this version's own file: the copy in plans/ is replaced by her next reading */
   reading: (PlanReading & { file: string; markdown: string; at: string; path: string; version: number; answers_this_plan: boolean }) | null
   seat: SeatPlace & { listening: boolean }
@@ -241,7 +249,8 @@ export async function readRoom(id: string): Promise<PlanRoom | null> {
   return {
     id,
     mission: seat.mission ?? null,
-    plan: plan ? { file: last, title: planTitle(plan) ?? id, markdown: plan, at: stampOf(last), version: last ? versions.indexOf(last) + 1 : versions.length, versions: versions.length, places: planPlaces(plan) } : null,
+    title: roomTitle(plan, reading, id),
+    plan: plan ? { file: last, markdown: plan, at: stampOf(last), version: last ? versions.indexOf(last) + 1 : versions.length, versions: versions.length, places: planPlaces(plan) } : null,
     reading: reading && filed ? { ...readReading(reading), file: basename(filed.file), markdown: reading, at: filed.at, path: join(seatsRoot(), id, basename(filed.file)), version: seat.insights?.length ?? 1, answers_this_plan: !filed.plan || basename(filed.plan) === last } : null,
     seat: { tmux: seat.seat ?? null, pane: mine?.pane ?? null, session_id: mine ? null : sessionIdOf(seat.seat), listening: heard },
     planner: { tmux: seat.planning_tmux ?? null, pane: planner?.pane ?? null, session_id: planner ? null : SESSION_ID.test(id) ? id : sessionIdOf(seat.planning_tmux), dialog: dialog ? { ...dialog, fingerprint: dialogFingerprint(dialog, last) } : null },

@@ -84,11 +84,12 @@ export function KindWord({ kind }: { kind: string }) {
 }
 
 /** A 34 px icon action (skills/miadi-ui-signature). The word lives in `title` and `aria-label`. */
-export function IconAction({ icon, label, onClick, expanded, pressed, disabled, href, primary }: { icon: LucideIcon; label: string; onClick?: () => void; expanded?: boolean; pressed?: boolean; disabled?: boolean; href?: string; primary?: boolean }) {
-  // One accent: gold is the card's main act, or what is open. The rest stay quiet until pressed.
-  const on = primary || expanded || pressed
-  const color = on ? PALETTE.accent : PALETTE.textDim
-  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", borderRadius: 8, border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}`, color, boxSizing: "border-box" }
+export function IconAction({ icon, label, onClick, expanded, pressed, disabled, href, primary, quiet }: { icon: LucideIcon; label: string; onClick?: () => void; expanded?: boolean; pressed?: boolean; disabled?: boolean; href?: string; primary?: boolean; quiet?: boolean }) {
+  // One accent: gold is the card's main act, or what is open. The rest stay quiet until pressed, and
+  // `quiet` keeps a pressed choice that declines something out of the gold.
+  const on = (primary || expanded || pressed) && !quiet
+  const color = on ? PALETTE.accent : quiet && pressed ? PALETTE.text : PALETTE.textDim
+  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", borderRadius: 8, border: `1px solid ${on ? PALETTE.accent : quiet && pressed ? PALETTE.textDim : PALETTE.borderMid}`, color, boxSizing: "border-box" }
   if (href) {
     return (
       <a className="miadi-press" href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" title={label} aria-label={label} style={style}>
@@ -114,14 +115,15 @@ export function WordAction({ icon, children, onClick, pressed, disabled, label, 
 }
 
 /** A consequential act unfolds what it will do; only then does the filled confirm appear (skills/miadi-ui-signature). */
-export function ConfirmUnfold({ plan, lines, verb, icon, onConfirm, onCancel, busy, autoFocus, disabled }: { plan?: React.ReactNode; lines?: Array<{ icon: LucideIcon; text: React.ReactNode }>; verb: string; icon: LucideIcon; onConfirm: () => void; onCancel: () => void; busy: boolean; autoFocus?: boolean; disabled?: boolean }) {
+export function ConfirmUnfold({ plan, lines, verb, icon, onConfirm, onCancel, busy, autoFocus, disabled, bare }: { plan?: React.ReactNode; lines?: Array<{ icon: LucideIcon; text: React.ReactNode; warn?: boolean }>; verb: string; icon: LucideIcon; onConfirm: () => void; onCancel: () => void; busy: boolean; autoFocus?: boolean; disabled?: boolean; bare?: boolean }) {
   const Icon = icon
   return (
-    <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, border: `1px solid ${PALETTE.accent}` }}>
+    // `bare`: it opens inside a card whose border already turned gold.
+    <div style={bare ? { padding: "4px 12px 12px" } : { marginTop: 8, padding: "10px 12px", borderRadius: 10, border: `1px solid ${PALETTE.accent}` }}>
       {/* One fact per line, each with its icon, when the plan has more than one thing to say. */}
       {lines ? (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-          {lines.map((l, i) => <li key={i} style={{ fontSize: 13.5, lineHeight: 1.45, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(l.icon, PALETTE.textDim, 15)}<span>{l.text}</span></li>)}
+          {lines.map((l, i) => <li key={i} style={{ fontSize: 13.5, lineHeight: 1.45, color: l.warn ? FAILED : PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(l.icon, l.warn ? FAILED : PALETTE.textDim, 15)}<span style={{ minWidth: 0 }}>{l.text}</span></li>)}
         </ul>
       ) : (
         <div style={{ fontSize: 13.5, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(ShieldAlert, PALETTE.textDim, 15)}<span>{plan}</span></div>
