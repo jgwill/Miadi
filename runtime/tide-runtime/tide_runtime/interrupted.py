@@ -79,7 +79,8 @@ BRIEFING_OPENING = (r"^(/plan$|\S+ powered off while you were working on my requ
                     r"|while holding the standing duty ))")  # duties.DUTY_OPENING, jgwill/Miadi#1183
 _BRIEFING = re.compile(BRIEFING_OPENING)
 # A prompt that came from the machine and not from the person: it is no request to quote back.
-_MACHINE_PROMPTS = ("<task-notification", "<cross-session-message")
+_MACHINE_PROMPTS = ("<task-notification", "<cross-session-message",
+                    "Tide woke this session, and no person typed")  # session_message.WOKE, jgwill/Miadi#942
 _TAIL_BYTES = 64 * 1024
 _TURN_TAIL_BYTES = 1024 * 1024
 # The tools that hold the turn until the person answers.

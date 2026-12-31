@@ -177,6 +177,7 @@ def test_worker_waits_for_guard(tmp_path, monkeypatch, code, reason):
     recipient = prompt.Recipient("writing", "claude", "sid", "%9")
     monkeypatch.setattr(prompt, "recipients", lambda: [recipient])
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], code))
+    monkeypatch.setattr(prompt, "_question_open", lambda pane: False)
     queue = Schedule(tmp_path)
     job = queue.add("deliver_prompt", {"target": prompt.bind("writing"), "text": "prompt"}, 0)
     queue.tick()

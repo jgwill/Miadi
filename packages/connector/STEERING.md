@@ -92,7 +92,7 @@ Run the connector version before this one, and restart `miadi-connector`. A stee
 
 ## A message from another agent's session (jgwill/Miadi#942)
 
-`tide message` writes the same envelope, with `from.kind` `agent` and the sender's `address`, `account`, `session`, `pane` and `session_id`. Its `steer` and `grant` are both `session_message:<tide job>`. The adapter presents it as a colleague's message, never a person's correction: it carries no permissions and asks no `steer … received`. Tide's own line about a message it carries has `from.kind` `tide`. Tide puts an envelope only where `adapter.json` has `message` in `accepts`, and writes `woken/<name>` first, so the factory runner leaves the wake to tide. The job ends `read` on the adapter's `emitted` receipt.
+`tide message` writes the same envelope, with `from.kind` `agent` and the sender's `address`, `account`, `session`, `pane` and `session_id`. Its `steer` and `grant` are both `session_message:<tide job>`. The adapter presents it as a colleague's message, never a person's correction: it carries no permissions and asks no `steer … received`. Tide's own news has `from.kind` `tide`. News that needs nothing from the session has `quiet: true`: an adapter presents it at the next step or with the next prompt, and never at the end of a turn, where it would start another one. Tide puts no quiet envelope in the inbox of an agent that starts a turn by itself (Pi, Copilot). Tide puts an envelope only where `adapter.json` has `message` in `accepts`, and writes `woken/<name>` first, so the factory runner leaves the wake to tide. The job ends `read` on the adapter's `emitted` receipt.
 
 ## A person's standing permission (jgwill/Miadi#1306)
 

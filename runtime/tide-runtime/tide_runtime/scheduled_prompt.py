@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .agent_restore import current_panes, tmux_server
 from .pane_agents import bindings_path, load_bindings, PaneAgentResolver, sessiondata_root
-from .pane_drafts import read_agent_box
+from .pane_drafts import read_agent_box, read_folded_box
 from . import subscriptions, usage_limit
 from .codex_rollout import codex_rollout_path
 
@@ -87,15 +87,30 @@ def _recipient(target):
     return matches[0] if len(matches) == 1 else None
 
 
+ASKS = "a question is open there for a person, and it goes on once that is answered"
+# The selected row of a menu. An input box draws a no-break space after its ❯, so a person's own "1. ..." is not one.
+_CHOICE = re.compile(r"^\s*❯ \d+\. ")
+
+
+def _question_open(pane):
+    """The pane shows a question and no input box: a plan to approve, a permission, a choice (jgwill/Miadi#942)."""
+    if read_agent_box(pane) is not None or read_folded_box(pane) is not None:
+        return False
+    rows = [row for row in usage_limit.pane_text(pane).splitlines() if row.strip()]
+    return any(_CHOICE.match(row) for row in rows[-30:])
+
+
 def _ready(pane):
     """'' when the pane takes a prompt now, else why to wait."""
     result = subprocess.run(["bash", str(GUARD), pane, "--quiet"], timeout=8)
     if result.returncode:
-        return {1: "composing", 2: "busy", 3: "no pane"}.get(result.returncode, "guard unavailable")
+        why = {1: "composing", 2: "busy", 3: "no pane"}.get(result.returncode, "guard unavailable")
+        # The guard takes the rows of a question for words in the box.
+        return ASKS if why == "composing" and _question_open(pane) else why
     # The dispatch guard detects activity. Tide's existing box reader also identifies
     # a Claude dialog/menu, which has no writable input box.
     if read_agent_box(pane) != "":
-        return "waiting for empty agent input"
+        return ASKS if _question_open(pane) else "waiting for empty agent input"
     flags = subprocess.run(["tmux", "display-message", "-p", "-t", pane,
                             "#{pane_in_mode}|#{bracket_paste_flag}"],
                            capture_output=True, text=True, timeout=5)
