@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.30",
+  "version": "3.1.31",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -43,7 +43,8 @@
     "@miadi/orpheus-measure": "^0.3.1",
     "@miadi/orpheus-react": "^0.4.0",
     "@miadi/osc": "^0.1.1",
-    "@miadi/plan-insight": "^0.3.4",
+    "@miadi/plan-insight": "^0.4.0",
+    "@miadi/plan-ui": "^0.1.0",
     "@miadi/rispecs-builder": "^0.1.0",
     "@miadi/songbird": "^0.2.2",
     "@miadi/songbird-ui": "^0.3.0",
