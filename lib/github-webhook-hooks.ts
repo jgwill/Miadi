@@ -22,7 +22,10 @@ export interface HookExecutionResult {
 }
 
 export class GitHubWebhookHooks {
-  private static readonly HOOKS_DIR = join(process.cwd(), '.github-hooks');
+  /** Read when a hook runs, not when this file is loaded: a test that leaves the repository leaves its hooks too (#1516). */
+  private static get HOOKS_DIR(): string {
+    return join(process.cwd(), '.github-hooks');
+  }
 
   /**
    * Execute hooks for a given GitHub webhook event

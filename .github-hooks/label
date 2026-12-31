@@ -4,6 +4,9 @@
 # Responsibility: Side-effects (logging, notifications, three-perspective cascade)
 # See: 76792563-963c-4d00-ab09-124eac8b47cb/ARCHITECTURE.md for responsibility model
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"

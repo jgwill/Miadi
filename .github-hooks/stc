@@ -4,6 +4,9 @@
 # Processes unified STC bot logic and relational tracking
 # Resolves local workspace and processes STC files
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 BOT_NAME=${1:-"unknown"}
 PAYLOAD=$(cat)
 
