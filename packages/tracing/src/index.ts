@@ -58,6 +58,38 @@ export function decisionTraceTag(id: string): string {
   return `${DECISION_TRACE_TAG_PREFIX}${id}`
 }
 
+/**
+ * A skill a trace or an observation used: its name, the version that was resolved (a label moves, so
+ * it is not a reference), and the sha256 of what that version held. `home` says which kind of skill
+ * it is: `commons` for a published package, `workshop` for one still held in its author's folder,
+ * whose name is then its system path.
+ */
+export interface SkillReference {
+  name: string
+  version: number
+  /** sha256, lower-case hex. */
+  digest?: string
+  home?: "commons" | "workshop"
+}
+
+/** The tag a trace carries at the provider for each skill version it used, so traces are found by skill. */
+export const SKILL_TRACE_TAG_PREFIX = "skill:"
+
+/** `skill:<name>@<version>`. */
+export function skillTraceTag(skill: Pick<SkillReference, "name" | "version">): string {
+  return `${SKILL_TRACE_TAG_PREFIX}${skill.name}@${skill.version}`
+}
+
+/** The skill versions a trace's tags name, in order, each once. A tag that is not one is left alone. */
+export function skillsOfTags(tags: readonly string[] | undefined): SkillReference[] {
+  const out: SkillReference[] = []
+  for (const tag of tags ?? []) {
+    const m = tag.startsWith(SKILL_TRACE_TAG_PREFIX) ? /^(.+)@([1-9]\d*)$/.exec(tag.slice(SKILL_TRACE_TAG_PREFIX.length)) : null
+    if (m && !out.some((s) => s.name === m[1] && s.version === Number(m[2]))) out.push({ name: m[1]!, version: Number(m[2]) })
+  }
+  return out
+}
+
 /** The environment name that holds a setting for one domain: `CEREMONY_LANGFUSE_PUBLIC_KEY`. */
 export function domainEnvName(domain: TracingDomain, suffix: string): string {
   return `${domain.toUpperCase()}_${suffix}`
@@ -89,6 +121,8 @@ export interface TraceSummary {
   tags?: string[]
   /** How many observations were read for this summary; a provider may cap the read (Langfuse: 100). */
   observations?: number
+  /** The skill versions the trace used, by name and version. Absent when it names none. */
+  skills?: SkillReference[]
 }
 
 /** A prompt version, as metadata. The body stays at the provider. */
@@ -147,6 +181,8 @@ export interface ResourceSummary {
   session?: string
   timestamp?: string
   observations?: number
+  /** For a trace: the skill versions it used. */
+  skills?: SkillReference[]
 }
 
 export interface TracingService {
@@ -224,7 +260,7 @@ export function createTracingService(provider: TracingProvider): TracingService 
       switch (ref.resource) {
         case "trace": {
           const t = await quiet(() => provider.getTrace(ref.domain, ref.id), null)
-          return t ? { ...base, name: t.name, session: t.sessionId, timestamp: t.timestamp, observations: t.observations } : null
+          return t ? { ...base, name: t.name, session: t.sessionId, timestamp: t.timestamp, observations: t.observations, ...(t.skills?.length ? { skills: t.skills } : {}) } : null
         }
         case "prompt": {
           const p = await quiet(() => provider.getPrompt(ref.domain, ref.id, ref.version !== undefined ? { version: ref.version } : {}), null)

@@ -12,7 +12,7 @@
  * scores, and `readTrace` reads back what the provider kept of it, as metadata.
  * Ref: jgwill/Miadi#769 (the write door), jgwill/Miadi#884, jgwill/Miadi#1147.
  */
-import type { TracingDomain } from "@miadi/tracing"
+import { skillTraceTag, type SkillReference, type TracingDomain } from "@miadi/tracing"
 import { langfuseDomainKeys, type LangfuseDomainKeys } from "./index.js"
 
 export interface PromptText {
@@ -22,6 +22,9 @@ export interface PromptText {
   text: string
   config?: Record<string, unknown>
   commitMessage?: string
+  /** `text` or `chat`, and the prompt's tags, when the provider says them. */
+  type?: string
+  tags?: string[]
 }
 
 export interface PromptDraft {
@@ -43,6 +46,8 @@ export interface TraceRecord {
   tags?: string[]
   /** The prompt the call used, so the provider links the trace to that version. */
   prompt?: { name: string; version: number }
+  /** The skill version the call followed. */
+  skill?: SkillReference
   startedAt?: Date
   endedAt?: Date
 }
@@ -81,6 +86,8 @@ export interface TraceObservationRecord {
   usage?: TraceObservationUsage
   /** The prompt version the observation used, so the provider links it. */
   prompt?: { name: string; version: number }
+  /** The skill version the observation followed. */
+  skill?: SkillReference
 }
 
 /** A score on a trace: a number, a category or a yes/no. */
@@ -111,6 +118,8 @@ export interface ObservedTraceRecord {
   output?: unknown
   /** The prompt version the trace started from, linked on the root. */
   prompt?: { name: string; version: number }
+  /** The skill version the whole trace followed, on the root. */
+  skill?: SkillReference
   observations: TraceObservationRecord[]
   scores?: TraceScoreRecord[]
 }
@@ -125,7 +134,9 @@ export interface WrittenTrace {
 /** What the provider kept of a trace, as metadata: no input and no output is read. */
 export interface TraceReadBack {
   traceId: string
-  observations: Array<{ id: string; name?: string; type?: string; parentObservationId?: string | null; startTime?: string; traceName?: string; sessionId?: string; tags?: string[]; metadata?: Record<string, unknown> }>
+  observations: Array<{ id: string; name?: string; type?: string; parentObservationId?: string | null; startTime?: string; traceName?: string; sessionId?: string; tags?: string[]; metadata?: Record<string, unknown>; skill?: SkillReference }>
+  /** The skill version the trace followed, as its root says it. Absent when the root names none. */
+  skill?: SkillReference
   scores: Array<{ id: string; name?: string; value?: number | string | null; stringValue?: string; dataType?: string; comment?: string }>
   /** Ids listed more than once whose rows differ and cannot be ordered by `updatedAt`: which write is the latest is not known. */
   ambiguousObservationIds?: string[]
@@ -170,6 +181,35 @@ const tagsAttr = (tags: string[]) => ({ key: "langfuse.trace.tags", value: { arr
 /** The prompt version an observation used: the provider links the two by name and version. */
 const promptAttrs = (prompt: { name: string; version: number } | undefined) =>
   prompt ? [attr("langfuse.observation.prompt.name", prompt.name), { key: "langfuse.observation.prompt.version", value: { intValue: String(prompt.version) } }] : []
+/**
+ * The skill version an observation followed. It is written twice: as the provider's own list of
+ * available skills, which links a published skill to the observation, and as four `miadi_skill_*`
+ * keys, which keep the digest and are what `readTrace` gives back (the provider's observation list
+ * has no field for its own link). A workshop skill is no skill at the provider, so it has the keys only.
+ */
+const skillMetadata = (skill: SkillReference): Record<string, unknown> => ({ miadi_skill_name: skill.name, miadi_skill_version: skill.version, miadi_skill_digest: skill.digest, miadi_skill_home: skill.home })
+const skillAttrs = (skill: SkillReference | undefined) =>
+  skill
+    ? [
+        ...(skill.home === "workshop" ? [] : [attr("langfuse.observation.skills_available", JSON.stringify([{ name: skill.name, version: skill.version }]))]),
+        ...metadataAttrs("langfuse.observation.metadata", skillMetadata(skill)),
+      ]
+    : []
+/** The provider keeps a tag of at most 200 characters; a longer one is left out, and the metadata still names the skill. */
+const withSkillTags = (tags: string[] | undefined, skills: Array<SkillReference | undefined>): string[] => [
+  ...new Set([...(tags ?? []), ...skills.filter((s): s is SkillReference => s !== undefined).map(skillTraceTag).filter((t) => t.length <= 200)]),
+]
+function skillFrom(metadata: unknown): SkillReference | undefined {
+  const m = rec(metadata)
+  const version = Number(m.miadi_skill_version)
+  if (typeof m.miadi_skill_name !== "string" || !m.miadi_skill_name || !Number.isInteger(version) || version < 1) return undefined
+  return {
+    name: m.miadi_skill_name,
+    version,
+    ...(typeof m.miadi_skill_digest === "string" && m.miadi_skill_digest ? { digest: m.miadi_skill_digest } : {}),
+    ...(m.miadi_skill_home === "commons" || m.miadi_skill_home === "workshop" ? { home: m.miadi_skill_home } : {}),
+  }
+}
 /** A model call's tokens, as the provider's usage details and as the OpenTelemetry GenAI counts. */
 const usageAttrs = (usage: TraceObservationUsage | undefined) => {
   if (!usage) return []
@@ -246,6 +286,8 @@ export class LangfuseWriter {
       text,
       ...(p.config && typeof p.config === "object" ? { config: p.config as Record<string, unknown> } : {}),
       ...(typeof p.commitMessage === "string" ? { commitMessage: p.commitMessage } : {}),
+      ...(typeof p.type === "string" ? { type: p.type } : {}),
+      ...(Array.isArray(p.tags) ? { tags: p.tags.filter((t): t is string => typeof t === "string") } : {}),
     }
   }
 
@@ -280,6 +322,7 @@ export class LangfuseWriter {
     const traceId = hex(16)
     const started = record.startedAt ?? new Date()
     const ended = record.endedAt ?? new Date()
+    const tags = withSkillTags(record.tags, [record.skill])
     const attributes = [
       attr("langfuse.trace.name", record.name),
       // Langfuse links prompt versions to generations (jgwill/Miadi#1350).
@@ -289,8 +332,9 @@ export class LangfuseWriter {
       ...(record.metadata ? [attr("langfuse.trace.metadata", record.metadata)] : []),
       ...(record.userId ? [attr("user.id", record.userId)] : []),
       ...(record.sessionId ? [attr("session.id", record.sessionId)] : []),
-      ...(record.tags?.length ? [{ key: "langfuse.trace.tags", value: { arrayValue: { values: record.tags.map((t) => ({ stringValue: t })) } } }] : []),
-      ...(record.prompt ? [attr("langfuse.observation.prompt.name", record.prompt.name), { key: "langfuse.observation.prompt.version", value: { intValue: String(record.prompt.version) } }] : []),
+      ...(tags.length ? [tagsAttr(tags)] : []),
+      ...promptAttrs(record.prompt),
+      ...skillAttrs(record.skill),
     ]
     const { status } = await this.call(domain, "/api/public/otel/v1/traces", {
       method: "POST",
@@ -322,11 +366,12 @@ export class LangfuseWriter {
     if (!record.name.trim()) throw new LangfuseWriteError(400, "a trace needs a name")
     const started = record.startedAt ?? new Date()
     const ended = record.endedAt ?? started
+    const tags = withSkillTags(record.tags, [record.skill, ...record.observations.map((o) => o.skill)])
     const shared = [
       attr("langfuse.trace.name", record.name),
       ...(record.userId ? [attr("user.id", record.userId)] : []),
       ...(record.sessionId ? [attr("session.id", record.sessionId)] : []),
-      ...(record.tags?.length ? [tagsAttr(record.tags)] : []),
+      ...(tags.length ? [tagsAttr(tags)] : []),
     ]
     const rootId = await idFrom(`${traceId}:root`, 8)
     const spans: Rec[] = [{
@@ -342,6 +387,7 @@ export class LangfuseWriter {
         ...(record.input !== undefined ? [attr("langfuse.trace.input", record.input), attr("langfuse.observation.input", record.input)] : []),
         ...(record.output !== undefined ? [attr("langfuse.trace.output", record.output), attr("langfuse.observation.output", record.output)] : []),
         ...promptAttrs(record.prompt),
+        ...skillAttrs(record.skill),
         ...metadataAttrs("langfuse.trace.metadata", record.metadata),
       ],
       status: {},
@@ -387,6 +433,7 @@ export class LangfuseWriter {
           ...(observation.model ? [attr("langfuse.observation.model.name", observation.model), attr("gen_ai.request.model", observation.model)] : []),
           ...usageAttrs(observation.usage),
           ...promptAttrs(observation.prompt),
+          ...skillAttrs(observation.skill),
           ...metadataAttrs("langfuse.observation.metadata", observation.metadata),
         ],
         status: {},
@@ -436,7 +483,7 @@ export class LangfuseWriter {
     let page = 0
     do {
       page += 1
-      const read = await this.call(domain, `/api/public/v2/observations?${query}&fields=core,basic,time,trace_context,metadata${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)
+      const read = await this.call(domain, `/api/public/v2/observations?${query}&fields=core,basic,time,trace_context,metadata&expandMetadata=miadi_skill_name${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)
       if (read.status === 404 && page === 1) return null
       if (read.status >= 400) throw new LangfuseWriteError(read.status, `reading trace ${traceId}: page ${page} answered ${read.status}, the read is incomplete`)
       const data = rec(read.body).data
@@ -471,8 +518,11 @@ export class LangfuseWriter {
     // v3 names what a score is on in `subject`; v2 has a flat `traceId`.
     const onTrace = (s: Rec): boolean => s.traceId === traceId || rec(s.subject).traceId === traceId || (rec(s.subject).kind === "trace" && rec(s.subject).id === traceId)
     const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined)
+    const root = observations.find((o) => "parentObservationId" in o && !text(o.parentObservationId))
+    const skill = root ? skillFrom(root.metadata) : undefined
     return {
       traceId,
+      ...(skill ? { skill } : {}),
       ...(ambiguous.size ? { ambiguousObservationIds: [...ambiguous].sort() } : {}),
       observations: observations.map((o) => ({
         id: String(o.id),
@@ -484,6 +534,7 @@ export class LangfuseWriter {
         ...(text(o.sessionId) ? { sessionId: text(o.sessionId) } : {}),
         ...(Array.isArray(o.tags) ? { tags: o.tags.filter((t): t is string => typeof t === "string") } : {}),
         ...(o.metadata && typeof o.metadata === "object" ? { metadata: o.metadata as Record<string, unknown> } : {}),
+        ...(skillFrom(o.metadata) ? { skill: skillFrom(o.metadata) } : {}),
       })),
       scores: (Array.isArray(scoreData) ? scoreData.map(rec) : [])
         .filter(onTrace)

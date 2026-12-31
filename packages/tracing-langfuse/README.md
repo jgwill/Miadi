@@ -54,18 +54,25 @@ Since 0.6.0 an observation may also carry what a model's work needs, each field 
 | `model` | `langfuse.observation.model.name` and `gen_ai.request.model` |
 | `usage` | `{ input, output, cache_read_input_tokens, cache_creation_input_tokens }` as usage details and GenAI token counts |
 | `prompt` | `{ name, version }`, linked by the provider |
+| `skill` | `{ name, version, digest?, home? }` (0.8.0): the provider's own skill link for a shared skill, the metadata keys `miadi_skill_name`, `_version`, `_digest` and `_home`, and the trace tag `skill:<name>@<version>` |
 
-The record itself may carry `type`, `input`, `output` and `prompt` for the root. Input and output are
+The record itself may carry `type`, `input`, `output`, `prompt` and `skill` for the root. Input and output are
 sent only where the record gives them: the caller decides what text leaves. An observation without
 `key` keeps the id it had before 0.6.0.
 
 `readTrace(domain, traceId)` reads back what the provider kept, as metadata: one entry per
-observation id, and the scores through the v3 list (the v2 list on a server that has no v3). It
-answers null for a few seconds after a write. It reads every page of the observation list, 100
+observation id, and the scores through the v3 list (the v2 list on a server that has no v3). `skill` comes back
+on the trace and on each observation that has one. It answers null for a few seconds after a write. It reads every page of the observation list, 100
 rows at a time. Langfuse lists one row per write of an observation until it merges them: the row
 with the later `updatedAt` is kept, and ids whose rows differ without two distinct timestamps are
 named in `ambiguousObservationIds`. A page that fails after the first throws `LangfuseWriteError`,
 so a partial trace is never returned.
+
+## The prompts under a prefix (0.8.0)
+
+`LangfuseProvider.promptsUnder(domain, prefix)` lists every prompt whose name starts with `prefix`, with
+its versions, labels and tags. It reads every page, and throws when it cannot, so a failure never reads as
+an empty folder.
 
 ## The coaia shim
 

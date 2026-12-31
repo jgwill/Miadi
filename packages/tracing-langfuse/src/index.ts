@@ -17,6 +17,7 @@
 import { LangfuseClient } from "@langfuse/client"
 import {
   readDomainEnv,
+  skillsOfTags,
   type NamedSummary,
   type PromptSummary,
   type ProviderProject,
@@ -97,6 +98,7 @@ function traceFromObservations(traceId: string, items: Rec[]): TraceSummary | nu
   const sessionId = own.map((o) => str(o.sessionId)).find(Boolean)
   const userId = own.map((o) => str(o.userId)).find(Boolean)
   const starts = own.map((o) => stamp(o.startTime)).filter((v): v is string => Boolean(v)).sort()
+  const skills = skillsOfTags(own.flatMap((o) => strs(o.tags) ?? []))
   return {
     id: traceId,
     ...(name ? { name } : {}),
@@ -104,6 +106,7 @@ function traceFromObservations(traceId: string, items: Rec[]): TraceSummary | nu
     ...(userId ? { userId } : {}),
     ...(starts[0] ? { timestamp: starts[0] } : {}),
     observations: own.length,
+    ...(skills.length ? { skills } : {}),
   }
 }
 
@@ -137,6 +140,16 @@ function namedSummary(raw: unknown): NamedSummary | null {
     ...(str(d.description) ? { description: str(d.description) } : {}),
     ...(stamp(d.updatedAt) ? { updatedAt: stamp(d.updatedAt) } : {}),
   }
+}
+
+/** A prompt as a listing gives it: every version it has, and no body. */
+export interface PromptListing {
+  name: string
+  versions: number[]
+  labels: string[]
+  tags: string[]
+  type?: string
+  updatedAt?: string
 }
 
 export interface LangfuseProviderOptions {
@@ -256,6 +269,37 @@ export class LangfuseProvider implements TracingProvider {
   }
 
   /**
+   * The prompts of the domain's project whose name starts with `prefix`: name, every version number,
+   * labels, tags and type, never a body. Every page is read, and a failure throws, so a list is never
+   * partial. Beside `countPromptsUnder`, and like it not part of the `TracingProvider` contract.
+   */
+  async promptsUnder(domain: TracingDomain, prefix: string): Promise<PromptListing[]> {
+    if (!prefix) throw new Error("a prefix is needed to list prompts under it")
+    const filter = JSON.stringify([{ type: "string", column: "name", operator: "starts with", value: prefix }])
+    const out: PromptListing[] = []
+    for (let page = 1; ; page++) {
+      const answer = rec(await this.client(domain).api.prompts.list({ filter, limit: 100, page }))
+      const found = rows(answer)
+      for (const p of found) {
+        const name = str(p.name)
+        // The filter is the provider's; a name outside the prefix is never passed on.
+        if (!name?.startsWith(prefix)) continue
+        out.push({
+          name,
+          versions: (Array.isArray(p.versions) ? p.versions.filter((v): v is number => typeof v === "number") : []).sort((a, b) => a - b),
+          labels: strs(p.labels) ?? [],
+          tags: strs(p.tags) ?? [],
+          ...(str(p.type) ? { type: str(p.type) } : {}),
+          ...(stamp(p.lastUpdatedAt) ? { updatedAt: stamp(p.lastUpdatedAt) } : {}),
+        })
+      }
+      const pages = num(rec(answer.meta).totalPages)
+      if (pages === undefined) throw new Error(`the ${domain} project did not say how many pages of prompts start with ${prefix}`)
+      if (page >= pages || found.length === 0) return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    }
+  }
+
+  /**
    * A session, read from its observations: Langfuse v4 has no session read (`api.sessions.get` is
    * removed in SDK v6 and answers 404 on v4). Its timestamp is the earliest start; `traces` counts
    * the distinct traces among the observations read (at most 100), a lower bound for a larger session.
@@ -296,4 +340,5 @@ function isNotFound(error: unknown): boolean {
 }
 
 export { LangfuseWriteError, LangfuseWriter } from "./writer.js"
+export type { SkillReference } from "@miadi/tracing"
 export type { LangfuseWriterOptions, ObservedTraceRecord, PromptDraft, PromptText, TraceObservationRecord, TraceObservationType, TraceObservationUsage, TraceReadBack, TraceRecord, TraceScoreRecord, WrittenTrace } from "./writer.js"
