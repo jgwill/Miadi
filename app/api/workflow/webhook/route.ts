@@ -1,4 +1,4 @@
-import { validateGitHubWebhook } from "@/lib/github-signature";
+import { githubWebhookSignedWith } from "@/lib/github-signature";
 // This is the ONE endpoint GitHub calls for ALL events
 // It's like the central nervous system of your GitHub integration
 
@@ -24,8 +24,16 @@ export async function POST(request: Request) {
   try {
     trace("webhook.received", { event: request.headers.get("x-github-event"), delivery: request.headers.get("x-github-delivery"), method: request.method })
     // First, verify this is truly from GitHub
-    const isValidWebhook = await validateGitHubWebhook(request)
-    if (!isValidWebhook) {
+    const signedWith = await githubWebhookSignedWith(request)
+    if (!signedWith) {
+      // Who called without our signature: the address and the client, never the body.
+      trace("webhook.refused", {
+        event: request.headers.get("x-github-event"),
+        delivery: request.headers.get("x-github-delivery"),
+        from: request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for"),
+        client: request.headers.get("user-agent")?.slice(0, 120) ?? null,
+        signature: request.headers.has("x-hub-signature-256") ? "wrong" : "none",
+      })
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -37,6 +45,8 @@ export async function POST(request: Request) {
         },
       )
     }
+
+    trace("webhook.signed", { delivery: request.headers.get("x-github-delivery"), secret: signedWith, hook: request.headers.get("x-github-hook-id") })
 
     // Parse the request body - handle both JSON and form-urlencoded formats
     let body: any
@@ -69,7 +79,8 @@ export async function POST(request: Request) {
     if (fact.state !== "none") trace("webhook.fact", fact)
 
     // Define hookEnv at an appropriate scope
-    let hookEnv: { [key: string]: string } = {};
+    // Each hook script records the delivery that started it (.github-hooks/lib/run-record.sh).
+    let hookEnv: { [key: string]: string } = { WEBHOOK_DELIVERY: request.headers.get("x-github-delivery") ?? "" };
 
     // --- START: Installation Registry Logic ---
 

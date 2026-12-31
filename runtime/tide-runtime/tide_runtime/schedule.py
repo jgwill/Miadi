@@ -187,6 +187,9 @@ class Schedule:
                 self.transition(row, status, reason, cursor)
             return
         if row["kind"] == session_message.KIND and row["status"] == "pending":
+            if payload.get("quiet") and payload["target"]["agent"] in session_message.SELF_WAKING:
+                self.transition(row, "settled", "its agent starts a turn for any line, and this one is not worth one")
+                return
             where = session_message.hand(row["id"], payload)
             if where:
                 # Cancelled in this instant: the envelope goes back too.

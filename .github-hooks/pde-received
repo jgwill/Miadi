@@ -4,6 +4,9 @@
 # This hook receives the stored decomposition payload via stdin
 # Enabled by PDE_GITHUB_TRIGGER_SESSION=true
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 # Extract PDE information from the payload

@@ -9,6 +9,9 @@
 #
 # Usage: echo "$PAYLOAD" | ./narrative_processor.sh
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 set -e
 
 PAYLOAD=$(cat)

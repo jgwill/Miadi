@@ -2,6 +2,9 @@
 # .github-hooks/issue_comment
 # Triggered on GitHub issue comment events
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')

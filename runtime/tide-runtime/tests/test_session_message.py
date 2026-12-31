@@ -132,9 +132,68 @@ def test_the_waking_line_never_carries_a_name_that_is_more_than_an_address(addre
     assert "another agent's session wrote to it" in line and "elete" not in line and "\n" not in line
 
 
-def test_tides_own_news_is_not_called_a_message_from_another_session():
-    line = sm.wake_line("job", {"from": {"kind": "tide"}})
-    assert "news of a message this session sent" in line and "wrote to it" not in line
+NEWS = "jgi Claude Code session: 96% used; reached 95% mark"
+
+
+def news(host, **over):
+    return host.queue.add(sm.KIND, {"target": TARGET, "text": NEWS, "from": {"kind": "tide"}, **over}, time.time())
+
+
+def test_tides_own_news_wakes_an_idle_seat_as_the_line_itself_and_is_not_in_the_inbox_too(host, monkeypatch):
+    host.adapter()
+    host.ready = ""
+    monkeypatch.setattr(scheduled_prompt, "cursor", lambda payload: [0, 0])
+    recorded = []
+    monkeypatch.setattr(scheduled_prompt, "received", lambda payload, start: payload["text"] in recorded)
+    job = news(host)
+    host.tick(job)
+    host.age(60)
+    assert host.tick(job) == ("submitted", "")
+    [(pane, line)] = host.typed
+    assert (pane, line) == ("%16", f"Tide woke this session, and no person typed this line: {NEWS}")
+    assert not list((host.folder / "pending").glob("*.json"))
+    recorded.append(line)
+    host.tick(job)
+    host.tick(job)
+    assert host.queue.show(job)["status"] == "received" and len(host.typed) == 1
+
+
+def test_tides_own_news_goes_back_to_the_inbox_when_the_seat_starts_to_work_meanwhile(host, monkeypatch):
+    host.adapter()
+    host.ready = ""
+    job = news(host)
+    host.tick(job)
+    host.age(60)
+
+    def busy(pane, payload, check=None):
+        raise scheduled_prompt.NotReady("busy")
+    monkeypatch.setattr(scheduled_prompt, "send", busy)
+    assert host.tick(job) == ("handed", "busy")
+    assert len(list((host.folder / "pending").glob("*.json"))) == 1
+
+
+@pytest.mark.skipif(not HOOK.exists() or not shutil.which("node"), reason="the kit's hook is not on this host")
+def test_a_quiet_line_says_so_in_its_envelope_and_the_kits_hook_leaves_it_at_the_end_of_a_turn(host):
+    host.adapter()
+    job = news(host, quiet=True)
+    host.tick(job)
+    [path] = (host.folder / "pending").glob("*.json")
+    assert json.loads(path.read_text())["quiet"] is True and '"quiet": true' in path.read_text()  # the words the hook looks for
+    if "envelope.quiet" in HOOK.with_name("steering_inbox.mjs").read_text():  # miadi-session-observability 0.1.76
+        assert hook(host.folder.parent, "stop") is None
+    assert NEWS in hook(host.folder.parent, "user-prompt-submit")["hookSpecificOutput"]["additionalContext"]
+
+
+def test_a_quiet_line_never_starts_a_turn_of_an_agent_that_wakes_by_itself(host):
+    host.adapter()
+    host.ready = ""
+    job = news(host, quiet=True, target={**TARGET, "agent": "pi"})
+    assert host.tick(job)[0] == "settled" and not (host.folder / "pending").exists()
+
+
+def test_the_waking_line_is_known_as_the_machines_where_a_persons_request_is_looked_for():
+    from tide_runtime.steering import by_machine
+    assert by_machine(sm.wake_line("job", {"from": WHO})) and by_machine(sm.typed({"from": {"kind": "tide"}, "text": NEWS})["text"])
 
 
 def test_a_seat_at_its_usage_limit_is_not_woken(host):
@@ -161,32 +220,101 @@ def test_without_an_inbox_that_knows_messages_it_waits_and_is_typed_with_who_wro
     assert text.endswith("\n\nLine one.\nLine two.")
 
 
-def test_the_sender_is_told_once_why_it_waits_and_once_that_it_was_read(host):
+def lines(host):
+    """What tide told the sender: the words, and whether they wake it."""
+    return [(text, "--quiet" not in args) for _, args, text in host.crossed]
+
+
+def test_a_wait_that_ends_by_itself_costs_the_sender_nothing_and_a_late_read_is_told_quietly(host):
     host.adapter()
-    job = host.add(due=time.time() - 200)
+    job = host.add("The usage card is live.\nLook at it.", due=time.time() - 4000)
+    for host.ready in ("busy", "composing", scheduled_prompt.ASKS, "waiting for empty agent input", ""):
+        host.tick(job)
+        host.tick(job)
+    host.limited = "waiting for the usage limit to reset at 14:30"
     host.tick(job)
-    host.tick(job)
+    assert host.crossed == []
+    (host.folder / "receipts.jsonl").write_text(json.dumps(
+        {"at": "2026-12-21T20:40:00.000Z", "steer": f"session_message:{job}", "state": "emitted", "hook_event": "Stop"}) + "\n")
+    assert host.tick(job)[0] == "read"
     host.tick(job)
     [(user, args, text)] = host.crossed
     assert user == "jgi" and args[args.index("--session") + 1] == "t8-usage" and args[args.index("--pane") + 1] == "%35"
-    assert json.loads(args[args.index("--from") + 1]) == {"kind": "tide"} and "--quiet" not in args
-    assert text.startswith("The message to miadi-tmux://") and ":episode-587 is not read yet: in its inbox." in text
-    with (host.folder / "receipts.jsonl").open("w") as out:
-        out.write(json.dumps({"at": "2026-12-21T20:40:00.000Z", "steer": f"session_message:{job}", "state": "emitted", "hook_event": "Stop"}) + "\n")
-    assert host.tick(job)[0] == "read"
-    assert len(host.crossed) == 2 and "read at " in host.crossed[1][2] and "--quiet" in host.crossed[1][1]
+    assert json.loads(args[args.index("--from") + 1]) == {"kind": "tide"} and "--quiet" in args
+    assert ":episode-587, sent " in text and '("The usage card is live. Look at it."), was read at ' in text and "(Stop)" not in text
 
 
-def test_the_sender_is_not_woken_to_hear_that_the_other_is_at_work(host):
+def test_a_message_read_in_time_is_not_told(host):
+    host.adapter()
+    job = host.add()
+    host.tick(job)
+    (host.folder / "receipts.jsonl").write_text(json.dumps(
+        {"at": "2026-12-21T20:40:00.000Z", "steer": f"session_message:{job}", "state": "emitted", "hook_event": "Stop"}) + "\n")
+    assert host.tick(job)[0] == "read" and host.crossed == []
+
+
+def told(host, status, reason, waited, for_reason=None):
     now = time.time()
+    return sm.tell({"id": "job", "status": status, "reason": reason, "due": now - waited,
+                    "history": [[now - (waited if for_reason is None else for_reason), reason]],
+                    "payload": sm.new_payload(TARGET, "The usage card is live.", WHO)}, now)
 
-    def row(reason, waited):
-        return {"id": "job", "status": "handed", "reason": reason, "due": now - waited, "history": [],
-                "payload": sm.new_payload(TARGET, "The usage card is live.", WHO)}
-    assert sm.tell(row(sm.WORKING, sm.TELL_AFTER + 20), now) is None and host.crossed == []
-    assert "not read yet: working" in sm.tell(row(sm.WORKING, sm.TELL_AFTER_WORKING + 20), now)
-    assert "not read yet: woken 3 times" in sm.tell(row("woken 3 times, not read yet", sm.TELL_AFTER + 20), now)
-    assert len(host.crossed) == 2
+
+@pytest.mark.parametrize("reason", list(sm.OUT_OF_REACH))
+def test_the_sender_is_woken_when_the_other_session_stays_out_of_reach(host, reason):
+    assert told(host, "handed", reason, 4000, for_reason=20) is None  # a session that blinks is not gone
+    assert told(host, "handed", reason, 4000, for_reason=sm.TELL_AFTER + 20)
+    [(text, wakes)] = lines(host)
+    assert wakes and f"is not read: {sm.OUT_OF_REACH[reason]}." in text and '"The usage card is live."' in text
+
+
+@pytest.mark.parametrize(("status", "reason", "words", "wakes"), [
+    ("uncertain", "the session took it, and nothing says it was read", "may not have been read: the session took it", True),
+    ("settled", "addressed to session x, not this one", "may not have been read: addressed to", True),
+    ("settled", sm.EXPIRED, "was never read. It waited a day and expired.", False),
+    ("received", "", "was received.", False)])
+def test_what_became_of_a_message_is_told_and_only_what_needs_the_sender_wakes_it(host, status, reason, words, wakes):
+    assert told(host, status, reason, sm.TELL_AFTER + 20)
+    [(text, woke)] = lines(host)
+    assert words in text and woke is wakes
+
+
+def test_a_message_nobody_read_in_a_day_ends(host):
+    host.adapter()
+    job = host.add()
+    host.tick(job)
+    host.seats.clear()
+    host.age(sm.TTL + 60)
+    assert host.tick(job) == ("settled", sm.EXPIRED)
+    [(text, wakes)] = lines(host)
+    assert "was never read" in text and not wakes
+
+
+def test_the_opening_of_a_message_is_short_and_on_one_line():
+    line = sm._opening('Say "yes"\nto ' + "a long plan " * 20)
+    assert line.startswith("Say 'yes' to a long plan") and line.endswith("...") and len(line) < 66
+
+
+QUESTION = """\
+ Would you like to proceed?
+
+ ❯ 1. Yes, and use auto mode
+   2. Tell Claude what to change
+────────────────────────── writing-desk ─
+"""
+
+
+@pytest.mark.parametrize(("screen", "box", "folded", "reason"), [
+    (QUESTION, None, None, scheduled_prompt.ASKS),
+    (QUESTION, "a person's words", None, "composing"),
+    ("❯\xa01. my own list\n──────────────", None, ("[Pasted text #1 +44 lines]", ""), "composing"),
+    ("❯\xa01. my own list\n──────────────", None, None, "composing")])
+def test_a_question_for_a_person_is_not_called_words_in_the_box(monkeypatch, screen, box, folded, reason):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 1))
+    monkeypatch.setattr(scheduled_prompt, "read_agent_box", lambda pane: box)
+    monkeypatch.setattr(scheduled_prompt, "read_folded_box", lambda pane: folded)
+    monkeypatch.setattr(usage_limit, "pane_text", lambda pane: screen)
+    assert scheduled_prompt._ready("%9") == reason
 
 
 def test_a_sender_that_cannot_be_told_is_tried_once_and_the_job_says_so(host, monkeypatch):
@@ -197,7 +325,9 @@ def test_a_sender_that_cannot_be_told_is_tried_once_and_the_job_says_so(host, mo
         calls.append(user)
         raise ValueError("sudo: a password is required")
     monkeypatch.setattr(sm, "run_in", refuse)
-    job = host.add(due=time.time() - 200)
+    job = host.add()
+    host.tick(job)
+    host.age(sm.TTL + 60)
     host.tick(job)
     host.tick(job)
     assert calls == ["jgi"]
@@ -321,6 +451,8 @@ def test_a_sender_of_another_host_is_told_there(host, monkeypatch):
     host.adapter()
     host.ready = "busy"
     job = host.queue.add(sm.KIND, sm.new_payload(TARGET, "Pull the kit.", dict(WHO, account="jgi@hu")), time.time() - 400)
+    host.tick(job)
+    host.age(sm.TTL + 60)
     host.tick(job)
     host.tick(job)
     assert [user for user, _, _ in host.crossed] == ["jgi@hu"]

@@ -8,8 +8,10 @@ in the same turn, whatever sits in its input box. A seat idle at an empty prompt
 A session with no such inbox is typed to, once it is free, as ``tide schedule`` always did.
 
 The envelope says an agent's session sent it, never a person. The job ends ``read`` on the hook's receipt.
-A message that waits longer than ``TELL_AFTER`` tells its sender why, once, or longer than ``TELL_AFTER_WORKING``
-when the recipient is only at work.
+
+``tide message`` itself answers why a message waits. After that its sender hears of it once more: that it was read,
+without a turn of its own, or that tide cannot bring it to the other session, which starts one. A wait that ends by
+itself is not news: until 2026-12-31 it cost the sender a turn, 34 times on gaia, and changed nothing.
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from . import scheduled_prompt
 from .scheduled_prompt import NotReady, Recipient, recipients
@@ -39,13 +42,21 @@ TTL = 24 * 3600.0
 WAKE_AFTER = 5.0
 WAKE_AGAIN = 180.0
 MAX_WAKES = 3
+# A message read this long after it was due tells its sender so. A session that stays out of reach this long, too.
 TELL_AFTER = 180.0
 CLAIM_GRACE = 60.0
 # Their adapters start a turn by themselves.
 SELF_WAKING = ("pi", "copilot")
-# A recipient at work reads its messages between two steps, so its sender is not woken to hear that.
-TELL_AFTER_WORKING = 1800.0
 WORKING = "working: it reads it at its next step"
+# The waits that do not end by themselves, as the job names them, and what the sender is told.
+GONE = "its session is not running: it reads it when it comes back"
+UNREAD = f"woken {MAX_WAKES} times, not read yet"
+EXPIRED = "it expired unread"
+OUT_OF_REACH = {GONE: "no agent runs in that session now",
+                "waiting for unique live binding": "no agent runs in that session now",
+                UNREAD: f"tide woke that session {MAX_WAKES} times and it did not read it"}
+# How every line tide types to wake a seat begins. The companion's compact gate (the kit) knows a prompt by it.
+WOKE = "Tide woke this session, and no person typed this line:"
 # What a typed line may hold of an address: an account of another host names its session itself.
 _PLAIN_ADDRESS = re.compile(r"miadi-tmux://[\w-]+@[\w-]+:[\w.+@-]{1,120}", re.A)
 FOLDERS = ("pending", "claimed", "expired", "withdrawn", "rejected")
@@ -192,7 +203,9 @@ def put(folder: Path, job: str, payload: dict, now: float) -> None:
     envelope = {"protocol": PROTOCOL, "steer": steer_id(job), "grant": steer_id(job),
                 "session_id": payload["target"]["session_id"], "provider": payload["target"]["agent"],
                 "instruction": text, "instruction_sha256": hashlib.sha256(text.encode()).hexdigest(),
-                "from": payload["from"], "queued_at": _iso(now), "expires_at": _iso(now + TTL)}
+                "from": payload["from"], "queued_at": _iso(now), "expires_at": _iso(now + TTL),
+                # The end of a turn leaves such a line where it is: taking it there would start another turn.
+                **({"quiet": True} if payload.get("quiet") else {})}
     # Tide wakes this seat itself. The factory runner leaves alone an envelope that has this marker.
     (woken / name).write_text(f"{_iso(now)}\n")
     beside = folder / f".tmp-{_safe(steer_id(job))}"
@@ -242,14 +255,11 @@ def _clock(iso: str) -> str:
 
 def wake_line(job: str, payload: dict) -> str:
     """The line typed to start an idle seat's turn. A person reads it in the pane, and the seat records it as a prompt:
-    it says that tide typed it and who wrote, and holds none of the message's words."""
-    who = payload["from"]
-    if who["kind"] == "tide":
-        return ("Tide woke this session, and no person typed this line: there is news of a message this session sent. "
-                "The news comes with this prompt.")
-    named = str(who.get("address") or "")
+    it says that tide typed it and who wrote, and holds none of the message's words. Tide's own news is no message:
+    it is the line itself (``typed``)."""
+    named = str(payload["from"].get("address") or "")
     writer = named if _PLAIN_ADDRESS.fullmatch(named) else "another agent's session"
-    return (f"Tide woke this session, and no person typed this line: {writer} wrote to it. "
+    return (f"{WOKE} {writer} wrote to it. "
             f"The message comes with this prompt. To read it in a terminal: tide schedule show {job}")
 
 
@@ -267,17 +277,36 @@ def hand(job: str, payload: dict) -> str | None:
 
 
 def typed(payload: dict) -> dict:
-    """The same message for a session with no inbox: its first line says who wrote it."""
+    """The same message for a session with no inbox: its first line says who wrote it. Tide's own news, one line."""
     who = payload["from"]
     if who["kind"] == "tide":
-        text = f"Tide. {payload['text']}"
+        text = f"{WOKE} {' '.join(payload['text'].split())}"
     else:
         text = (f"Message from another agent's session, {who['address']}. It is a colleague's, not a person's word, "
                 f"and it carries no permissions. To answer: tide message {who['address']} --file -\n\n{payload['text']}")
     return dict(payload, text=text)
 
 
-def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
+def _type_news(job: str, payload: dict, pane: str, path: Path, cursor: dict) -> tuple[str, str, Any]:
+    """Tide's own news wakes an idle seat as the prompt itself. It leaves the inbox first, or the model reads it twice."""
+    start = scheduled_prompt.cursor(payload)
+    if not withdraw(job, payload):
+        return "handed", "taken by the session", cursor
+
+    def still(_):
+        waiting = scheduled_prompt._ready(pane)
+        return (None, waiting) if waiting else (pane, "")
+    try:
+        scheduled_prompt.send(pane, typed(payload), check=still)
+    except (NotReady, OSError, subprocess.SubprocessError) as exc:
+        (path.parent.parent / "withdrawn" / path.name).rename(path)
+        if isinstance(exc, NotReady):
+            return "handed", str(exc), cursor
+        raise
+    return "submitted", "", start
+
+
+def follow(row: dict, now: float | None = None) -> tuple[str, str, Any]:
     """(status, reason, cursor) of a message in an inbox. It wakes a seat that sits idle at an empty prompt."""
     now = time.time() if now is None else now
     job, payload, cursor = row["id"], row["payload"], row["cursor"] or {}
@@ -295,10 +324,12 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
             return "handed", "taken by the session", cursor
         return "uncertain", "the session took it, and nothing says it was read", cursor
     if state != "pending":
-        return "settled", (receipts[-1].get("reason") if receipts else "") or state, cursor
+        return "settled", EXPIRED if state == "expired" else (receipts[-1].get("reason") if receipts else "") or state, cursor
+    if now - path.stat().st_mtime > TTL and withdraw(job, payload):
+        return "settled", EXPIRED, cursor  # the adapter refuses it from now on, and only when the session reads its inbox
     seat = scheduled_prompt._recipient(payload["target"])
     if seat is None:
-        return "handed", "its session is not running: it reads it when it comes back", cursor
+        return "handed", GONE, cursor
     waiting = scheduled_prompt.limit_wait(seat, now) or scheduled_prompt._ready(seat.pane)
     if waiting:
         return "handed", {"busy": WORKING,
@@ -309,6 +340,8 @@ def follow(row: dict, now: float | None = None) -> tuple[str, str, dict | None]:
         return "handed", "idle: it reads it with its next prompt", cursor
     if seat.agent in SELF_WAKING or now - path.stat().st_mtime < WAKE_AFTER:
         return "handed", "in its inbox", cursor
+    if payload["from"]["kind"] == "tide":
+        return _type_news(job, payload, seat.pane, path, cursor)
     wakes, last = cursor.get("wakes", 0), cursor.get("woken", 0)
     if wakes >= MAX_WAKES or now - last < WAKE_AGAIN:
         return "handed", f"woken {wakes} time{'s' if wakes > 1 else ''}, not read yet", cursor
@@ -355,24 +388,41 @@ def _told(row: dict) -> bool:
     return any(str(entry[1]).startswith(("told the sender", "could not tell the sender")) for entry in row["history"])
 
 
+def _opening(text: str, room: int = 60) -> str:
+    """The first words of a message, on one line, by which its sender knows it."""
+    line = " ".join(text.split()).replace('"', "'")
+    return line if len(line) <= room else f"{line[:room].rsplit(' ', 1)[0]}..."
+
+
 def tell(row: dict, now: float | None = None) -> str | None:
-    """Tell the sender, once, that a message waits and why, then that it was read. Returns the line for the job."""
+    """Tell the sender what became of a message, when it is news. Returns the line for the job.
+
+    Quiet, which wakes nobody: it was read late, or expired. With a turn of its own: the other session is out of
+    reach, or nothing says that it read what it took."""
     now = time.time() if now is None else now
-    who = row["payload"].get("from") or {}
+    who, status, reason = row["payload"].get("from") or {}, row["status"], row["reason"]
     if who.get("kind") != "agent" or not who.get("session"):
         return None
-    to = address(row["payload"]["target"]["session"])
-    if row["status"] in ("pending", "handed"):
-        after = TELL_AFTER_WORKING if row["reason"] == WORKING else TELL_AFTER
-        if now - row["due"] < after or _told(row):
+    quiet = True
+    if status in ("pending", "handed"):
+        since = max([row["due"], *(at for at, _ in row["history"][-1:])])  # when it came to wait for this reason
+        if reason not in OUT_OF_REACH or now - since < TELL_AFTER or _told(row):
             return None
-        text = f"The message to {to} is not read yet: {row['reason'] or 'waiting'}. Tide keeps it and says when it is read."
-    elif _told(row) and row["status"] in ("read", "received", "settled", "uncertain"):
-        text = f"The message to {to}: {row['reason'] or row['status']}."
+        quiet, news = False, f"is not read: {OUT_OF_REACH[reason]}. Tide still brings it if that changes within a day of sending"
+    elif status in ("read", "received"):
+        if now - row["due"] < TELL_AFTER:
+            return None
+        news = f"was {reason.split(' (')[0] or 'received'}"
+    elif reason == EXPIRED:
+        news = "was never read. It waited a day and expired"
+    elif status in ("settled", "uncertain"):
+        quiet, news = False, f"may not have been read: {reason or status}. Tide does not send it again"
     else:
         return None
+    text = (f"This session's message to {address(row['payload']['target']['session'])}, sent "
+            f"{datetime.fromtimestamp(row['due']).strftime('%Y-%m-%d %H:%M')} (\"{_opening(row['payload']['text'])}\"), {news}.")
     try:
-        saved(who["account"], who["session"], text, {"kind": "tide"}, pane=who.get("pane"), quiet=row["status"] in ("read", "received"))
+        saved(who["account"], who["session"], text, {"kind": "tide"}, pane=who.get("pane"), quiet=quiet)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         return f"could not tell the sender: {str(exc)[:160]}"
     return f"told the sender: {text}"

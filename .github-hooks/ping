@@ -3,6 +3,9 @@
 # Triggered when a new webhook is registered to a repository
 # This is the ceremonial "welcoming" event - a new workspace joins the narrative lattice
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 # Extract repository information (from ETL-transformed payload)
@@ -73,7 +76,7 @@ if [ ! -d "$CLONE_PATH" ]; then
   mkdir -p "/workspace/repos/$REPO_OWNER"
   SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
   git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  CLONE_RESULT=$?
+  CLONE_RESULT=${PIPESTATUS[0]}
 
   if [ $CLONE_RESULT -eq 0 ]; then
     echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"

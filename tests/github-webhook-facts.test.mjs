@@ -116,6 +116,35 @@ test("a delivery with a wrong signature is refused, and nothing is recorded", as
   assert.deepEqual([lines(), waiting("mia-1")], [[], []])
 })
 
+test("while the secret is renewed, a delivery signed with the one before is still taken", async () => {
+  process.env.GITHUB_WEBHOOK_SECRET = "the-renewed-secret"
+  assert.equal((await post(delivery())).status, 401)
+  process.env.GITHUB_WEBHOOK_SECRET_PREVIOUS = SECRET
+  try {
+    assert.equal((await post(delivery())).status, 200)
+    assert.equal((await post(delivery(), { secret: "the-renewed-secret" })).status, 200)
+    assert.equal((await post(delivery(), { secret: "another" })).status, 401)
+  } finally {
+    delete process.env.GITHUB_WEBHOOK_SECRET_PREVIOUS
+  }
+})
+
+test("the hooks that run are those of the folder this test works in, never the repository's, and they get the delivery's id", async () => {
+  const { GitHubWebhookHooks } = await importRoute("lib/github-webhook-hooks.ts")
+  const folder = path.join(fs.realpathSync(base), ".github-hooks")
+  assert.equal(GitHubWebhookHooks.getHooksDirectory(), folder)
+  const told = path.join(dir, "told")
+  fs.mkdirSync(folder)
+  fs.writeFileSync(path.join(folder, "ping"), `#!/bin/bash\ncat > /dev/null\nprintf %s "$WEBHOOK_DELIVERY" > "${told}.part" && mv "${told}.part" "${told}"\n`, { mode: 0o755 })
+  try {
+    assert.equal((await post({ zen: "Keep it logically awesome.", repository: delivery().repository, sender: { login: "octocat" } }, { event: "ping" })).status, 200)
+    for (let i = 0; i < 100 && !fs.existsSync(told); i++) await new Promise((next) => setTimeout(next, 50))
+    assert.equal(fs.readFileSync(told, "utf8"), "0c5e0000-0000-4000-8000-000000000001")
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true })
+  }
+})
+
 test("another event, or an action that is no fact, changes nothing in the door's answer", async () => {
   for (const [body, event] of [[delivery({ action: "labeled" }), "pull_request"], [{ zen: "Keep it logically awesome.", repository: delivery().repository, sender: { login: "octocat" } }, "ping"]]) {
     const answer = await post(body, { event })

@@ -2,6 +2,9 @@
 # .github-hooks/push
 # Triggered on GitHub push events
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 set -u
 
 # Read webhook payload from stdin
