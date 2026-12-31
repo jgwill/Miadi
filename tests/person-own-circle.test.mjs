@@ -12,7 +12,8 @@
  *   - POST /api/circles and PATCH /api/circles/[id] refuse person_role 'main';
  *   - an account held by two persons is refused, never given to a third;
  *   - a renamed person's own circle takes the new name where the wheel wrote the old one, and keeps
- *     what someone chose (jgwill/Miadi#1502).
+ *     what someone chose, whether an admin or the person changes the name; one left with a former
+ *     name reads under the name of today, and nobody renames it by hand (jgwill/Miadi#1502).
  *
  * The wheel is tests/helpers/stubs/kinship-wheel.mjs. People hold real credentials
  * in a temporary MIADI_IDENTITY_DIR. Nothing here reaches http://127.0.0.1:8040.
@@ -219,4 +220,44 @@ test("a rename leaves a circle its own chosen name, other people's circles, and 
   const none = await rename(TWIN_A, "Twin One")
   assert.equal(none.status, 200)
   assert.equal((await none.json()).circle_renamed, undefined)
+})
+
+const renameMyself = (who, name) => meRoute.PATCH(req("PATCH", "/api/identity/me", tokens[who], { name }))
+/** The person is renamed on the wheel by a door that knows nothing of circles, as every rename was before jgwill/Miadi#1502. */
+const renameBehind = (id, name) => { const node = globalThis.__kinshipWheel.nodes.get(id); globalThis.__kinshipWheel.nodes.set(id, { ...node, name }) }
+
+test("a person who changes their own name finds their circle under it", async () => {
+  await openFor("bo", BO)
+  const res = await renameMyself("bo", "Beau")
+  assert.equal(res.status, 200)
+  assert.equal((await res.json()).circle_renamed.name, "Beau's circle")
+  const own = personCircleOf(BO, circles())
+  assert.equal(own.name, "Beau's circle")
+  assert.ok(own.intention.includes("Beau") && !own.intention.includes("Bo "))
+})
+
+test("a circle left with a former name reads under the name of today, to its person and to others", async () => {
+  await openFor("bo", BO)
+  renameBehind(BO, "Beau")
+  const kept = personCircleOf(BO, circles())
+  assert.equal(kept.name, "Bo's circle")
+  const listed = await (await circlesRoute.GET(req("GET", "/api/circles", tokens.gmusic))).json()
+  assert.equal(listed.circles.find((c) => c.id === kept.id).name, "Beau's circle")
+  const one = await (await circleRoute.GET(req("GET", `/api/circles/${kept.id}`, tokens.admin), at(kept.id))).json()
+  assert.equal(one.circle.name, "Beau's circle")
+  const mine = (await (await meRoute.GET(req("GET", "/api/identity/me", tokens.bo))).json()).circles.find((c) => c.own)
+  assert.equal(mine.name, "Beau's circle")
+  assert.equal(mine.name_due, true)
+})
+
+test("the person's arrival writes the name of today on a circle left with a former one, once", async () => {
+  await openFor("bo", BO)
+  renameBehind(BO, "Beau")
+  const body = await (await openFor("bo", BO)).json()
+  assert.equal(body.state, "already-open")
+  assert.equal(body.circle.name, "Beau's circle")
+  assert.equal(personCircleOf(BO, circles()).name, "Beau's circle")
+  assert.equal(circles().filter((c) => c.person_id === BO).length, 1)
+  const mine = (await (await meRoute.GET(req("GET", "/api/identity/me", tokens.bo))).json()).circles.find((c) => c.own)
+  assert.equal(mine.name_due, undefined)
 })

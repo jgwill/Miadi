@@ -108,8 +108,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     const being = typeof body.agent === "boolean" ? (body.agent ? "agent" : "human") : undefined;
     const patched = await wheel().nodes.patch(id, { ...(name ? { name } : {}), ...(being ? { type: being } : {}), metadata });
     const person = personFromNode(patched)!;
-    // The person's own circle carries their name: it follows the rename where the wheel wrote it.
-    const circleRenamed = name && name !== before.name ? await renamePersonMainCircle(gate.identity, { personId: id, before: before.name, after: name, request }) : null;
+    // The person's own circle carries their name: it follows wherever the wheel wrote it.
+    const circleRenamed = name ? await renamePersonMainCircle(gate.identity, { personId: id, name, former: before.name, request }) : null;
     // The agents this person answers for keep their own tokens: their view of this person's circles ends
     // (lib/ceremony-access.ts), and what else to do with them is the admin's to decide, so the answer
     // and the audit record name them. Left out when the wheel cannot say.

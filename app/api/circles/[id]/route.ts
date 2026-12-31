@@ -6,6 +6,7 @@ import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { circleFor, readsAgentReaders } from "@/lib/agent-kinship";
+import { circleNamedNow } from "@/lib/person-circle-rename";
 import { ceremonyContext } from "@/lib/ceremony-context";
 import { roomEpisodeSummary } from "@/lib/room-episode";
 
@@ -39,7 +40,7 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json(
       {
         // The circle's answer to agents goes to the callers its agent-readers door admits, and to nobody else.
-        circle: { ...circleFor(circle, readsAgentReaders(gate.identity, circle, memberships)), facilitator_name: facilitator?.name ?? circle.facilitator_id },
+        circle: { ...circleFor(circleNamedNow(circle, facilitator), readsAgentReaders(gate.identity, circle, memberships)), facilitator_name: facilitator?.name ?? circle.facilitator_id },
         members: people,
         me: mine ? { role: mine.role } : null,
         // Standing in the circle comes from the seat: its facilitator and an admin may do everything here.
