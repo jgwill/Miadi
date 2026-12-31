@@ -1,0 +1,173 @@
+{
+  "settings": {
+    "namespace": "Miadi.PlanRoom",
+    "name": "APersonAnswersAPlan",
+    "description": "A plan waits in a terminal. The person reads it beside Miette's reading on a phone, decides each change, asks her about one, and sends one answer. The state named on a message is the state of that plan version."
+  },
+  "participants": [
+    {
+      "name": "Planner",
+      "actor": "PlanningAgent",
+      "description": "Presented the plan and waits in its dialog.",
+      "holds": [
+        "PlanDialog"
+      ]
+    },
+    {
+      "name": "Miette",
+      "actor": "Miette",
+      "description": "Reads in her own seat. Never answers the dialog."
+    },
+    {
+      "name": "Host",
+      "service": "the app's doors over @miadi/plan-insight/rooms and /answer",
+      "description": "Reads the folder and the screen, settles who may write, presses the answer.",
+      "holds": [
+        "Seat",
+        "PlanVersion",
+        "Reading",
+        "Answer"
+      ]
+    },
+    {
+      "name": "Page",
+      "service": "@miadi/plan-ui",
+      "description": "Holds the draft of the answer until it is sent.",
+      "holds": [
+        "ChangeAnswer"
+      ]
+    },
+    {
+      "name": "Person",
+      "actor": "Person",
+      "description": "Signed in, and allowed to write to that session."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Planner",
+      "to": "Host",
+      "label": "the plan is presented, and its version is kept",
+      "carries": "PlanVersion",
+      "state": "Presented"
+    },
+    {
+      "from": "Miette",
+      "to": "Host",
+      "label": "her reading: revise, five changes",
+      "carries": "Reading",
+      "event": "ReadingFiled",
+      "state": "Read"
+    },
+    {
+      "from": "Host",
+      "to": "Page",
+      "label": "the plan, the reading, its changes, the dialog's choices and their fingerprint",
+      "carries": "PlanDialog"
+    },
+    {
+      "from": "Person",
+      "to": "Page",
+      "label": "takes V1 to V3, leaves out V4 with a note",
+      "carries": "ChangeAnswer"
+    },
+    {
+      "from": "Person",
+      "to": "Miette",
+      "label": "about V5: what changes for a person without write access?"
+    },
+    {
+      "from": "Miette",
+      "to": "Person",
+      "label": "her reply, on the same page",
+      "reply": true
+    },
+    {
+      "from": "Person",
+      "to": "Page",
+      "label": "takes V5, reads the whole answer, presses Send"
+    },
+    {
+      "from": "Page",
+      "to": "Host",
+      "label": "the fingerprint, the reading's version, the choices, the words and the text shown",
+      "carries": "ChangeAnswer"
+    },
+    {
+      "from": "Host",
+      "to": "Planner",
+      "label": "the same text, typed in the box",
+      "event": "WordsTyped",
+      "state": "Typed"
+    },
+    {
+      "from": "Host",
+      "to": "Planner",
+      "label": "Enter, once, after the screen shows the text whole",
+      "event": "EnterPressed",
+      "state": "Pressed"
+    },
+    {
+      "from": "Planner",
+      "to": "Host",
+      "label": "the dialog is gone",
+      "event": "DialogClosed",
+      "state": "AwaitingRevision"
+    },
+    {
+      "from": "Host",
+      "to": "Page",
+      "label": "the agent has your changes",
+      "carries": "Answer",
+      "reply": true
+    },
+    {
+      "from": "Host",
+      "to": "Miette",
+      "label": "woken: taken V1, V2, V3, V5, left out V4 with the note",
+      "carries": "Answer"
+    },
+    {
+      "from": "Planner",
+      "to": "Host",
+      "label": "the next version",
+      "carries": "PlanVersion",
+      "event": "PlanPresentedAgain",
+      "state": "Superseded"
+    },
+    {
+      "from": "Miette",
+      "to": "Host",
+      "label": "her reading of it: which taken changes it holds. V4 is not asked for again",
+      "carries": "Reading"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "the plan, the reading or the dialog changed since the page showed them",
+      "after": 8,
+      "messages": [
+        {
+          "from": "Host",
+          "to": "Page",
+          "label": "nothing was sent: read it again",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the screen does not show the words whole",
+      "after": 9,
+      "messages": [
+        {
+          "from": "Host",
+          "to": "Page",
+          "label": "your words are typed and were not sent",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}

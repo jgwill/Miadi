@@ -1,0 +1,173 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.PlanRoom",
+      "name": "PlanVersionLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "plan",
+          "class": "PlanVersion"
+        },
+        {
+          "instance": "answer",
+          "class": "Answer"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Planner",
+        "events": [
+          {
+            "id": "DialogClosed",
+            "description": "The dialog left the agent's screen."
+          },
+          {
+            "id": "PlanPresentedAgain",
+            "description": "The agent presents a new version."
+          }
+        ]
+      },
+      {
+        "name": "Miette",
+        "events": [
+          {
+            "id": "ReadingFiled",
+            "description": "She files a reading of this version, the first or a revised one."
+          }
+        ]
+      },
+      {
+        "name": "Person",
+        "events": [
+          {
+            "id": "WordsTyped",
+            "description": "The person confirmed, and their words are in the dialog's box. Nothing is sent yet."
+          },
+          {
+            "id": "EnterPressed",
+            "description": "Pressed once, after the screen showed the choice selected and any words whole."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Presented",
+          "kind": "normal",
+          "description": "The agent waits. Miette has not filed a reading of this version. It can already be answered.",
+          "transitions": [
+            {
+              "event": "ReadingFiled",
+              "nextState": "Read"
+            },
+            {
+              "event": "WordsTyped",
+              "nextState": "Typed"
+            },
+            {
+              "event": "EnterPressed",
+              "nextState": "Pressed"
+            },
+            {
+              "event": "DialogClosed",
+              "nextState": "AnsweredElsewhere"
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "kind": "normal",
+          "description": "The agent waits, and the reading is beside the plan.",
+          "transitions": [
+            {
+              "event": "ReadingFiled",
+              "nextState": "Read"
+            },
+            {
+              "event": "WordsTyped",
+              "nextState": "Typed"
+            },
+            {
+              "event": "EnterPressed",
+              "nextState": "Pressed"
+            },
+            {
+              "event": "DialogClosed",
+              "nextState": "AnsweredElsewhere"
+            }
+          ]
+        },
+        {
+          "name": "Typed",
+          "kind": "normal",
+          "description": "The words are in the box. When the screen does not show them whole, the page says that they were not sent and leaves them for the person to look at.",
+          "transitions": [
+            {
+              "event": "EnterPressed",
+              "nextState": "Pressed"
+            },
+            {
+              "event": "DialogClosed",
+              "nextState": "AnsweredElsewhere"
+            }
+          ]
+        },
+        {
+          "name": "Pressed",
+          "kind": "normal",
+          "description": "Enter was pressed. While the dialog stays on screen, the page says so and does not press again.",
+          "transitions": [
+            {
+              "event": "DialogClosed",
+              "nextState": "AwaitingRevision",
+              "condition": "answer.act == 'change'"
+            },
+            {
+              "event": "DialogClosed",
+              "nextState": "Approved",
+              "condition": "answer.act != 'change'"
+            }
+          ]
+        },
+        {
+          "name": "AwaitingRevision",
+          "kind": "normal",
+          "description": "The agent has the person's changes and works on the plan. Miette is told what was taken and left out.",
+          "transitions": [
+            {
+              "event": "PlanPresentedAgain",
+              "nextState": "Superseded"
+            }
+          ]
+        },
+        {
+          "name": "AnsweredElsewhere",
+          "kind": "normal",
+          "description": "The dialog closed with no answer from a page: somebody answered in the terminal, or the session ended.",
+          "transitions": [
+            {
+              "event": "PlanPresentedAgain",
+              "nextState": "Superseded"
+            }
+          ]
+        },
+        {
+          "name": "Approved",
+          "kind": "final",
+          "description": "The agent starts the work.",
+          "transitions": []
+        },
+        {
+          "name": "Superseded",
+          "kind": "final",
+          "description": "A newer version took its place and begins its own life at Presented.",
+          "transitions": []
+        }
+      ]
+    }
+  }
+}

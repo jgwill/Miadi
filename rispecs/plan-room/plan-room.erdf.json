@@ -1,0 +1,304 @@
+{
+  "settings": {
+    "namespace": "Miadi.PlanRoom",
+    "name": "PlanRoom",
+    "description": "A plan's versions, Miette's readings of them, the changes she asks for, and the person's answers. Specified in SPEC.md, 03-packages.spec.md and 04-records-and-plugin.spec.md.",
+    "notes": "Drawn 2026-12-31. The Markdown of a reading is its source; Change is read out of it. PlanDialog is what the agent's screen shows now and is never stored. The file names are those of the seat's folder on the host."
+  },
+  "entities": [
+    {
+      "name": "Seat",
+      "description": "Miette's seat for one planning session: seat.json in the seat's folder.",
+      "attributes": [
+        {
+          "name": "planning_session",
+          "type": "string",
+          "key": "pk",
+          "description": "The planning agent's session id, or a mission's key. It names the folder and the room."
+        },
+        {
+          "name": "planning_tmux",
+          "type": "string",
+          "nullable": true,
+          "description": "The tmux session the plan waits in."
+        },
+        {
+          "name": "seat",
+          "type": "string",
+          "description": "The tmux session Miette reads in."
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "nullable": true,
+          "description": "The episode folder the reading is filed under."
+        },
+        {
+          "name": "plans_dir",
+          "type": "string",
+          "nullable": true,
+          "description": "Absolute path of the plans/ folder for this session. Added by part 04."
+        },
+        {
+          "name": "heard_answer",
+          "type": "datetime",
+          "nullable": true,
+          "description": "The newest answer Miette was woken for. Added by part 04."
+        }
+      ]
+    },
+    {
+      "name": "PlanVersion",
+      "description": "One version of the plan as the agent presented it.",
+      "attributes": [
+        {
+          "name": "file",
+          "type": "string",
+          "key": "pk",
+          "description": "plan-<stamp>.md. The stamp is when it was presented."
+        },
+        {
+          "name": "planning_session",
+          "type": "string",
+          "references": "Seat.planning_session",
+          "description": "The seat that keeps it."
+        },
+        {
+          "name": "markdown",
+          "type": "text",
+          "description": "The plan, whole."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "PlanVersionLifecycle",
+          "description": "Where this version stands."
+        }
+      ]
+    },
+    {
+      "name": "Reading",
+      "description": "One filed reading of one plan version, in Miette's words.",
+      "attributes": [
+        {
+          "name": "file",
+          "type": "string",
+          "key": "pk",
+          "description": "insight-<stamp>.md, kept for good. The answer cites this file, not the copy in plans/."
+        },
+        {
+          "name": "plan",
+          "type": "string",
+          "references": "PlanVersion.file",
+          "description": "The version she read."
+        },
+        {
+          "name": "of_sha256",
+          "type": "string",
+          "description": "Digest of the Markdown the structured copy was read from."
+        },
+        {
+          "name": "recommendation",
+          "type": "string",
+          "nullable": true,
+          "description": "accept, revise, or null when she wrote neither."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": true,
+          "description": "Her line of reason."
+        }
+      ]
+    },
+    {
+      "name": "Change",
+      "description": "One change she asks for, read out of the Markdown by readReading.",
+      "attributes": [
+        {
+          "name": "reading",
+          "type": "string",
+          "key": "pk",
+          "references": "Reading.file",
+          "description": "The reading that asks for it."
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "key": "pk",
+          "description": "V1, MC2 or 3, as she wrote it."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "Its heading, or the first sentence of the item."
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "description": "What she wrote under it."
+        }
+      ]
+    },
+    {
+      "name": "PlanDialog",
+      "description": "The plan dialog on the agent's screen, read at the moment it is asked for.",
+      "attributes": [
+        {
+          "name": "fingerprint",
+          "type": "string",
+          "key": "pk",
+          "description": "Digest of the plan file, the plan version and the choices."
+        },
+        {
+          "name": "plan",
+          "type": "string",
+          "references": "PlanVersion.file",
+          "description": "The version it asks about."
+        },
+        {
+          "name": "options",
+          "type": "json",
+          "description": "Each choice: its number, its words, its kind (change, approve_each, approve_all), and whether it is selected."
+        },
+        {
+          "name": "typed",
+          "type": "string",
+          "nullable": true,
+          "description": "Words already typed in the box. When there are some, nothing is sent from a page."
+        }
+      ]
+    },
+    {
+      "name": "Answer",
+      "description": "What a person sent: one line of plans/miette_answers.jsonl.",
+      "attributes": [
+        {
+          "name": "at",
+          "type": "datetime",
+          "key": "pk",
+          "description": "When it was pressed."
+        },
+        {
+          "name": "plan",
+          "type": "string",
+          "references": "PlanVersion.file",
+          "description": "The version answered."
+        },
+        {
+          "name": "reading",
+          "type": "string",
+          "references": "Reading.file",
+          "nullable": true,
+          "description": "The reading the person saw."
+        },
+        {
+          "name": "by",
+          "type": "json",
+          "nullable": true,
+          "description": "The person: name and person_id. Null when a writer token carried no person."
+        },
+        {
+          "name": "act",
+          "type": "string",
+          "description": "change, approve_each or approve_all."
+        },
+        {
+          "name": "words",
+          "type": "string",
+          "description": "The person's own words, as written."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "nullable": true,
+          "description": "The line typed in the dialog. Null for an approval."
+        }
+      ]
+    },
+    {
+      "name": "ChangeAnswer",
+      "description": "The person's decision on one change.",
+      "attributes": [
+        {
+          "name": "answer",
+          "type": "datetime",
+          "key": "pk",
+          "references": "Answer.at",
+          "description": "The answer it belongs to."
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "key": "pk",
+          "references": "Change.code",
+          "description": "The change it decides."
+        },
+        {
+          "name": "choice",
+          "type": "string",
+          "nullable": true,
+          "description": "take, leave, or null for undecided. Undecided is sent as undecided."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "nullable": true,
+          "description": "The person's words on this change."
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Seat",
+      "to": "PlanVersion",
+      "cardinality": "1:N",
+      "label": "keeps"
+    },
+    {
+      "from": "PlanVersion",
+      "to": "Reading",
+      "cardinality": "1:N",
+      "label": "is read in"
+    },
+    {
+      "from": "Reading",
+      "to": "Change",
+      "cardinality": "1:N",
+      "label": "asks for"
+    },
+    {
+      "from": "PlanVersion",
+      "to": "PlanDialog",
+      "cardinality": "1:1",
+      "label": "waits in",
+      "description": "Only while the agent asks."
+    },
+    {
+      "from": "PlanVersion",
+      "to": "Answer",
+      "cardinality": "1:N",
+      "label": "is answered by",
+      "description": "One in practice. A second exists when the first left the dialog open."
+    },
+    {
+      "from": "Reading",
+      "to": "Answer",
+      "cardinality": "1:N",
+      "label": "is weighed in"
+    },
+    {
+      "from": "Answer",
+      "to": "ChangeAnswer",
+      "cardinality": "1:N",
+      "label": "decides"
+    },
+    {
+      "from": "Change",
+      "to": "ChangeAnswer",
+      "cardinality": "1:N",
+      "label": "is decided by"
+    }
+  ]
+}

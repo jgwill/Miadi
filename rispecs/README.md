@@ -331,6 +331,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`pde/`](./pde/) | Prompt Decomposition Engine — the artifact and its dispatch |
 | [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) | PDE orchestration ceremony: Miadi ↔ miaco |
 | [`pde-web-ui/`](./pde-web-ui/) | PDE web UI dashboard |
+| [`plan-room/`](./plan-room/) | A person reads an agent's plan beside Miette's reading of it, decides each change she asks for, talks with her and answers the agent on a page, from parts any app installs: `@miadi/plan-insight` and `@miadi/plan-ui`, with a system of three drawings (specified, jgwill/Miadi#1512, jgwill/miadi-orchestration-kit#417) |
 | [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
 | [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
