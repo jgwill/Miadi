@@ -11,6 +11,9 @@
  *   llmops send <session-trace.json> <statements.json> [--domain d] [--record] [--send]
  *                                                              a session's trace record from its assembly.session-trace.v1
  *                                                              record and the seat's reviewed statements; sends only with --send
+ *   llmops migrate-prompts <person>/ --domain d [--exclude <prefix>]... [--ledger file] [--send]
+ *                                                              copy a person's prompts to their /u/ system path, every version
+ *                                                              in order; prints the plan, and copies only with --send
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
  *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
@@ -20,11 +23,12 @@
  */
 
 import { spawnSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { appendFileSync, readFileSync } from "node:fs"
 import { parseAddress } from "./address.js"
 import { decisionInstanceTrace, decisionTraceRecord, decisionsOfSession, findDecisionInstance, parseDecisionAddress, readDecisionLedger, readDecisionLedgers, readDecisionTrace, sendDecisionTrace, summarizeDecisionLedger } from "./decisions.js"
 import { sendSessionTrace, sessionTraceRecord, summarizeSessionTrace, UnreviewedText, type AssemblySessionTrace, type ReviewedSession } from "./session-trace.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
+import { migratePrompts } from "./migrate.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
 import { SCREENWALK_QUESTIONS, currentScreenwalkQuestions, renderScreenwalkQuestion, saveScreenwalkQuestion, type ScreenwalkQuestionValues } from "./screenwalk-questions.js"
@@ -36,6 +40,7 @@ const USAGE = [
   "       llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]",
   "       llmops decisions trace <id or address> [--home dir] [--ledger name] [--dry-run] [--verify]",
   "       llmops send <session-trace.json> <statements.json> [--domain creative|ceremony|eng] [--record] [--send]",
+  "       llmops migrate-prompts <person>/ --domain creative|ceremony|eng [--exclude <prefix>]... [--ledger file] [--send]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
   "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
@@ -169,6 +174,47 @@ async function send(args: string[]): Promise<number> {
   }
 }
 
+/**
+ * A person's prompts copied to their system path. Without --send nothing is written at the provider:
+ * the rows say what would be. With it, each verified row is printed, and added to --ledger, as it is
+ * made. Exits 1 when a name stopped, and says why; the others are copied all the same.
+ */
+async function migrate(args: string[]): Promise<number> {
+  const valued = new Set(["--domain", "--exclude", "--ledger"])
+  const named = args.filter((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""))
+  const domain = flag(args, "--domain")
+  if (named.length !== 1 || !(DOMAINS as readonly string[]).includes(domain ?? "")) {
+    console.error(USAGE)
+    return 2
+  }
+  const env = loadTracingEnv()
+  const { LangfuseProvider, LangfuseWriter } = await import("@miadi/tracing-langfuse")
+  const ledger = flag(args, "--ledger")
+  const send = args.includes("--send")
+  try {
+    const report = await migratePrompts(
+      { provider: new LangfuseProvider({ env }), writer: new LangfuseWriter({ env }) },
+      {
+        domain: domain as Domain,
+        prefix: named[0]!,
+        exclude: args.flatMap((a, i) => (args[i - 1] === "--exclude" ? [a] : [])),
+        send,
+        onRow: (row) => {
+          console.log(JSON.stringify(row))
+          if (send && ledger) appendFileSync(ledger, `${JSON.stringify(row)}\n`)
+        },
+      },
+    )
+    const by = (state: string) => report.rows.filter((r) => r.state === state).length
+    console.error(`llmops: ${report.prompts} prompts, ${report.rows.length} versions: ${by("copied")} copied, ${by("already-copied")} already copied, ${by("to-copy")} to copy${send ? "" : " (nothing was written: add --send)"}`)
+    for (const s of report.stopped) console.error(`llmops: ${s.name} stopped: ${s.reason}`)
+    return report.stopped.length === 0 ? 0 : 1
+  } catch (error) {
+    console.error(`llmops: ${error instanceof Error ? error.message : String(error)}`)
+    return 1
+  }
+}
+
 async function domains(args: string[]): Promise<number> {
   if (args.includes("--init")) {
     const { file, written } = initUserTracingEnv()
@@ -290,6 +336,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "decisions") return decisions(args)
   if (command === "send") return send(args)
+  if (command === "migrate-prompts") return migrate(args)
   if (command === "domains") return domains(args)
   if (command === "env") return runAs(args)
   if (command === "episode-video") return episodeVideo(args)
