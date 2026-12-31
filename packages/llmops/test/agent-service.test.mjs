@@ -411,13 +411,15 @@ test("no spelling opens another scope", async () => {
   assert.equal(calls.reads, 0)
 })
 
-test("a prompt the commons froze takes no version and no label", async () => {
+test("a skill the commons froze takes no version and no label, and a prompt that is no skill never asks the commons", async () => {
   const { deps, calls } = fakeProvider(movedStore())
-  const svc = createAgentService({ ...deps, frozen: async (path) => (path === "/u/guillaume/iggy/soul" ? "it graduated" : null) })
-  assert.deepEqual(await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy"), { ok: false, status: 409, reason: "it graduated" })
-  assert.equal((await svc.labelPrompt(iggyScope(), "u/guillaume/iggy/soul", { version: 1, labels: ["x"] })).status, 409)
-  assert.equal((await svc.readPrompt(iggyScope(), "/u/guillaume/iggy/soul")).ok, true, "it is still read")
+  const skill = "guillaume/iggy/skills/rise-specifications"
+  const svc = createAgentService({ ...deps, frozen: async (path) => (path === `/u/${skill}` ? "it graduated" : assert.fail(`${path} was asked for`)) })
+  assert.deepEqual(await svc.writePrompt(iggyScope(), `/u/${skill}`, { text: "v3" }, "Iggy"), { ok: false, status: 409, reason: "it graduated" })
+  assert.equal((await svc.labelPrompt(iggyScope(), skill, { version: 1, labels: ["x"] })).status, 409)
+  assert.equal((await svc.readPrompt(iggyScope(), skill)).ok, true, "it is still read")
   assert.equal(calls.writes.length + calls.labels.length, 0)
+  assert.equal((await svc.writePrompt(iggyScope(), "/u/guillaume/iggy/soul", { text: "v3" }, "Iggy")).ok, true)
 })
 
 test("a scope whose prompts have all moved still has its home", async () => {

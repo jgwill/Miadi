@@ -339,7 +339,8 @@ export function createAgentService(deps: AgentServiceDeps = defaultAgentServiceD
     const address = promptAddress(name)
     const [moved, old] = await Promise.all([storedName(address), address].map((n) => deps.writer.promptText(domain, n, { label: "latest" })))
     if (moved && old && spelledOld(name)) return refuse(409, `${address} moved to /u/${address} and is kept as its birth record: write there`)
-    const why = deps.frozen ? await deps.frozen(`/u/${address}`) : null
+    // Only a skill graduates, so only a skill's name asks the commons.
+    const why = deps.frozen && address.includes("/skills/") ? await deps.frozen(`/u/${address}`) : null
     if (why) return refuse(409, why)
     return { ok: true, stored: old && !moved ? address : storedName(address) }
   }

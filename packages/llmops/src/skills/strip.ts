@@ -48,7 +48,7 @@ const SECRETS: ReadonlyArray<[string, RegExp]> = [
   ["a bearer token", /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/],
   ["a signed token", /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/],
   ["a password or key written beside its name", /\b(?:api[_-]?key|secret|password|passwd|token)\b["']?\s*[:=]\s*["']?(?![{<$[])[A-Za-z0-9_\-+/=.]{16,}/i],
-  ["an address that carries a password", /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@{}]+:[^\s/@{}]+@/i],
+  ["an address that carries a password", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s/:@{}]+:[^\s/@{}]+@/i],
 ]
 
 /** The kinds of secret a text holds, by name. Never the secret. */
@@ -116,13 +116,13 @@ function rulesFor(options: StripOptions, prose: boolean): Rule[] {
     { kind: "id", pattern: /\b(?:node:[a-z-]+|circle|ceremony|cred|credential|edge|turn|diary|person):\d{10,}:[a-z0-9]{4,}/gi, becomes: "{{id}}" },
     { kind: "id", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, becomes: "{{id}}" },
     // An ssh remote (git@host) and the reserved example domains are nobody's address.
-    { kind: "email", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, becomes: "{{email}}", keep: (m) => m.startsWith("git@") || EXAMPLE_HOSTS.test(m) },
+    { kind: "email", pattern: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, becomes: "{{email}}", keep: (m) => m.startsWith("git@") || EXAMPLE_HOSTS.test(m) },
     { kind: "personal-prompt", pattern: /(?<![\w}])\/?\bu\/[a-z0-9-]+\/[^\s"'`)\]>,]*/g, becomes: "{{personal_prompt}}" },
   )
   if (personSlugs.length) rules.push({ kind: "personal-prompt", pattern: new RegExp(`(?<![\\w./@-])(?:${personSlugs.map(escaped).join("|")})/[^\\s"'\`)\\]>,]+`, "g"), becomes: "{{personal_prompt}}" })
   rules.push(
     { kind: "path", pattern: /(?<![\w.}/:-])(?:~\/|\/(?:home|Users|root|srv|mnt|media|private|workspace|data|a|g|src)\/)[^\s"'`)\]>,;]*/g, becomes: "{{path}}" },
-    { kind: "host", pattern: /\b(?:[a-z0-9-]+\.)+(?:ts\.net|local|internal|lan|ngrok\.io|ngrok\.app|ngrok-free\.app|ngrok-free\.dev)\b/gi, becomes: "{{host}}" },
+    { kind: "host", pattern: /(?<![a-z0-9.-])(?:[a-z0-9-]+\.)+(?:ts\.net|local|internal|lan|ngrok\.io|ngrok\.app|ngrok-free\.app|ngrok-free\.dev)\b/gi, becomes: "{{host}}" },
     { kind: "host", pattern: /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\w|\.\d)/g, becomes: "{{host}}", keep: (m) => DOCUMENTATION_IPS.test(m) },
     { kind: "phone", pattern: /(?<![\w.+-])(?:\+\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\w-])/g, becomes: "{{phone}}" },
     { kind: "phone", pattern: /(?<![\w.+-])\+\d{10,15}(?!\w)/g, becomes: "{{phone}}" },

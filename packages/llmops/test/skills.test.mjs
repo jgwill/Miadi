@@ -209,6 +209,16 @@ test("a person whose account is their first name reads as that person", () => {
   assert.equal(stripText("Ada asked @ada; ada ran it.", { known }).text, "{{person_1}} asked {{handle}}; {{handle}} ran it.")
 })
 
+test("a megabyte of one unbroken run is read in a moment, whatever it is made of", () => {
+  const began = Date.now()
+  for (const unit of ["a", "a.", "a-", "0f", "a@", "/u/", "~/", "1 "]) {
+    const text = unit.repeat(Math.floor(1_000_000 / unit.length))
+    stripText(text, { known: KNOWN })
+    secretsIn(text)
+  }
+  assert.ok(Date.now() - began < 5000, `${Date.now() - began} ms`)
+})
+
 test("what the author declares private becomes the parameter they name", () => {
   const { text, stripped } = stripText("The Thursday kitchen meets.", { known: KNOWN, parameters: [{ value: "Thursday kitchen", name: "circle_name" }] })
   assert.equal(text, "The {{circle_name}} meets.")
