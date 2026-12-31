@@ -14,14 +14,6 @@ alias cdeury="cd $MIADI_INFRA_EURY_DIR||cd /src/eury||cd /workspace/repos/jgwill
 
 alias amentimiaditunnel=". $binroot/scripts/tunnel_ssh_tunel.sh ubuntu@amenti.guillaumeisabelle.com 3333 3334"
 
-# @miadi/plan-insight `register` bin, read by binscripts' plan-insight/*_plan_perspective_claude.sh
-# (`node "${MIADI_PLAN_INSIGHT_BIN:-...}" register`). They run it with node, so it names a JavaScript
-# file: first the one miadi-chronicle-server installs, since its /usr/bin/plan-insight-register is a
-# shell wrapper that node cannot run (jgwill/miadi-orchestration-kit#284), then an npm copy on PATH,
-# whose command is a link to the file, then this checkout's build. See jgwill/Miadi#392.
-export MIADI_PLAN_INSIGHT_BIN=/usr/lib/miadi-chronicle-server/node_modules/@miadi/plan-insight/dist/bin.js
-[ -f "$MIADI_PLAN_INSIGHT_BIN" ] || MIADI_PLAN_INSIGHT_BIN="$(command -v plan-insight-register 2>/dev/null || echo "$MIADI_SRC/packages/plan-insight/dist/bin.js")"
-
 alias cdmiadi="cd $MIADI_SRC"
 alias cdmiadireview="cdmiadi && cd packages/review-service"
 alias cdmiadir=cdmiadireview
@@ -149,14 +141,14 @@ cdmcl() #analogical to 'cdless' we want to enter the chronicle folder using inde
 	
 }
 
-alias mpi="pit -e $MIADI_PI_EXTENSIONS_ROOT/miette-echo/index.ts -e /opt/binscripts/hooks/pi_hooks/event_capture.ts " #pi-coding-agent with Miette's echo
+alias mpi="pit -e $MIADI_PI_EXTENSIONS_ROOT/miette-echo/index.ts " #pi-coding-agent with Miette's echo. Its capture is the kit's package, which pi loads from ~/.pi/agent/settings.json (jgwill/miadi-orchestration-kit pi/miadi-session-observability)
 
 ####################
 # Relational Production Film Launchers
 ## @stckin FOR AGENTS, all that is bellow is not just for claude-code and should influence: pi-coding-agent extension development as well as hermes-agent plugin development. like `/workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-pi-network` (not just that one which has never produced something acceptable yet...), `$MIADI_SRC/runtime/hermes-plugins` (has given something interesting on mia@eury:/home/mia/.hermes but needs a lot of upgrades and probably migrating to something like /workspace/repos/jgwill/miadi-orchestration-kit/hermes/miadi-... one or many probably depending on which miadi-teams the agent is part of ...;  I guess that also what was started into '$MIADI_PLUGIN_SESSION_OBSERVABILITY' will influence other plugin/extension but 
 export MIADI_MIA_COMPANION_PLUGIN_PATH="/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion" #todo export with variable of the orchestration-kit ; TODO as well, it would probably installable like the miadi-session-observability
-export MIADI_PLUGIN_SESSION_OBSERVABILITY="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability" #IMPORTANT: in mia@gaia the plugin is intalled and this is how each account on our firekeeper system should be configured not with that path that could be a fallback... ; should probably be changed to MIADI_PLUGIN_SESSION_OBSERVABILITY_CLAUDE as MIADI_PLUGIN_SESSION_OBSERVABILITY_PI=/opt/binscripts/hooks/pi_hooks/event_capture.ts
-export MIADI_PLUGIN_SESSION_OBSERVABILITY_PI="$MIADI_INFRA_BINSCRIPTS_DIR/hooks/pi_hooks/event_capture.ts" #TODO migration into /workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-session-observability and creation of something that install it with "pi install jgwill/miadi-orchestration-kit/pi/miadi-session-observability or something like that it will need research...
+export MIADI_PLUGIN_SESSION_OBSERVABILITY="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability" #IMPORTANT: in mia@gaia the plugin is intalled and this is how each account on our firekeeper system should be configured not with that path that could be a fallback... ; should probably be changed to MIADI_PLUGIN_SESSION_OBSERVABILITY_CLAUDE
+export MIADI_PLUGIN_SESSION_OBSERVABILITY_PI="/workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-session-observability"
 # uses alias : 'claudeyolo' with --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH fucking nothing else
 alias claudeyolomiacompanion='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolomiacompanion} claudeyolo --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH'
 export MIADI_MCP_CONFIG_DIR="$MIADI_SRC/etc" #TODO with "apt install miadi-*" that we are constructing in the `/workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/` this should be envisionned to be installed.  Probably my feeling is as simple as we will have a miadi-voice-companion-plugin which kind of into `/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion` that is already the case but how will that be organized will be the responsabilities of the adequate agent's team, for sure, we will require our agent to talk better than how prototyping into `$MIADI_SRC/app/voice` was created with question like: "How will that applicable into Talking Circle?","How will agents embody themselves and add an entry in the talking circle or into a kind of diary and the human will be capable to hear them?",... Ref: jgwill/miadi-orchestration-kit#48 ;  Ref: jgwill/miadi-orchestration-kit#55

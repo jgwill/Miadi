@@ -6,7 +6,6 @@
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-- Full lineage and traceability index: `PROVENANCE.md` (this folder, not shipped).
   `TDD-EVIDENCE.md` records the red/green sequence for each 0.1.0 behaviour.
 - The Next.js route `app/api/session/plan-insight` is a future consumer, not this package's
   transport. Consumer today: miadisabelle/gmtermux.
@@ -19,14 +18,14 @@ jgwill/Miadi#685.
 
 ## Moved from the README
 
-### Shell prototype lineage
+### Who writes a reading, and who carries it
 
-The generator this package carries for was proven first as a shell prototype
-under `/opt/binscripts/` (the perspective engines, the multi-agent hooks, and a
-next-version `/plan-insight` skill scaffold). That prototype is a **transition
-form** converging into this package (carriage) and `@miadi/hooks-core` (hooks),
-and hands off to this package's `dist/bin.js register` via `MIADI_PLAN_INSIGHT_BIN`.
-See [`PROVENANCE.md`](PROVENANCE.md) for the full lineage and traceability index.
+Miette writes `plans/miette_perspective.md` in her own seat, opened by the plugin
+`miette-plan-insight` (jgwill/miadi-orchestration-kit, `claude/` and `hermes-agent/`), which then
+runs `plan-insight-register`. This package carries the file to the medicine wheel and never writes
+prose. The shell scripts that came before both, in jgwill/binscripts, are not used and are not a
+reference for either (Guillaume, 2026-12-31). `git log -- packages/plan-insight/PROVENANCE.md`
+holds their history.
 
 
 The three-spec workstream is anchored by `jgwill/Miadi#483`:
