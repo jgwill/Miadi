@@ -34,7 +34,7 @@ export interface HttpTransportOptions {
 }
 
 /** Lines a machine typed into her seat: they are not somebody's words to her. */
-const NOT_A_PERSON = /^(?:Tide woke this session, and no person typed this line|<task-notification>|MIETTE WAKE\b)/
+const NOT_A_PERSON = /^(?:Tide woke this session, and no person typed this line|<task-notification>|MIETTE WAKE\b|You are Miette in the plan insight seat\b|I asked you for something on this plan's page\.)/
 
 /** The transport that speaks to a host's HTTP doors: `GET <plans>`, `GET <plans>/<id>`, `POST <plans>/<id>/answer` and `/acts`. */
 export function httpPlanRoomTransport(options: HttpTransportOptions): PlanRoomTransport {
@@ -60,9 +60,22 @@ export function httpPlanRoomTransport(options: HttpTransportOptions): PlanRoomTr
     ...(tide ? {
       conversation: async (seat: SeatPlace) => {
         const data = await call<{ agent?: { status?: string | null } | null; entries: { role: string; at?: string | null; text?: string }[] }>(`${tide}/transcript?pane=${encodeURIComponent(seat.pane ?? "")}&limit=60`)
-        // Her words and what was written to her. Her tool calls stay in her own session.
-        const entries = data.entries.filter((e) => (e.role === "agent" || e.role === "human") && e.text?.trim() && !NOT_A_PERSON.test(e.text.trim()))
-        return { busy: data.agent?.status === "busy", entries: entries.map((e): TalkEntry => ({ from: e.role === "human" ? "person" : "miette", at: e.at ?? null, text: e.text ?? "" })) }
+        // What was written to her, and the last thing she says in each turn. What she says while she works, and her tool calls, stay in her own session.
+        const entries: TalkEntry[] = []
+        let turn = false
+        for (const e of data.entries) {
+          const text = e.text?.trim()
+          if (!text || (e.role !== "agent" && e.role !== "human")) continue
+          if (e.role === "human") {
+            turn = false
+            if (!NOT_A_PERSON.test(text)) entries.push({ from: "person", at: e.at ?? null, text: e.text ?? "" })
+          } else {
+            if (turn) entries.pop()
+            entries.push({ from: "miette", at: e.at ?? null, text: e.text ?? "" })
+            turn = true
+          }
+        }
+        return { busy: data.agent?.status === "busy", entries }
       },
       // The session is named in each request, so words for her never reach another pane.
       say: async (seat: SeatPlace, words: string) => { await call(`${tide}/steer`, { pane: seat.pane, message: words, submit: true, expect_session: seat.tmux }) },

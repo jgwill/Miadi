@@ -3,17 +3,23 @@
 /** The small pieces the views draw with: every action an icon, every state a glyph, a consequential act unfolded before it runs. */
 
 import type { CSSProperties, ReactNode } from "react"
-import { CircleCheck, CircleDashed, LoaderCircle, PencilLine, TriangleAlert, X, type LucideIcon } from "lucide-react"
-import type { Recommendation } from "@miadi/plan-insight/reading"
+import { CircleCheck, CircleDashed, LoaderCircle, PencilLine, ThumbsUp, TriangleAlert, X, type LucideIcon } from "lucide-react"
+import type { PlanRoom, Recommendation } from "@miadi/plan-insight/reading"
 import { useHost } from "./host.js"
 import { FAILED, FONT_MONO, PALETTE } from "./tokens.js"
 
 export const SPIN = "plan-ui-spin"
 export const glyph = (Icon: LucideIcon, color: string = PALETTE.faint, size = 16) => <Icon size={size} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color }} />
+export function Glyph({ icon, color, size }: { icon: LucideIcon; color?: string; size?: number }) {
+  return glyph(icon, color, size)
+}
 export const spinner = (size = 15) => <LoaderCircle size={size} strokeWidth={1.9} aria-hidden className={SPIN} style={{ flex: "0 0 auto" }} />
 export const plural = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`
 export const listed = (codes: string[]) => (codes.length < 2 ? codes.join("") : `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}`)
 export const smooth = (): ScrollBehavior => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
+
+/** Which version of the plan a line was about, when there were several. */
+export const versionOf = (plan: PlanRoom["plan"], file: string | null) => { const at = plan && plan.versions > 1 && file ? plan.files.indexOf(file) : -1; return at < 0 ? null : `version ${at + 1}` }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 /** A date as one fact, held together when a line wraps. */
@@ -44,16 +50,18 @@ export function IconAction({ icon, label, onClick, expanded, pressed, disabled, 
   }
   return (
     <button type="button" className="plan-ui-press" title={label} aria-label={label} aria-expanded={expanded} aria-pressed={pressed} disabled={disabled} onClick={onClick} style={style}>
-      {glyph(icon, color)}
+      <Glyph icon={icon} color={color} />
     </button>
   )
 }
 
-/** A word and an icon, for an action whose word is the point (a filter, "Show all"). */
-export function WordAction({ icon, children, onClick, pressed, disabled, label, busy }: { icon: LucideIcon; children: ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean; label?: string; busy?: boolean }) {
+/** A word and an icon, for an action whose word is the point (a filter, "Show all"). `primary` is the one the page is about now. */
+export function WordAction({ icon, children, onClick, pressed, primary, disabled, label, busy, href }: { icon: LucideIcon; children: ReactNode; onClick?: () => void; pressed?: boolean; primary?: boolean; disabled?: boolean; label?: string; busy?: boolean; href?: string }) {
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, fontSize: 13.5, padding: "6px 11px", minHeight: 38, boxSizing: "border-box", borderRadius: 10, textDecoration: "none", color: pressed || primary ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${pressed || primary ? PALETTE.accent : PALETTE.borderMid}` }
+  if (href) return <HostLink href={href} className="plan-ui-press" label={label} style={style}>{glyph(icon, primary ? PALETTE.accent : PALETTE.textDim, 15)}{children}</HostLink>
   return (
-    <button type="button" className="plan-ui-press" aria-pressed={pressed} disabled={disabled || busy} aria-label={label} onClick={onClick} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, fontSize: 13.5, padding: "6px 11px", minHeight: 38, borderRadius: 10, color: pressed ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${pressed ? PALETTE.accent : PALETTE.borderMid}` }}>
-      {busy ? spinner() : glyph(icon, pressed ? PALETTE.accent : PALETTE.textDim, 15)}
+    <button type="button" className="plan-ui-press" aria-pressed={pressed} disabled={disabled || busy} aria-label={label} onClick={onClick} style={style}>
+      {busy ? spinner() : <Glyph icon={icon} color={pressed || primary ? PALETTE.accent : PALETTE.textDim} size={15} />}
       {children}
     </button>
   )
@@ -116,7 +124,7 @@ export const recommendationWords = (r: Recommendation | null) => (r === "accept"
 /** What Miette made of a plan, as the glyph that leads its row and its page. */
 export function ReadingGlyph({ recommendation, reading, size = 18 }: { recommendation: Recommendation | null; reading?: boolean; size?: number }) {
   if (reading) return <span style={{ display: "inline-flex", color: PALETTE.textDim }}>{spinner(size)}</span>
-  return glyph(recommendation === "revise" ? PencilLine : recommendation === "accept" ? CircleCheck : CircleDashed, PALETTE.textDim, size)
+  return glyph(recommendation === "revise" ? PencilLine : recommendation === "accept" ? ThumbsUp : CircleDashed, PALETTE.textDim, size)
 }
 
 /** Text as the host renders its Markdown, or as written with its line breaks. */

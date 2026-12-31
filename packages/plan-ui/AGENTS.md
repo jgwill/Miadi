@@ -8,7 +8,7 @@
 - The agent it shows, Miette, runs in the kit's plugin `miette-plan-insight` 0.2.0 (jgwill/miadi-orchestration-kit#417). The page and her seat meet in files only: `miette_reading.json`, `miette_answers.jsonl`, `miette_acts.jsonl`.
 - Data, checks and records are `@miadi/plan-insight` (`./reading` in a browser, `./rooms` and `./answer` on a server). A rule about what may be sent belongs there, because the page can be bypassed.
 - Consumer: `app/plans`, with `components/plans/host.tsx` as its host and `lib/plan-room-server.ts` behind the doors.
-- Every change meets the Miadi UI signature and its gate: `skills/miadi-ui-signature/SKILL.md`. Three critic passes made the page what it is; name package files to the gate with `--files`.
+- Every change meets the Miadi UI signature and its gate: `skills/miadi-ui-signature/SKILL.md`. Five critic passes made the page what it is; name package files to the gate with `--files`.
 - The approval dialog belongs to a person. No export of this package presses it without a person's press, and `ask` refuses while it is open.
 - Publish with `pnpm publish` from the package folder, `@miadi/plan-insight` first.
 - Episode 75 (miadi-chronicle://75) holds the goal this serves and the survey it stands on.

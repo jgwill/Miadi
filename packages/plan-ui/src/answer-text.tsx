@@ -5,7 +5,7 @@ import type { ChangeAnswer } from "@miadi/plan-insight/reading"
 import { glyph } from "./pieces.js"
 import { FONT_MONO, PALETTE } from "./tokens.js"
 
-/** The line that is typed, letter for letter: the file by its name in mono, its folder read by a screen reader and shown by `title`, and the person's own words in the brightest text. */
+/** The line that is typed, letter for letter: the file by its name in mono, cut at its start with its folder in `title` and for a screen reader, and the person's own words in the brightest text. */
 export function AnswerText({ text, path, words }: { text: string; path?: string; words?: string }) {
   const own = words?.replace(/\s+/g, " ").trim()
   const marks = [path, own].filter((m): m is string => Boolean(m) && text.includes(m as string))
@@ -19,7 +19,7 @@ export function AnswerText({ text, path, words }: { text: string; path?: string;
 
 function FileName({ path }: { path: string }) {
   const cut = path.lastIndexOf("/") + 1
-  return <span title={path} style={{ fontFamily: FONT_MONO, fontSize: 12.5 }}><span className="plan-ui-unseen">{path.slice(0, cut)}</span>{path.slice(cut)}</span>
+  return <span title={path} className="plan-ui-whole" style={{ fontFamily: FONT_MONO, fontSize: 12.5 }}><span className="plan-ui-unseen">{path.slice(0, cut)}</span><span aria-hidden>…/</span>{path.slice(cut)}</span>
 }
 
 /** What each code of a sent line named when it was sent. The next reading may use the code for something else. */

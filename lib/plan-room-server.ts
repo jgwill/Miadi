@@ -23,9 +23,10 @@ export const planRooms = (): PlanRooms =>
     live: {
       panes: async () => (await tmux(["list-panes", "-a", "-F", "#{pane_id}\t#{session_name}\t#{pane_current_command}"])).split("\n").filter(Boolean).map((l) => l.split("\t")).map(([pane, session, command]) => ({ pane, session, command })),
       screen,
-      sessionIdOf: (name) => {
+      sessionIdOf: (name, at) => {
         try {
-          return sessionFolds().filter((f) => f.tmux_session === name).sort((a, b) => (a.last_seen ?? "").localeCompare(b.last_seen ?? "")).at(-1)?.session_id ?? null
+          const own = sessionFolds().filter((f) => f.tmux_session === name).sort((a, b) => (a.first_seen ?? "").localeCompare(b.first_seen ?? ""))
+          return (at ? own.filter((f) => (f.first_seen ?? "") <= at) : own).at(-1)?.session_id ?? null
         } catch {
           return null
         }

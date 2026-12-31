@@ -4,7 +4,7 @@
  */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { actText, boxHolds, readActs, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle, withoutTitle } from "../src/reading"
+import { actText, agentDoing, boxHolds, readActs, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle, withoutTitle } from "../src/reading"
 
 const HEADINGS = `# 🌸 Miette's insight: one page for each mission
 
@@ -208,4 +208,12 @@ test("the ledger of acts keeps the last thing she said of each, and a torn line 
   const ask = { v: 1, id: "a", at: "1", by: null, plan: "p", reading: "r", act: "offered", code: "M1", title: "t", text: "M1. t.", changes: [], words: "" }
   const acts = readActs([JSON.stringify(ask), JSON.stringify({ ...ask, id: "b" }), "{torn", JSON.stringify({ v: 1, of: "a", at: "2", state: "taken", report: "" }), JSON.stringify({ v: 1, of: "a", at: "3", state: "done", report: "It costs a day." }), JSON.stringify({ v: 1, of: "nobody", at: "3", state: "done", report: "" })].join("\n"))
   assert.deepEqual(acts.map((a) => [a.id, a.state, a.report, a.reported_at]), [["a", "done", "It costs a day.", "3"], ["b", "asked", "", null]])
+})
+
+test("an agent that asks something is not said to work", () => {
+  assert.equal(agentDoing("Do you want to make this edit to a.sh?\n ❯ 1. Yes\n   2. No\n"), "asks")
+  assert.equal(agentDoing("· Marinating… (2m 21s · ↓ 15.4k tokens)\n\n❯ \n"), "works")
+  assert.equal(agentDoing("❯ \n  ⏵⏵ auto mode on · 1 shell · esc to interrupt\n"), "works")
+  assert.equal(agentDoing("● Done.\n\n❯ \n  ? for shortcuts\n"), null)
+  assert.equal(agentDoing("1. a list in its words\n2. of two\n"), null)
 })

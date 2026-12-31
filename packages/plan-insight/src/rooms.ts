@@ -13,7 +13,7 @@ import { appendFile, mkdir, readFile, readdir } from "node:fs/promises"
 import { homedir } from "node:os"
 import { basename, isAbsolute, join, relative } from "node:path"
 import { AnswerRefused, answerDialog, dialogFingerprint, settleText, type AnswerDeps } from "./answer"
-import { actText, parsePlanDialog, planPlaces, readActs, readReading, roomTitle, type ActAsk, type ActRequest, type AnswerRequest, type AskedAct, type DialogKind, type Person, type PlanRoom, type ReadingChange, type RoomLine, type SentAnswer } from "./reading"
+import { actText, agentDoing, parsePlanDialog, planPlaces, readActs, readReading, roomTitle, type ActAsk, type ActRequest, type AnswerRequest, type AskedAct, type DialogKind, type Person, type PlanRoom, type ReadingChange, type RoomLine, type SentAnswer } from "./reading"
 
 export const ANSWERS_FILE = "miette_answers.jsonl"
 export const ACTS_FILE = "miette_acts.jsonl"
@@ -34,8 +34,8 @@ export interface LivePane { pane: string; session: string; command: string }
 export interface RoomsLive {
   panes: () => Promise<LivePane[]>
   screen: (pane: string) => Promise<string>
-  /** the agent session that last ran in a tmux session, to resume it */
-  sessionIdOf?: (tmux: string) => string | null | Promise<string | null>
+  /** the agent session that ran in a tmux session at that time, to resume it: the name may be another's by now */
+  sessionIdOf?: (tmux: string, at: string | null) => string | null | Promise<string | null>
   /** the newest voice published from her seat since a time */
   voiceOf?: (seat: string, since: string) => Promise<PlanRoom["voice"]>
 }
@@ -117,10 +117,10 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
    * belongs to the room that holds the latest plan presented under it: an answer to an older one would
    * reach an agent that never wrote it.
    */
-  function panesOf(id: string, seat: SeatFile | null, all: [string, SeatFile][], panes: LivePane[]): { planner: LivePane | null; mine: LivePane | null; passed: boolean } {
+  function panesOf(id: string, seat: SeatFile | null, all: [string, SeatFile][], panes: LivePane[]): { planner: LivePane | null; mine: LivePane | null } {
     const at = (s: SeatFile) => (s.last_plan ? basename(s.last_plan) : "")
     const passed = Boolean(seat?.planning_tmux) && all.some(([other, s]) => other !== id && s.planning_tmux === seat!.planning_tmux && at(s) > at(seat!))
-    return passed || !seat ? { planner: null, mine: null, passed } : { planner: paneOf(panes, seat.planning_tmux), mine: paneOf(panes, seat.seat), passed }
+    return passed || !seat ? { planner: null, mine: null } : { planner: paneOf(panes, seat.planning_tmux), mine: paneOf(panes, seat.seat) }
   }
 
   async function listening(id: string): Promise<boolean> {
@@ -149,7 +149,7 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     const seat = await readSeat(id)
     if (!seat) return null
     const filed = seat.insights?.at(-1)
-    const [files, plan, reading, { planner, mine, passed }, heard, voice, answers, acts] = await Promise.all([
+    const [files, plan, reading, { planner, mine }, heard, voice, answers, acts] = await Promise.all([
       readdir(join(seatsRoot, id)).catch(() => [] as string[]),
       readOwn(id, seat.last_plan),
       readOwn(id, filed?.file),
@@ -162,16 +162,17 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
     const versions = files.filter((f) => /^plan-.*\.md$/.test(f)).sort()
     const last = seat.last_plan ? basename(seat.last_plan) : null
     const answeredPlan = filed?.plan ? basename(filed.plan) : null
-    const dialog = planner ? parsePlanDialog(await screenOf(planner.pane)) : null
-    const sessionIdOf = async (tmux: string | null | undefined) => (tmux && !passed && live?.sessionIdOf ? live.sessionIdOf(tmux) : null)
+    const screen = planner ? await screenOf(planner.pane) : ""
+    const dialog = parsePlanDialog(screen)
+    const sessionIdOf = async (tmux: string | null | undefined, at: string | null) => (tmux && live?.sessionIdOf ? live.sessionIdOf(tmux, at) : null)
     return {
       id,
       mission: seat.mission ?? null,
       title: roomTitle(plan, reading, id),
-      plan: plan ? { file: last, markdown: plan, at: stampOf(last), version: last ? versions.indexOf(last) + 1 : versions.length, versions: versions.length, places: planPlaces(plan) } : null,
+      plan: plan ? { file: last, markdown: plan, at: stampOf(last), version: last ? versions.indexOf(last) + 1 : versions.length, versions: versions.length, files: versions, places: planPlaces(plan) } : null,
       reading: reading && filed ? { ...readReading(reading), file: basename(filed.file), markdown: reading, at: filed.at, path: join(seatsRoot, id, basename(filed.file)), version: seat.insights?.length ?? 1, answers_this_plan: !answeredPlan || answeredPlan === last, plan_version: answeredPlan && versions.includes(answeredPlan) ? versions.indexOf(answeredPlan) + 1 : null } : null,
-      seat: { tmux: seat.seat ?? null, pane: mine?.pane ?? null, session_id: mine ? null : await sessionIdOf(seat.seat), listening: heard },
-      planner: { tmux: seat.planning_tmux ?? null, pane: planner?.pane ?? null, session_id: planner ? null : SESSION_ID.test(id) ? id : await sessionIdOf(seat.planning_tmux), dialog: dialog ? { ...dialog, fingerprint: dialogFingerprint(dialog, last) } : null },
+      seat: { tmux: seat.seat ?? null, pane: mine?.pane ?? null, session_id: mine ? null : await sessionIdOf(seat.seat, filed?.at ?? stampOf(last)), listening: heard, doing: mine ? agentDoing(await screenOf(mine.pane)) : null },
+      planner: { tmux: seat.planning_tmux ?? null, pane: planner?.pane ?? null, session_id: planner ? null : SESSION_ID.test(id) ? id : await sessionIdOf(seat.planning_tmux, stampOf(last)), doing: dialog ? null : agentDoing(screen), dialog: dialog ? { ...dialog, fingerprint: dialogFingerprint(dialog, last) } : null },
       voice,
       answers,
       acts,
@@ -186,6 +187,8 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
       const last = seat.last_plan ? basename(seat.last_plan) : null
       const said = reading ? readReading(reading) : null
       const { planner: pane, mine } = panesOf(id, seat, all, panes)
+      const screen = pane ? await screenOf(pane.pane) : ""
+      const waits = Boolean(parsePlanDialog(screen))
       return {
         id,
         title: roomTitle(plan, reading, id),
@@ -195,8 +198,9 @@ export function openPlanRooms(options: PlanRoomsOptions = {}): PlanRooms {
         read_at: filed?.at ?? null,
         planner: seat.planning_tmux ?? null,
         mission: seat.mission ?? null,
-        waits: Boolean(pane && parsePlanDialog(await screenOf(pane.pane))),
+        waits,
         planner_live: Boolean(pane),
+        planner_doing: waits ? null : agentDoing(screen),
         answered: answers.filter((a) => a.plan === last).at(-1)?.act ?? (acts.some((a) => a.act === "carry" && a.plan === last && a.state !== "not_done") ? "change" : null),
         seat_live: Boolean(mine),
       }

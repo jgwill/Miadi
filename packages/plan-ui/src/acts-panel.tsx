@@ -3,10 +3,10 @@
 /** What Miette offers to do toward the planning session, what the person asked of her, and what she said she did. */
 
 import { useState, type CSSProperties } from "react"
-import { ChevronDown, ChevronRight, CircleCheck, CircleDashed, HandHelping, MessageCircleQuestion, Quote, Reply, Send, SquareTerminal, TriangleAlert, UserCheck } from "lucide-react"
+import { ChevronDown, ChevronRight, CircleCheck, CircleDashed, HandHelping, MessageCircleQuestion, MessageSquareText, Quote, Send, SquareTerminal, TriangleAlert, UserCheck } from "lucide-react"
 import { actText, type AskedAct, type PlanRoom, type ReadingChange } from "@miadi/plan-insight/reading"
 import { AnswerText, Decided, readingIn } from "./answer-text.js"
-import { ConfirmUnfold, Facts, FIELD, glyph, Markdown, Note, Section, spinner, stamp } from "./pieces.js"
+import { ConfirmUnfold, Facts, FIELD, Glyph, glyph, Markdown, Note, Section, spinner, stamp, versionOf } from "./pieces.js"
 import { FAILED, FONT_MONO, PALETTE } from "./tokens.js"
 import { PlanRoomError, type PlanRoomTransport } from "./transport.js"
 
@@ -25,7 +25,8 @@ export async function wake(transport: PlanRoomTransport, room: PlanRoom, heard: 
   }
 }
 
-export function ActsPanel({ room, transport, onAsked }: { room: PlanRoom; transport: PlanRoomTransport; onAsked: () => Promise<void> }) {
+/** `inRows`: the reading whose decided changes the host already shows as rows, so they are not repeated here. */
+export function ActsPanel({ room, inRows = null, transport, onAsked }: { room: PlanRoom; inRows?: string | null; transport: PlanRoomTransport; onAsked: () => Promise<void> }) {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
   const reading = room.reading?.answers_this_plan ? room.reading : null
   const asked = [...room.acts].reverse()
@@ -42,7 +43,7 @@ export function ActsPanel({ room, transport, onAsked }: { room: PlanRoom; transp
       {asked.length > 0 && (
         <div style={offered.length || told ? { marginTop: 14, borderTop: `1px solid ${PALETTE.borderMid}`, paddingTop: 10 } : undefined}>
           {offered.length > 0 && <span style={{ fontSize: 14, color: PALETTE.textDim }}>What you asked of her</span>}
-          {asked.map((a) => <Asked key={a.id} a={a} />)}
+          {asked.map((a) => <Asked key={a.id} a={a} version={versionOf(room.plan, a.plan)} named={a.reading === null || a.reading !== inRows} />)}
         </div>
       )}
     </Section>
@@ -72,7 +73,7 @@ function Offered({ a, room, reading, transport, setSaid, onAsked }: { a: Reading
       <button type="button" className="plan-ui-press" aria-expanded={open} aria-label={`${open ? "Close" : "Look at"} ${a.code}: ${a.title}`} onClick={() => setOpen(!open)} style={row}>
         <span style={{ fontFamily: FONT_MONO, fontSize: 13, lineHeight: "21px", color: PALETTE.textDim }}>{a.code}</span>
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", overflowWrap: "anywhere" }}>{a.title}</span>
-        <span style={{ marginTop: 3 }}>{glyph(open ? ChevronDown : ChevronRight, open ? PALETTE.accent : PALETTE.textDim)}</span>
+        <span style={{ marginTop: 3 }}><Glyph icon={open ? ChevronDown : ChevronRight} color={open ? PALETTE.accent : PALETTE.textDim} /></span>
       </button>
       {open && (
         <>
@@ -93,17 +94,17 @@ function Offered({ a, room, reading, transport, setSaid, onAsked }: { a: Reading
 
 const STATE = { asked: "asked", taken: "she is on it", done: "done", not_done: "not done" } as const
 
-function Asked({ a }: { a: AskedAct }) {
+function Asked({ a, version, named }: { a: AskedAct; version: string | null; named: boolean }) {
   const mark = a.state === "taken" ? <span style={{ display: "inline-flex", color: PALETTE.live }}>{spinner(15)}</span> : a.state === "done" ? glyph(CircleCheck, PALETTE.textDim, 15) : a.state === "not_done" ? glyph(TriangleAlert, FAILED, 15) : glyph(CircleDashed, PALETTE.accent, 15)
   return (
     <div data-asked={a.id} data-state={a.state} style={{ display: "flex", gap: 8, marginTop: 9, fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>
       <span style={{ marginTop: 2 }}>{mark}</span>
       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-        <Facts style={{ fontSize: 12 }}><span>{stamp(a.reported_at ?? a.at)}</span>{a.by && <span>{a.by.name}</span>}<span>{STATE[a.state]}</span></Facts>
+        <Facts style={{ fontSize: 12 }}><span>{stamp(a.reported_at ?? a.at)}</span>{version && <span>on {version}</span>}{a.by && <span>{a.by.name}</span>}<span>{STATE[a.state]}</span></Facts>
         <span style={{ display: "block", color: PALETTE.textDim }}>{a.act === "carry" ? "Take your answer to the agent" : `${a.code}. ${a.title}`}</span>
         {a.act === "offered" && a.words.trim() && <span style={{ display: "flex", gap: 7, marginTop: 3, color: PALETTE.text }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}>{a.words}</span></span>}
-        {a.act === "carry" && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} text={a.text} /></span></span>}
-        {a.report && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Reply, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}>{a.report}</span></span>}
+        {a.act === "carry" && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(Quote, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} />{named && <Decided changes={a.changes} text={a.text} />}</span></span>}
+        {a.report && <span style={{ display: "flex", gap: 7, marginTop: 3 }}><span style={{ marginTop: 2 }}>{glyph(MessageSquareText, PALETTE.textDim, 14)}</span><span style={{ minWidth: 0 }}>{a.report}</span></span>}
       </span>
     </div>
   )

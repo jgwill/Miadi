@@ -11,12 +11,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleDot, CircleMinus, ClipboardCheck, FileText, Glasses, HandHelping, Headphones, ListChecks, LogOut, MessageCircleQuestion, Quote, RefreshCw, Reply, Send, ShieldAlert, SquareTerminal, StickyNote, Terminal, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleDot, CircleMinus, ClipboardCheck, FileText, Glasses, HandHelping, Headphones, ListChecks, LogOut, MessageCircleQuestion, MessageCircleWarning, Quote, RefreshCw, Reply, Send, ShieldAlert, SquareTerminal, StickyNote, Terminal, TriangleAlert, Undo2 } from "lucide-react"
 import { boxHolds, changeText, composeAnswer, emptyDraft, placesOf, planTitle, withoutTitle, type AnswerDraft, type Choice, type DialogOption, type PlanRoom, type ReadingChange, type SentAnswer } from "@miadi/plan-insight/reading"
 import { ActsPanel, wake } from "./acts-panel.js"
 import { AnswerText, Decided, readingIn } from "./answer-text.js"
 import { HostProvider, useHost, type PlanUiHost } from "./host.js"
-import { CARD, ConfirmUnfold, Facts, FIELD, glyph, HostLink, IconAction, listed, Markdown, Note, plural, ReadingGlyph, recommendationWords, Section, smooth, stamp, StateLine, WordAction } from "./pieces.js"
+import { CARD, ConfirmUnfold, Facts, FIELD, Glyph, glyph, HostLink, IconAction, listed, Markdown, Note, plural, ReadingGlyph, recommendationWords, Section, smooth, stamp, StateLine, versionOf, WordAction } from "./pieces.js"
 import { TalkPanel } from "./talk-panel.js"
 import { FAILED, FONT_MONO, PALETTE } from "./tokens.js"
 import { PlanRoomError, type PlanRoomTransport } from "./transport.js"
@@ -44,7 +44,14 @@ function Room({ id, transport }: { id: string; transport: PlanRoomTransport }) {
   const root = useRef<HTMLDivElement>(null)
   const talk = useRef<HTMLDivElement>(null)
   const answer = useRef<HTMLDivElement>(null)
-  const toAnswer = () => answer.current?.scrollIntoView({ behavior: smooth(), block: "start" })
+  // Marked and focused as well: where the card is already in view, a scroll alone shows nothing.
+  const toAnswer = () => {
+    const card = answer.current
+    if (!card) return
+    card.setAttribute("data-shown", "true")
+    card.focus({ preventScroll: true })
+    card.scrollIntoView({ behavior: smooth(), block: "start" })
+  }
   const askAbout = (c: ReadingChange) => {
     ask.about(c)
     talk.current?.scrollIntoView({ behavior: smooth(), block: "center" })
@@ -116,7 +123,11 @@ function Room({ id, transport }: { id: string; transport: PlanRoomTransport }) {
   const settled = room.answers.some((a) => a.plan === planFile) || carriedBy.some((a) => a.plan === planFile)
   // With no dialog to press, she can take the answer to a session that runs.
   const carry = !dialog && current && !settled && Boolean(transport.ask && room.planner.pane && seat.pane)
-  const decides = current && (dialog ? Boolean(transport.answer) : carry)
+  const asks = Boolean(room.planner.pane) && room.planner.doing === "asks"
+  const answerable = dialog ? Boolean(transport.answer) : carry
+  const decides = current && answerable
+  // The rows above show what was answered to this reading, so the record below does not repeat it.
+  const inRows = !decides && answered ? readingFile : null
   const approved = room.answers.some((a) => a.plan === planFile && a.act !== "change")
   const earlier = reading?.plan_version ? `version ${reading.plan_version}` : "an earlier version"
   // Said once: her reason often names what she withdrew.
@@ -133,27 +144,26 @@ function Room({ id, transport }: { id: string; transport: PlanRoomTransport }) {
             {plan && plan.versions > 1 && <span>version {plan.version}</span>}
           </Facts>
           <Facts>
-            {hrefs?.episode && episodes.map((e) => <HostLink key={e.path} href={hrefs.episode!(e)} title={e.path} style={{ display: "inline-flex", alignItems: "center", minHeight: 34, color: PALETTE.accent }}>Episode {e.number ?? e.path}</HostLink>)}
+            {hrefs?.episode && episodes.map((e) => <span key={e.path} style={{ display: "inline-flex", alignItems: "center" }}><HostLink href={hrefs.episode!(e)} title={e.path} style={{ display: "inline-flex", alignItems: "center", minHeight: 34, color: PALETTE.accent }}>Episode {e.number ?? e.path}</HostLink></span>)}
           </Facts>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 12px", marginTop: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-              <PlannerState room={room} />
-              {room.planner.pane && hrefs?.seat && <IconAction icon={SquareTerminal} label="Open the agent's session" href={hrefs.seat(room.planner)} />}
-            </div>
-            <div className="plan-ui-room__narrow" style={{ display: "flex", gap: 7 }}>
-              <WordAction icon={FileText} onClick={() => docBox.current?.scrollIntoView({ behavior: smooth(), block: "start" })}>Read the plan</WordAction>
-              {decides && <WordAction icon={Reply} onClick={toAnswer}>Answer it</WordAction>}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", marginTop: 6 }}>
+            <PlannerState room={room} />
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7 }}>
+              <span className="plan-ui-room__narrow" style={{ display: "inline-flex" }}><WordAction icon={FileText} onClick={() => docBox.current?.scrollIntoView({ behavior: smooth(), block: "start" })}>Read the plan</WordAction></span>
+              {answerable && <WordAction icon={Reply} primary={Boolean(dialog)} onClick={toAnswer}>Answer it</WordAction>}
+              {asks && hrefs?.seat && <WordAction icon={SquareTerminal} primary href={hrefs.seat(room.planner)}>Open its session</WordAction>}
+              {room.planner.pane && hrefs?.seat && !asks && <IconAction icon={SquareTerminal} label="Open the agent's session" href={hrefs.seat(room.planner)} />}
             </div>
           </div>
           {!room.planner.pane && room.planner.session_id && renderSeat && <div style={{ marginTop: 8 }}>{renderSeat(room.planner, "The agent's session")}</div>}
-          {error && <p role="alert" style={{ margin: "8px 0 0", fontSize: 13.5, color: FAILED }}>{error} What is shown may be old.</p>}
+          {error && <p role="alert" style={{ display: "flex", gap: 7, margin: "8px 0 0", fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}<span style={{ minWidth: 0 }}>{error} What is shown may be old.</span></p>}
         </header>
 
         <div style={{ minWidth: 0 }}>
           {reading ? (
             <Section title={current ? recommendationWords(reading.recommendation) : `${recommendationWords(reading.recommendation).replace("says", "said")}, on ${earlier}`} icon={<ReadingGlyph recommendation={reading.recommendation} size={19} />}>
               {reading.reason && <p style={{ margin: "0 0 10px", fontSize: 15, lineHeight: 1.5, color: PALETTE.textDim }}>{reading.reason}</p>}
-              {!current && <Note icon={RefreshCw}>The agent presented version {plan?.version} since{approved ? ", and you approved it without her reading." : "."}{!approved && (seat.listening ? " She is reading it, and her new reading comes here." : seat.pane ? " Ask her below to read it." : " Her seat is closed, so read it yourself before you answer.")}</Note>}
+              {!current && <Note icon={RefreshCw}>The agent presented version {plan?.version} since{approved ? ", and you approved it without her reading." : "."}{!approved && (seat.listening || seat.doing === "works" ? " She is reading it, and her new reading comes here." : seat.pane ? " Ask her below to read it." : " Her seat is closed, so read it yourself before you answer.")}</Note>}
               {open.length > 0 && <Note icon={RefreshCw} warn>{carried?.another_plan ? "The plan changed" : "Miette filed another reading"} while you were deciding. {listed(open)} {open.length > 1 ? "are" : "is"} open again. What you wrote is kept.</Note>}
               {current && (carried?.moved.length ?? 0) > 0 && <Note icon={StickyNote}>She no longer asks for {listed(carried?.moved ?? [])}. Your note on it is in your answer below.</Note>}
               {voice && hrefs?.audio && (
@@ -189,16 +199,21 @@ function Room({ id, transport }: { id: string; transport: PlanRoomTransport }) {
           <div className="plan-ui-room__more" aria-hidden />
         </section>
 
-        {(decides || dialog || room.answers.length > 0 || sent) && <div ref={answer} style={{ scrollMarginTop: 12 }}><Answer room={room} transport={transport} carry={carry} draft={draft} change={change} said={sent} setSaid={setSent} onSent={load} /></div>}
+        {(decides || dialog || room.answers.length > 0 || sent) && <div ref={answer} role="group" aria-label="Your answer" tabIndex={-1} onBlur={(e) => e.currentTarget.removeAttribute("data-shown")} style={{ scrollMarginTop: 12 }}><Answer room={room} inRows={inRows} transport={transport} carry={carry} draft={draft} change={change} said={sent} setSaid={setSent} onSent={load} /></div>}
 
-        {transport.ask && <ActsPanel room={room} transport={transport} onAsked={load} />}
+        {transport.ask && <ActsPanel room={room} inRows={inRows} transport={transport} onAsked={load} />}
 
         <div ref={talk}>
           <Section title="Talk with Miette" icon={glyph(MessageCircleQuestion, PALETTE.textDim, 18)}>
             {seat.pane && transport.conversation ? (
               <TalkPanel transport={transport} seat={seat} text={ask.text} setText={ask.setText} />
             ) : !seat.pane && seat.session_id && renderSeat ? (
-              renderSeat(seat, "Miette's seat")
+              <>
+                <p style={{ margin: "0 0 9px", fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>Her seat is closed, so nobody answers here. Open it again to talk with her there.</p>
+                {renderSeat(seat, "Miette's seat")}
+              </>
+            ) : seat.pane ? (
+              <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontSize: 14, color: PALETTE.textDim }}>{glyph(CircleDot, PALETTE.live)}Her seat runs. This page does not show your conversation with her.</p>
             ) : (
               <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontSize: 14, color: PALETTE.textDim }}>{glyph(LogOut, PALETTE.faint)}Her seat is closed, so nobody answers here. What she wrote stays in her reading.</p>
             )}
@@ -216,19 +231,20 @@ function Room({ id, transport }: { id: string; transport: PlanRoomTransport }) {
 
 type Line = readonly [icon: typeof CircleDot, color: string, words: string]
 
-/** What became of this version and what the planning session does now, in one line under the title. */
+/** What became of this version and what the planning session does now, in one line under the title. Green is only for an agent seen at work. */
 function plannerLine({ planner, answers, acts, plan }: PlanRoom): Line {
   if (planner.dialog) return [CircleDashed, PALETTE.accent, plan && plan.versions > 1 ? `The agent waits for your answer to version ${plan.version}` : "The agent waits for your answer"]
   const last = answers.filter((a) => a.plan === (plan?.file ?? null)).at(-1)
   const carried = acts.filter((a) => a.act === "carry" && a.plan === (plan?.file ?? null) && a.state !== "not_done").at(-1)
+  const answered = last ? (last.act === "change" ? "Your changes were sent" : "You approved it") : carried?.state === "done" ? "Miette took your answer to the agent" : null
   if (!planner.pane) {
-    const closed = planner.tmux ? "its session does not run now" : "no session waits on this plan"
-    if (last?.act === "change" || (!last && carried?.state === "done")) return [CircleCheck, PALETTE.textDim, `Your changes were sent, and ${closed}`]
-    if (last) return [CircleCheck, PALETTE.textDim, `You approved it, and ${closed}`]
+    if (answered) return [CircleCheck, PALETTE.textDim, `${answered}, and ${planner.tmux ? "its session does not run now" : "no session waits on this plan"}`]
     return [LogOut, PALETTE.faint, planner.tmux ? "The planning session does not run" : "No session waits on this plan"]
   }
-  if (last) return [CircleDot, PALETTE.live, last.act === "change" ? "The agent has your changes and works on the plan" : "You approved it, and the agent works"]
-  if (carried) return carried.state === "done" ? [CircleDot, PALETTE.live, "Miette took your answer to the agent"] : [CircleDashed, PALETTE.accent, "Miette has your answer for the agent"]
+  if (planner.doing === "asks") return [MessageCircleWarning, PALETTE.accent, `${answered ? `${answered}. The agent now` : "The agent"} asks you something in its session`]
+  if (answered) return planner.doing === "works" ? [CircleDot, PALETTE.live, `${answered}, and the agent works`] : [CircleCheck, PALETTE.textDim, answered]
+  if (carried) return [CircleDashed, PALETTE.accent, "Miette has your answer for the agent"]
+  if (planner.doing === "works") return [CircleDot, PALETTE.live, "The agent works. It shows no plan dialog now"]
   return [CircleDashed, PALETTE.textDim, "The agent shows no plan dialog now"]
 }
 
@@ -267,7 +283,7 @@ function ChangeRow({ c, places, choice, note, said, changed, onChoice, onNote, o
     <div data-change={c.code} data-choice={choice ?? "open"} className="plan-ui-row" style={{ border: `1px solid ${edge}`, borderRadius: 10, padding: "5px 6px 6px 6px", minWidth: 0 }}>
       <div className={onChoice ? "plan-ui-room__change" : "plan-ui-room__change plan-ui-room__change--read"}>
         <button type="button" className="plan-ui-press" aria-expanded={open} aria-label={`${open ? "Close" : "Read"} ${c.code}: ${c.title}`} onClick={() => setOpen(!open)} style={{ display: "flex", alignItems: "flex-start", gap: 8, minHeight: 38, padding: "7px 6px", border: "none", borderRadius: 8, textAlign: "left", color: "inherit", minWidth: 0 }}>
-          <span style={{ marginTop: 3 }}>{glyph(open ? ChevronDown : ChevronRight, open ? PALETTE.accent : PALETTE.textDim, 16)}</span>
+          <span style={{ marginTop: 3 }}><Glyph icon={open ? ChevronDown : ChevronRight} color={open ? PALETTE.accent : PALETTE.textDim} /></span>
           <span style={{ fontFamily: FONT_MONO, fontSize: 13, lineHeight: "21px", color: PALETTE.textDim }}>{c.code}</span>
           <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "21px", color: choice === "leave" ? PALETTE.textDim : PALETTE.text, textDecoration: choice === "leave" ? "line-through" : undefined, overflowWrap: "anywhere" }}>{c.title}</span>
           {changed && <span role="img" aria-label="Changed since you decided" title="Changed since you decided" style={{ marginTop: 3 }}>{glyph(RefreshCw, FAILED, 15)}</span>}
@@ -297,9 +313,9 @@ function ChangeRow({ c, places, choice, note, said, changed, onChoice, onNote, o
 }
 
 /** The answer, whole and in its own words before it is pressed, and the dialog's own approvals below it. */
-function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }: { room: PlanRoom; transport: PlanRoomTransport; carry: boolean; draft: AnswerDraft; change: EditDraft; said: Said | null; setSaid: (s: Said | null) => void; onSent: () => Promise<void> }) {
+function Answer({ room, inRows, transport, carry, draft, change, said, setSaid, onSent }: { room: PlanRoom; inRows: string | null; transport: PlanRoomTransport; carry: boolean; draft: AnswerDraft; change: EditDraft; said: Said | null; setSaid: (s: Said | null) => void; onSent: () => Promise<void> }) {
   const { hrefs } = useHost()
-  const { planner, reading, answers, seat } = room
+  const { planner, reading, answers, seat, plan } = room
   const dialog = planner.dialog
   const current = !reading || reading.answers_this_plan
   const decided = useMemo(() => (current ? reading?.changes ?? [] : []).map((c) => ({ code: c.code, choice: draft.choices[c.code] ?? null, note: draft.notes[c.code] ?? "" })), [draft, reading, current])
@@ -330,7 +346,7 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
   const send = (option: DialogOption) => once(async () => {
     const r = await transport.answer!(room.id, { expect: dialog?.fingerprint ?? "", option: option.n, reading: reading?.file ?? null, changes: decided, words: draft.words, text: option.kind === "change" ? text : null })
     if (option.kind === "change") clear()
-    return { ok: r.closed, text: `${r.closed ? (option.kind === "change" ? "Sent. The next version of the plan comes here." : "Your approval was pressed.") : "It was sent, but the dialog is still on the agent's screen. Look at the agent's session."}${r.recorded ? "" : " It could not be kept beside the reading."}` }
+    return { ok: r.closed, text: `${r.closed ? (option.kind === "change" ? "Sent. The next version shows on this page by itself." : "Your approval was pressed.") : "It was sent, but the dialog is still on the agent's screen. Look at the agent's session."}${r.recorded ? "" : " It could not be kept beside the reading."}` }
   })
   const handOver = () => once(async () => {
     const r = await transport.ask!(room.id, { act: "carry", code: null, reading: reading?.file ?? null, changes: decided, words: draft.words, text })
@@ -339,16 +355,47 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
     return told.ok ? { ok: true, pending: true, text: "Miette has your answer. What she does with it shows in the next card." } : told
   })
 
+  // Once she takes it, the page's first line and the next card say so.
+  const told = said?.pending && room.acts.some((a) => a.act === "carry" && a.plan === (plan?.file ?? null) && a.state !== "asked") ? null : said
+  const unseen = told?.ok && answers.some((a) => a.plan === (plan?.file ?? null) && a.act !== "change")
   const box = dialog?.options.find((o) => o.kind === "change")
   // The one that keeps asking the person comes first. Each is pressed by its own number, never by its place here.
-  const approvals = ((transport.answer && room.plan && dialog?.options.filter((o) => o.kind !== "change")) || []).sort((a, b) => Number(a.kind === "approve_all") - Number(b.kind === "approve_all"))
+  const approvals = ((transport.answer && plan && dialog?.options.filter((o) => o.kind !== "change")) || []).sort((a, b) => Number(a.kind === "approve_all") - Number(b.kind === "approve_all"))
   // Words of this same answer, left there by a send that stopped, are sent from here. Anybody else's are not touched.
   const others = dialog?.typed && !boxHolds(dialog.typed, text) ? dialog.typed : null
   const card = (n: number): CSSProperties => ({ border: `1px solid ${open === n ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, minWidth: 0 })
   const row: CSSProperties = { display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 42, padding: "7px 10px", border: "none", borderRadius: 10, textAlign: "left", fontSize: 14.5 }
   const where = { icon: Terminal, text: <>Pressed in the plan dialog of <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, overflowWrap: "anywhere" }}>{planner.tmux}</span></> }
+  // What Miette proposes comes first: the approvals when she accepts the plan, her changes when she does not.
+  const accepts = current && reading?.recommendation === "accept" && approvals.length > 0 && !dialog?.typed
+  const approve = approvals.length > 0 && !dialog?.typed && (
+        <div style={{ marginTop: accepts ? 0 : 14, display: "flex", flexDirection: "column", gap: 7 }}>
+          <span style={{ fontSize: 14, color: PALETTE.textDim }}>{accepts ? "Approve it as it is" : "Or approve it as it is"}</span>
+          {approvals.map((o) => (
+            <div key={o.n} style={card(o.n)} className="plan-ui-row">
+              <button type="button" className="plan-ui-press" aria-expanded={open === o.n} aria-label={`${open === o.n ? "Close" : "Look at"}: ${o.text}`} onClick={() => setOpen(open === o.n ? null : o.n)} style={{ ...row, color: PALETTE.text }}>
+                <Glyph icon={o.kind === "approve_all" ? ShieldAlert : Check} color={o.kind === "approve_all" ? FAILED : PALETTE.textDim} />
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{o.text}</span>
+                {glyph(open === o.n ? ChevronDown : ChevronRight, open === o.n ? PALETTE.accent : PALETTE.textDim)}
+              </button>
+              {open === o.n && (
+                  <ConfirmUnfold bare busy={busy} verb="Approve" icon={Check} onCancel={() => setOpen(null)} onConfirm={() => void send(o)} lines={[
+                    where,
+                    o.kind === "approve_all"
+                      ? { icon: ShieldAlert, warn: true, text: "The agent then works without asking you before each act." }
+                      : { icon: Check, text: "The agent starts the work and asks you before each edit." },
+                    ...(text ? [{ icon: TriangleAlert, warn: true, text: "What you decided and wrote here is not sent with an approval." }]
+                      : reading && !current ? [{ icon: TriangleAlert, warn: true, text: "Miette has not read this version." }]
+                      : reading?.recommendation === "revise" ? [{ icon: TriangleAlert, warn: true, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
+                  ]} />
+              )}
+            </div>
+          ))}
+        </div>
+      )
   return (
     <Section title="Your answer" icon={glyph(Reply, PALETTE.textDim, 18)}>
+      {accepts && <>{approve}<p style={{ margin: "14px 0 7px", fontSize: 14, color: PALETTE.textDim }}>Or ask for something else</p></>}
       {((dialog && transport.answer) || carry) && <textarea aria-label="Your words for the agent" rows={3} value={draft.words} onChange={(e) => change((d) => ({ ...d, words: e.target.value }))} placeholder="Anything else you want in the plan" style={{ ...FIELD, resize: "vertical" }} />}
       {others && (
         <div className="plan-ui-row" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10 }}>
@@ -363,7 +410,7 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
       {box && transport.answer && !others && (
         <div className="plan-ui-row" style={{ ...card(box.n), marginTop: 10, ...(text && open !== box.n ? { borderColor: PALETTE.accent } : {}) }}>
           <button type="button" className="plan-ui-press" disabled={!text} aria-expanded={open === box.n} onClick={() => setOpen(open === box.n ? null : box.n)} style={{ ...row, fontWeight: 700, color: text ? PALETTE.accent : PALETTE.faint, opacity: 1 }}>
-            {glyph(ListChecks, text ? PALETTE.accent : PALETTE.faint)}
+            <Glyph icon={ListChecks} color={text ? PALETTE.accent : PALETTE.faint} />
             <span style={{ flex: 1, minWidth: 0 }}>Ask for these changes{!text && <span style={{ display: "block", fontWeight: 400, fontSize: 13 }}>{decided.length ? "Take one above, or write what you want" : "Write what you want above"}</span>}</span>
             {glyph(open === box.n ? ChevronDown : ChevronRight, text ? PALETTE.accent : PALETTE.faint)}
           </button>
@@ -379,7 +426,7 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
       {carry && (
         <div className="plan-ui-row" style={{ ...card(0), marginTop: 10, ...(text && open !== 0 ? { borderColor: PALETTE.accent } : {}) }}>
           <button type="button" className="plan-ui-press" disabled={!text} aria-expanded={open === 0} onClick={() => setOpen(open === 0 ? null : 0)} style={{ ...row, fontWeight: 700, color: text ? PALETTE.accent : PALETTE.faint, opacity: 1 }}>
-            {glyph(HandHelping, text ? PALETTE.accent : PALETTE.faint)}
+            <Glyph icon={HandHelping} color={text ? PALETTE.accent : PALETTE.faint} />
             <span style={{ flex: 1, minWidth: 0 }}>Have Miette take it to the agent{!text && <span style={{ display: "block", fontWeight: 400, fontSize: 13 }}>{decided.length ? "Take one above, or write what you want" : "Write what you want above"}</span>}</span>
             {glyph(open === 0 ? ChevronDown : ChevronRight, text ? PALETTE.accent : PALETTE.faint)}
           </button>
@@ -387,7 +434,7 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
             <ConfirmUnfold bare busy={busy} verb="Ask her" icon={Send} onCancel={() => setOpen(null)} onConfirm={() => void handOver()} lines={[
               { icon: Terminal, text: <>No plan dialog is open in <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, overflowWrap: "anywhere" }}>{planner.tmux}</span>, so she sends it there as a message.</> },
               { icon: Quote, text: <AnswerText text={text} path={reading?.path} words={draft.words} /> },
-              { icon: FileText, text: "The agent reads it at its next step. What she did comes here." },
+              { icon: FileText, text: "The agent reads it at its next step. What she did comes in the next card." },
               ...(seat.listening ? [] : [{ icon: MessageCircleQuestion, text: "She is not listening now, so a line is also written to her." }]),
             ]} />
           )}
@@ -395,47 +442,23 @@ function Answer({ room, transport, carry, draft, change, said, setSaid, onSent }
       )}
       {carry && <p style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.45, color: PALETTE.textDim }}>The agent shows no plan dialog, so there is nothing to approve from here.</p>}
       {/* An approval is on the page's first line and in the list below. Here it is only announced. */}
-      {said && <div role="status" className={said.ok && answers.some((a) => a.plan === (room.plan?.file ?? null) && a.act !== "change") ? "plan-ui-unseen" : undefined} style={{ marginTop: 10 }}><Note icon={!said.ok ? TriangleAlert : said.pending ? CircleDashed : CircleCheck} warn={!said.ok}>{said.text}</Note></div>}
+      {told && <div role="status" className={unseen ? "plan-ui-unseen" : undefined} style={{ marginTop: 10 }}><Note icon={!told.ok ? TriangleAlert : told.pending ? CircleDashed : CircleCheck} warn={!told.ok}>{told.text}</Note></div>}
 
-      {approvals.length > 0 && !dialog?.typed && (
-        <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 7 }}>
-          <span style={{ fontSize: 14, color: PALETTE.textDim }}>Or approve it as it is</span>
-          {approvals.map((o) => (
-            <div key={o.n} style={card(o.n)} className="plan-ui-row">
-              <button type="button" className="plan-ui-press" aria-expanded={open === o.n} aria-label={`${open === o.n ? "Close" : "Look at"}: ${o.text}`} onClick={() => setOpen(open === o.n ? null : o.n)} style={{ ...row, color: PALETTE.text }}>
-                {glyph(o.kind === "approve_all" ? ShieldAlert : Check, o.kind === "approve_all" ? FAILED : PALETTE.textDim)}
-                <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{o.text}</span>
-                {glyph(open === o.n ? ChevronDown : ChevronRight, open === o.n ? PALETTE.accent : PALETTE.textDim)}
-              </button>
-              {open === o.n && (
-                  <ConfirmUnfold bare busy={busy} verb="Approve" icon={Check} onCancel={() => setOpen(null)} onConfirm={() => void send(o)} lines={[
-                    where,
-                    o.kind === "approve_all"
-                      ? { icon: ShieldAlert, warn: true, text: "The agent then works without asking you before each act." }
-                      : { icon: Check, text: "The agent starts the work and asks you before each edit." },
-                    ...(text ? [{ icon: TriangleAlert, warn: true, text: "What you decided and wrote above is not sent with an approval." }]
-                      : reading && !current ? [{ icon: TriangleAlert, warn: true, text: "Miette has not read this version." }]
-                      : reading?.recommendation === "revise" ? [{ icon: TriangleAlert, warn: true, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
-                  ]} />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      {answers.length > 0 && <Sent answers={answers} ruled={Boolean(dialog || carry || said)} />}
+      {!accepts && approve}
+      {answers.length > 0 && <Sent answers={answers} plan={plan} inRows={inRows} ruled={Boolean(dialog || carry || (told && !unseen))} />}
     </Section>
   )
 }
 
 /** `ruled`: something stands above it to be parted from. */
-function Sent({ answers, ruled }: { answers: SentAnswer[]; ruled: boolean }) {
+function Sent({ answers, plan, inRows, ruled }: { answers: SentAnswer[]; plan: PlanRoom["plan"]; inRows: string | null; ruled: boolean }) {
   return (
     <div style={ruled ? { marginTop: 14, borderTop: `1px solid ${PALETTE.borderMid}`, paddingTop: 10 } : undefined}>
       <span style={{ fontSize: 14, color: PALETTE.textDim }}>What was sent</span>
       {[...answers].reverse().map((a) => (
         <div key={a.at} style={{ display: "flex", gap: 8, marginTop: 7, fontSize: 14, lineHeight: 1.45, color: PALETTE.textDim }}>
           <span style={{ marginTop: 2 }}>{glyph(a.act === "change" ? Quote : Check, PALETTE.textDim, 15)}</span>
-          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{stamp(a.at)}{a.by ? ` · ${a.by.name}` : ""}</span><br />{a.text ? <><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} /><Decided changes={a.changes} text={a.text} /></> : "Approved"}</span>
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><Facts style={{ fontSize: 12 }}><span>{stamp(a.at)}</span>{versionOf(plan, a.plan) && <span>to {versionOf(plan, a.plan)}</span>}{a.by && <span>{a.by.name}</span>}</Facts>{a.text ? <><AnswerText text={a.text} path={readingIn(a.text)} words={a.words} />{a.reading !== inRows && <Decided changes={a.changes} text={a.text} />}</> : "Approved"}</span>
         </div>
       ))}
     </div>

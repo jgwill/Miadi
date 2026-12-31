@@ -24,9 +24,10 @@ Loads in a browser: no Node module, and nothing from the package's main entry (F
 
 - `answer` checks the request against the room, presses it with `./answer` and keeps the line. `ask` keeps a request for her and says whether her listener runs. It refuses an act her reading does not offer, a text that is not the one the person read, and an answer to carry while a plan dialog is open (K7).
 
-- `live` is what the host knows and the folder does not: `panes()`, `screen(pane)`, `sessionIdOf(name)`, `voiceOf(seat, since)`. Without `live`, rooms are read with no pane, no dialog and no voice.
+- `live` is what the host knows and the folder does not: `panes()`, `screen(pane)`, `sessionIdOf(name, at)`, `voiceOf(seat, since)`. Without `live`, rooms are read with no pane, no dialog and no voice.
 - An id is one path segment. A file that `seat.json` names is read only from the seat's own folder.
-- A tmux name is used again by the next session. It belongs to the room that holds the latest plan presented under it, and an older room reaches no pane.
+- A tmux name is used again by the next session. It belongs to the room that holds the latest plan presented under it, and an older room reaches no pane. `at` in `sessionIdOf` is when the plan or the reading was made, so a closed seat resolves to the session that ran then.
+- `planner.doing` and `seat.doing` say what the agent does, read from its own screen: `works`, `asks` (it stopped on a question that is not the plan's), or `null` when the screen shows neither. `RoomLine.planner_doing` says it in the list. `plan.files` names the file of each version, so an answer can say which version it answered.
 - `plans/` is found from `seat.json`'s `plans_dir` (part 04), so the rule of F6 stays in the plugin. It is used only when it lies under the capture root or in the seat's own folder. When the field is absent, the rule for Claude Code sessions applies.
 - `read` gives the reading with `file` and `path` naming its own version, `insight-<stamp>.md` in the seat's folder. The answer cites that path. The copy in `plans/` is replaced by the next reading (F4), and the agent may open it after that.
 
@@ -72,12 +73,13 @@ A refusal is a thrown `PlanRoomError` with the host's sentence and code. `httpPl
 
 ### Components
 
-- **`PlanListView`** Rows, the plans that wait first. Each row: state glyph, title, recommendation, number of changes, when.
+- **`PlanListView`** Rows, first the plans that wait and those whose agent stopped on another question. Each row: state glyph, title, recommendation, number of changes, when.
 - **`PlanRoomView`** The page. Two columns from 1080 px, the plan beside the rest. One below that, the plan folded between the changes and the answer. **Behavior:** reads the room every 6 seconds while the page is visible, and the episodes once per reading.
+  - *The state line*: what the agent does now, in words and a glyph. It says that the agent works only when the agent is seen working. The act that serves the state is beside it with words and in gold: "Answer it" while a plan waits, "Open its session" while the agent asks something else.
   - *The reading*: the recommendation as a glyph and words, her reason, the player of her voice when there is one, a note when she read an earlier version, and a row per change to take, leave out, write on or ask about. Open, a row shows her words and buttons to the parts of the plan it names. With no answer awaited it is a list to read.
-  - *The answer*: the person's words, the text that will be sent, the confirm, the dialog's own approvals with K6, and what was sent before, with what each code named at the time. With no dialog open at the agent, the same answer can be given to Miette to take there.
+  - *The answer*: the person's words, the text that will be sent, the confirm, the dialog's own approvals with K6, and what was sent before, with the version it answered and what each code named at the time. The approvals come first when Miette accepts, her changes when she asks for some. With no dialog open at the agent, the same answer can be given to Miette to take there.
 - **`ActsPanel`** What she offers to do, each unfolded before she is asked, and what was asked of her with its state (`asked`, `taken`, `done`, `not_done`) and her report. She is written to when her listener does not run.
-- **`TalkPanel`** Her last replies and a box. "Ask Miette about V2" fills the box with the code and title.
+- **`TalkPanel`** The last thing she said in each turn, and a box. The lines the page and the seat's start wrote to her are not shown as the person's. "Ask Miette about V2" fills the box with the code and title.
 - **`usePlanRoom`**, **`useAnswerDraft`** and **`useAsk`** for a host that lays the parts out itself. A draft is kept per plan. When Miette files again while the person decides, a choice stays only where the change reads the same, and the page names the ones that are open again.
 
 ### Styling

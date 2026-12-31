@@ -218,6 +218,14 @@ export function parsePlanDialog(screen: string): PlanDialog | null {
   return { options, plan_file, typed }
 }
 
+/** What an agent does when it shows no plan dialog: it asks the person something, or it works. `null` says neither can be read from its screen. */
+export type AgentDoing = "asks" | "works" | null
+
+export function agentDoing(screen: string): AgentDoing {
+  if (/^\s*❯\s*\d+\.\s/m.test(screen)) return "asks"
+  return /\besc to interrupt\b/i.test(screen) || /^\s*[·✢✳✶✻✽*]\s+\S+…\s*\(/m.test(screen) ? "works" : null
+}
+
 // ── the person's answer ─────────────────────────────────────────────────────
 
 export type Choice = "take" | "leave"
@@ -330,6 +338,8 @@ export interface RoomLine {
   waits: boolean
   /** the session that presented it runs */
   planner_live: boolean
+  /** what it does when the plan does not wait */
+  planner_doing: AgentDoing
   /** what the person last answered to this version from the page, or through her */
   answered: DialogKind | null
   /** her seat runs */
@@ -377,11 +387,13 @@ export interface PlanRoom {
   id: string
   mission: string | null
   title: string
-  plan: { file: string | null; markdown: string; at: string | null; version: number; versions: number; places: string[] } | null
+  plan: { file: string | null; markdown: string; at: string | null; version: number; versions: number; /** each version's file, oldest first */ files: string[]; places: string[] } | null
   /** `path` names this version's own file: the copy in plans/ is replaced by her next reading */
   reading: (PlanReading & { file: string; markdown: string; at: string; path: string; version: number; answers_this_plan: boolean; plan_version: number | null }) | null
-  seat: SeatPlace & { listening: boolean }
-  planner: SeatPlace & { dialog: (PlanDialog & { fingerprint: string }) | null }
+  /** `listening`: she hears the page by herself. `doing`: a turn of hers runs, and she listens again after it */
+  seat: SeatPlace & { listening: boolean; doing: AgentDoing }
+  /** `doing`: what it does when no plan dialog is open */
+  planner: SeatPlace & { dialog: (PlanDialog & { fingerprint: string }) | null; doing: AgentDoing }
   voice: { id: string; audio: string } | null
   answers: SentAnswer[]
   /** what a person asked her to do, and what she said she did */

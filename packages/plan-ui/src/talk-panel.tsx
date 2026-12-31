@@ -3,7 +3,7 @@
 /** The conversation with Miette's seat, beside the plan she read: her last replies, and a box that writes to her. */
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Send, SquareTerminal, TriangleAlert } from "lucide-react"
+import { CircleDashed, Send, SquareTerminal, TriangleAlert } from "lucide-react"
 import type { SeatPlace } from "@miadi/plan-insight/reading"
 import { useHost } from "./host.js"
 import { confirmStyle, FIELD, glyph, IconAction, Markdown, spinner, stamp, StateLine } from "./pieces.js"
@@ -51,6 +51,8 @@ export function TalkPanel({ transport, seat, text, setText }: { transport: PlanR
     el.scrollTop = last.offsetHeight > el.clientHeight ? last.offsetTop - el.offsetTop : el.scrollHeight
     look(el)
   }, [newest?.at, newest?.text])
+  // What was just sent is in view at once, also while she works and her conversation does not hold it yet.
+  useEffect(() => { const el = box.current; if (sent && el) { el.scrollTop = el.scrollHeight; look(el) } }, [sent, newest?.at, newest?.text])
   // The words sent leave the box; they stay on screen until her conversation holds them.
   useEffect(() => { if (sent && said.some((e) => e.from === "person" && bare(e.text).includes(bare(sent).slice(0, 60)))) setSent(null) }, [sent, said])
 
@@ -83,11 +85,16 @@ export function TalkPanel({ transport, seat, text, setText }: { transport: PlanR
           return (
             <div data-said key={`${e.at}-${i}`} style={{ borderLeft: `2px solid ${person ? PALETTE.textDim : PALETTE.border}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
               <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{person ? "To Miette" : "Miette"}{e.at ? ` · ${stamp(e.at)}` : ""}</span>
-              {person ? <p style={{ margin: "2px 0 0", fontSize: 14.5, lineHeight: 1.5, color: PALETTE.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 180, overflowY: "auto" }}>{e.text}</p> : <Markdown small idPrefix={`said-${i}-`}>{e.text}</Markdown>}
+              {person ? <p style={{ margin: "2px 0 0", fontSize: 14.5, lineHeight: 1.5, color: PALETTE.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{e.text}</p> : <Markdown small idPrefix={`said-${i}-`}>{e.text}</Markdown>}
             </div>
           )
         })}
-        {sent && <p style={{ margin: 0, borderLeft: `2px solid ${PALETTE.textDim}`, paddingLeft: 11, fontSize: 14.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{sent}</p>}
+        {sent && (
+          <div data-sent style={{ borderLeft: `2px solid ${PALETTE.textDim}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{glyph(CircleDashed, PALETTE.faint, 13)}To Miette · sent, not read yet</span>
+            <p style={{ margin: "2px 0 0", fontSize: 14.5, lineHeight: 1.5, color: PALETTE.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{sent}</p>
+          </div>
+        )}
       </div>
       {talk && unread && <div style={{ marginTop: 8 }}><StateLine state="failed">Her conversation is not read any more, so what is shown may be old. It is tried again every few seconds.</StateLine></div>}
       {talk?.busy && !unread && <p role="status" style={{ display: "flex", alignItems: "center", gap: 7, margin: "8px 0 0", fontSize: 13.5, color: PALETTE.textDim }}><span style={{ display: "inline-flex", color: PALETTE.live }}>{spinner(14)}</span>She is working. She reads what you send at her next step.</p>}

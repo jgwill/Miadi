@@ -25,7 +25,7 @@ function host({ key = SID, readsPlan = "plan-261231053316287.md", extra = {} as 
   const row = (n: number, text: string) => `   ${at.n === n ? "❯" : " "} ${n}. ${text}`
   const screen = async () => (at.open ? ["   Would you like to proceed?", "", row(1, "Yes, manually approve edits"), row(2, at.words || "Tell Claude what to change"), "        shift+tab to approve with this feedback"].join("\n") : "● Working\n")
   const deps: AnswerDeps = { screen, key: async (_p, k) => { if (k === "Enter") at.open = false; else at.n += k === "Down" ? 1 : -1 }, type: async (_p, t) => { at.words = t }, wait: async () => {} }
-  const rooms = openPlanRooms({ seatsRoot, captureRoot, live: { panes: async () => [{ pane: "%1", session: "work", command: "claude" }, ...(at.seat ? [{ pane: "%2", session: "work-miette-insight", command: "claude" }] : [])], screen } })
+  const rooms = openPlanRooms({ seatsRoot, captureRoot, live: { panes: async () => [{ pane: "%1", session: "work", command: "claude" }, ...(at.seat ? [{ pane: "%2", session: "work-miette-insight", command: "claude" }] : [])], screen, sessionIdOf: (_t, when) => (when && when < "2026-12-31T10:30" ? "her-first" : "her-second") } })
   return { rooms, at, deps, seatsRoot, captureRoot, own }
 }
 const lines = (file: string) => fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l))
@@ -40,6 +40,7 @@ test("a room is read from the seat's folder, with what the host knows of it", as
   assert.equal(room.reading?.path, path.join(h.own, "insight-261231054157.md"))
   assert.deepEqual([room.planner.pane, room.seat.pane, room.seat.listening], ["%1", "%2", false])
   assert.ok(room.planner.dialog?.fingerprint)
+  assert.deepEqual([room.plan?.files, room.planner.doing], [["plan-261231053316287.md"], null])
   assert.deepEqual((await h.rooms.list()).map((l) => [l.id, l.waits, l.recommendation, l.changes]), [[SID, true, "revise", 1]])
   const plain = (await openPlanRooms({ seatsRoot: h.seatsRoot, captureRoot: h.captureRoot }).read(SID))!
   assert.deepEqual([plain.planner.pane, plain.planner.dialog, plain.voice], [null, null, null])
@@ -82,7 +83,7 @@ test("a tmux name used again belongs to the latest plan under it, so an older ro
   fs.writeFileSync(path.join(h.seatsRoot, later, "plan-261231063316287.md"), PLAN)
   fs.writeFileSync(path.join(h.seatsRoot, later, "seat.json"), JSON.stringify({ planning_tmux: "work", seat: "work-miette-insight", last_plan: path.join(h.seatsRoot, later, "plan-261231063316287.md") }))
   const room = (await h.rooms.read(SID))!
-  assert.deepEqual([room.planner.pane, room.planner.dialog, room.planner.session_id, room.seat.pane], [null, null, SID, null])
+  assert.deepEqual([room.planner.pane, room.planner.dialog, room.planner.session_id, room.seat.pane, room.seat.session_id], [null, null, SID, null, "her-first"])
   assert.deepEqual(await h.rooms.panes(SID), { planner: null, seat: null })
   assert.deepEqual((await h.rooms.list()).map((l) => [l.id, l.waits, l.planner_live, l.seat_live]), [[later, true, true, true], [SID, false, false, false]])
   await assert.rejects(h.rooms.answer(SID, { expect: "", option: 1, reading: null, changes: [], words: "", text: null, by: null }, h.deps), refused("not_running"))

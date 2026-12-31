@@ -3,7 +3,7 @@
 /** The plans kept on a host, with Miette's reading of each. Those that wait for an answer come first. */
 
 import { useCallback, useState } from "react"
-import { ChevronRight, CircleCheck, CircleDashed, CircleDot, ClipboardCheck, LogOut, PencilLine, RefreshCw } from "lucide-react"
+import { ChevronRight, CircleCheck, CircleDashed, ClipboardCheck, LogOut, MessageCircleWarning, RefreshCw } from "lucide-react"
 import type { RoomLine } from "@miadi/plan-insight/reading"
 import { HostProvider, useHost, type PlanUiHost } from "./host.js"
 import { Facts, glyph, HostLink, IconAction, plural, recommendationWords, stamp, StateLine } from "./pieces.js"
@@ -24,8 +24,8 @@ export function PlanListView({ transport, host = {} }: { transport: PlanRoomTran
   }, [transport])
   useEvery(load, 15_000)
 
-  const waiting = plans?.filter((p) => p.waits) ?? []
-  const rest = plans?.filter((p) => !p.waits) ?? []
+  const waiting = plans?.filter(needsYou) ?? []
+  const rest = plans?.filter((p) => !needsYou(p)) ?? []
   return (
     <HostProvider value={host}>
       <div className="plan-ui plan-ui-list">
@@ -50,12 +50,16 @@ export function PlanListView({ transport, host = {} }: { transport: PlanRoomTran
   )
 }
 
+/** Its dialog is open, or its agent stopped on another question. */
+const needsYou = (p: RoomLine) => p.waits || p.planner_doing === "asks"
+
 /** What became of a plan, as the glyph that leads its row and the words beside it. Gold is the one that waits. */
 const became = (p: RoomLine) =>
   p.waits ? ([CircleDashed, PALETTE.accent, null] as const)
-    : p.answered === "change" ? ([PencilLine, PALETTE.textDim, "changes sent"] as const)
+    : p.planner_doing === "asks" ? ([MessageCircleWarning, PALETTE.accent, p.answered && p.answered !== "change" ? "approved, and its agent asks you something" : "its agent asks you something"] as const)
+    : p.answered === "change" ? ([CircleCheck, PALETTE.textDim, "changes sent"] as const)
     : p.answered ? ([CircleCheck, PALETTE.textDim, "approved"] as const)
-    : p.planner_live ? ([CircleDot, PALETTE.live, "its session runs"] as const)
+    : p.planner_live ? ([CircleDashed, PALETTE.textDim, "not answered here, its session runs"] as const)
     : ([LogOut, PALETTE.faint, "its session is closed"] as const)
 
 function Lines({ title, plans, empty }: { title: string; plans: RoomLine[]; empty?: string }) {
@@ -67,7 +71,7 @@ function Lines({ title, plans, empty }: { title: string; plans: RoomLine[]; empt
       {plans.map((p) => {
         const [icon, color, words] = became(p)
         const href = hrefs?.room?.(p.id)
-        const style = { display: "flex", alignItems: "center", gap: 11, minHeight: 56, padding: "8px 12px", borderRadius: 10, border: `1px solid ${p.waits ? PALETTE.accent : PALETTE.borderMid}`, color: PALETTE.text, textDecoration: "none", minWidth: 0 }
+        const style = { display: "flex", alignItems: "center", gap: 11, minHeight: 56, padding: "8px 12px", borderRadius: 10, border: `1px solid ${needsYou(p) ? PALETTE.accent : PALETTE.borderMid}`, color: PALETTE.text, textDecoration: "none", minWidth: 0 }
         const inside = (
           <>
             {glyph(icon, color, 18)}
@@ -80,7 +84,7 @@ function Lines({ title, plans, empty }: { title: string; plans: RoomLine[]; empt
                 {p.mission && <span>a mission's prompt</span>}
               </Facts>
             </span>
-            {href && glyph(ChevronRight, p.waits ? PALETTE.accent : PALETTE.textDim)}
+            {href && glyph(ChevronRight, needsYou(p) ? PALETTE.accent : PALETTE.textDim)}
           </>
         )
         return href ? <HostLink key={p.id} href={href} className="plan-ui-row plan-ui-press" style={style}>{inside}</HostLink> : <div key={p.id} className="plan-ui-row" style={style}>{inside}</div>

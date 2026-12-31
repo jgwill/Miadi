@@ -38,9 +38,15 @@ test("an act she offers is a row, and one that was asked is not offered again un
   assert.match(draw(room({ acts: [asked({ state: "done", report: "It costs a day." })] })), /It costs a day\./)
 })
 
+test("the last thing she says in a turn is shown, and not what she says while she works", async () => {
+  const d = door(200, { agent: null, entries: [{ role: "human", text: "Why V1?" }, { role: "agent", text: "I am reading it again." }, { role: "tool", text: "Read" }, { role: "agent", text: "It has no name." }, { role: "human", text: "MIETTE WAKE: a new version" }, { role: "agent", text: "I accept version 2." }] })
+  const t = httpPlanRoomTransport({ plans: "/api/plans", tide: "/api/tide", fetch: d.fetch })
+  assert.deepEqual((await t.conversation({ ...place })).entries.map((e) => e.text), ["Why V1?", "It has no name.", "I accept version 2."])
+})
+
 test("what she was given to carry stays readable, with what each code named", () => {
   const html = draw(room({ acts: [asked({ act: "carry", code: null, text: "Revise the plan with V1 from Miette's reading, /x/insight-1.md.", changes: [{ code: "V1", choice: "take", note: "", title: "The cost, in C1" }] })] }))
-  assert.ok(html.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").includes("Revise the plan with V1 from Miette's reading, /x/insight-1.md."))
+  assert.ok(html.replaceAll('<span aria-hidden="true">…/</span>', "").replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").includes("Revise the plan with V1 from Miette's reading, /x/insight-1.md."))
   assert.match(html, /The cost, in C1/)
 })
 
@@ -67,7 +73,7 @@ test("a refusal is the host's own sentence, and a page that is not JSON is said 
 })
 
 test("her conversation holds what was said, and not what a machine typed", async () => {
-  const d = door(200, { agent: { status: "busy" }, entries: [{ role: "human", text: "Why V1?" }, { role: "tool", text: "Read" }, { role: "human", text: "MIETTE WAKE: a new version" }, { role: "agent", at: "t", text: "It has no name." }] })
+  const d = door(200, { agent: { status: "busy" }, entries: [{ role: "human", text: "Why V1?" }, { role: "tool", text: "Read" }, { role: "human", text: "MIETTE WAKE: a new version" }, { role: "human", text: "You are Miette in the plan insight seat zz-miette-insight." }, { role: "agent", at: "t", text: "It has no name." }] })
   const t = httpPlanRoomTransport({ plans: "/p", tide: "/t", fetch: d.fetch })
   assert.deepEqual(await t.conversation({ ...place }), { busy: true, entries: [{ from: "person", at: null, text: "Why V1?" }, { from: "miette", at: "t", text: "It has no name." }] })
   await t.say({ ...place }, "hello")
