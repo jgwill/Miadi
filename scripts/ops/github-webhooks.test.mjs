@@ -48,6 +48,12 @@ test("the secret is in no argument and in no output, and neither is another addr
   assert.doesNotMatch(stdout + stderr + JSON.stringify(calls.map(({ args }) => args)), new RegExp(`${SECRET}|token=private`));
 });
 
+test("with --clones, a repository that has no folder there is moved and not pinged", () => {
+  const { status, lines, calls } = run([...MOVE, "--clones", base]);
+  assert.deepEqual([status, lines[0].state], [0, "moved without a ping"]);
+  assert.ok(calls.some(({ args }) => args[2] === "PATCH") && calls.every(({ args }) => args[2] !== "POST"));
+});
+
 test("a ping that is refused, and a repository that cannot be read, are said", () => {
   const refused = run(MOVE, { answer: 401 });
   assert.equal(refused.status, 1);
