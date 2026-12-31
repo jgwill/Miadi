@@ -1,8 +1,5 @@
 # Provenance — JamAI melody as the transition form converging into `@miadi/jeremyai`
 
-Written in the shape of `packages/plan-insight/PROVENANCE.md`, which records the
-same kind of relationship for `/opt/binscripts`.
-
 ## 0. Where these facts come from — read this before citing anything below
 
 **`Gerico1007/jamai-melody` has not been read.** There is no local clone; the repo
