@@ -19,6 +19,7 @@
 
 import type { KinshipReading } from "@medicine-wheel/client";
 import { AGENT_READERS_ANSWERS, AGENT_SESSION_SCOPE, AgentKinshipInputSchema, AI_ROLES, personFromNode, SEE_CIRCLES, START_SESSIONS, type AgentKinshipInput, type AgentReadersAnswer } from "@medicine-wheel/community-identity";
+import { heldToday, steersASession } from "@/lib/agent-reach-held";
 import { may, type Identity } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 
@@ -56,6 +57,10 @@ export const SESSION_REACH_CHOICES: readonly SessionReachChoice[] = ["none", "se
 export interface SessionChoice {
   start: boolean;
   reach: SessionReachChoice;
+  /** Full was chosen, and the person steers no session: today the agent only reads (lib/agent-reach-held.ts). */
+  only_reads?: true;
+  /** Start was chosen, and the person can start no session: today the agent starts none. */
+  starts_none?: true;
 }
 export const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
 export interface CircleSeen {
@@ -166,9 +171,20 @@ export async function agentsAnsweredFor(personId: string): Promise<{ id: string;
   }
 }
 
-/** An agent's relations as they stand now: the circles it sees are those seen through a person who is active. */
+/**
+ * An agent's relations as they stand now: the circles it sees are those seen through a person who is
+ * active, and a session choice through a person who steers no session is marked with what it opens.
+ */
 export async function agentRelationsNow(reading: KinshipReading): Promise<AgentRelations> {
-  return agentRelationsFrom(reading, await activePersonIds(reading.sees_circles.map((view) => view.through_person_id)));
+  const relations = agentRelationsFrom(reading, await activePersonIds(reading.sees_circles.map((view) => view.through_person_id)));
+  const serves = await Promise.all(
+    relations.serves.map(async (r) => {
+      if (r.sessions.reach !== "session_full" && !r.sessions.start) return r;
+      const person = personFromNode(await wheel().nodes.get(r.person_id));
+      return person ? { ...r, sessions: heldToday(r.sessions, await steersASession(person)) } : r;
+    }),
+  );
+  return { ...relations, serves };
 }
 
 /** An agent's relations from its reading, with a name beside every id. `active`: the persons a view still holds through; left out, every view is kept. */

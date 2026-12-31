@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isRole, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { agentsOfPerson, agentRelationsNow, DEFINED_AGENT_ROLE, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
+import { beyondWhatTheyHold, heldToday, steersASession } from "@/lib/agent-reach-held";
 import { DEFINE_AGENTS_PERMISSION } from "@/lib/community/permissions";
 import { audit, credentials, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { agentKind } from "@/lib/session-reach";
@@ -12,14 +13,15 @@ const noStore = { "cache-control": "no-store" };
 /**
  * My agents: the agents I gave rise to, answer for, or am served by, each with
  * the words that were said, read from the wheel. `can` says what I may do
- * with each one, by the relation the wheel holds.
+ * with each one, by the relation the wheel holds. `can.steer`: I steer a session,
+ * so I can give an agent full reach.
  */
 export async function GET(request: Request) {
   const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
-  if (gate.identity.system) return NextResponse.json({ agents: [], can: { define: false }, note: "A shared token has no agents. Sign in as a person." }, { headers: noStore });
+  if (gate.identity.system) return NextResponse.json({ agents: [], can: { define: false, steer: false }, note: "A shared token has no agents. Sign in as a person." }, { headers: noStore });
   try {
-    const [reading, manages, define] = await Promise.all([wheel().kinship.of(gate.identity.person.id), may(gate.identity, "manage_people"), may(gate.identity, DEFINE_AGENTS_PERMISSION)]);
+    const [reading, manages, define, steer] = await Promise.all([wheel().kinship.of(gate.identity.person.id), may(gate.identity, "manage_people"), may(gate.identity, DEFINE_AGENTS_PERMISSION), steersASession(gate.identity.person)]);
     const agents = await Promise.all(
       (reading ? agentsOfPerson(reading) : []).map(async (agent) => {
         const tokens = manages || agent.answers_for !== undefined;
@@ -34,6 +36,7 @@ export async function GET(request: Request) {
         const plain = seat?.role === DEFINED_AGENT_ROLE && !(Array.isArray(own) && own.length > 0);
         return {
           ...agent,
+          ...(agent.served_by ? { served_by: { ...agent.served_by, sessions: heldToday(agent.served_by.sessions, steer) } } : {}),
           ...(kind ? { kind } : {}),
           // A deactivated agent keeps its relations; its tokens open nothing.
           status: seat?.status === "deactivated" ? "deactivated" : "active",
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
         };
       }),
     );
-    return NextResponse.json({ agents, can: { define } }, { headers: noStore });
+    return NextResponse.json({ agents, can: { define, steer } }, { headers: noStore });
   } catch (err) {
     return wheelFailure(err, "identity/agents");
   }
@@ -92,6 +95,8 @@ export async function POST(request: Request) {
   const refused = statementRefusal(stated.input, { personId: me.id, manages: await may(gate.identity, "manage_people"), defining: true });
   if (refused) return NextResponse.json({ error: refused.error, issues: refused.issues }, { status: refused.status, headers: noStore });
   try {
+    const beyond = await beyondWhatTheyHold(me, stated.input);
+    if (beyond) return NextResponse.json({ error: beyond.error, issues: beyond.issues }, { status: beyond.status, headers: noStore });
     const written = await wheel().kinship.defineAgent({ agent: { name, role: DEFINED_AGENT_ROLE }, ...stated.input, comes_from: origins });
     const person = personFromNode(written.node);
     await audit(gate.identity, "person.created", { type: "person", id: written.node.id }, { name, role: DEFINED_AGENT_ROLE, agent: true, defined: true, relations: written.edges.map((edge) => edge.relationship_type) }, request);

@@ -11,7 +11,9 @@
  *   - a person generates, lists and revokes a token for an agent they answer for, and is refused for one they do not;
  *   - an agent's `me` answers its relations;
  *   - a circle lists the agents that read it, and its facilitator refuses them;
- *   - an agent reads the circles it sees through the person it serves, and speaking still needs a seat.
+ *   - an agent reads the circles it sees through the person it serves, and speaking still needs a seat;
+ *   - full reach on sessions, and starting them, are given only by a person who steers one, and an
+ *     agent given them before reads as one that only reads (jgwill/Miadi#1513).
  *
  * People hold real credentials in a temporary MIADI_IDENTITY_DIR. The wheel is
  * tests/helpers/stubs/kinship-wheel.mjs: a store in memory whose statements are
@@ -176,7 +178,7 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
   assert.equal(res.status, 200)
   const body = await res.json()
   assert.deepEqual(body.agents.map((a) => a.name), ["Iggy", "Keeper", "Lark", "Pip", "Wren"])
-  assert.deepEqual(body.can, { define: true })
+  assert.deepEqual(body.can, { define: true, steer: true })
   const [iggy, keeper, lark, pip, wren] = body.agents
   assert.deepEqual(iggy.kind, { name: "client", hosts: [] })
   assert.deepEqual(pip.kind, { name: "server", hosts: ["eury", "gaia"] })
@@ -210,7 +212,7 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
 
 test("a person with no agent sees none, and the shared token is told to sign in as a person", async () => {
   const none = await (await agentsRoute.GET(req("GET", "/api/identity/agents", tokens.cy))).json()
-  assert.deepEqual(none, { agents: [], can: { define: false } })
+  assert.deepEqual(none, { agents: [], can: { define: false, steer: false } })
   const shared = await (await agentsRoute.GET(req("GET", "/api/identity/agents", WRITER))).json()
   assert.deepEqual(shared.agents, [])
   assert.match(shared.note, /Sign in as a person/)
@@ -835,4 +837,51 @@ test("RW6: an agent that reads a ceremony through a person is not told it may as
   assert.equal((await can("ada")).ask, false, "Ada holds a seat and not the permission")
   globalThis.__kinshipWheel.edges.push(membershipEdge(IGGY, C_ADA, "member", T0))
   assert.equal((await can("iggy")).ask, true)
+})
+
+const FULL = { kind: "session_full", scope: "all" }
+const START = { kind: "start_sessions", scope: "all" }
+const WITNESS = { kind: "session_witness", scope: "all" }
+const withReach = (who, grants) => ({ agent: { name: "Nib" }, comes_from: [{ person_id: who, words: "I made Nib." }], serves: [{ person_id: who, words: "Nib works with me.", grants }] })
+/** `holder` is given a reach on `target`'s sessions, as the target said it. */
+const trust = (holder, target, kind) => globalThis.__kinshipWheel.edges.push({ from_id: holder, to_id: target, relationship_type: "reaches-sessions-of", kinship_type: "reaches-sessions-of", strength: 1, ceremony_honored: false, obligations: [], context: { stated_by: target, said_by: target, words: "Given in a test.", state: "active", grants: [{ kind, scope: "account:ada-fixture@gaia" }] }, created_at: "2026-12-30T12:00:00.000Z" })
+const takeAccounts = (id) => { const node = globalThis.__kinshipWheel.nodes.get(id); const { local_accounts: _, ...metadata } = node.metadata; globalThis.__kinshipWheel.nodes.set(id, { ...node, metadata }) }
+
+test("a person with an account of their own gives full reach", async () => {
+  assert.equal((await define("ada", withReach(ADA, [FULL]))).status, 201)
+  assert.equal((await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy steers for me.", grants: [FULL] }] })).status, 200)
+})
+
+test("a person who steers no session cannot give full reach at either door, and may give witness", async () => {
+  takeAccounts(ADA)
+  const before = globalThis.__kinshipWheel.nodes.size
+  const defined = await define("ada", withReach(ADA, [FULL]))
+  assert.equal(defined.status, 409)
+  assert.match((await defined.json()).error, /steer no session/)
+  assert.equal((await define("ada", withReach(ADA, [WITNESS, START]))).status, 409)
+  assert.equal(globalThis.__kinshipWheel.nodes.size, before)
+  assert.equal((await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy steers for me.", grants: [FULL] }] })).status, 409)
+  assert.equal((await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy reads for me.", grants: [WITNESS] }] })).status, 200)
+})
+
+test("being given witness is not steering, being given full trust is", async () => {
+  takeAccounts(ADA)
+  trust(ADA, GUILLAUME, "session_witness")
+  assert.equal((await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy steers for me.", grants: [FULL] }] })).status, 409)
+  trust(ADA, BO, "session_full")
+  assert.equal((await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy steers for me.", grants: [FULL] }] })).status, 200)
+})
+
+test("an agent given more before says that it only reads and starts none, to its person and to itself", async () => {
+  await say("ada", IGGY, { serves: [{ person_id: ADA, words: "Iggy steers for me.", grants: [FULL, START] }] })
+  const mine = async () => (await (await agentsRoute.GET(req("GET", "/api/identity/agents", tokens.ada))).json())
+  const now = await mine()
+  assert.equal(now.can.steer, true)
+  assert.deepEqual(now.agents.find((a) => a.id === IGGY).served_by.sessions, { start: true, reach: "session_full" })
+  takeAccounts(ADA)
+  const then = await mine()
+  assert.equal(then.can.steer, false)
+  assert.deepEqual(then.agents.find((a) => a.id === IGGY).served_by.sessions, { start: true, reach: "session_full", only_reads: true, starts_none: true })
+  const itself = await (await meRoute.GET(req("GET", "/api/identity/me", tokens.iggy))).json()
+  assert.equal(itself.relations.serves.find((r) => r.person_id === ADA).sessions.starts_none, true)
 })

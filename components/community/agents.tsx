@@ -28,7 +28,8 @@ import { agentKindLabel, api, type AgentDetail, type AgentRelations, type Person
 const ICON = { flex: "0 0 auto" } as const;
 type Changed = () => void | Promise<void>;
 type Kind = "comes_from" | "responsibility_held_by" | "serves";
-type Self = { id: string; name: string };
+/** The person at the page. `steers`: they steer a session, so they can give an agent full reach (jgwill/Miadi#1513). */
+type Self = { id: string; name: string; steers: boolean };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 /** The last segment of a wheel or credential id: what tells one from another. The whole id goes in `title`. */
@@ -56,13 +57,16 @@ export function seesLabel(sees: SeesCircles, whose: "your" | "their"): string {
 
 const NO_SESSIONS: SessionChoice = { start: false, reach: "none" };
 
+/** The choice as it opens something today: what was said beyond what the person holds is left out (jgwill/Miadi#1513). */
+const heldNow = (s: SessionChoice = NO_SESSIONS): SessionChoice => ({ start: s.start && !s.starts_none, reach: s.only_reads ? "session_witness" : s.reach });
+
 /**
  * What an agent inherits of a person's sessions, said to that person ("your") or about them
  * ("their"): what it reaches of the sessions they reach, and whether it starts sessions where they
  * may (jgwill/Miadi#1203). Nothing chosen reads as nothing, never as an absence.
  */
 export function sessionsLabel(sessions: SessionChoice | undefined, whose: "your" | "their"): string {
-  const s = sessions ?? NO_SESSIONS;
+  const s = heldNow(sessions);
   const they = whose === "your" ? "you" : "they";
   const reach = s.reach === "session_full" ? `has full reach on the sessions ${they} reach` : s.reach === "session_witness" ? `witnesses the sessions ${they} reach` : `reaches none of ${whose} sessions`;
   return s.start ? `${reach}, starts sessions where ${they} may` : `${reach}, starts none`;
@@ -70,7 +74,7 @@ export function sessionsLabel(sessions: SessionChoice | undefined, whose: "your"
 
 /** The same choice as one short fact for a row: "sessions: full, starts", "no sessions". */
 export function sessionsShort(sessions: SessionChoice | undefined): string {
-  const s = sessions ?? NO_SESSIONS;
+  const s = heldNow(sessions);
   if (s.reach === "none" && !s.start) return "no sessions";
   const level = s.reach === "session_full" ? "full" : s.reach === "session_witness" ? "witness" : "none";
   return `sessions: ${level}${s.start ? ", starts" : ""}`;
@@ -81,7 +85,7 @@ export function sessionsShort(sessions: SessionChoice | undefined): string {
  * them (full or witness), AppWindow when it starts them, MonitorOff when it holds neither.
  */
 export function SessionsGlyph({ sessions, className = "ml-1.5" }: { sessions: SessionChoice | undefined; className?: string }) {
-  const s = sessions ?? NO_SESSIONS;
+  const s = heldNow(sessions);
   const Reach = REACH_ICON[s.reach];
   return (
     // Decoration beside words that say the same: hidden from screen readers, its words in title (critic U15).
@@ -104,7 +108,7 @@ const SWITCH = "data-[state=unchecked]:bg-[#7a7a7a]";
 
 /** The same choice said to the agent itself, about the person it serves. */
 export function sessionsSaidToAgent(sessions: SessionChoice | undefined): string {
-  const s = sessions ?? NO_SESSIONS;
+  const s = heldNow(sessions);
   const reach = s.reach === "session_full" ? "you have full reach on the sessions they reach" : s.reach === "session_witness" ? "you witness the sessions they reach" : "you reach none of their sessions";
   return s.start ? `${reach}, you start sessions where they may` : `${reach}, you start none`;
 }
@@ -228,11 +232,11 @@ const REACH_OPTIONS: { value: SessionChoice["reach"]; label: string }[] = [
   { value: "session_full", label: "Full: every act you may do" },
 ];
 
-function ReachSelect({ id, describedBy, value, onChange }: { id: string; describedBy?: string; value: SessionChoice["reach"]; onChange: (v: SessionChoice["reach"]) => void }) {
+function ReachSelect({ id, describedBy, steers, value, onChange }: { id: string; describedBy?: string; steers: boolean; value: SessionChoice["reach"]; onChange: (v: SessionChoice["reach"]) => void }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as SessionChoice["reach"])}>
-      <SelectTrigger id={id} aria-describedby={describedBy} className="w-full sm:w-64"><SelectValue /></SelectTrigger>
-      <SelectContent>{REACH_OPTIONS.map((o) => { const Glyph = REACH_ICON[o.value]; return <SelectItem key={o.value} value={o.value}><span className="inline-flex items-center gap-2"><Glyph aria-hidden size={15} strokeWidth={1.9} style={ICON} />{o.label}</span></SelectItem>; })}</SelectContent>
+      <SelectTrigger id={id} aria-describedby={describedBy} className="w-full sm:w-80"><SelectValue /></SelectTrigger>
+      <SelectContent>{REACH_OPTIONS.map((o) => { const Glyph = REACH_ICON[o.value]; return <SelectItem key={o.value} value={o.value} disabled={o.value === "session_full" && !steers} className="data-[disabled]:text-muted-foreground data-[disabled]:opacity-100"><span className="inline-flex items-center gap-2"><Glyph aria-hidden size={15} strokeWidth={1.9} style={ICON} />{o.value === "session_full" && !steers ? "Full: needs a linked account" : o.label}</span></SelectItem>; })}</SelectContent>
     </Select>
   );
 }
@@ -242,11 +246,11 @@ function ReachSelect({ id, describedBy, value, onChange }: { id: string; describ
  * it reaches of the sessions they reach, and whether it starts sessions where they may. Two
  * choices: reach without start, start without reach, both, or neither, which is the default.
  */
-function SessionChoices({ id, value, onChange }: { id: string; value: SessionChoice; onChange: (v: SessionChoice) => void }) {
+function SessionChoices({ id, steers, value, onChange }: { id: string; steers: boolean; value: SessionChoice; onChange: (v: SessionChoice) => void }) {
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5"><Label htmlFor={`${id}-reach`} className={FIELD_LABEL}><Monitor aria-hidden size={15} strokeWidth={1.9} style={ICON} />What it reaches of the sessions you reach</Label><ReachSelect id={`${id}-reach`} describedBy={`${id}-reach-help`} value={value.reach} onChange={(reach) => onChange({ ...value, reach })} /><p id={`${id}-reach-help`} className="text-xs text-muted-foreground">Your own sessions and those your trust reaches, never more than you hold. It never holds your seat itself.</p></div>
-      <Label htmlFor={`${id}-start`} className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id={`${id}-start`} className={SWITCH} checked={value.start} onCheckedChange={(start) => onChange({ ...value, start })} /><AppWindow aria-hidden size={15} strokeWidth={1.9} style={ICON} />Let it start sessions where you may</Label>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-reach`} className={FIELD_LABEL}><Monitor aria-hidden size={15} strokeWidth={1.9} style={ICON} />What it reaches of the sessions you reach</Label><ReachSelect id={`${id}-reach`} describedBy={`${id}-reach-help`} steers={steers} value={value.reach} onChange={(reach) => onChange({ ...value, reach })} /><p id={`${id}-reach-help`} className="text-xs text-muted-foreground">{steers ? "Your own sessions and those your trust reaches, never more than you hold. It never holds your seat itself." : "No account on a machine of the factory is linked to you, so you steer no session and start none. It can witness the sessions you reach. An admin links an account to a person."}</p></div>
+      <Label htmlFor={`${id}-start`} className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id={`${id}-start`} className={SWITCH} checked={value.start} disabled={!steers} onCheckedChange={(start) => onChange({ ...value, start })} /><AppWindow aria-hidden size={15} strokeWidth={1.9} style={ICON} />Let it start sessions where you may</Label>
     </div>
   );
 }
@@ -337,7 +341,7 @@ export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages:
             {serves.person === me.id ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="agent-serves-sees" className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id="agent-serves-sees" value={serves.sees} onChange={(sees) => setServes({ ...serves, sees })} /><p className="text-xs text-muted-foreground">Seeing is reading. To speak in a circle it needs a seat of its own there, and each circle can refuse the agents of its members.</p></div>
-                <SessionChoices id="agent-serves-sessions" value={serves.sessions} onChange={(sessions) => setServes({ ...serves, sessions })} />
+                <SessionChoices id="agent-serves-sessions" steers={me.steers} value={serves.sessions} onChange={(sessions) => setServes({ ...serves, sessions })} />
               </>
             ) : (
               <p className="text-xs text-muted-foreground">What it sees and reaches through another person is theirs to give.</p>
@@ -397,8 +401,11 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
   const [person, setPerson] = useState(me.id);
   const [words, setWords] = useState("");
   const [sees, setSees] = useState<SeesCircles>(seesNow);
-  const sessionsNow: SessionChoice = agent.served_by?.sessions ?? NO_SESSIONS;
+  // What was said beyond what this person holds opens nothing and cannot be said again: the form starts from what opens something today.
+  const sessionsSaid = agent.served_by?.sessions;
+  const sessionsNow: SessionChoice = heldNow(sessionsSaid);
   const [sessions, setSessions] = useState<SessionChoice>(sessionsNow);
+  const leftOut = [...(sessionsSaid?.only_reads ? ["full reach"] : []), ...(sessionsSaid?.starts_none ? ["starting sessions"] : [])].join(" and ");
   const sessionsChange = sessions.start !== sessionsNow.start || sessions.reach !== sessionsNow.reach;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -450,7 +457,7 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
       {givesSight && (
         <>
           <div className="space-y-1.5"><Label htmlFor={`${p}-sees`} className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id={`${p}-sees`} value={sees} onChange={setSees} /></div>
-          <SessionChoices id={`${p}-sessions`} value={sessions} onChange={setSessions} />
+          <SessionChoices id={`${p}-sessions`} steers={me.steers} value={sessions} onChange={setSessions} />
         </>
       )}
       <ul className="space-y-1.5 border-t pt-3 text-sm" aria-label="What saying it does" aria-live="polite">
@@ -462,6 +469,7 @@ function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; m
         {givesSight && REACH_RANK[sessions.reach] < REACH_RANK[sessionsNow.reach] && <Fact icon={REACH_ICON[sessions.reach]}>{sessions.reach === "none" ? `After this it reaches none of your sessions${sessions.start ? ", and still starts sessions where you may" : ""}.` : "After this it reads the sessions you reach, and steers none."}</Fact>}
         {givesSight && sessions.start && !sessionsNow.start && <Fact icon={AppWindow} warn>After this it starts sessions where you may: on a team you hold, and in your own account.</Fact>}
         {givesSight && !sessions.start && sessionsNow.start && <Fact icon={CircleSlash}>After this it starts none.</Fact>}
+        {givesSight && leftOut && <Fact icon={CircleSlash} warn>You also gave it {leftOut}. That opens nothing today, and saying this again takes it back.</Fact>}
         {givesSight && !sessionsChange && <Fact icon={sessionsIcon(sessionsNow)}>Its sessions stay as they are: {agent.name} {sessionsLabel(sessionsNow, "your")}.</Fact>}
         {kind === "serves" && !mine && <Fact icon={Eye}>What it sees and reaches through another person is theirs to give. This says the service and gives nothing.</Fact>}
         {held && <Fact icon={Replace}>It replaces what {held.said_by === me.id ? "you" : held.said_by_name ?? "someone"} said on {day(held.since)}{held.words ? <>: “{held.words}”</> : "."}</Fact>}

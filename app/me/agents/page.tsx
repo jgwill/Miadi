@@ -20,6 +20,8 @@ export default function MyAgentsPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [agents, setAgents] = useState<PersonAgent[]>([]);
   const [canDefine, setCanDefine] = useState(false);
+  /** They steer a session, so they can give an agent full reach. */
+  const [steers, setSteers] = useState(false);
   const [status, setStatus] = useState<"loading" | "anonymous" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
 
@@ -27,11 +29,12 @@ export default function MyAgentsPage() {
     const who = await whoAmI();
     if (who.status === 401) return setStatus("anonymous");
     if (!who.ok) { setStatus("error"); setError(who.data.error ?? `HTTP ${who.status}`); return; }
-    const r = await api<{ agents: PersonAgent[]; can: { define: boolean } }>("/api/identity/agents");
+    const r = await api<{ agents: PersonAgent[]; can: { define: boolean; steer: boolean } }>("/api/identity/agents");
     if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
     setMe(who.data);
     setAgents(r.data.agents);
     setCanDefine(r.data.can.define);
+    setSteers(r.data.can.steer);
     setStatus("ready");
   }, []);
 
@@ -42,7 +45,7 @@ export default function MyAgentsPage() {
   if (status === "anonymous") return <PageShell crumbs={crumbs} title="Your agents"><SignInPrompt what="Your agents are read for a person on the wheel." register={false} /></PageShell>;
   if (status === "error" || !me) return <PageShell crumbs={crumbs} title="Your agents"><ErrorNote message={error ?? "unknown"} /></PageShell>;
 
-  const self = { id: me.person.id, name: me.person.name };
+  const self = { id: me.person.id, name: me.person.name, steers };
   // Whoever manages people may name another person in a relation, and says who answers for an agent.
   const manages = can(me, "manage_people");
   return (
