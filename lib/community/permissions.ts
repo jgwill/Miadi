@@ -42,7 +42,7 @@
  */
 
 import { COMPANION_SEATS, seatLabel } from "@miadi/companion-ui/seat";
-import { SKILL_NAMED_PERMISSIONS, SKILLS_ADMIN, SKILLS_CONTRIBUTE, SKILLS_PUBLISH, SKILLS_READ } from "@miadi/llmops/skills/permissions";
+import { isSkillPermission, SKILL_NAMED_PERMISSIONS, SKILLS_ADMIN, SKILLS_CONTRIBUTE, SKILLS_PUBLISH, SKILLS_READ } from "@miadi/llmops/skills/permissions";
 import { EPISODE_HOLDINGS, type EpisodeHoldingKind } from "@miadi/episodic-memory-schema";
 
 export type PermissionSource = "community" | "miadi";
@@ -222,6 +222,11 @@ export function isNamedPermission(id: unknown): boolean {
 /** Does this list of a role's permissions carry this one? An admin's `*` carries everything but what is held by name. */
 export function roleCarries(rolePermissions: readonly string[], id: string): boolean {
   return rolePermissions.includes(id) || (rolePermissions.includes("*") && !isNamedPermission(id));
+}
+
+/** May someone who holds these give this permission and take it back? A skills one needs `skills_admin`, which an admin's `*` does not carry. */
+export function mayGive(held: readonly string[], id: string): boolean {
+  return !isSkillPermission(id) || roleCarries(held, SKILLS_ADMIN);
 }
 
 const GRANTABLE = new Set(PERMISSION_CATALOG.map((p) => p.id));

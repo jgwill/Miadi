@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PermissionsMailDialog } from "@/components/admin/permissions-mail-dialog";
-import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, roleCarries, type PermissionEntry } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, mayGive, permissionTitle, roleCarries, type PermissionEntry } from "@/lib/community/permissions";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib/community/client";
 
@@ -45,7 +45,7 @@ function statusBadge(p: Person) {
  * with the side cards. The role rides under the name below 30rem and the
  * status below 38rem, where the access column appears; last seen needs 46rem.
  */
-export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick: (p: Person) => void; refreshKey?: number }) {
+export function UsersTable({ meId, myPermissions, onPick, refreshKey }: { meId: string; /** What the one looking holds (`/api/identity/me`). */ myPermissions: readonly string[]; onPick: (p: Person) => void; refreshKey?: number }) {
   const [people, setPeople] = useState<Person[]>([]);
   const compact = useIsMobile();
   const [total, setTotal] = useState(0);
@@ -112,16 +112,17 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
     const grants = p.grants ?? [];
     const given = grants.includes(perm.id);
     const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);
+    const locked = !mayGive(myPermissions, perm.id);
     return (
       <DropdownMenuCheckboxItem
         key={perm.id}
         checked={byRole || given || covered}
-        disabled={byRole || covered}
+        disabled={byRole || covered || locked}
         title={perm.description}
         onSelect={(e) => e.preventDefault()}
         onCheckedChange={() => setGrants(p, given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id], permissionTitle(perm), !given)}
       >
-        {perm.label}{byRole && <span className="ml-1 text-xs text-muted-foreground">({perm.named ? "held by name" : "from role"})</span>}{covered && <span className="ml-1 text-xs text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs text-muted-foreground">(feature not built yet)</span>}
+        {perm.label}{byRole && <span className="ml-1 text-xs text-muted-foreground">({perm.named ? "first holder" : "from role"})</span>}{!byRole && locked && <span className="ml-1 text-xs text-muted-foreground">(set by a skills admin)</span>}{covered && <span className="ml-1 text-xs text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs text-muted-foreground">(feature not built yet)</span>}
       </DropdownMenuCheckboxItem>
     );
   }
