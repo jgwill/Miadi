@@ -74,7 +74,7 @@ A refusal is a thrown `PlanRoomError` with the host's sentence and code. `httpPl
 - **`AnswerPanel`** The person's words, the text that will be sent, the confirm, the dialog's own approvals with K6, and what was sent before.
 - **`TalkPanel`** Her last replies and a box. "Ask Miette about V2" fills the box with the code and title.
 - **`PlanDocument`** The plan or the whole reading, with `showPlace(code)`.
-- **`usePlanRoom(transport, id)`** and **`useAnswerDraft(room, storage)`** for a host that lays the parts out itself. A draft is kept per plan version and reading.
+- **`usePlanRoom(transport, id)`** and **`useAnswerDraft(room, storage)`** for a host that lays the parts out itself. A draft is kept per plan. When Miette files again while the person decides, a choice stays only where the change reads the same, and the page names the ones that are open again.
 
 ### Styling
 

@@ -20,17 +20,15 @@ Guillaume asked for a way to interact with Miette's reading of a plan without at
 | The mission room | relies on us | its plan of 2026-12-31, miadi-chronicle://595 | Tell its session when `@miadi/plan-ui` is published |
 | Asterion | relies on us | miadisabelle/asterion `app/` | Reads from the wheel's record. It keeps no Miadi token, so it does not answer |
 | The wheel's record of a reading | we rely on | jgwill/medicine-wheel `rispecs/plan-insight-perspective-registration.spec.md` | A new field starts by an issue there |
-| Another answer loop | walks beside | jgwill/binscripts#153 | Its answers file and ours should be one (H1) |
 | The decision page of a mission | walks beside | jgwill/Miadi#1258 | Another place where a person decides on an agent's proposal. V2 of the reading that started this asks for what it describes |
 
 ## What others hold
 
 | Held | By |
 |---|---|
-| H1, one answers file | Guillaume and the author of jgwill/binscripts#153 |
 | H2, fields on the wheel's record | jgwill/medicine-wheel |
 | H3, answering from another app | Guillaume |
 
 ## Harmony
 
-- 2026-12-31 · `db29f86b` · Read the plugin, both packages' manifests, Asterion's sign-in and jgwill/binscripts#153. Out of balance: the page and the plugin each hold a rule for where `plans/` is, and part 04 gives it to the plugin.
+- 2026-12-31 · `db29f86b` · Read the plugin, both packages' manifests and Asterion's sign-in. Out of balance: the page and the plugin each hold a rule for where `plans/` is, and part 04 gives it to the plugin.

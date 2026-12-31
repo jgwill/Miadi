@@ -36,4 +36,4 @@ B1, B3 and B4 need nothing from the packages. B2 is safe before 0.4.0 reaches a 
 
 ## Not in this work
 
-Asterion's own page, the mission room's use of the parts, fields on the wheel's record (H2) and any change in jgwill/binscripts (H1). Each starts from `SPEC.md`, *Who uses which parts*.
+Asterion's own page, the mission room's use of the parts, and fields on the wheel's record (H2). Each starts from `SPEC.md`, *Who uses which parts*.

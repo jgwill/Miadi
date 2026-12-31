@@ -35,7 +35,7 @@ The skill gives one shape for new readings: a line `**Recommendation: revise.** 
 | `text` | the line that was sent, or `null` for an approval |
 | `modality` | `text` |
 
-The line says what was asked (`code`), what was answered (`choice`, `note`), by whom, when and by what means, so that the loop of jgwill/binscripts#153 can use the same file (H1).
+The line says what was asked (`code`), what was answered (`choice`, `note`), by whom, when and by what means. The page writes it and the plugin's listener reads it.
 
 The agent already has the answer when the line is written, so a disk that refuses the line does not make it unsent. The page says that it was not kept.
 

@@ -9,4 +9,4 @@ As of 2026-12-31, at `db29f86b`. **Specified. Nothing of it is on main.**
 | `@miadi/plan-insight` entries `./reading`, `./rooms`, `./answer` | not made |
 | `@miadi/plan-ui` | not made |
 | the plugin's side (part 04) | not made |
-| H1, H2, H3 | open. None holds back the work |
+| H2, H3 | open. Neither holds back the work |

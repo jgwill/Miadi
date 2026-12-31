@@ -74,8 +74,7 @@ A person reads what an agent proposes beside Miette's reading, decides each chan
 
 | | question | proposed | who holds it |
 |---|---|---|---|
-| **H1** | One answers file for this loop and for the one of jgwill/binscripts#153 | the line of part 04, written so that both can use it. This work changes nothing in binscripts | Guillaume and the author of that issue |
 | **H2** | Whether the wheel's record gains the recommendation, the changes and the answers as fields | not in this work. It starts by an issue in jgwill/medicine-wheel | jgwill/medicine-wheel |
 | **H3** | Answering from an app that is not Miadi | a link to Miadi's page. Asterion keeps no Miadi token (F14), so its server cannot act as the person | Guillaume |
 
-None of the three holds back the work in part 05.
+Neither holds back the work in part 05. H1 was settled on 2026-12-31: this loop has its own answers file, kept by jgwill/Miadi and jgwill/miadi-orchestration-kit.
