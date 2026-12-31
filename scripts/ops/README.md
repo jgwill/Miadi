@@ -27,9 +27,19 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-tunnel.sh` | For a host that runs none of the services (hu): ssh tunnels put gaia's Redis (6335, 6336) and ilex's chronicle wheel (8040) on its loopback; `check` proves the far end answers, `install` enables `miadi-tunnel@gaia` and `miadi-tunnel@ilex` as user units | ✗ | none |
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
+| `github-webhooks.mjs` | Lists the webhooks of the repositories given on stdin, or moves them to the factory's address and its present `GITHUB_WEBHOOK_SECRET` in one request each, then pings each one and reads the answer (see [Renewing the webhook secret](#renewing-the-webhook-secret)) | — | none |
 | `miadi-doctor.mjs` | Security preflight: credential length/separation, `NEXT_PUBLIC_*` leaks, loopback bind, private stores outside view roots, env file modes, and the review annotator the service resolves (`plannotator-tui` with `--occurrence`, WARN otherwise). Names and lengths only, never values; exit 1 on FAIL (jgwill/Miadi#665) | ✗ | none |
 | `chronicle-visitor-read.mjs` | Reads every public chronicle route as a visitor, and exits 1 when an answer describes the host: an address, a private URL or an absolute path. Run it after a deploy that touches `app/api/chronicle/` (jgwill/Miadi#1361) | ✗ | none |
 | `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `MIADI_BACKUP_DEST` daily and Dropbox weekly; `status`, `verify`, `reseal`, `restore`. Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
+
+## Renewing the webhook secret
+
+The door takes two secrets while the webhooks move, so none is refused in between (jgwill/Miadi#1516).
+
+1. In `.env`, rename the line `GITHUB_WEBHOOK_SECRET` to `GITHUB_WEBHOOK_SECRET_PREVIOUS`, and write a new `GITHUB_WEBHOOK_SECRET` made by `openssl rand -hex 32`. Restart :3335.
+2. Give the same value to `WEBHOOK_SECRET` in the `.env` of each account that creates webhooks.
+3. In an account that administers the repositories: `github-webhooks.mjs move --from <old host> --to https://<this host>/api/workflow/webhook --secret-file <.env> < repositories.txt`. `--dry` says what it would do.
+4. When the trace holds no `webhook.signed` with `"secret":"previous"` for a week, remove `GITHUB_WEBHOOK_SECRET_PREVIOUS` and restart.
 
 ## Moving to another computer
 

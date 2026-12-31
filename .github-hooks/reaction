@@ -15,6 +15,9 @@
 # The open choices (which reaction, which lane, whose reactions count) are in
 # the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 cat > /dev/null
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
