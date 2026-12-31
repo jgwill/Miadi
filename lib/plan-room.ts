@@ -59,6 +59,13 @@ export function askAbout(typed: string, c: ReadingChange): string {
   return bare || !typed.trim() ? about : `${typed.trimEnd()}\n${about}`
 }
 
+/** The plan without its first heading, for a page that already shows it as its own title. */
+export function withoutTitle(markdown: string): string {
+  const lines = markdown.split("\n")
+  const at = lines.findIndex((l) => l.trim())
+  return at >= 0 && /^#\s/.test(lines[at]) ? lines.slice(at + 1).join("\n") : markdown
+}
+
 /** The lines of each section under a level-2 heading, with the heading's own words. */
 function sections(markdown: string): { title: string; lines: string[] }[] {
   const out: { title: string; lines: string[] }[] = [{ title: "", lines: [] }]
@@ -270,24 +277,32 @@ export const changeText = (c: ReadingChange) => `${c.title}\n${c.body}`
 export const emptyDraft = (plan: string | null, reading: string | null): AnswerDraft => ({ plan, reading, choices: {}, notes: {}, of: {}, words: "" })
 
 /**
- * A draft made on an earlier reading, brought to the one shown now. Miette may file again while a person
- * decides, and her "V2" can then mean another change: a choice stays only where the change reads the
- * same. `reopened` names the others, so the page says it. Another plan keeps the person's words alone.
+ * A draft made on an earlier reading or an earlier plan, brought to what is shown now. Miette may file
+ * again while a person decides, and her "V2" can then mean another change: a choice stays only where the
+ * change reads the same, and on the same plan. What the person wrote is never dropped: a note stays with
+ * its change, and joins their words when the change is gone. `reopened` and `moved` name both, so the page says it.
  */
-export function carryDraft(draft: AnswerDraft, now: { plan: string | null; reading: string | null; changes: ReadingChange[] }): { draft: AnswerDraft; reopened: string[] } {
-  if (draft.plan === now.plan && draft.reading === now.reading) return { draft, reopened: [] }
-  const next = { ...emptyDraft(now.plan, now.reading), words: draft.words }
-  if (draft.plan !== now.plan) return { draft: next, reopened: [] }
-  const same = new Map(now.changes.map((c) => [c.code, changeText(c)]))
+export function carryDraft(draft: AnswerDraft, now: { plan: string | null; reading: string | null; changes: ReadingChange[] }): { draft: AnswerDraft; reopened: string[]; moved: string[]; another_plan: boolean } {
+  const another_plan = draft.plan !== now.plan
   const reopened: string[] = []
-  for (const code of new Set([...Object.keys(draft.choices), ...Object.keys(draft.notes)])) {
-    if (!draft.choices[code] && !draft.notes[code]?.trim()) continue
-    if (draft.of[code] === undefined || same.get(code) !== draft.of[code]) { reopened.push(code); continue }
-    next.choices[code] = draft.choices[code] ?? null
-    if (draft.notes[code]) next.notes[code] = draft.notes[code]
-    next.of[code] = draft.of[code]
+  const moved: string[] = []
+  if (!another_plan && draft.reading === now.reading) return { draft, reopened, moved, another_plan }
+  const next = { ...emptyDraft(now.plan, now.reading), words: draft.words }
+  const reads = new Map(now.changes.map((c) => [c.code, changeText(c)]))
+  for (const code of [...new Set([...Object.keys(draft.choices), ...Object.keys(draft.notes)])].sort()) {
+    const note = draft.notes[code]?.trim() ? draft.notes[code] : ""
+    if (!draft.choices[code] && !note) continue
+    const text = reads.get(code)
+    if (note && text !== undefined) next.notes[code] = note
+    else if (note) {
+      next.words = [next.words.trimEnd(), `On ${code}: ${sentence(note)}`].filter(Boolean).join("\n")
+      moved.push(code)
+    }
+    if (text !== undefined) next.of[code] = text
+    if (!another_plan && text !== undefined && text === draft.of[code]) next.choices[code] = draft.choices[code] ?? null
+    else if (draft.choices[code] || !moved.includes(code)) reopened.push(code)
   }
-  return { draft: next, reopened: reopened.sort() }
+  return { draft: next, reopened, moved, another_plan }
 }
 
 /** Whether what was typed is what the box now shows. The box wraps and tmux may cut it, so spaces do not count and the two ends must be there. */

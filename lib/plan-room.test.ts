@@ -6,7 +6,7 @@
  */
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle } from "./plan-room.ts"
+import { boxHolds, carryDraft, changeText, composeAnswer, parsePlanDialog, planTitle, readReading, askAbout, roomTitle, withoutTitle } from "./plan-room.ts"
 
 const HEADINGS = `# 🌸 Miette's insight: one page for each mission
 
@@ -85,6 +85,20 @@ test("asking about a change keeps what was already typed to her", () => {
   assert.equal(askAbout("About V2 (The decision): why?", v2), "About V2 (The decision): why?")
 })
 
+test("a note is never dropped: it stays with a change that reads otherwise, and joins the words when the change is gone", () => {
+  const change = (code: string, title: string) => ({ code, title, body: "" })
+  const draft = { plan: "p", reading: "r1", choices: { V1: "take" as const }, notes: { V1: "soon", V2: "why now" }, of: { V1: "a\n", V2: "b\n" }, words: "Keep it short." }
+  const next = carryDraft(draft, { plan: "p", reading: "r2", changes: [change("V2", "B")] })
+  assert.deepEqual(next.draft.notes, { V2: "why now" })
+  assert.equal(next.draft.words, "Keep it short.\nOn V1: soon.")
+  assert.deepEqual([next.moved, next.reopened], [["V1"], ["V1", "V2"]])
+})
+
+test("a page that shows the title does not show it twice", () => {
+  assert.equal(withoutTitle("\n# 🧠 A title\n\nBody"), "\nBody")
+  assert.equal(withoutTitle("1. One\n# later"), "1. One\n# later")
+})
+
 test("a reading with bullets keeps the lines that wrapped and stops at the reason", () => {
   const r = readReading(BULLETS)
   assert.equal(r.recommendation, "revise")
@@ -159,7 +173,8 @@ test("a second reading keeps a choice only where the change reads the same", () 
   assert.deepEqual(next.draft.choices, { V3: "leave" })
   assert.deepEqual(next.draft.notes, { V3: "later" })
   assert.equal(next.draft.words, "short")
+  // Another plan opens every choice again, and keeps what was written.
   const other = carryDraft(draft, { plan: "plan-2.md", reading: "insight-1.md", changes: first })
-  assert.deepEqual([other.draft.choices, other.draft.words, other.reopened], [{}, "short", []])
+  assert.deepEqual([other.draft.choices, other.draft.notes, other.draft.words, other.reopened, other.another_plan], [{}, { V3: "later" }, "short", ["V1", "V2", "V3"], true])
   assert.equal(carryDraft(draft, { plan: "plan-1.md", reading: "insight-1.md", changes: first }).draft, draft)
 })

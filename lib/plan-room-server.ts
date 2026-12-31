@@ -183,7 +183,7 @@ export interface PlanRoom {
   title: string
   plan: { file: string | null; markdown: string; at: string | null; version: number; versions: number; places: string[] } | null
   /** `path` names this version's own file: the copy in plans/ is replaced by her next reading */
-  reading: (PlanReading & { file: string; markdown: string; at: string; path: string; version: number; answers_this_plan: boolean }) | null
+  reading: (PlanReading & { file: string; markdown: string; at: string; path: string; version: number; answers_this_plan: boolean; plan_version: number | null }) | null
   seat: SeatPlace & { listening: boolean }
   planner: SeatPlace & { dialog: (PlanDialog & { fingerprint: string }) | null }
   voice: { id: string; audio: string } | null
@@ -251,7 +251,7 @@ export async function readRoom(id: string): Promise<PlanRoom | null> {
     mission: seat.mission ?? null,
     title: roomTitle(plan, reading, id),
     plan: plan ? { file: last, markdown: plan, at: stampOf(last), version: last ? versions.indexOf(last) + 1 : versions.length, versions: versions.length, places: planPlaces(plan) } : null,
-    reading: reading && filed ? { ...readReading(reading), file: basename(filed.file), markdown: reading, at: filed.at, path: join(seatsRoot(), id, basename(filed.file)), version: seat.insights?.length ?? 1, answers_this_plan: !filed.plan || basename(filed.plan) === last } : null,
+    reading: reading && filed ? { ...readReading(reading), file: basename(filed.file), markdown: reading, at: filed.at, path: join(seatsRoot(), id, basename(filed.file)), version: seat.insights?.length ?? 1, answers_this_plan: !filed.plan || basename(filed.plan) === last, plan_version: filed.plan && versions.includes(basename(filed.plan)) ? versions.indexOf(basename(filed.plan)) + 1 : null } : null,
     seat: { tmux: seat.seat ?? null, pane: mine?.pane ?? null, session_id: mine ? null : sessionIdOf(seat.seat), listening: heard },
     planner: { tmux: seat.planning_tmux ?? null, pane: planner?.pane ?? null, session_id: planner ? null : SESSION_ID.test(id) ? id : sessionIdOf(seat.planning_tmux), dialog: dialog ? { ...dialog, fingerprint: dialogFingerprint(dialog, last) } : null },
     voice,
@@ -303,8 +303,10 @@ export async function answerDialog(input: { pane: string; plan: string | null; e
   const shown = parsePlanDialog(await deps.screen(input.pane))
   if (!shown) throw new AnswerRefused("Nothing was sent: the plan is no longer waiting on that screen.", 409, "no_dialog")
   if (dialogFingerprint(shown, input.plan) !== input.expect) throw new AnswerRefused("Nothing was sent: the plan or its choices changed since this page showed them. Read it again.", 409, "changed")
-  if (shown.typed) throw new AnswerRefused("Nothing was sent: somebody has words typed in that dialog already.", 409, "typed")
   const target = shown.options.find((o) => o.n === input.option)
+  // A send that stopped after typing left this same answer in the box: it is sent, not typed twice.
+  const there = target?.kind === "change" && Boolean(input.text) && boxHolds(shown.typed, input.text ?? "")
+  if (shown.typed && !there) throw new AnswerRefused("Nothing was sent: somebody has words typed in that dialog already.", 409, "typed")
   if (!target) throw new AnswerRefused("That dialog has no such choice.", 400, "no_choice")
   if ((target.kind === "change") !== Boolean(input.text)) throw new AnswerRefused(target.kind === "change" ? "Say what to change." : "That choice takes no words.", 400, "words")
 
@@ -317,8 +319,8 @@ export async function answerDialog(input: { pane: string; plan: string | null; e
   if (!(await until(deps, input.pane, (d) => Boolean(d?.options.find((o) => o.n === input.option)?.selected)))) throw new AnswerRefused("Nothing was sent: the dialog did not move to that choice.", 409, "not_moved")
   if (input.text) {
     const text = input.text
-    await deps.type(input.pane, text)
-    if (!(await until(deps, input.pane, (d) => boxHolds(d?.typed ?? null, text), 20))) throw new AnswerRefused("Your words are typed in the dialog and were not sent: the screen does not show them whole. Look at it in the cockpit.", 409, "not_shown")
+    if (!there) await deps.type(input.pane, text)
+    if (!(await until(deps, input.pane, (d) => boxHolds(d?.typed ?? null, text), 20))) throw new AnswerRefused("Your words are typed in the dialog and were not sent: the screen does not show them whole. Press Send again, or look at the agent's session in the cockpit.", 409, "not_shown")
   }
   await deps.key(input.pane, "Enter")
   return { kind: target.kind, closed: (await until(deps, input.pane, (d) => d === null)) !== undefined }
@@ -345,7 +347,9 @@ export async function answerPlan(id: string, input: AnswerRequest & { by: SentAn
   const plan = seat.last_plan ? basename(seat.last_plan) : null
   const filed = seat.insights?.at(-1)
   const markdown = await readOwn(id, filed?.file)
-  const reading = markdown && filed ? { file: basename(filed.file), path: join(seatsRoot(), id, basename(filed.file)), changes: readReading(markdown).changes } : null
+  // What she asked of an earlier version is no answer to this one.
+  const onThisPlan = !filed?.plan || basename(filed.plan) === plan
+  const reading = markdown && filed ? { file: basename(filed.file), path: join(seatsRoot(), id, basename(filed.file)), changes: onThisPlan ? readReading(markdown).changes : [] } : null
   const text = settleText(input, reading)
   const done = await answerDialog({ pane: pane.pane, plan, expect: input.expect, option: input.option, text }, liveDeps(gate))
   // An approval sends none of the choices, so its line holds none as decided.
@@ -355,14 +359,14 @@ export async function answerPlan(id: string, input: AnswerRequest & { by: SentAn
     at: new Date().toISOString(),
     by: input.by,
     plan,
-    reading: reading?.file ?? null,
+    reading: onThisPlan ? reading?.file ?? null : null,
     act: done.kind,
     changes: (reading?.changes ?? []).map((c) => ({ code: c.code, choice: said.get(c.code)?.choice ?? null, note: said.get(c.code)?.note ?? "" })),
     words: text ? input.words : "",
     text,
     modality: "text",
   }
-  // Kept beside the reading it answers (jgwill/binscripts#153). The agent already has it, so a disk that refuses does not make it unsent.
+  // Kept beside the reading it answers. The agent already has it, so a disk that refuses does not make it unsent.
   const recorded = await mkdir(plansDir(id), { recursive: true }).then(() => appendFile(join(plansDir(id), ANSWERS_FILE), `${JSON.stringify(answer)}\n`)).then(() => true, () => false)
   return { ...done, answer, recorded }
 }

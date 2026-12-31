@@ -12,7 +12,7 @@ import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { confirmStyle, FAILED, FIELD, glyph, IconAction, spinner } from "@/components/research/pieces"
-import { stamp } from "./facts"
+import { stamp, StateLine } from "./facts"
 import type { DialogueEntry } from "@/components/tide/pane-inspector"
 import { tideHref } from "@/lib/tide-missions"
 
@@ -82,19 +82,19 @@ export function TalkWithMiette({ pane, session, text, setText }: { pane: string;
   const busy = talk?.agent?.status === "busy"
   return (
     <div>
-      <div ref={box} onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; setAbove(el.scrollTop > 4) }} tabIndex={0} aria-label="What you and Miette said" style={{ maxHeight: 380, maskImage: above ? "linear-gradient(transparent, #000 40px)" : undefined, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "4px 2px" }}>
-        {!talk && <span role={unread ? "status" : undefined} style={{ fontSize: 14, color: PALETTE.faint }}>{unread ? "Her conversation could not be read. It is tried again every few seconds, and you can still write to her." : "Reading her conversation…"}</span>}
+      <div ref={box} onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; setAbove(el.scrollTop > 4) }} tabIndex={0} aria-label="What you and Miette said" style={{ maxHeight: 380, maskImage: above ? "linear-gradient(transparent, #000 14px)" : undefined, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "4px 2px" }}>
+        {!talk && <StateLine state={unread ? "failed" : "reading"}>{unread ? "Her conversation could not be read. It is tried again every few seconds, and you can still write to her." : "Reading her conversation…"}</StateLine>}
         {talk && !said.length && <span style={{ fontSize: 14, color: PALETTE.faint }}>She has not spoken yet.</span>}
         {said.map((e, i) => {
           const person = e.role === "human"
           return (
-            <div data-said key={`${e.at}-${i}`} style={{ borderLeft: `2px solid ${person ? PALETTE.accent : PALETTE.border}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
+            <div data-said key={`${e.at}-${i}`} style={{ borderLeft: `2px solid ${person ? PALETTE.textDim : PALETTE.border}`, padding: "1px 0 1px 11px", minWidth: 0 }}>
               <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{person ? "To Miette" : "Miette"}{e.at ? ` · ${stamp(e.at)}` : ""}</span>
               {person ? <p style={{ margin: "2px 0 0", fontSize: 14.5, lineHeight: 1.5, color: PALETTE.text, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 180, overflowY: "auto" }}>{e.text}</p> : <MarkdownDocument style={{ ...PROSE_VARS, fontSize: 14.5 }} idPrefix={`said-${i}-`} header={false}>{e.text}</MarkdownDocument>}
             </div>
           )
         })}
-        {sent && <p style={{ margin: 0, borderLeft: `2px solid ${PALETTE.accent}`, paddingLeft: 11, fontSize: 14.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{sent}</p>}
+        {sent && <p style={{ margin: 0, borderLeft: `2px solid ${PALETTE.textDim}`, paddingLeft: 11, fontSize: 14.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>{sent}</p>}
       </div>
       {busy && <p role="status" style={{ display: "flex", alignItems: "center", gap: 7, margin: "8px 0 0", fontSize: 13.5, color: PALETTE.textDim }}><LoaderCircle size={14} strokeWidth={1.9} aria-hidden className="animate-spin motion-reduce:animate-none" style={{ color: "#6cc28a" }} />She is working. She reads what you send at her next step.</p>}
       {error && <p role="alert" style={{ display: "flex", gap: 7, margin: "8px 0 0", fontSize: 14, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}{error}</p>}

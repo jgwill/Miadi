@@ -62,6 +62,13 @@ test("a dialog that stays open after Enter is reported, and Enter is not pressed
   assert.equal(d.at.enters, 1)
 })
 
+test("an answer left in the box by a send that stopped is sent, and not typed twice", async () => {
+  const d = dialog({ typed: "Revise with V1.", deaf: true })
+  assert.equal((await ask(d, await shown(d))).closed, true)
+  assert.equal(d.at.words, "Revise with V1.")
+  assert.equal(d.at.enters, 1)
+})
+
 test("every refusal leaves Enter unpressed", async () => {
   const cases = [
     ["no_dialog", dialog(), (d) => { d.at.open = false }, {}],

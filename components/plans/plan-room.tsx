@@ -12,15 +12,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleDot, CircleMinus, CircleSlash, ClipboardCheck, Eraser, FileText, Glasses, Headphones, MessageCircleQuestion, PencilLine, Quote, RefreshCw, Reply, Send, ShieldAlert, StickyNote, Terminal, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleDot, CircleMinus, ClipboardCheck, FileText, Glasses, Headphones, ListChecks, LogOut, MessageCircleQuestion, Quote, RefreshCw, Reply, Send, ShieldAlert, SquareTerminal, StickyNote, Terminal, TriangleAlert, Undo2 } from "lucide-react"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { ConfirmUnfold, FAILED, FIELD, glyph, IconAction, plural, smooth, WordAction } from "@/components/research/pieces"
 import { OpenInTide } from "@/components/tide/open-in-tide"
-import { askAbout as withChange, carryDraft, changeText, composeAnswer, emptyDraft, placesOf, type AnswerDraft, type Choice, type DialogOption, type ReadingChange } from "@/lib/plan-room"
+import { askAbout as withChange, boxHolds, carryDraft, changeText, composeAnswer, emptyDraft, placesOf, planTitle, withoutTitle, type AnswerDraft, type Choice, type DialogOption, type ReadingChange } from "@/lib/plan-room"
 import type { PlanRoom, SentAnswer } from "@/lib/plan-room-server"
-import { Facts, stamp } from "./facts"
+import { tideHref } from "@/lib/tide-missions"
+import { Facts, stamp, StateLine } from "./facts"
 import { ReadingGlyph, recommendationWords } from "./reading-glyph"
 import { TalkWithMiette } from "./talk-with-miette"
 
@@ -57,6 +58,7 @@ const CSS = `
 .plan-room__doc [data-shown="true"] { outline: 2px solid ${PALETTE.accent}; outline-offset: 6px; border-radius: 4px; }
 `
 
+const BACK: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 8px 0 0", borderRadius: 8, color: PALETTE.accent, fontSize: 14, textDecoration: "none" }
 const CARD: CSSProperties = { border: `1px solid ${PALETTE.border}`, borderRadius: 10, background: PALETTE.card, padding: 14, minWidth: 0 }
 
 function Section({ title, icon, children, lead }: { title: string; icon: ReactNode; children: ReactNode; lead?: ReactNode }) {
@@ -97,7 +99,7 @@ export function PlanRoomView({ id }: { id: string }) {
   // only where the change still reads the same, and the page names the ones that are open again.
   const key = `miadi-plan-answer:${id}`
   const [draft, setDraft] = useState<AnswerDraft>(() => emptyDraft(null, null))
-  const [reopened, setReopened] = useState<string[]>([])
+  const [carried, setCarried] = useState<Omit<ReturnType<typeof carryDraft>, "draft"> | null>(null)
   const held = useRef<AnswerDraft | null>(null)
   const planFile = room?.plan?.file ?? null
   const readingFile = room?.reading?.file ?? null
@@ -114,12 +116,14 @@ export function PlanRoomView({ id }: { id: string }) {
     const next = carryDraft(from ?? emptyDraft(planFile, readingFile), { plan: planFile, reading: readingFile, changes: changes ?? [] })
     if (next.draft === held.current) return
     keep(next.draft)
-    setReopened(next.reopened)
+    setCarried(next)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the file names say when the changes are others
   }, [key, planFile, readingFile, keep])
   const change = useCallback<Edit>((next) => { if (held.current) keep(next(held.current)) }, [keep])
 
+  // What the page said of a send was about the version it answered.
   const [sent, setSent] = useState<Said | null>(null)
+  useEffect(() => { setSent(null) }, [planFile])
   // What is typed to Miette stays through a reload too, and asking about a change adds to it.
   const askKey = `miadi-plan-ask:${id}`
   const [ask, setAskText] = useState("")
@@ -160,8 +164,15 @@ export function PlanRoomView({ id }: { id: string }) {
     measure()
     return () => seen.disconnect()
   }, [drawn, doc, measure])
-  // Which change sent the person into the plan, for the way back on a narrow screen.
+  // Which change sent the person into the plan, for the way back on a narrow screen. It goes once the plan is left.
   const [from, setFrom] = useState<string | null>(null)
+  useEffect(() => {
+    if (!from || !docBox.current) return
+    let arrived = false
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) arrived = true; else if (arrived) setFrom(null) })
+    seen.observe(docBox.current)
+    return () => seen.disconnect()
+  }, [from])
   const goBack = () => {
     const row = document.querySelector<HTMLElement>(`[data-change="${from}"]`)
     row?.scrollIntoView({ behavior: smooth(), block: "center" })
@@ -186,30 +197,42 @@ export function PlanRoomView({ id }: { id: string }) {
   if (!room) {
     return (
       <main style={PAGE_STYLE}>
-        <p role={error ? "alert" : undefined} style={{ maxWidth: 720, margin: "0 auto", fontSize: 15, color: error ? FAILED : PALETTE.faint }}>{error ?? "Reading the plan…"}</p>
+        <div style={{ maxWidth: 720, margin: "0 auto" }}>
+          <Link href="/plans" className="miadi-press" style={BACK}>{glyph(ClipboardCheck, PALETTE.accent)}Plans</Link>
+          <StateLine state={error ? "failed" : "reading"}>{error ?? "Reading the plan…"}</StateLine>
+        </div>
       </main>
     )
   }
   const { plan, reading, seat, voice } = room
   // What the person answered to this version and this reading: the rows show it once the dialog is closed.
-  const answered = room.answers.filter((a) => a.act === "change" && a.plan === planFile && a.reading === readingFile).at(-1) ?? null
+  // A reading of an earlier version stays to be read, with what was answered to it, and decides nothing on this one.
+  const current = !reading || reading.answers_this_plan
+  const answered = room.answers.filter((a) => a.act === "change" && a.reading === readingFile).at(-1) ?? null
+  const earlier = reading?.plan_version ? `version ${reading.plan_version}` : "an earlier version"
   // Said once: her reason often names what she withdrew.
   const takenBack = (reading?.withdrawn ?? []).filter((c) => !new RegExp(`\\b${c}\\b[^.]*withdrawn`, "i").test(reading?.reason ?? ""))
-  const open = reopened.filter((c) => !reading?.withdrawn.includes(c) && !draft.choices[c] && !draft.notes[c]?.trim() && room.planner.dialog)
+  const known = new Set(reading?.changes.map((c) => c.code))
+  const open = room.planner.dialog && current ? (carried?.reopened ?? []).filter((c) => known.has(c) && !draft.choices[c]) : []
   return (
     <main style={PAGE_STYLE}>
       <style>{CSS}</style>
       <div className="plan-room">
         <header className="plan-room__head" style={{ minWidth: 0 }}>
-          <Link href="/plans" className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 8px 0 0", borderRadius: 8, color: PALETTE.accent, fontSize: 14, textDecoration: "none" }}>{glyph(ClipboardCheck, PALETTE.accent)}Plans</Link>
+          <Link href="/plans" className="miadi-press" style={BACK}>{glyph(ClipboardCheck, PALETTE.accent)}Plans</Link>
           <h1 style={{ margin: "2px 0 4px", fontSize: 22, lineHeight: 1.25, fontWeight: 800, overflowWrap: "anywhere" }}>{room.title}</h1>
           <Facts>
             {plan?.at && <span>presented {stamp(plan.at)}</span>}
             {plan && plan.versions > 1 && <span>version {plan.version}</span>}
+          </Facts>
+          <Facts>
             {episodes.map((e) => <Link key={e.path} href={`/chronicle/${e.path}`} title={e.path} style={{ display: "inline-flex", alignItems: "center", minHeight: 34, color: PALETTE.accent }}>Episode {e.number ?? e.path}</Link>)}
           </Facts>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 12px", marginTop: 6 }}>
-            <PlannerState room={room} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+              <PlannerState room={room} />
+              {room.planner.pane && room.planner.tmux && <IconAction icon={SquareTerminal} label="Open the agent's session in the cockpit" href={tideHref({ tmux_session: room.planner.tmux, pane_id: room.planner.pane })} />}
+            </div>
             <div className="plan-room__narrow"><WordAction icon={ArrowDownToLine} onClick={() => docBox.current?.scrollIntoView({ behavior: smooth(), block: "start" })}>Read the plan</WordAction></div>
           </div>
           {error && <p role="alert" style={{ margin: "8px 0 0", fontSize: 13.5, color: FAILED }}>{error} What is shown may be old.</p>}
@@ -217,10 +240,11 @@ export function PlanRoomView({ id }: { id: string }) {
 
         <div style={{ minWidth: 0 }}>
           {reading ? (
-            <Section title={recommendationWords(reading.recommendation)} icon={<ReadingGlyph recommendation={reading.recommendation} size={19} />}>
+            <Section title={current ? recommendationWords(reading.recommendation) : `${recommendationWords(reading.recommendation).replace("says", "said")}, on ${earlier}`} icon={<ReadingGlyph recommendation={reading.recommendation} size={19} />}>
               {reading.reason && <p style={{ margin: "0 0 10px", fontSize: 15, lineHeight: 1.5, color: PALETTE.textDim }}>{reading.reason}</p>}
-              {!reading.answers_this_plan && <Note icon={TriangleAlert} warn>She read an earlier version of this plan. {seat.listening ? "She is reading the new one." : "Ask her to read the new one."}</Note>}
-              {open.length > 0 && <Note icon={TriangleAlert} warn>Miette filed another reading while you were deciding. {listed(open)} changed, so {open.length > 1 ? "they are" : "it is"} open again.</Note>}
+              {!current && <Note icon={RefreshCw}>The agent presented version {plan?.version} since. {seat.listening ? "She is reading it, and her new reading comes here." : seat.pane ? "Ask her below to read it." : "Her seat is closed, so read it yourself before you answer."}</Note>}
+              {open.length > 0 && <Note icon={RefreshCw} warn>{carried?.another_plan ? "The plan changed" : "Miette filed another reading"} while you were deciding. {listed(open)} {open.length > 1 ? "are" : "is"} open again. What you wrote is kept.</Note>}
+              {current && (carried?.moved.length ?? 0) > 0 && <Note icon={StickyNote}>She no longer asks for {listed(carried?.moved ?? [])}. Your note on it is in your answer below.</Note>}
               {voice && (
                 <div style={{ display: "flex", alignItems: "center", gap: 9, margin: "0 0 12px" }}>
                   {glyph(Headphones, PALETTE.textDim)}
@@ -229,7 +253,7 @@ export function PlanRoomView({ id }: { id: string }) {
               )}
               {takenBack.length > 0 && <Note icon={Undo2}>She takes back {listed(takenBack)}, which her earlier reading asked for.</Note>}
               {reading.changes.length > 0 && (
-                <Changes changes={reading.changes} places={plan?.places ?? []} draft={draft} change={room.planner.dialog ? change : null} answered={answered} reopened={open} askAbout={askAbout} showPlace={showPlace} canAsk={Boolean(seat.pane)} />
+                <Changes changes={reading.changes} places={plan?.places ?? []} draft={draft} change={room.planner.dialog && current ? change : null} answered={answered} reopened={open} askAbout={askAbout} showPlace={showPlace} canAsk={Boolean(seat.pane)} />
               )}
             </Section>
           ) : (
@@ -246,7 +270,7 @@ export function PlanRoomView({ id }: { id: string }) {
           </div>
           <div className="plan-room__text" ref={docText} data-folded={long && !unfolded} style={{ marginTop: 10 }}>
             {doc === "plan" || !reading
-              ? plan ? <MarkdownDocument style={PROSE_VARS} idPrefix="plan-" header={false}>{plan.markdown}</MarkdownDocument> : <p style={{ color: PALETTE.faint }}>The plan's file is gone from this host.</p>
+              ? plan ? <MarkdownDocument style={PROSE_VARS} idPrefix="plan-" header={false}>{planTitle(plan.markdown) === room.title ? withoutTitle(plan.markdown) : plan.markdown}</MarkdownDocument> : <p style={{ color: PALETTE.faint }}>The plan's file is gone from this host.</p>
               : <MarkdownDocument style={PROSE_VARS} idPrefix="reading-" header={false}>{reading.markdown}</MarkdownDocument>}
           </div>
           {long && <div className="plan-room__narrow" style={{ marginTop: 10 }}><WordAction icon={unfolded ? ChevronUp : ChevronDown} onClick={() => { if (unfolded) docBox.current?.scrollIntoView({ block: "start" }); setUnfolded(!unfolded) }}>{unfolded ? "Fold it" : doc === "plan" ? "Read the whole plan" : "Read all of it"}</WordAction></div>}
@@ -262,7 +286,7 @@ export function PlanRoomView({ id }: { id: string }) {
             ) : seat.session_id ? (
               <OpenInTide session={seat.session_id} how="Miette's seat" tmux={seat.tmux} live={false} palette={PALETTE_SEAT} />
             ) : (
-              <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontSize: 14, color: PALETTE.textDim }}>{glyph(CircleSlash, PALETTE.faint)}Her seat is closed, so nobody answers here. What she wrote stays in her reading.</p>
+              <p style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontSize: 14, color: PALETTE.textDim }}>{glyph(LogOut, PALETTE.faint)}Her seat is closed, so nobody answers here. What she wrote stays in her reading.</p>
             )}
           </Section>
         </div>
@@ -286,9 +310,9 @@ function PlannerState({ room }: { room: PlanRoom }) {
   const { planner, answers, plan } = room
   const last = answers.at(-1)
   const [icon, color, words] = planner.dialog
-    ? ([CircleDashed, PALETTE.accent, "The agent waits for your answer"] as const)
+    ? ([CircleDashed, PALETTE.accent, plan && plan.versions > 1 ? `The agent waits for your answer to version ${plan.version}` : "The agent waits for your answer"] as const)
     : !planner.pane
-      ? ([CircleSlash, PALETTE.faint, planner.tmux ? "The planning session does not run" : "No session waits on this plan"] as const)
+      ? ([LogOut, PALETTE.faint, planner.tmux ? "The planning session does not run" : "No session waits on this plan"] as const)
       : last && plan && (!plan.at || last.at > plan.at)
         ? ([CircleDot, LIVE, last.act === "change" ? "The agent has your changes and works on the plan" : "You approved it, and the agent works"] as const)
         : ([CircleCheck, PALETTE.textDim, "The agent asks nothing now"] as const)
@@ -297,13 +321,14 @@ function PlannerState({ room }: { room: PlanRoom }) {
 
 /** Without `change` the rows are to read: nobody waits for an answer, and they show the one that was given. */
 function Changes({ changes, places, draft, change, answered, reopened, askAbout, showPlace, canAsk }: { changes: ReadingChange[]; places: string[]; draft: AnswerDraft; change: Edit | null; answered: SentAnswer | null; reopened: string[]; askAbout: (c: ReadingChange) => void; showPlace: (code: string, change: string) => void; canAsk: boolean }) {
-  const all = changes.every((c) => draft.choices[c.code] === "take")
+  // It takes what is not decided. What the person left out stays out.
+  const undecided = changes.filter((c) => !draft.choices[c.code])
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ flex: 1, fontSize: 14, color: PALETTE.textDim }}>{!change && answered ? "What you answered" : `She ${change ? "asks" : "asked"} for ${plural(changes.length, "change")}`}</span>
-        {change && changes.length > 1 && (
-          <WordAction icon={all ? Eraser : CheckCheck} onClick={() => change((d) => ({ ...d, choices: all ? {} : Object.fromEntries(changes.map((c) => [c.code, "take" as const])), of: { ...d.of, ...Object.fromEntries(changes.map((c) => [c.code, changeText(c)])) } }))}>{all ? "Clear" : "Take all"}</WordAction>
+        {change && undecided.length > 1 && (
+          <WordAction icon={CheckCheck} onClick={() => change((d) => ({ ...d, choices: { ...d.choices, ...Object.fromEntries(undecided.map((c) => [c.code, "take" as const])) }, of: { ...d.of, ...Object.fromEntries(undecided.map((c) => [c.code, changeText(c)])) } }))}>{undecided.length === changes.length ? "Take all" : "Take the rest"}</WordAction>
         )}
       </div>
       {changes.map((c) => (
@@ -357,8 +382,9 @@ function ChangeRow({ c, places, choice, note, said, changed, onChoice, onNote, o
 function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: PlanRoom; api: string; draft: AnswerDraft; change: Edit; said: Said | null; setSaid: (s: Said | null) => void; onSent: () => Promise<void> }) {
   const { planner, reading, answers } = room
   const dialog = planner.dialog
-  const decided = useMemo(() => (reading?.changes ?? []).map((c) => ({ code: c.code, choice: draft.choices[c.code] ?? null, note: draft.notes[c.code] ?? "" })), [draft, reading])
-  const text = useMemo(() => composeAnswer({ changes: decided, words: draft.words }, { changes: reading?.changes ?? [], path: reading?.path ?? "" }), [decided, draft.words, reading])
+  const current = !reading || reading.answers_this_plan
+  const decided = useMemo(() => (current ? reading?.changes ?? [] : []).map((c) => ({ code: c.code, choice: draft.choices[c.code] ?? null, note: draft.notes[c.code] ?? "" })), [draft, reading, current])
+  const text = useMemo(() => composeAnswer({ changes: decided, words: draft.words }, { changes: current ? reading?.changes ?? [] : [], path: reading?.path ?? "" }), [decided, draft.words, reading, current])
   const [open, setOpen] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   // The unfold confirms one dialog and one reading. When another takes its place, it described something else.
@@ -388,19 +414,31 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
   }
 
   const box = dialog?.options.find((o) => o.kind === "change")
-  const approvals = dialog?.options.filter((o) => o.kind !== "change") ?? []
+  // The one that keeps asking the person comes first. Each is pressed by its own number, never by its place here.
+  const approvals = (dialog?.options.filter((o) => o.kind !== "change") ?? []).sort((a, b) => Number(a.kind === "approve_all") - Number(b.kind === "approve_all"))
+  // Words of this same answer, left there by a send that stopped, are sent from here. Anybody else's are not touched.
+  const others = dialog?.typed && !boxHolds(dialog.typed, text) ? dialog.typed : null
   const card = (n: number): CSSProperties => ({ border: `1px solid ${open === n ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, minWidth: 0 })
   const row: CSSProperties = { display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 42, padding: "7px 10px", border: "none", borderRadius: 10, textAlign: "left", fontSize: 14.5 }
   const where = { icon: Terminal, text: <>Pressed in the plan dialog of <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, overflowWrap: "anywhere" }}>{planner.tmux}</span></> }
   return (
     <Section title="Your answer" icon={glyph(Reply, PALETTE.textDim, 18)}>
       {dialog && <textarea aria-label="Your words for the agent" rows={3} value={draft.words} onChange={(e) => change((d) => ({ ...d, words: e.target.value }))} placeholder="Anything else you want in the plan" style={{ ...FIELD, resize: "vertical" }} />}
-      {dialog?.typed && <div style={{ marginTop: 10 }}><Note icon={TriangleAlert} warn>Somebody has words typed in that dialog already. Nothing can be sent from here until they are sent or cleared.</Note></div>}
-      {box && !dialog?.typed && (
+      {others && (
+        <div className="miadi-row" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10 }}>
+          <Note icon={TriangleAlert} warn>These words are already typed in the agent's dialog, so nothing goes from here until they are sent or cleared there.</Note>
+          <Note icon={Quote}><span style={{ overflowWrap: "anywhere" }}>{others}</span></Note>
+          {planner.tmux && planner.pane && (
+            <Link href={tideHref({ tmux_session: planner.tmux, pane_id: planner.pane })} className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 38, padding: "6px 11px", borderRadius: 10, border: `1px solid ${PALETTE.accent}`, color: PALETTE.accent, fontSize: 14, textDecoration: "none" }}>{glyph(SquareTerminal, PALETTE.accent)}Open the dialog in the cockpit</Link>
+          )}
+        </div>
+      )}
+      {dialog?.typed && !others && <div style={{ marginTop: 10 }}><Note icon={Quote}>This answer is already typed in the agent's dialog and was not sent. Send presses it.</Note></div>}
+      {box && !others && (
         <div className="miadi-row" style={{ ...card(box.n), marginTop: 10, ...(text && open !== box.n ? { borderColor: PALETTE.accent } : {}) }}>
           <button type="button" className="miadi-press" disabled={!text} aria-expanded={open === box.n} onClick={() => setOpen(open === box.n ? null : box.n)} style={{ ...row, fontWeight: 700, color: text ? PALETTE.accent : PALETTE.faint, opacity: 1 }}>
-            {glyph(PencilLine, text ? PALETTE.accent : PALETTE.faint)}
-            <span style={{ flex: 1, minWidth: 0 }}>Ask for these changes</span>
+            {glyph(ListChecks, text ? PALETTE.accent : PALETTE.faint)}
+            <span style={{ flex: 1, minWidth: 0 }}>Ask for these changes{!text && <span style={{ display: "block", fontWeight: 400, fontSize: 13 }}>{decided.length ? "Take one above, or write what you want" : "Write what you want above"}</span>}</span>
             {glyph(open === box.n ? ChevronDown : ChevronRight, text ? PALETTE.accent : PALETTE.faint)}
           </button>
           {open === box.n && (
@@ -430,8 +468,9 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
                     o.kind === "approve_all"
                       ? { icon: ShieldAlert, warn: true, text: "The agent then works without asking you before each act." }
                       : { icon: Check, text: "The agent starts the work and asks you before each edit." },
-                    ...(reading?.recommendation === "revise" ? [{ icon: TriangleAlert, warn: true, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
-                    ...(text ? [{ icon: TriangleAlert, warn: true, text: "What you decided and wrote above is not sent with an approval." }] : []),
+                    ...(text ? [{ icon: TriangleAlert, warn: true, text: "What you decided and wrote above is not sent with an approval." }]
+                      : reading && !current ? [{ icon: TriangleAlert, warn: true, text: "Miette has not read this version." }]
+                      : reading?.recommendation === "revise" ? [{ icon: TriangleAlert, warn: true, text: `Miette asks for ${plural(reading.changes.length, "change")}. Approving sends none of them.` }] : []),
                   ]} />
               )}
             </div>
@@ -443,14 +482,14 @@ function Answer({ room, api, draft, change, said, setSaid, onSent }: { room: Pla
   )
 }
 
-/** The line that is typed, letter for letter: the file in mono, the person's own words in the brightest text. */
+/** The line that is typed, letter for letter: the file on one line in mono, cut at its start by the screen alone, and the person's own words in the brightest text. */
 function AnswerText({ text, path, words }: { text: string; path?: string; words?: string }) {
   const own = words?.replace(/\s+/g, " ").trim()
   const marks = [path, own].filter((m): m is string => Boolean(m) && text.includes(m as string))
   const parts = marks.reduce<string[]>((all, m) => all.flatMap((p) => { const at = marks.includes(p) ? -1 : p.indexOf(m); return at < 0 ? [p] : [p.slice(0, at), m, p.slice(at + m.length)] }), [text])
   return (
     <span data-answer-text style={{ color: PALETTE.textDim, overflowWrap: "anywhere" }}>
-      {parts.map((p, i) => p === path ? <span key={i} style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{p.split("/").map((s, n) => <span key={n}>{n ? <>/<wbr /></> : null}{s}</span>)}</span> : p === own ? <span key={i} style={{ color: PALETTE.text }}>{p}</span> : p)}
+      {parts.map((p, i) => p === path ? <span key={i} title={p} style={{ display: "inline-block", maxWidth: "100%", verticalAlign: "bottom", direction: "rtl", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.textDim }}><bdi dir="ltr">{p}</bdi></span> : p === own ? <span key={i} style={{ color: PALETTE.text }}>{p}</span> : p)}
     </span>
   )
 }

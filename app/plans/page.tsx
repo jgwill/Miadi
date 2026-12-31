@@ -4,12 +4,12 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, ClipboardCheck, PencilLine, RefreshCw } from "lucide-react"
+import { ChevronRight, CircleCheck, CircleDashed, CircleDot, ClipboardCheck, LogOut, PencilLine, RefreshCw } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 import { ROW_CLASS } from "@/app/chronicle/components/Reference"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
-import { FAILED, glyph, IconAction, plural } from "@/components/research/pieces"
-import { Facts, stamp } from "@/components/plans/facts"
+import { glyph, IconAction, plural } from "@/components/research/pieces"
+import { Facts, stamp, StateLine } from "@/components/plans/facts"
 import { recommendationWords } from "@/components/plans/reading-glyph"
 import type { RoomLine } from "@/lib/plan-room-server"
 
@@ -39,8 +39,8 @@ export default function PlansPage() {
           </div>
           <IconAction icon={RefreshCw} label="Read the plans again" onClick={() => void load()} />
         </header>
-        {error && <p role="alert" style={{ margin: 0, color: FAILED, fontSize: 14 }}>{error}</p>}
-        {!plans && !error && <p style={{ margin: 0, color: PALETTE.faint, fontSize: 14 }}>Reading the plans…</p>}
+        {error && <StateLine state="failed">{error}</StateLine>}
+        {!plans && !error && <StateLine state="reading">Reading the plans…</StateLine>}
         {plans && (
           <>
             <PlanList title="Waiting for your answer" plans={waiting} empty="No plan waits for an answer now." />
@@ -58,13 +58,13 @@ const became = (p: RoomLine) =>
     : p.answered === "change" ? ([PencilLine, PALETTE.textDim, "changes sent"] as const)
     : p.answered ? ([CircleCheck, PALETTE.textDim, "approved"] as const)
     : p.planner_live ? ([CircleDot, "#6cc28a", "its session runs"] as const)
-    : ([CircleSlash, PALETTE.faint, p.mission ? null : "its session is closed"] as const)
+    : ([LogOut, PALETTE.faint, "its session is closed"] as const)
 
 function PlanList({ title, plans, empty }: { title: string; plans: RoomLine[]; empty?: string }) {
   return (
     <section aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       <h2 style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 700, color: PALETTE.textDim }}>{title}{plans.length ? ` (${plans.length})` : ""}</h2>
-      {!plans.length && empty && <p style={{ margin: 0, fontSize: 14, color: PALETTE.faint }}>{empty}</p>}
+      {!plans.length && empty && <StateLine state="none">{empty}</StateLine>}
       {plans.map((p) => { const [icon, color, words] = became(p); return (
         <Link key={p.id} href={`/plans/${encodeURIComponent(p.id)}`} className={`${ROW_CLASS} miadi-press`} style={{ display: "flex", alignItems: "center", gap: 11, minHeight: 56, padding: "8px 12px", borderRadius: 10, border: `1px solid ${p.waits ? PALETTE.accent : PALETTE.borderMid}`, color: PALETTE.text, textDecoration: "none", minWidth: 0 }}>
           {glyph(icon, color, 18)}
