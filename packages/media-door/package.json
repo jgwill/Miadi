@@ -35,7 +35,7 @@
     "@miadi/inquiry-weave": "workspace:^",
     "@miadi/media-provider": "workspace:^",
     "@miadi/media-provider-r2": "workspace:^",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
