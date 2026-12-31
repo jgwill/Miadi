@@ -38,7 +38,7 @@ The door takes two secrets while the webhooks move, so none is refused in betwee
 
 1. In `.env`, rename the line `GITHUB_WEBHOOK_SECRET` to `GITHUB_WEBHOOK_SECRET_PREVIOUS`, and write a new `GITHUB_WEBHOOK_SECRET` made by `openssl rand -hex 32`. Restart :3335.
 2. Give the same value to `WEBHOOK_SECRET` in the `.env` of each account that creates webhooks.
-3. In an account that administers the repositories: `github-webhooks.mjs move --from <old host> --to https://<this host>/api/workflow/webhook --secret-file <.env> < repositories.txt`. `--dry` says what it would do.
+3. In an account that administers the repositories: `github-webhooks.mjs move --from <old host> --to https://<this host>/api/workflow/webhook --secret-file <.env> --clones /workspace/repos < repositories.txt`. Without `--clones`, the ping makes our hook clone each repository that has no folder there. `--dry` says what it would do.
 4. When the trace holds no `webhook.signed` with `"secret":"previous"` for a week, remove `GITHUB_WEBHOOK_SECRET_PREVIOUS` and restart.
 
 ## Moving to another computer

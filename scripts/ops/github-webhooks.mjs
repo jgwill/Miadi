@@ -2,7 +2,7 @@
 // Moves GitHub repository webhooks to the factory's address and its present secret (jgwill/Miadi#1516).
 //
 //   printf 'owner/repo\n' | github-webhooks.mjs list
-//   printf 'owner/repo\n' | github-webhooks.mjs move --from <host> [--from <host>] --to <url> --secret-file <.env> [--dry]
+//   printf 'owner/repo\n' | github-webhooks.mjs move --from <host> [--from <host>] --to <url> --secret-file <.env> [--clones <folder>] [--dry]
 //
 // It reads repositories from stdin, one a line, and works with `gh` in the account that runs it: a repository's webhooks
 // are open to its administrators only. One JSON line per webhook goes to stdout, and a count to stderr.
@@ -12,10 +12,14 @@
 // address gave. The secret is GITHUB_WEBHOOK_SECRET of the --secret-file. It is handed to `gh` on stdin, never as an
 // argument, and it is never printed. GitHub does not show it either, so the ping is the proof that both sides hold the same one.
 //
-// Exit 0 when every webhook answered 200, 1 when one did not, 2 on a wrong command line.
+// Our ping hook clones a repository that has no folder under /workspace/repos. With --clones <folder>, a webhook whose
+// repository has no <folder>/<owner>/<repo> is moved and not pinged, so that moving many clones none.
+//
+// Exit 0 when every webhook that was pinged answered 200, 1 when one did not, 2 on a wrong command line.
 
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs, parseEnv } from "node:util";
 
 const AT_ONCE = 4;
@@ -53,7 +57,7 @@ async function answerToPing(path, since) {
   return { answer: null };
 }
 
-async function move(repo, hook, { from, to, secret, dry }) {
+async function move(repo, hook, { from, to, secret, dry, clones }) {
   const path = `repos/${repo}/hooks/${hook.id}`;
   const was = place(hook.config?.url);
   const line = { at: new Date().toISOString(), repo, hook: hook.id, was: was.url };
@@ -61,6 +65,10 @@ async function move(repo, hook, { from, to, secret, dry }) {
   if (dry) return { ...line, state: "would move", to };
   const changed = await gh(`${path}/config`, { method: "PATCH", body: { url: to, secret } });
   if (changed.error) return { ...line, state: "not moved", why: changed.error };
+  if (clones && !existsSync(join(clones, repo))) {
+    await wait(EACH_TAKES_MS / 2);
+    return { ...line, state: "moved without a ping", to };
+  }
   const since = Date.now() - 5_000;
   const pinged = await gh(`${path}/pings`, { method: "POST" });
   if (pinged.error) return { ...line, state: "moved, not pinged", to, why: pinged.error };
@@ -70,7 +78,7 @@ async function move(repo, hook, { from, to, secret, dry }) {
 
 const { values, positionals } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { from: { type: "string", multiple: true, default: [] }, to: { type: "string" }, "secret-file": { type: "string" }, dry: { type: "boolean", default: false } } });
+    return parseArgs({ allowPositionals: true, options: { from: { type: "string", multiple: true, default: [] }, to: { type: "string" }, "secret-file": { type: "string" }, clones: { type: "string" }, dry: { type: "boolean", default: false } } });
   } catch (error) { return wrong(error.message); }
 })();
 const [verb] = positionals;
@@ -84,7 +92,7 @@ if (verb === "move") {
     try { secret = parseEnv(readFileSync(values["secret-file"], "utf8")).GITHUB_WEBHOOK_SECRET ?? ""; } catch (error) { wrong(`the secret file cannot be read: ${error.code}`); }
     if (secret.length < 32) wrong("GITHUB_WEBHOOK_SECRET there is shorter than 32 characters");
   }
-  settings = { from: values.from, to: values.to, secret, dry: values.dry };
+  settings = { from: values.from, to: values.to, secret, dry: values.dry, clones: values.clones };
 }
 
 const repos = [...new Set(readFileSync(0, "utf8").split("\n").map((line) => line.trim()).filter(Boolean))];
