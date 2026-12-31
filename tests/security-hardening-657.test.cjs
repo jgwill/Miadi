@@ -121,6 +121,12 @@ test('GitHub signatures fail closed in every environment and authenticate exact 
     assert.equal(await validateGitHubWebhook(signed(body + ' ')), false);
     const absent = load('lib/github-signature.ts', {}, {});
     assert.equal(await absent.validateGitHubWebhook(signed(body)), false);
+    // While the secret is renewed, both are taken; a door with a secret of its own never falls back to them (#1516).
+    const renewing = load('lib/github-signature.ts', {}, {GITHUB_WEBHOOK_SECRET: 'fixture-renewed', GITHUB_WEBHOOK_SECRET_PREVIOUS: secret});
+    assert.equal(await renewing.githubWebhookSignedWith(signed(body)), 'previous');
+    assert.equal(await renewing.githubWebhookSignedWith(signed(body + ' ')), null);
+    assert.equal(await renewing.validateGitHubWebhook(signed(body), 'fixture-another'), false);
+    assert.equal(await renewing.validateGitHubWebhook(signed(body), ''), false);
   }
 });
 test('network trust permits declared reads, never writes without a credential', () => {
@@ -330,7 +336,7 @@ for (const [file, method, write] of [
 // #662: the route policy matrix. A route file either calls one of the gates or
 // is named here with the reason it is public. A new ungated route fails this
 // test until someone decides which it is.
-const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireScopedCaller|requireSkillActor|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature|smsIntakeDenied|viewerAccessDenied/;
+const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireScopedCaller|requireSkillActor|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|githubWebhookSignedWith|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature|smsIntakeDenied|viewerAccessDenied/;
 const PUBLIC_ROUTES = {
   'app/api/health/route.ts': 'liveness probe',
   'app/api/identity/register/route.ts': 'registration by invitation code; community config opens or closes it',

@@ -75,6 +75,15 @@ Set by the webhook receiver for all hooks:
 - `WEBHOOK_TIMESTAMP` - Event timestamp (ISO 8601)
 - `WEBHOOK_SENDER` - User who triggered the event
 - `WEBHOOK_ACTION` - Event action (opened, closed, labeled, etc.)
+- `WEBHOOK_DELIVERY` - GitHub's id of the delivery (`X-GitHub-Delivery`), as its webhook page lists it
+
+### What started a run
+Every hook script sources `lib/run-record.sh` before it reads its payload. It leaves one line in `/src/logs.miadi.log` (label `hook.run`) and one, beginning with `▶`, in `/src/logs-webhook-output.log`. `started_by` is `github` (with the delivery's id), `server`, `hook`, `test` (with the test's file) or `hand`. A test and a hand also carry the agent session. A new hook script sources it too: `node --test tests/hook-run-record.test.mjs` says which one does not.
+
+```bash
+grep '"label":"hook.run"' /src/logs.miadi.log | grep -v '"started_by":"github"' | tail    # what ran without a delivery
+grep -E '"label":"webhook\.(refused|signed)"' /src/logs.miadi.log | tail                    # who called, and which secret signed
+```
 
 ### Label-Related Variables
 Set when label events occur:

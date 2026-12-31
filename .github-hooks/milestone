@@ -10,6 +10,9 @@
 #   - deleted:  Transition chain status to "archived" (not completed — milestone was deleted)
 #   - edited:   No-op (chart name uses milestone NUMBER, not title)
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 # Every write to the Miadi API needs the writer token, even from this machine, since

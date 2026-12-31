@@ -2,6 +2,9 @@
 # .github-hooks/sub_issues
 # Triggered on GitHub sub-issue dependency events (structural tension!)
 
+# Leaves one line in the logs: what started this run (jgwill/Miadi#1516).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/run-record.sh" 2>/dev/null || true
+
 PAYLOAD=$(cat)
 
 PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number // 0')
