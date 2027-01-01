@@ -64,7 +64,7 @@ export interface MessageDraft {
 /** A device's name for a file, as a person may read it: no folder, no control character. */
 const shownName = (name: unknown) => basename(String(name ?? "")).replace(/[\u0000-\u001f]/g, "").slice(0, 120)
 
-const TAKES_SOUNDS = "a message takes m4a, mp3, wav, ogg and webm sound files"
+const TAKES_SOUNDS = "a message takes m4a, mp3, wav, ogg and webm sound files, and MIDI files"
 
 /** Written beside it and put in its place, so a reader finds the message before or after, never half of it. */
 function writeMessage(takeFolder: string, message: CompanionMessage): CompanionMessage {

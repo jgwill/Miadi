@@ -38,13 +38,14 @@ export const PICTURE_TYPES = {
 } as const
 export type PictureType = keyof typeof PICTURE_TYPES
 
-/** The sound files a message takes, by the container their bytes show. */
+/** The sound files a message takes, by the container their bytes show. A MIDI file is among them: it holds notes, and no sound to transcribe. */
 export const SOUND_TYPES = {
   "audio/mp4": "m4a",
   "audio/mpeg": "mp3",
   "audio/wav": "wav",
   "audio/ogg": "ogg",
   "audio/webm": "webm",
+  "audio/midi": "mid",
 } as const
 export type SoundType = keyof typeof SOUND_TYPES
 
@@ -251,7 +252,7 @@ export function cleanText(value: unknown): string {
 }
 
 const PICTURE_PATH = /^pictures\/\d{1,2}\.(png|jpg|webp|gif)$/
-const SOUND_PATH = /^sounds\/\d{1,2}\.(m4a|mp3|wav|ogg|webm)$/
+const SOUND_PATH = /^sounds\/\d{1,2}\.(m4a|mp3|wav|ogg|webm|mid)$/
 /** A file of the take's folder, or of a folder inside it: no segment is `.`, `..` or hidden. */
 const TAKE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,199})*$/
 const SHA256 = /^[0-9a-f]{64}$/
@@ -336,19 +337,24 @@ export function soundType(bytes: Uint8Array): SoundType | null {
   if (word(4) === "ftyp" && /^(M4A|M4B|mp4|mp7|isom|iso\d|dash|MSNV|3gp|avc1|F4A)/.test(word(8))) return "audio/mp4"
   if (word(0) === "RIFF" && word(8) === "WAVE") return "audio/wav"
   if (word(0) === "OggS") return "audio/ogg"
+  if (word(0) === "MThd") return "audio/midi"
   if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "audio/webm"
   // An ID3 tag, or a frame of MPEG audio of layer III.
   if (word(0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1]! & 0xe6) === 0xe2)) return "audio/mpeg"
   return null
 }
 
-/** "2 pictures, 1 sound file and typed words", for a line that says what went with a recording. "" for voice alone. */
+const isMidi = (sound: unknown) => (sound as { type?: unknown } | null)?.type === "audio/midi"
+
+/** "2 pictures, 1 sound file, 1 MIDI file and typed words", for a line that says what went with a recording. "" for voice alone. */
 export function sayExtras(extras: { text?: string; pictures?: readonly unknown[]; sounds?: readonly unknown[] } | number, text = false): string {
-  const { pictures, sounds, words } = typeof extras === "number" ? { pictures: extras, sounds: 0, words: text }
-    : { pictures: extras.pictures?.length ?? 0, sounds: extras.sounds?.length ?? 0, words: !!extras.text }
+  const { pictures, all, words } = typeof extras === "number" ? { pictures: extras, all: [], words: text }
+    : { pictures: extras.pictures?.length ?? 0, all: extras.sounds ?? [], words: !!extras.text }
+  const midi = all.filter(isMidi).length, sounds = all.length - midi
   const said = [
     pictures ? `${pictures} picture${pictures === 1 ? "" : "s"}` : "",
     sounds ? `${sounds} sound file${sounds === 1 ? "" : "s"}` : "",
+    midi ? `${midi} MIDI file${midi === 1 ? "" : "s"}` : "",
     words ? "typed words" : "",
   ].filter(Boolean)
   return said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said.join("")
