@@ -1429,6 +1429,19 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/orpheus-keyboard:
+    dependencies:
+      '@miadi/orpheus-core':
+        specifier: workspace:^
+        version: link:../orpheus-core
+    devDependencies:
+      '@miadi/orpheus-measure':
+        specifier: workspace:*
+        version: link:../orpheus-measure
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/orpheus-measure:
     dependencies:
       '@miadi/orpheus-atelier':
