@@ -26,6 +26,10 @@ export interface MidiEventsOptions {
   tpq?: number
   /** Quarter notes per minute, written as the file's tempo. Default 120. */
   bpm?: number
+  /** The name of the track (`FF 03`). None is written when it is absent or empty. */
+  name?: string
+  /** A sentence for whoever reads the file (`FF 01`). None is written when it is absent or empty. */
+  text?: string
 }
 
 function writeVarLen(value: number): number[] {
@@ -41,6 +45,14 @@ function writeVarLen(value: number): number[] {
 
 const u16 = (value: number) => [(value >> 8) & 0xff, value & 0xff]
 const u32 = (value: number) => [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff]
+
+/** A text of the file, at its start: one line of UTF-8, none when it is empty. */
+function writeText(kind: number, text: string | undefined): number[] {
+  const line = String(text ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim()
+  if (!line) return []
+  const bytes = encodeURIComponent(line.replace(/\p{Surrogate}/gu, '?')).match(/%[0-9A-F]{2}|./g)!.map((one) => (one.length > 1 ? parseInt(one.slice(1), 16) : one.charCodeAt(0)))
+  return [...writeVarLen(0), 0xff, kind, ...writeVarLen(bytes.length), ...bytes]
+}
 
 /** The longest delta a variable-length quantity holds: four bytes of seven bits. */
 const MAX_DELTA = 0x0fffffff
@@ -63,7 +75,7 @@ export function eventsToMidiBytes(events: readonly TimedMidiEvent[], options: Mi
   // Ticks from the beat the file states, so a reader lands every event where it was written.
   const msPerTick = usPerBeat / 1000 / tpq
 
-  const track: number[] = [...writeVarLen(0), 0xff, 0x51, 0x03, (usPerBeat >> 16) & 0xff, (usPerBeat >> 8) & 0xff, usPerBeat & 0xff]
+  const track: number[] = [...writeText(0x03, options.name), ...writeText(0x01, options.text), ...writeVarLen(0), 0xff, 0x51, 0x03, (usPerBeat >> 16) & 0xff, (usPerBeat >> 8) & 0xff, usPerBeat & 0xff]
   let lastTick = 0
   for (const event of events) {
     const time = Number(event.time)

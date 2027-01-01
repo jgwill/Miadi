@@ -42,6 +42,8 @@ only — nothing in this package writes back to it.
 | `src/glyphs.ts` accessors | `lib/music-data.ts` `abcNotations`/`glyphNotes`/`glyphDescriptions`/`glyphColors`/`glyphEmojis`/`glyphNames` | six parallel maps hard-coded to four glyph ids became `glyphs()` / `getGlyph()` over any cosmology |
 | `src/glyphs.ts` `glyphInstrumentSettings` | `lib/instruments.ts` `getGlyphInstrumentSettings` | fallback to `{ oscillatorType: 'sine' }` preserved |
 | `src/abc.ts`, `src/symphony.ts` | *(new)* | the prototype passed ABC strings around raw and played one glyph at a time |
+| `src/played-take.ts` | miadisabelle/gmtermux `web/pixel/views/playground.js` (`onMidiMessage`, `noteOn`, `noteOff`, `recordCaptureNote`, `stopCapture`) | no page and no sound in it; a take begins with its first note; held notes are ended and the pedal raised at its end; releases of earlier notes are left out (jgwill/Miadi#1524) |
+| `src/chords.ts` `chordName` | the same file, `detectChord` | names a chord only when the name says every note held; its ninths are found (the page looked for an interval of 14 among values under 12) |
 | `src/abc-notes.ts` | *(new)* | the prototype kept each melody's ABC text and note array side by side, unchecked |
 
 ### The tempo boundary, deliberately changed

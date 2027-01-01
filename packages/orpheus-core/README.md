@@ -402,8 +402,9 @@ parseChordSymbol('G/B')   // { notes: [67, 71, 74], bass: 59 }
 chordToAbc('G/B')         // a one-bar ABC tune an ABC player sounds
 ```
 
-- `eventsToMidiBytes(events, { tpq, bpm })` writes events in the order given. An event
-  earlier than the one before it is written at the same tick.
+- `eventsToMidiBytes(events, { tpq, bpm, name, text })` writes events in the order given. An
+  event earlier than the one before it is written at the same tick. `name` is the track's name
+  and `text` a sentence in the file, for whoever opens it. Neither is written when absent.
 - `notesToMidiEvents(notes)` gives each note a note-on and a note-off at velocity 100, in
   time order with a release first, at least 20 ms long. A pitch outside 0 to 127 is dropped.
 - `quantiseNotes(notes, { bpm, subdivision = 16 })` snaps start and end separately, so a
@@ -412,6 +413,41 @@ chordToAbc('G/B')         // a one-bar ABC tune an ABC player sounds
 - `parseChordSymbol(symbol)` reads the 30 qualities in `CHORD_QUALITIES` (triads,
   sevenths, sixths, ninths, suspended, power chords) and a slash bass. It voices them
   around middle C and answers null for anything else.
+- `chordName([57, 60, 64, 67])` is the way back: `"Am7"`. The lowest note is the root when it
+  can be, otherwise it follows a slash. It answers null when no name says every note.
+
+## What a person plays, as a take — `src/played-take.ts`
+
+A keyboard gives presses, releases and the sustain pedal. This module says what sounds, and
+what the take is. It has no page, no sound and no clock: you give the time of each event.
+
+```js
+import { createPlaying, readMidiMessage, startTake, takeToMidiBytes } from '@miadi/orpheus-core/played-take'
+
+const playing = createPlaying(), take = startTake()
+
+function heard(event, at) {             // { type: 'noteOn', note, velocity } | { type: 'noteOff', note } | { type: 'pedal', value }
+  take.add(event, at)                   // at: milliseconds, on any clock that does not go back
+  const { start, stop } = playing.take(event)   // the note to begin, and the notes to end
+}
+input.onmidimessage = ({ data, timeStamp }) => { const event = readMidiMessage(data); if (event) heard(event, timeStamp) }
+
+const kept = take.end(performance.now())        // { events, notes, ms }, or null when no note was played
+const bytes = takeToMidiBytes(kept, { name: 'Keyboard' })
+```
+
+- A take begins with its first note. The pedal is written at 0 when it was down already.
+- A note still held at the end is ended there, and the pedal is raised. A release of a note
+  pressed before the take is left out.
+- Every channel is read as one keyboard. Pitch bend, the other controllers, program changes and
+  the clock are not kept.
+- The file says 120 because a MIDI file must have a tempo. Nobody played to it, and a text in the
+  file says so.
+
+`@miadi/orpheus-core/played-take` loads six small files of this package and nothing else, so a
+page with no bundler needs one line in its import map.
+[`@miadi/orpheus-keyboard`](https://www.npmjs.com/package/@miadi/orpheus-keyboard) is the
+keyboard a person plays over it.
 
 ## Instruments and tempo — `src/instruments.ts`, `src/tempo.ts`
 
