@@ -229,7 +229,7 @@ function defineAllTools(): void {
       contextOverrides: z.array(z.object({
         name: z.string(),
         type: z.enum(['location', 'device', 'activity', 'time', 'custom']),
-        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.any())]),
+        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.string(), z.any())]),
         description: z.string().optional()
       })).optional().describe('Context variable overrides')
     },
@@ -270,7 +270,7 @@ function defineAllTools(): void {
       contextOverrides: z.array(z.object({
         name: z.string(),
         type: z.enum(['location', 'device', 'activity', 'time', 'custom']),
-        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.any())]),
+        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.string(), z.any())]),
         description: z.string().optional()
       })).optional().describe('Context variable overrides')
     },
@@ -345,7 +345,7 @@ function defineAllTools(): void {
     schema: {
       persona: z.string().describe('Persona ID to resolve capabilities for'),
       mode: z.string().describe('Mode ID to resolve capabilities for'),
-      context: z.record(z.any()).optional().describe('Context variables for capability resolution')
+      context: z.record(z.string(), z.any()).optional().describe('Context variables for capability resolution')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-resolve-capabilities', args);
@@ -375,7 +375,7 @@ function defineAllTools(): void {
     description: '⚠️ PARTIAL: Detect mode/persona switch cues from text. Detects cues but auto-switching created unexpected transitions (see TOOL_STATUS.md).',
     schema: {
       text: z.string().describe('Text to analyze for cues'),
-      currentSession: z.record(z.any()).optional().describe('Current session context'),
+      currentSession: z.record(z.string(), z.any()).optional().describe('Current session context'),
       availableModes: z.array(z.string()).optional().describe('Available modes to detect cues for'),
       availablePersonas: z.array(z.string()).optional().describe('Available personas to detect cues for')
     },
@@ -497,7 +497,7 @@ function defineAllTools(): void {
     category: 'forge',
     description: 'Update forge state',
     schema: {
-      state: z.record(z.any()).describe('New forge state data')
+      state: z.record(z.string(), z.any()).describe('New forge state data')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-update-forge-state', args);
@@ -665,7 +665,7 @@ function defineAllTools(): void {
     schema: {
       key: z.string().describe('Lattice key'),
       content: z.any().describe('Lattice content'),
-      metadata: z.record(z.any()).optional().describe('Optional metadata')
+      metadata: z.record(z.string(), z.any()).optional().describe('Optional metadata')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-store-lattice', args);
@@ -723,7 +723,7 @@ function defineAllTools(): void {
     schema: {
       key: z.string().describe('Redstone key'),
       content: z.any().describe('Redstone content'),
-      metadata: z.record(z.any()).optional().describe('Optional metadata')
+      metadata: z.record(z.string(), z.any()).optional().describe('Optional metadata')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-store-redstone', args);
@@ -1036,7 +1036,7 @@ function defineAllTools(): void {
       topic: z.string().describe('Topic within namespace'),
       value: z.any().describe('Value to store'),
       ceremonialPhase: z.string().optional().describe('Optional ceremonial phase tag'),
-      metadata: z.record(z.any()).optional().describe('Optional metadata')
+      metadata: z.record(z.string(), z.any()).optional().describe('Optional metadata')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-store-spiral-memory', args);

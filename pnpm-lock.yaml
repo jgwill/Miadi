@@ -591,7 +591,7 @@ importers:
     dependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
-        version: 1.32.2(@cfworker/json-schema@4.6.1)(supports-color@5.5.0)(zod@3.25.76)
+        version: 1.32.2(@cfworker/json-schema@4.6.1)(supports-color@5.5.0)(zod@4.6.7)
       axios:
         specifier: 1.22.0
         version: 1.22.0(debug@4.4.3(supports-color@5.5.0))(supports-color@5.5.0)
@@ -617,8 +617,8 @@ importers:
         specifier: ^11.1.1
         version: 11.1.1
       zod:
-        specifier: ^3.22.0
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.7
     devDependencies:
       '@types/cors':
         specifier: ^2.8.17
@@ -12227,7 +12227,7 @@ snapshots:
       raw-body: 3.0.2
       zod: 3.25.76
 
-  '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.6.1)(supports-color@5.5.0)(zod@3.25.76)':
+  '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.6.1)(supports-color@5.5.0)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.28)
       ajv: 8.20.0
@@ -12244,8 +12244,8 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     optionalDependencies:
       '@cfworker/json-schema': 4.6.1
     transitivePeerDependencies:

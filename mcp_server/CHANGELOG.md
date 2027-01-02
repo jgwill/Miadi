@@ -2,6 +2,11 @@
 
 All notable changes to the Miadi MCP Server will be documented in this file.
 
+## [Unreleased] (Issue jgwill/Miadi#982)
+
+- **CHANGED**: zod 3 becomes zod 4 (`^4.6.6`), because zod 3 has no release patched for GHSA-mrhx-c7xc-m3w5. The 91 tools keep their names, descriptions and parameters.
+- **CHANGED**: `miadi-store-lattice`, `miadi-store-redstone`, `miadi-store-spiral-memory`, `miadi-story-store-in-spiral` and `miadi-live-story-archive-scene` now list the value they store as required, and refuse a call without it. zod 3 let such a call through to the tool.
+
 ## [1.5.0] - 2026-09-22 (Issue jgwill/Miadi#676)
 
 ### Three perspectives, not three universes
