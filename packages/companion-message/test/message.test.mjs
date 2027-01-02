@@ -379,7 +379,26 @@ test("the handler keeps a sound file as it arrives, once the host has looked at 
   assert.equal((await post("one-more.ogg", MP3)).status, 409)
 })
 
+// 0.6.0: a MIDI file, which a person played or chose (jgwill/Miadi#1524). Its bytes here are an invented file with no note.
+const MIDI = Buffer.from("4d546864000000060000000101e04d54726b0000000400ff2f00", "hex")
+
+test("a MIDI file goes with the message by the way of a sound file", async () => {
+  const { drafts, take } = room()
+  mkdirSync(take, { recursive: true })
+  const seen = [], handle = messageHandler({ drafts, basePath: "/api/messages", inspectSound: async ({ type }) => { seen.push(type) } })
+  const answer = await handle(new Request(`http://host/api/messages/${ID}/sounds?name=keyboard-take.mid`, { method: "POST", body: MIDI }))
+  assert.deepEqual([(await answer.json()).sound, seen], [{ id: "1", type: "audio/midi", bytes: MIDI.length, name: "keyboard-take.mid" }, ["audio/midi"]])
+  const message = drafts.store(take, { ...about, draft: ID }), [midi] = message.payload.sounds
+  assert.deepEqual([message.schema_version, midi.path, midi.type, midi.name, "transcript" in midi], ["0.3.0", "sounds/1.mid", "audio/midi", "keyboard-take.mid", false])
+  assert.deepEqual(readFileSync(takeSound(take, "1.mid").file), MIDI)
+  assert.deepEqual(readTakeMessage(take), message)
+  assert.equal(soundType(MIDI), "audio/midi")
+  assert.equal(soundType(Buffer.from("MThx")), null)
+})
+
 test("what went with a message is said in words, sound files too", () => {
   assert.equal(sayExtras({ text: "x", pictures: [1, 2], sounds: [1] }), "2 pictures, 1 sound file and typed words")
   assert.equal(sayExtras({ text: "", sounds: [1, 2] }), "2 sound files")
+  assert.equal(sayExtras({ sounds: [{ type: "audio/mpeg" }, { type: "audio/midi" }] }), "1 sound file and 1 MIDI file")
+  assert.equal(sayExtras({ text: "x", sounds: [{ type: "audio/midi" }, { type: "audio/midi" }] }), "2 MIDI files and typed words")
 })

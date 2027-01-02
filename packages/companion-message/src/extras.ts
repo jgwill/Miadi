@@ -21,7 +21,11 @@
  *
  * With the attribute `sounds`, the person may choose a sound file. Once it is there they say how it goes: with the
  * message, where it is kept as a picture is, or, while `send` is set, as if they had just said it. The second fires
- * `extras-sound` with `{ file, name }`, and the page sends it as a recording.
+ * `extras-sound` with `{ file, name }`, and the page sends it as a recording. A MIDI file is chosen the same way. It holds
+ * no voice, so it goes with the message only.
+ *
+ * `attach(file)` adds a sound file or a MIDI file that the page itself holds, such as what a person just played, and the
+ * slot `add` takes the page's own button beside "Add a sound file".
  *
  * Every control is 44 px or more. `::part(plus)`, `::part(panel)` and `::part(send)` place and dress them.
  */
@@ -61,6 +65,8 @@ export interface CompanionExtrasElement extends HTMLElement {
    * browser holds nothing of it.
    */
   reopen(id: string): Promise<boolean>
+  /** Add a sound file or a MIDI file to the message, as if the person had chosen it. Throws the sentence that says why it was not added. */
+  attach(file: File): Promise<void>
 }
 
 /** Where the browser keeps messages: IndexedDB, or this page's memory when it is refused. */
@@ -128,7 +134,7 @@ const isEmpty = (kept: Kept) => !kept.text.trim() && !kept.pictures.length && !k
 const isTooLong = (text: string) => text.length > MAX_TEXT_CHARS
 const characters = (count: number) => `${count.toLocaleString("en-US")} character${count === 1 ? "" : "s"}`
 const megabytes = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
-const SOUNDS_TAKEN = `A sound file is an m4a, mp3, wav, ogg or webm, up to ${MAX_SOUND_BYTES / 1024 / 1024} MB.`
+const SOUNDS_TAKEN = `A sound file is an m4a, mp3, wav, ogg or webm, up to ${MAX_SOUND_BYTES / 1024 / 1024} MB. A MIDI file can go too.`
 
 const STYLE = `
 :host { display: block; font: inherit; color: inherit; }
@@ -143,7 +149,9 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid currentColor; 
 textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px; max-height: 40vh; resize: vertical; padding: 8px; border: 0; border-radius: 8px;
   font: inherit; font-size: 16px; line-height: 1.4; color: inherit; background: color-mix(in srgb, currentColor 7%, transparent); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 8px; }
-.add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.add, ::slotted(button) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, currentColor 10%, transparent); }
+::slotted(button) { border: 0; font-family: inherit; color: inherit; cursor: pointer; }
+::slotted([hidden]) { display: none; }
 .thumb { position: relative; width: 56px; height: 56px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
 .thumb.waits img { opacity: .5; }
@@ -170,6 +178,7 @@ textarea { box-sizing: border-box; display: block; width: 100%; min-height: 72px
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 const PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>'
 const SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>'
+const NOTES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/></svg>'
 const SPOKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>'
 
 const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>'
@@ -218,10 +227,10 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
           <textarea aria-describedby="limit"></textarea>
           <p class="limit" id="limit"></p>
           <div class="sounds"></div>
-          <div class="row"><button type="button" class="add pictures">${PICTURE}<span>Add pictures</span></button><button type="button" class="add sounded">${SOUND}<span>Add a sound file</span></button><button type="button" class="send" part="send">${SEND}<span>Send</span></button></div>
+          <div class="row"><button type="button" class="add pictures">${PICTURE}<span>Add pictures</span></button><button type="button" class="add sounded">${SOUND}<span>Add a sound file</span></button><slot name="add"></slot><button type="button" class="send" part="send">${SEND}<span>Send</span></button></div>
           <p class="hint">${SOUNDS_TAKEN}</p>
           <input type="file" class="pictured" multiple hidden>
-          <input type="file" class="heard" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.webm" hidden>
+          <input type="file" class="heard" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.webm,.mid,.midi" hidden>
           <p class="note" role="status"></p>
         </div>`
       this.plus = root.querySelector(".plus")!
@@ -239,7 +248,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       root.querySelector(".add.pictures")!.addEventListener("click", () => input.click())
       input.addEventListener("change", () => { this.add([...(input.files ?? [])]); input.value = "" })
       root.querySelector(".add.sounded")!.addEventListener("click", () => heard.click())
-      heard.addEventListener("change", () => { const file = heard.files?.[0]; heard.value = ""; if (file) void this.addSound(file) })
+      heard.addEventListener("change", () => { const file = heard.files?.[0]; heard.value = ""; if (file) void this.addSound(file).then((why) => { if (why) this.refuse(why) }) })
       this.go.addEventListener("click", () => { if (this.written) this.dispatchEvent(new CustomEvent("extras-send", { detail: { message: this.kept.id } })) })
       this.words.addEventListener("paste", (event) => {
         const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"))
@@ -313,16 +322,26 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       this.quietly()
     }
 
-    /** A sound file goes with the message like a picture, and nothing waits for an answer (jgwill/miadi-orchestration-kit#390). */
-    private async addSound(file: File) {
+    async attach(file: File): Promise<void> {
+      await this.restored
+      const why = await this.addSound(file)
+      if (why) throw new Error(why)
+    }
+
+    /**
+     * A sound file goes with the message like a picture, and nothing waits for an answer (jgwill/miadi-orchestration-kit#390).
+     * Answers why it was not added, or "".
+     */
+    private async addSound(file: File): Promise<string> {
       const type = soundType(new Uint8Array(await file.slice(0, 16).arrayBuffer().catch(() => new ArrayBuffer(0))))
-      if (file.size > MAX_SOUND_BYTES) this.refuse(`Not added: ${file.name} is over ${MAX_SOUND_BYTES / 1024 / 1024} MB.`)
-      else if (!type) this.refuse(`Not added: ${file.name} is not an m4a, mp3, wav, ogg or webm sound file.`)
-      else if (this.kept.sounds.length >= MAX_SOUNDS) this.refuse(`Not added: a message takes ${MAX_SOUNDS} sound files.`)
-      else this.kept.sounds.push({ key: newId(), name: file.name, blob: new File([file], file.name, { type }), remote: null })
+      if (file.size > MAX_SOUND_BYTES) return `Not added: ${file.name} is over ${MAX_SOUND_BYTES / 1024 / 1024} MB.`
+      if (!type) return `Not added: ${file.name} is not an m4a, mp3, wav, ogg or webm sound file, or a MIDI file.`
+      if (this.kept.sounds.length >= MAX_SOUNDS) return `Not added: a message takes ${MAX_SOUNDS} sound files.`
+      this.kept.sounds.push({ key: newId(), name: file.name, blob: new File([file], file.name, { type }), remote: null })
       this.draw()
       void this.shelf.put(this.kept)
       this.quietly()
+      return ""
     }
 
     private takeOff(kind: FileKind, key: string) {
@@ -463,20 +482,20 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
       return button
     }
 
-    /** Each sound file with its name and its size. It goes with the message, and one touch sends it now instead. */
+    /** Each sound file with its name and its size. It goes with the message, and one touch sends it now instead. A MIDI file says nothing aloud, so it has no such touch. */
     private drawSounds() {
       const alone = this.hasAttribute("send"), { sounds } = this.kept
       this.files.textContent = ""
       for (const { key, name, blob, remote } of sounds) {
-        const row = document.createElement("div")
+        const row = document.createElement("div"), midi = blob.type === "audio/midi"
         row.className = `sound${remote ? "" : " waits"}`
         row.setAttribute("role", "group")
         row.setAttribute("aria-label", name || "Sound file")
-        row.innerHTML = `${SOUND}<span class="name"></span><span class="size">${megabytes(blob.size)}</span>`
+        row.innerHTML = `${midi ? NOTES : SOUND}<span class="name"></span><span class="size">${megabytes(blob.size)}</span>`
         const called = row.querySelector(".name") as HTMLElement
         called.textContent = called.title = name || "Sound file"
         row.append(this.button(`Remove ${name || "the sound file"}`, "off", OFF, () => this.takeOff("sounds", key)))
-        if (alone) {
+        if (alone && !midi) {
           const ways = document.createElement("div")
           ways.className = "ways"
           ways.append(this.button("", "add now", `${SPOKEN}<span>Send it now, as if I had just said it</span>`, () => {
@@ -494,7 +513,7 @@ export function defineCompanionExtras(tag = "companion-extras"): void {
     }
 
     private draw() {
-      const said = sayExtras({ text: this.kept.text.trim(), pictures: this.kept.pictures, sounds: this.kept.sounds })
+      const said = sayExtras({ text: this.kept.text.trim(), pictures: this.kept.pictures, sounds: this.kept.sounds.map((sound) => sound.blob) })
       const count = this.kept.pictures.length + this.kept.sounds.length + (this.kept.text.trim() ? 1 : 0)
       const alone = this.hasAttribute("send"), heard = this.hasAttribute("sounds")
       const offers = alone ? `Write, or add ${heard ? "pictures or a sound file" : "pictures"}` : `Add words${heard ? ", pictures or a sound file" : " or pictures"}`

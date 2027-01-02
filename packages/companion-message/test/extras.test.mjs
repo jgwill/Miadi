@@ -210,6 +210,36 @@ test("a sound file sent now leaves the message, and the host's copy of it too", 
   assert.equal(await box.text(".note"), "")
 })
 
+// An invented file with no note (jgwill/Miadi#1524).
+const MIDI = Buffer.from("4d546864000000060000000101e04d54726b0000000400ff2f00", "hex")
+
+test("a MIDI file the person chose, or one the page attaches, goes with the message and is never sent as something said", { skip }, async (t) => {
+  const box = await open(t, "sounds send"), id = await box.message()
+  const attach = (name, bytes) => box.page.locator("companion-extras").evaluate((node, [name, bytes]) => node.attach(new File([new Uint8Array(bytes)], name)).then(() => "", (error) => error.message), [name, [...bytes]])
+  await box.hear("chosen.mid", MIDI, "audio/midi")
+  await box.page.locator(".sound .name", { hasText: "chosen.mid" }).waitFor()
+  assert.equal(await attach("played.mid", Buffer.concat([MIDI, MIDI])), "")
+  await box.until(() => box.drafts.sounds(id).length === 2)
+  assert.deepEqual(box.drafts.sounds(id).map(({ name, type }) => [name, type]), [["chosen.mid", "audio/midi"], ["played.mid", "audio/midi"]])
+  assert.deepEqual([await box.text(".plus span"), await box.page.locator(".plus").getAttribute("title"), await box.page.locator(".sound .now").count()], ["2 added", "2 MIDI files", 0])
+  await box.shot("midi-files")
+  assert.match(await attach("words.mid", Buffer.from("these are only words")), /^Not added: words\.mid is not an m4a/)
+  assert.equal(await attach("a walk.mp3", MP3), "")
+  assert.equal(await box.page.locator(".sound .now").count(), 1, "a sound file still can be")
+  assert.equal(await attach("fourth.mid", MIDI), "Not added: a message takes 3 sound files.")
+  assert.equal(await box.text(".note"), "", "the page says why, where the person asked for it")
+})
+
+test("the page's own button stands beside the others, as large as they are", { skip }, async (t) => {
+  const box = await open(t, "sounds send")
+  await box.page.locator("companion-extras").evaluate((node) => { node.innerHTML = '<button slot="add" type="button">Play a keyboard</button>' })
+  const own = await box.page.getByRole("button", { name: "Play a keyboard" }).boundingBox(), sound = await box.page.getByRole("button", { name: "Add a sound file" }).boundingBox()
+  assert.ok(own.height >= 44 && Math.abs(own.height - sound.height) < 2, JSON.stringify({ own, sound }))
+  await box.page.locator("companion-extras").evaluate((node) => { node.firstChild.hidden = true })
+  assert.equal(await box.page.getByRole("button", { name: "Play a keyboard" }).isVisible(), false)
+  assert.ok(await box.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})
+
 test("a file the host refuses after the message has left is said, with the box open", { skip }, async (t) => {
   const box = await open(t, "sounds send"), id = await box.message()
   let answer
@@ -229,7 +259,7 @@ test("what is no sound file, or is too large, is refused at once in words", { sk
   const box = await open(t, "sounds send")
   await box.hear("notes.mp3", Buffer.from("these are only words"))
   await box.says(".note", "notes.mp3")
-  assert.equal(await box.text(".note"), "Not added: notes.mp3 is not an m4a, mp3, wav, ogg or webm sound file.")
+  assert.equal(await box.text(".note"), "Not added: notes.mp3 is not an m4a, mp3, wav, ogg or webm sound file, or a MIDI file.")
   assert.equal(await box.page.locator(".sound").count(), 0)
   assert.equal(MAX_SOUND_BYTES, 100 * 1024 * 1024)
 })

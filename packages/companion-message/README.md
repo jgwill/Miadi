@@ -4,7 +4,7 @@ A message a person sends to a companion: their recorded voice, the words they ty
 
 - `@miadi/companion-message`: the event, its reader and its limits. Browser-safe.
 - `@miadi/companion-message/node`: a store that holds the typed words, the pictures and the sound files until the message is sent, and a request handler for it.
-- `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box, a picture picker and, when the page asks for it, a sound file picker and a Send button. A custom element, for a plain page or a React one.
+- `@miadi/companion-message/extras`: `<companion-extras>`, a small plus that opens a text box, a picture picker and, when the page asks for it, a picker for a sound file or a MIDI file, and a Send button. A custom element, for a plain page or a React one.
 - `@miadi/companion-message/menu`: `<companion-menu>`, one line at the top of a companion's page, with a button that opens the rest over the page. A custom element too.
 - `@miadi/companion-message/on-the-go`: `<companion-on-the-go>`, the page for somebody who walks: three large places over your page, and sentences said aloud. A custom element too.
 
@@ -54,7 +54,7 @@ It is written as `message.json` in the take's folder, beside `pictures/` and `so
 | `voice` | What the person recorded. Absent when they wrote without recording: `text` is then the message, and it is never empty. |
 | `voice.transcript` | `{ path, sha256, language }` of the transcription, once there is one. |
 | `voice.file` | `{ name }`, present when the recording is a sound file the person sent as if they had just said it. |
-| `sounds` | The sound files sent with the message, each with the bytes and the name the person gave. |
+| `sounds` | The sound files and the MIDI files sent with the message, each with the bytes and the name the person gave. A MIDI file has the type `audio/midi` and a path such as `sounds/2.mid`. |
 | `sounds[].transcript` | What is heard in the file, in a text file beside it. These are the file's words, not the person's. |
 | `sounds[].transcript_error` | Why its words are not written down. |
 
@@ -104,7 +104,7 @@ Call `store` before you write whatever wakes the reader of the take, so the pict
 
 A picture is accepted for what its bytes are (PNG, JPEG, WebP, GIF), never for its name or header. One that is not, or that arrives empty, is refused with 415. At most 10 pictures of 20 MB and 20 000 characters.
 
-A sound file is accepted for what its bytes are too: m4a, mp3, wav, ogg or webm, at most 3 of 100 MB. It is written to disk as it arrives and kept as it was given, without conversion. Give `messageHandler` an `inspectSound(sound)` to look at each one before it joins the message: answer `{ seconds }`, or throw a `MessageRefusal` for a file that holds no sound.
+A sound file is accepted for what its bytes are too: m4a, mp3, wav, ogg or webm, at most 3 of 100 MB. A MIDI file is accepted the same way and counts as one of the three. It holds notes and no sound, so skip it where you measure or transcribe: its `type` is `audio/midi`. It is written to disk as it arrives and kept as it was given, without conversion. Give `messageHandler` an `inspectSound(sound)` to look at each one before it joins the message: answer `{ seconds }`, or throw a `MessageRefusal` for a file that holds no sound.
 
 `drafts.sweep(ms)` deletes what nobody touched for that long.
 
@@ -130,16 +130,19 @@ The box says how many characters are left from 18 000 on, and past 20 000 how ma
 | attribute | what it does |
 |---|---|
 | `send` | The box can be sent without a recording: a Send button, enabled once there are words. Take it off while the person records. |
-| `sounds` | The person may choose a sound file. Set it when your host takes them. |
+| `sounds` | The person may choose a sound file or a MIDI file. Set it when your host takes them. |
 
 ```js
 extras.addEventListener("extras-send", () => sendWritten(extras.seal()))          // the person pressed Send
 extras.addEventListener("extras-sound", (event) => sendAsTake(event.detail.file)) // a sound file, as if they had just said it
 extras.written                                                                    // true when it holds words that can be sent
 extras.show(false)                                                                // close the panel; show() opens it
+await extras.attach(file)                                                         // add a sound or MIDI file your page holds. Throws the sentence that says why not
 ```
 
-A chosen sound file is part of the message at once, like a picture: it goes with the next recording, or with words the person sends. While `send` is set its row also has "Send it now, as if I had just said it", which takes it out of the message and fires `extras-sound`. A line under the files says what they go with.
+Your page's own button can stand beside "Add a sound file": `<button slot="add">Play a keyboard</button>` inside `<companion-extras>`. It is dressed as the others are.
+
+A chosen sound file is part of the message at once, like a picture: it goes with the next recording, or with words the person sends. While `send` is set its row also has "Send it now, as if I had just said it", which takes it out of the message and fires `extras-sound`. A MIDI file has no such button, because nothing is said in it. A line under the files says what they go with.
 
 Every control is 44 px or more. Parts, to place and dress them from your page: `plus`, `panel`, `send`.
 

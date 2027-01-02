@@ -85,6 +85,33 @@ export function parseChordSymbol(symbol: string): ParsedChord | null {
   }
 }
 
+/** The qualities a name is looked for in, the plainest first: `C` and not `Cmaj`, `Am7` before `C6`. */
+const NAMED = ['', 'm', 'dim', 'aug', '7', 'maj7', 'm7', 'mMaj7', 'm7b5', 'dim7', '6', 'm6', 'add9', 'madd9', '9', 'm9', 'maj9', 'sus4', 'sus2', '7sus4', '7sus2', '5'] as const
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const
+
+/**
+ * Held notes → the name of their chord, `"Am7"`, `"G/B"`, or null when no name says all of them. The lowest note is
+ * the root when it can be, so C E G A is `C6` and A C E G is `Am7`. A black key is named as a sharp: held notes do not
+ * say how they are spelled.
+ *
+ * From gmtermux `web/pixel/views/playground.js` (`detectChord`). That one named the largest chord it found inside the
+ * notes, so C E G B F# read `Cmaj7`, and its ninths were never found.
+ */
+export function chordName(notes: readonly number[]): string | null {
+  const held = notes.filter((note) => Number.isInteger(note) && note >= 0).sort((a, b) => a - b)
+  const classes = [...new Set(held.map((note) => note % 12))]
+  if (classes.length < 2) return null
+  for (const root of classes) {
+    const above = new Set(classes.map((one) => (one - root + 12) % 12))
+    const quality = NAMED.find((name) => {
+      const wanted = new Set(CHORD_QUALITIES[name]!.map((interval) => interval % 12))
+      return wanted.size === above.size && [...wanted].every((interval) => above.has(interval))
+    })
+    if (quality !== undefined) return `${SHARPS[root]}${quality}${root === classes[0] ? '' : `/${SHARPS[classes[0]!]}`}`
+  }
+  return null
+}
+
 export interface ChordAbcOptions {
   /** How many quarter notes the chord sounds for. Default 3 (1.5 s at 120). */
   beats?: number

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/orpheus-core",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Headless ABC-notation music core absorbed from jgwill/Ava8: ABC text model, ABC->notes transcription, notes<->MIDI, instruments, tempo, a swappable glyph cosmology and symphony composition. ESM only. No DOM, no React.",
   "publishConfig": {
     "access": "public"
@@ -13,6 +13,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./played-take": {
+      "types": "./dist/played-take.d.ts",
+      "import": "./dist/played-take.js"
     },
     "./package.json": "./package.json"
   },

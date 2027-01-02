@@ -104,4 +104,7 @@ export type { QuantiseOptions, QuantisableNote } from './quantise.js'
 export { quantiseNotes, gridSeconds } from './quantise.js'
 
 export type { ParsedChord, ChordAbcOptions } from './chords.js'
-export { CHORD_QUALITIES, parseChordSymbol, chordToAbc } from './chords.js'
+export { CHORD_QUALITIES, parseChordSymbol, chordName, chordToAbc } from './chords.js'
+
+export type { PlayedEvent, PlayedTake, Playing, SoundChange, TakeInProgress } from './played-take.js'
+export { PLAYED_FREELY, SUSTAIN_PEDAL, createPlaying, readMidiMessage, startTake, takeToMidiBytes } from './played-take.js'
