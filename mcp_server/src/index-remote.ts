@@ -561,7 +561,7 @@ function createConfiguredServer(): McpServer {
       {
         key: z.string().optional().describe('Data structure key'),
         content: z.any().optional().describe('Content to store'),
-        metadata: z.record(z.any()).optional().describe('Optional metadata'),
+        metadata: z.record(z.string(), z.any()).optional().describe('Optional metadata'),
         pattern: z.string().optional().describe('Pattern to match keys'),
         centerKey: z.string().optional().describe('Center key for cluster visualization'),
         depth: z.number().optional().describe('Relationship traversal depth'),
