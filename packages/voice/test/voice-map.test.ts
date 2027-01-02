@@ -67,6 +67,19 @@ test("the Python engine speaks every persona of the voice map with the same voic
   }
 });
 
+test("a persona speaks another language with a voice of that language", () => {
+  assert.equal(resolveVoice({ persona: "orpheus", lang: "fr" }).voice, "fr-CA-AntoineNeural");
+  assert.equal(resolveVoice({ persona: "orpheus", lang: "en" }).voice, "en-US-BrianNeural");
+  assert.equal(resolveVoice({ persona: "miette", lang: "fr" }).voice, "fr-FR-DeniseNeural");
+  for (const persona of Object.keys(VOICE_MAP.persona_to_lang))
+    for (const lang of ["fr", "en"] as const) assert.ok(resolveVoice({ persona, lang }).voice.startsWith(`${lang}-`), `${persona} in ${lang}`);
+  const script = readFileSync(join(process.cwd(), "scripts/tts-generate.py"), "utf8");
+  for (const [persona, voices] of Object.entries(VOICE_MAP.persona_to_other_voice)) {
+    const own = Object.entries(voices).map(([lang, voice]) => `"${lang}": "${voice}"`).join(", ");
+    assert.ok(script.includes(`"${persona}": {${own}}`), `${persona} has another voice there`);
+  }
+});
+
 test("the Python engine names the same local voices", () => {
   const script = readFileSync(join(process.cwd(), "scripts/tts-generate.py"), "utf8");
   for (const [persona, voices] of Object.entries(VOICE_MAP.persona_to_local_voice)) {
