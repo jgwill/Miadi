@@ -36,10 +36,14 @@ minimumReleaseAgeExclude:
 # their first patched release. Each selector matches only the vulnerable range,
 # so a dependency that already resolves above it is untouched. Most entries
 # come from flowise-embed, whose published dist is pre-bundled and never loads
-# these packages at runtime. Raised for jgwill/Miadi#982. coaia-narrative and coaia-memory
-# hold @modelcontextprotocol/sdk 0.6.1 and 1.0.1, below the first range here, on purpose:
-# moving those needs a release of those packages.
+# these packages at runtime. Raised for jgwill/Miadi#982.
+#
+# The two coaia-narrative entries do what its next release does by itself
+# (avadisabelle/coaia-narrative#65): the current MCP SDK, and no coaia-memory, which
+# coaia-narrative replaced. Remove both when that release is installed.
 overrides:
+  'coaia-narrative>@modelcontextprotocol/sdk': ^1.32.0
+  'coaia-narrative>coaia-memory': '-'
   'axios@<1.22.0': 1.22.0
   'body-parser@<1.20.9': ^1.20.9
   'body-parser@>=2 <2.4.0': ^2.4.0

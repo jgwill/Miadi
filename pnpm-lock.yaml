@@ -5,6 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  coaia-narrative>@modelcontextprotocol/sdk: ^1.32.0
+  coaia-narrative>coaia-memory: '-'
   axios@<1.22.0: 1.22.0
   body-parser@<1.20.9: ^1.20.9
   body-parser@>=2 <2.4.0: ^2.4.0
@@ -403,7 +405,7 @@ importers:
         version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       coaia-narrative:
         specifier: ^0.29.0
-        version: 0.29.0(patch_hash=5379946e520b3c55e49293452bb68a55cd43d933d54ab9dde5b5850af6063316)(coaia-memory@2.3.3)
+        version: 0.29.0(patch_hash=5379946e520b3c55e49293452bb68a55cd43d933d54ab9dde5b5850af6063316)(@cfworker/json-schema@4.6.1)(supports-color@8.1.1)
       coaiajs:
         specifier: 0.9.2
         version: 0.9.2(@cfworker/json-schema@4.6.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.23.4)
@@ -448,7 +450,7 @@ importers:
         version: 1.5.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       js-yaml:
         specifier: latest
-        version: 5.6.2
+        version: 5.7.0
       lodash.isplainobject:
         specifier: ^4.0.6
         version: 4.0.6
@@ -3953,12 +3955,6 @@ packages:
   '@microsoft/fetch-event-source@2.0.1':
     resolution: {integrity: sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==}
 
-  '@modelcontextprotocol/sdk@0.6.1':
-    resolution: {integrity: sha512-OkVXMix3EIbB5Z6yife2XTrSlOnVvCLR1Kg91I4pYFEsV9RbnoyQVScXCuVhGaZHOnTZgso8lMQN1Po2TadGKQ==}
-
-  '@modelcontextprotocol/sdk@1.0.1':
-    resolution: {integrity: sha512-slLdFaxQJ9AlRg+hw28iiTtGvShAOgOKXcD0F91nUcRYiOMuS9ZBYjcdNZRXW9G5JQ511GRTdUy1zQVZDpJ+4w==}
-
   '@modelcontextprotocol/sdk@1.32.2':
     resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
     engines: {node: '>=18'}
@@ -5963,16 +5959,10 @@ packages:
     resolution: {integrity: sha512-QVb0dM5HvG+uaxitm8wONl7jltx8dqhfU33DcqtOZcLSVIKSDDLDi7+0LbAKiyI8hD9u42m2YxXSkMGWThaecQ==}
     engines: {iojs: '>= 1.0.0', node: '>= 0.12.0'}
 
-  coaia-memory@2.3.3:
-    resolution: {integrity: sha512-0NWLlLQvIr8oRhDx2h1UuRd+sn57t5U5SEqdxA6P+TJkY9TpWrdZzT1aDdFQSzy7sjvEm02cArdDeiFcxSWWfQ==}
-    hasBin: true
-
   coaia-narrative@0.29.0:
     resolution: {integrity: sha512-XCLIK6kPWWb2E/PF66QyS81LcMuM9XsPFDOyVkEdGGoBpsHxqHlOFyOU5sHXsTOY9SRa4fzcC3A7C0Y6v83J6Q==}
     engines: {node: '>=18.0.0'}
     hasBin: true
-    peerDependencies:
-      coaia-memory: ^2.3.1
 
   coaiajs@0.9.2:
     resolution: {integrity: sha512-wgHzByjTfGFAGl3GAXYqaqMYRlj6s1Zg84ZeLRFbqXxRcPSvDUs2jVDUpsH8N9l5QxbUXG2u1OCn3g3itZ7Bzw==}
@@ -7289,8 +7279,8 @@ packages:
     resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
-  js-yaml@5.6.2:
-    resolution: {integrity: sha512-sdRI1lX9CcF2TGbGBgpzy7A4+IBwOKVtasPmXuU/L/vrW2IJABgSUpsZu0+N1OoSSsIgarWLaFCR7VvqQv2/5w==}
+  js-yaml@5.7.0:
+    resolution: {integrity: sha512-CA3rknHSGShsUUTKqxYOFiED5LyEVufr5trNeTW7N3Ex+blpzZ4q7z0Ltqal0mZBoJYpWr++A89Rz6JSTPTaEg==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -12215,18 +12205,6 @@ snapshots:
 
   '@microsoft/fetch-event-source@2.0.1': {}
 
-  '@modelcontextprotocol/sdk@0.6.1':
-    dependencies:
-      content-type: 1.0.5
-      raw-body: 3.0.2
-      zod: 3.25.76
-
-  '@modelcontextprotocol/sdk@1.0.1':
-    dependencies:
-      content-type: 1.0.5
-      raw-body: 3.0.2
-      zod: 3.25.76
-
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.6.1)(supports-color@5.5.0)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.28)
@@ -14745,20 +14723,17 @@ snapshots:
 
   co@4.6.0: {}
 
-  coaia-memory@2.3.3:
-    dependencies:
-      '@modelcontextprotocol/sdk': 1.0.1
-      minimist: 1.2.8
-
-  coaia-narrative@0.29.0(patch_hash=5379946e520b3c55e49293452bb68a55cd43d933d54ab9dde5b5850af6063316)(coaia-memory@2.3.3):
+  coaia-narrative@0.29.0(patch_hash=5379946e520b3c55e49293452bb68a55cd43d933d54ab9dde5b5850af6063316)(@cfworker/json-schema@4.6.1)(supports-color@8.1.1):
     dependencies:
       '@medicine-wheel/ontology-core': 0.34.1
-      '@modelcontextprotocol/sdk': 0.6.1
-      coaia-memory: 2.3.3
+      '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.6.1)(supports-color@8.1.1)(zod@3.25.76)
       dotenv: 15.0.1
       js-yaml: 4.3.3
       minimist: 1.2.8
       zod: 3.25.76
+    transitivePeerDependencies:
+      - '@cfworker/json-schema'
+      - supports-color
 
   coaiajs@0.9.2(@cfworker/json-schema@4.6.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.23.4):
     dependencies:
@@ -16516,7 +16491,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.6.2:
+  js-yaml@5.7.0:
     dependencies:
       argparse: 3.0.3
 
