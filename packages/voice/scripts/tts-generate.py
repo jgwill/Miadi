@@ -53,6 +53,13 @@ PERSONA_TO_VOICE = {
     "atlas": "en-US-ChristopherNeural",
 }
 
+# The voice of a persona in a language that is not its own. Without one, the language's default voice speaks: a voice
+# reads only its own language well, and an English voice was reading French (Guillaume, January 1, 2027). Keep in sync
+# with src/voice-map.ts.
+PERSONA_TO_OTHER_VOICE = {
+    "orpheus": {"fr": "fr-CA-AntoineNeural"},
+}
+
 DEFAULT_VOICES = {
     "fr": "fr-FR-DeniseNeural",
     "en": "en-US-AriaNeural",
@@ -151,7 +158,10 @@ async def amain() -> int:
     args = parse_args()
     lang = args.lang or (PERSONA_TO_LANG[args.persona] if args.persona else "fr")
     persona = args.persona or ("aureon" if lang == "fr" else "nyro")
-    voice = PERSONA_TO_VOICE.get(persona) or DEFAULT_VOICES.get(lang)
+    if PERSONA_TO_LANG.get(persona) == lang:
+        voice = PERSONA_TO_VOICE[persona]
+    else:
+        voice = PERSONA_TO_OTHER_VOICE.get(persona, {}).get(lang) or DEFAULT_VOICES[lang]
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc)

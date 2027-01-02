@@ -41,6 +41,11 @@ export const VOICE_MAP: VoiceMap = {
     mino: "en-CA-LiamNeural",
     atlas: "en-US-ChristopherNeural",
   },
+  // The voice of a persona in a language that is not its own. Without one, the language's default voice speaks: a voice
+  // reads only its own language well (Guillaume heard Orpheus's French read by an English voice, January 1, 2027).
+  persona_to_other_voice: {
+    orpheus: { fr: "fr-CA-AntoineNeural" },
+  },
   // Spoken on the host first, and by the voice above when the host cannot. Mia keeps the voice
   // she has been heard with since 2026-10-10 (jgwill/Miadi#1410).
   persona_to_local_voice: {
@@ -67,7 +72,8 @@ export function isKnownPersona(persona: string): boolean {
  * Resolve (lang, persona, voice) the same way tts-generate.py does:
  *   lang    = explicit lang | persona's default lang | "fr"
  *   persona = explicit-and-known persona | default_persona_by_lang[lang]
- *   voice   = persona_to_voice[persona] | default_voices[lang]
+ *   voice   = persona_to_voice[persona] when lang is the persona's own,
+ *             else persona_to_other_voice[persona][lang] | default_voices[lang]
  * This mirrors the Python resolution so the Node producer and the engine agree.
  * The voice is the one asked of Edge-TTS. The engine speaks another when the persona names a
  * local voice or Edge-TTS is refused, and says which in its entry (`metadata.voice`).
@@ -88,6 +94,8 @@ export function resolveVoice(opts: {
       ? opts.persona
       : VOICE_MAP.default_persona_by_lang[lang];
   const voice =
-    VOICE_MAP.persona_to_voice[persona] ?? VOICE_MAP.default_voices[lang];
+    (VOICE_MAP.persona_to_lang[persona] === lang
+      ? VOICE_MAP.persona_to_voice[persona]
+      : VOICE_MAP.persona_to_other_voice[persona]?.[lang]) ?? VOICE_MAP.default_voices[lang];
   return { lang, persona, voice };
 }
